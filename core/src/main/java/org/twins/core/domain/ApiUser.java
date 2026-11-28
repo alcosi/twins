@@ -18,6 +18,7 @@ import org.twins.core.domain.apiuser.*;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.auth.ApiUserResolverService;
 
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
@@ -47,6 +48,8 @@ public class ApiUser {
     private DomainResolver domainResolver;
     private Locale locale;
     private LocaleResolver localeResolver;
+    private ZoneId timeZone;
+    private TimeZoneResolver timeZoneResolver;
     private BusinessAccountResolver businessAccountResolver;
     private UserResolver userResolver;
     private MachineBusinessAccountResolver machineBusinessAccountResolver;
@@ -138,6 +141,18 @@ public class ApiUser {
         if (locale == null)
             throw new ServiceException(ErrorCodeTwins.USER_LOCALE_UNKNOWN);
         return locale;
+    }
+
+    /**
+     * Client zone from the TimeZone header; missing header or no web context means the server default zone.
+     */
+    public ZoneId getTimeZone() {
+        if (timeZone != null)
+            return timeZone;
+        if (timeZoneResolver == null)
+            timeZoneResolver = apiUserResolverService.getTimeZoneResolverHeader();
+        timeZone = timeZoneResolver.resolveCurrentTimeZone();
+        return timeZone;
     }
 
     public BusinessAccountEntity getBusinessAccount() throws ServiceException {
