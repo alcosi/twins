@@ -21,6 +21,7 @@ import org.twins.core.domain.apiuser.DomainResolverHeaders;
 import org.twins.core.domain.apiuser.LocaleResolverDomainUser;
 import org.twins.core.domain.apiuser.LocaleResolverHeader;
 import org.twins.core.domain.apiuser.MainResolverAuthToken;
+import org.twins.core.domain.apiuser.TimeZoneResolverHeader;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
 
@@ -55,6 +56,8 @@ public class ApiUserResolverService {
     final LocaleResolverHeader localeResolverHeader;
     @Getter
     final MainResolverAuthToken mainResolverAuthToken;
+    @Getter
+    final TimeZoneResolverHeader timeZoneResolverHeader;
 
     public DomainEntity findDomain(UUID domainId) throws ServiceException {
         return entitySmartService.findById(domainId, domainRepository, EntitySmartService.FindMode.ifEmptyThrows);

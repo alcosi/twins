@@ -23,11 +23,13 @@ import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.value.FieldValueDate;
 import org.twins.core.featurer.params.FeaturerParamUUIDTwinsTwinClassFieldId;
+import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.Properties;
 
@@ -37,7 +39,7 @@ import java.util.Properties;
 @RequiredArgsConstructor
 @Featurer(id = FeaturerTwins.ID_2732,
         name = "By field date (current date)",
-        description = "Adds a date/timestamp field condition whose bound is computed from the current server date, so the search needs no date request params")
+        description = "Adds a date/timestamp field condition whose bound is computed from the current date resolved in the client time zone (TimeZone header), so the search needs no date request params")
 public class TwinFinderByFieldDateCurrentDate extends TwinFinder {
     public static final String OPERATOR_LESS_THEN_OR_EQUALS = "LESS_OR_EQUALS";
     public static final String OPERATOR_MORE_THEN_OR_EQUALS = "MORE_OR_EQUALS";
@@ -62,6 +64,8 @@ public class TwinFinderByFieldDateCurrentDate extends TwinFinder {
 
     @Lazy
     private final TwinClassFieldService twinClassFieldService;
+    @Lazy
+    private final AuthService authService;
 
     @Override
     public void concatSearch(Properties properties, TwinSearch twinSearch, Map<String, String> namedParamsMap) throws ServiceException {
@@ -71,7 +75,8 @@ public class TwinFinderByFieldDateCurrentDate extends TwinFinder {
             throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "field[" + field.easyLog(EasyLoggable.Level.SHORT) + "] typer does not support date search");
         String operatorStr = StringUtils.defaultIfBlank(operator.extract(properties), OPERATOR_LESS_THEN_OR_EQUALS);
         String boundaryStr = StringUtils.defaultIfBlank(boundary.extract(properties), BOUNDARY_START_OF_DAY);
-        LocalDateTime bound = resolveBound(LocalDate.now().plusDays(dayShift.extract(properties)), boundaryStr);
+        ZoneId zone = authService.getApiUser().getTimeZone();
+        LocalDateTime bound = resolveBound(LocalDate.now(zone).plusDays(dayShift.extract(properties)), boundaryStr, zone);
         TwinFieldValueSearchDate condition = new TwinFieldValueSearchDate()
                 .setEmpty(empty.extract(properties));
         condition.setTwinClassFieldEntity(field);
@@ -89,13 +94,13 @@ public class TwinFinderByFieldDateCurrentDate extends TwinFinder {
     }
 
     /**
-     * The bound moment for the given day: 00:00, 23:59:59.999999999 or the current time.
+     * The bound moment for the given day in the given zone: 00:00, 23:59:59.999999999 or the current time.
      */
-    static LocalDateTime resolveBound(LocalDate day, String boundary) throws ServiceException {
+    static LocalDateTime resolveBound(LocalDate day, String boundary, ZoneId zone) throws ServiceException {
         if (BOUNDARY_END_OF_DAY.equals(boundary))
             return day.atTime(LocalTime.MAX);
         if (BOUNDARY_NOW.equals(boundary))
-            return LocalDateTime.now();
+            return LocalDateTime.now(zone);
         if (BOUNDARY_START_OF_DAY.equals(boundary))
             return day.atStartOfDay();
         throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "boundary[" + boundary + "] is not supported, use " + BOUNDARY_START_OF_DAY + ", " + BOUNDARY_END_OF_DAY + " or " + BOUNDARY_NOW);
