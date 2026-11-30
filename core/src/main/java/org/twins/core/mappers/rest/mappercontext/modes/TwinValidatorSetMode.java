@@ -119,7 +119,8 @@ public enum TwinValidatorSetMode implements MapperMode {
     @Getter
     @AllArgsConstructor
     @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum TwinClassDynamicMarker2TwinValidatorSetMode implements MapperModePointer<TwinValidatorSetMode> {        @FieldNameConstants.Include HIDE(0),
+    public enum TwinClassDynamicMarker2TwinValidatorSetMode implements MapperModePointer<TwinValidatorSetMode> {
+        @FieldNameConstants.Include HIDE(0),
         @FieldNameConstants.Include SHORT(1),
         @FieldNameConstants.Include DETAILED(2);
 
@@ -134,6 +135,7 @@ public enum TwinValidatorSetMode implements MapperMode {
             };
         }
     }
+
     @Getter
     @AllArgsConstructor
     @FieldNameConstants(onlyExplicitlyIncluded = true)

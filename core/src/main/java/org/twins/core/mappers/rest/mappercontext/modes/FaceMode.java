@@ -15,8 +15,6 @@ public enum FaceMode implements MapperMode {
     @FieldNameConstants.Include HIDE(0),
     @FieldNameConstants.Include SHORT(1),
     @FieldNameConstants.Include DETAILED(2),
-    // superset of DETAILED for the admin area: raw entity columns (config FK ids) are mapped additionally;
-    // face mappers must gate this mode with Permissions.FACE_MANAGE
     @ProtectedBy (value = Permissions.FACE_MANAGE)
     @FieldNameConstants.Include MANAGED(3);
 

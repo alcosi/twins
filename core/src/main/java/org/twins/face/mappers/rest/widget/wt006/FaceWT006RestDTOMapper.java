@@ -46,6 +46,9 @@ public class FaceWT006RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                     .setLabel(I18nCacheHolder.addId(faceWT006TwinClassField.getField().getNameI18nId()))
                     .setTwinClassFieldId(faceWT006TwinClassField.getField().getId())
                     .setEditable(faceWT006TwinClassField.isEditable());
+            case HIDE -> {
+                // exhaustive switch convention: HIDE variants are filtered out before mapping, nothing to map
+            }
         }
         if (mapperContext.hasModeButNot(FaceWT006Modes.FaceWT0062TwinClassFieldMode.HIDE)) {
             dst.setTwinClassFieldId(faceWT006TwinClassField.getField().getId());
