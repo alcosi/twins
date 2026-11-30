@@ -182,8 +182,8 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
      * per-field {@link #createSortSpecification} reads the attached entity without any DB hit.
      */
     @Override
-    protected void preloadSortFields(Set<TwinSort> sortFields) {
-        twinClassFieldService.loadTwinClassFieldsForTwinSorts(sortFields);
+    protected void preloadSortFields(Set<TwinSort> sortFields) throws ServiceException {
+        loadTwinClassField(sortFields);
     }
 
     @Override
@@ -410,5 +410,13 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         Pageable pageable = new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), Sort.unsorted());
         Page<TwinEntity> ret = twinRepository.findAll(spec, pageable);
         return PaginationUtils.convertInPaginationResult(ret, pagination);
+    }
+
+    public void loadTwinClassField(Collection<TwinSort> twinSorts) throws ServiceException {
+        twinClassFieldService.load(
+                twinSorts,
+                TwinSort::getTwinClassFieldId,
+                TwinSort::getTwinClassField,
+                TwinSort::setTwinClassField);
     }
 }

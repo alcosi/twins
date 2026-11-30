@@ -32,7 +32,6 @@ import org.twins.core.dao.validator.TwinClassFieldActionValidatorRuleEntity;
 import org.twins.core.dao.validator.TwinClassFieldValidatorEntity;
 import org.twins.core.dao.validator.TwinClassFieldValidatorRepository;
 import org.twins.core.domain.ApiUser;
-import org.twins.core.domain.search.TwinSort;
 import org.twins.core.domain.twinclass.TwinClassFieldSave;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.i18n.I18nType;
@@ -192,22 +191,6 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
                 }
             }
         }
-    }
-
-    public void loadTwinClassFieldsForTwinSorts(Collection<TwinSort> twinSorts) {
-        if (twinSorts == null || twinSorts.isEmpty()) return;
-
-        Set<UUID> fieldIdsToLoad = new HashSet<>();
-        for (TwinSort twinSort : twinSorts)
-            if (twinSort.getTwinClassField() == null && twinSort.getTwinClassFieldId() != null)
-                fieldIdsToLoad.add(twinSort.getTwinClassFieldId());
-
-        if (fieldIdsToLoad.isEmpty()) return;
-
-        Kit<TwinClassFieldEntity, UUID> loadedFields = new Kit<>(twinClassFieldRepository.findByIdIn(new ArrayList<>(fieldIdsToLoad)), TwinClassFieldEntity::getId);
-        for (TwinSort twinSort : twinSorts)
-            if (twinSort.getTwinClassField() == null)
-                twinSort.setTwinClassField(loadedFields.get(twinSort.getTwinClassFieldId()));
     }
 
     public void loadRecomputeOnField(Collection<TwinClassFieldEntity> fields) {

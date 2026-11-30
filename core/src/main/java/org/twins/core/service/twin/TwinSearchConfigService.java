@@ -168,7 +168,7 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
                 Map<TwinSort, org.hibernate.query.SortDirection> sorts = new LinkedHashMap<>();
                 for (TwinSearchSortEntity sortEntity : searchEntity.getSortKit().getList())
                     sorts.put(new TwinSort().setTwinClassFieldId(sortEntity.getTwinClassFieldId()), sortEntity.getDirection());
-                twinClassFieldService.loadTwinClassFieldsForTwinSorts(sorts.keySet());
+                twinSearchService.loadTwinClassField(sorts.keySet());
                 boolean sortApplied = false;
                 for (Map.Entry<TwinSort, org.hibernate.query.SortDirection> twinSort : sorts.entrySet()) {
                     TwinClassFieldEntity twinClassField = twinSort.getKey().getTwinClassField();
