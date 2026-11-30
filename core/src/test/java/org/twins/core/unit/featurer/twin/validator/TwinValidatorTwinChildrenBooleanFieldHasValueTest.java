@@ -54,7 +54,7 @@ class TwinValidatorTwinChildrenBooleanFieldHasValueTest extends BaseUnitTest {
             fieldEntity.setFieldTyperFeaturerId(1);
             when(twinClassFieldService.findEntitySafe(fieldId)).thenReturn(fieldEntity);
             when(featurerService.getFeaturer(any(Integer.class), eq(FieldTyper.class))).thenReturn(mock(FieldTyper.class));
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 3L));
 
             var props = new Properties();
@@ -77,7 +77,7 @@ class TwinValidatorTwinChildrenBooleanFieldHasValueTest extends BaseUnitTest {
             fieldEntity.setFieldTyperFeaturerId(1);
             when(twinClassFieldService.findEntitySafe(fieldId)).thenReturn(fieldEntity);
             when(featurerService.getFeaturer(any(Integer.class), eq(FieldTyper.class))).thenReturn(mock(FieldTyper.class));
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Collections.emptyMap());
 
             var props = new Properties();
@@ -100,7 +100,7 @@ class TwinValidatorTwinChildrenBooleanFieldHasValueTest extends BaseUnitTest {
             fieldEntity.setFieldTyperFeaturerId(1);
             when(twinClassFieldService.findEntitySafe(fieldId)).thenReturn(fieldEntity);
             when(featurerService.getFeaturer(any(Integer.class), eq(FieldTyper.class))).thenReturn(mock(FieldTyper.class));
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 3L));
 
             var props = new Properties();

@@ -11,6 +11,7 @@ import org.twins.core.dao.user.*;
 import org.twins.core.domain.search.BasicSearchList;
 import org.twins.core.domain.search.UserSearch;
 import org.twins.core.enums.consts.SystemIds;
+import org.twins.core.enums.sort.UserGroupField;
 import org.twins.core.enums.sort.UserSortField;
 import org.twins.core.featurer.search.SearchFinder;
 import org.twins.core.featurer.search.SearchSorter;
@@ -25,7 +26,7 @@ import java.util.function.Function;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class UserSearchConfigService extends ConfiguredSearchService<UserSearchEntity, UserSearchPredicateEntity, UserSearch, UserEntity, UserSortField> {
+public class UserSearchConfigService extends ConfiguredSearchService<UserSearchEntity, UserSearchPredicateEntity, UserSearch, UserEntity, UserSortField, UserGroupField> {
     private final UserSearchRepository userSearchRepository;
     private final UserSearchPredicateRepository userSearchPredicateRepository;
     private final UserSearchService userSearchService;

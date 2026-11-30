@@ -122,12 +122,18 @@ Fields of unsupported types (`IntegerRange`, `LongRange`, `DataTimeRange`, hiera
 
 ## REST API pattern
 
-Per entity, in the existing search controller:
+Per entity, in the existing search controller. The full taxonomy (see `api_counting_architecture.md` for the count/group semantics):
 
 ```
-POST /private/<entity>/search/v1|v2            — free search (full DTO body)
-POST /private/<entity>/search/{searchId}/v1    — configured search
+POST /private/<entity>/search/v1|v2            — free search (full DTO body); sortable
+POST /private/<entity>/search/{searchId}/v1    — configured search; sortable
+POST /private/<entity>/count/v1                — total count by free search criteria; NOT sortable
+POST /private/<entity>/count/{searchId}/v1     — total count by configured search; NOT sortable
+POST /private/<entity>/group/v1                — grouped counts by free search criteria; sortable (GroupSort)
+POST /private/<entity>/group/{searchId}/v1     — grouped counts by configured search; sortable (GroupSort)
 ```
+
+`/count/{searchId}` delegates to the base `ConfiguredSearchService.countConfigured` (filter specification only — the configured sorter is meaningless for a scalar). `/group/{searchId}` delegates to `groupConfigured`: predicates + narrow expand the same way as a configured search, but the configured **sorter featurer is not applied** (it is row-level); only the client `GroupSort` (`VALUE_ASC`/`VALUE_DESC`/`COUNT_ASC`/`COUNT_DESC`) orders the aggregation. `/count` and `/group` are siblings of `/search` — never nested under it; twin's batch counters (`/private/twin/search/count/v1`, `/private/twin/search_by_alias/count/v1`) are legacy exceptions, not a pattern to copy.
 
 Configured-search request DTO (`TwinClassFieldSearchConfiguredRqDTOv1` style) — the shared base `SearchConfiguredRqDTOv1` (in `org.twins.core.dto.rest`) carries `params`:
 
@@ -184,7 +190,7 @@ Checklist per entity `<X>` (existing free-search service `<X>SearchService exten
 5. **Config service**: `<X>SearchConfigService extends ConfiguredSearchService<<X>SearchEntity, <X>SearchPredicateEntity, <X>Search, <X>Entity, <X>SortField>>` — the whole flow comes from the base (`findConfigured` + default `runConfiguredSearch`); implement the hooks: the 4 `EntitySecureFindServiceImpl` overrides (`isEntityReadDenied` = domain check), `unlimitedSearchId()`, `entitySearchService()` (return the `<X>SearchService` — mandatory; the base takes `newSearch()`, `createFilterSpecification()`, `createSortSpecification()` and the default sort fallback from it), `loadPredicates()`, `finderClass()`, `sorterClass()`, `searchExecutor()` (the entity repository). `runFreeSearch()` defaults to `<X>SearchService.search` and `runConfiguredSearch()` to filter spec + sorter + page fetch — override either only for a non-standard execution shape; entity-specific filter extras (subqueries, cross-entity conditions) belong in `<X>SearchService.createFilterSpecification` instead (see how `UserSearchService` weaves childTwinSearches there), and `narrowSearchSpecific()` only for narrowing the generic `@SearchFilter` scan cannot express. `authService`/`featurerService` are inherited from the base.
 6. **Search service**: untouched — no configured-search code there.
 7. **DTO + mapper**: `<X>SearchConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 { narrow }` (`params` comes from the shared base); reuse the existing free-search DTO for `narrow` and its reverse mapper.
-8. **Controller**: `POST /private/<x>/search/{searchId}/v1` in the existing search controller, calling `<x>SearchConfigService.findConfigured(searchId, request.getParams(), narrow, pagination)`, mirroring the free-search endpoint's mapper context and response DTO.
+8. **Controller**: `POST /private/<x>/search/{searchId}/v1` in the existing search controller, calling `<x>SearchConfigService.findConfigured(searchId, request.getParams(), narrow, pagination)`, mirroring the free-search endpoint's mapper context and response DTO. Add `POST /private/<x>/count/{searchId}/v1` (→ `countConfigured`) on the count controller; if the entity has a Group API, also `POST /private/<x>/group/{searchId}/v1` (→ `groupConfigured`) on the group controller.
 9. **Consumers** (optional): add `<x>_search_id` FK columns to faces/permissions/factories that should reference configured searches.
 
 Recommended baseline to copy: **data_list_option** (newest, cleanest) or **twin_class_field**. Copy twin only when you need aliases/executor/permissions — it is deliberately the heavyweight variant.

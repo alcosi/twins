@@ -25,7 +25,7 @@ import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dao.domain.DomainBusinessAccountUserEntity;
 import org.twins.core.dto.rest.domain.DomainBusinessAccountUserSearchRqDTOv1;
 import org.twins.core.dto.rest.domain.DomainBusinessAccountUserSearchRsDTOv1;
-import org.twins.core.mappers.rest.domain.DomainBusinessAccountUserCountRestDTOMapper;
+import org.twins.core.mappers.rest.domain.DomainBusinessAccountUserGroupRestDTOMapper;
 import org.twins.core.mappers.rest.domain.DomainBusinessAccountUserRestDTOMapper;
 import org.twins.core.mappers.rest.domain.DomainBusinessAccountUserSearchDTOReverseMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
@@ -43,7 +43,7 @@ public class DomainBusinessAccountUserSearchController extends ApiController {
     private final DomainBusinessAccountUserSearchService domainBusinessAccountUserSearchService;
     private final DomainBusinessAccountUserSearchDTOReverseMapper domainBusinessAccountUserSearchDTOReverseMapper;
     private final DomainBusinessAccountUserRestDTOMapper domainBusinessAccountUserRestDTOMapper;
-    private final DomainBusinessAccountUserCountRestDTOMapper domainBusinessAccountUserCountRestDTOMapper;
+    private final DomainBusinessAccountUserGroupRestDTOMapper domainBusinessAccountUserGroupRestDTOMapper;
     private final PaginationMapper paginationMapper;
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 

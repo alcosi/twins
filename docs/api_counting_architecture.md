@@ -1,14 +1,38 @@
-# Architecture: Count API with Grouping for Search
+# Architecture: Count and Group APIs for Search
 
-**Date:** 2026-06-01
+**Date:** 2026-06-01 (updated 2026-11-30 — endpoint taxonomy: `/count` = total, `/group` = grouped)
 **Status:** In Progress
 **Context:** TWINS-831 — count API alongside every search API
 
 ---
 
+## Endpoint taxonomy
+
+Every searchable entity may expose up to six list-producing endpoints. The rule set is uniform across domains:
+
+| Endpoint | Purpose | Client sort |
+|---|---|---|
+| `POST /private/{entity}/search/v1` | Free search (full criteria DTO) | yes — entity sort fields |
+| `POST /private/{entity}/search/{searchId}/v1` | Configured search | yes — client sorts + configured sorter |
+| `POST /private/{entity}/count/v1` | **Total** count by free search criteria | no — single scalar |
+| `POST /private/{entity}/count/{searchId}/v1` | **Total** count by configured search | no — single scalar |
+| `POST /private/{entity}/group/v1` | **Grouped** counts by free search criteria | yes — shared `GroupSort` enum |
+| `POST /private/{entity}/group/{searchId}/v1` | **Grouped** counts by configured search | yes — shared `GroupSort` enum (configured sorter NOT applied) |
+
+Naming rules:
+
+1. **`/count` returns one number** — the total number of records matching the filter. No `groupFields`, no pagination, no sort (sorting a scalar is meaningless).
+2. **`/group` returns rows** — one row per group (`groupFields` values + `count`), paginated and sortable. Grouped counting is an aggregation API, so it lives under the `/group` segment, not `/count`.
+3. **`/count` and `/group` are siblings of `/search`** — never nested under it (`/private/{entity}/search/count/v1` is a legacy anti-pattern, do not introduce it).
+4. Legacy exceptions (kept for backward compatibility, do not copy): `POST /private/twin/search/count/v1` and `POST /private/twin/search_by_alias/count/v1` — twin **batch** total counts (map of frontendId/alias → count). They predate this taxonomy.
+5. A **Group API is created only for entities that have low-cardinality groupable fields** (UUID references, enums, booleans, status ids). If there is nothing meaningful to group by, the entity gets no `/group` endpoints at all (see "Critical rules"). `/count` has no such restriction — any entity with a search may expose a total count.
+6. A `/group/{searchId}` or `/count/{searchId}` variant exists only for entities that have a configured search (see `configured_search_architecture.md`).
+
+---
+
 ## Context
 
-Each search API must have a paired count API that calculates the number of records grouped by one or more grouping attributes. For example: how many users are in each business account, how many records exist per creation date, etc. Search criteria (`SearchDTO`) are reused from the search API — sort fields remain in `SearchRqDTO` and are not included in count.
+Each search API may be paired with a **Group API** that calculates the number of records grouped by one or more grouping attributes. For example: how many users are in each business account, how many records exist per creation date, etc. Search criteria (`SearchDTO`) are reused from the search API — sort fields remain in `SearchRqDTO` and are not part of `SearchDTO`.
 
 ---
 
@@ -16,7 +40,9 @@ Each search API must have a paired count API that calculates the number of recor
 
 ### Principle
 
-The count API accepts the **same SearchDTO** (search criteria) + **Set<enum> groupFields** (grouping fields). The result is an array of `CountDTOv1[]`, where each element extends the base `CountDTOv1` (provides `count`) and explicitly declares only the groupable fields for the domain.
+The **Group API** accepts the **same SearchDTO** (search criteria) + **Set<enum> groupFields** (grouping fields) + an optional **sort** (`GroupSort` — group row ordering). The result is an array of `{Entity}GroupDTOv1[]`, where each element extends the base `GroupDTOv1` (provides `count`) and explicitly declares only the groupable fields for the domain.
+
+The **Count API** accepts the **same SearchDTO** only and returns a single `count` number.
 
 ### Why enum for groupFields
 
@@ -24,19 +50,38 @@ The count API accepts the **same SearchDTO** (search criteria) + **Set<enum> gro
 * Enum in `enums.sort` — reuse the same package
 * Only direct entity fields (without JOIN) — simplifies `GROUP BY`
 
-### Why dedicated CountDTO with explicit fields (not inheritance from DTOv1)
+### Why dedicated GroupDTO with explicit fields (not inheritance from DTOv1)
 
-* Base `CountDTOv1` provides only the `count` field — clean and minimal
-* Each domain count DTO extends `CountDTOv1` and **explicitly declares** groupable fields as `UUID` / enum / etc.
+* Base `GroupDTOv1` provides only the `count` field — clean and minimal
+* Each domain group DTO extends `GroupDTOv1` and **explicitly declares** groupable fields as `UUID` / enum / etc.
 * No partial population: only the requested group fields are present in the response, everything else simply doesn't exist in the DTO
 * Schema is explicit and stable — client sees exactly what fields are possible, no surprise `null`s from unrelated entity fields
 * `@RelatedObject` annotations on fields enable related-object enrichment (e.g., resolve `userId` → user details)
 
 ### Why SearchDTO is reused
 
-* Search criteria are identical for search and count
-* Sort fields remain in `SearchRqDTO` — `SearchDTO` is clean and suitable for count
-* Backward compatibility: changes to search criteria are automatically applied to count
+* Search criteria are identical for search, count and group
+* Sort fields remain in `SearchRqDTO` — `SearchDTO` is clean and suitable for count/group
+* Backward compatibility: changes to search criteria are automatically applied to count and group
+
+### Group row sorting
+
+`/group` is the only aggregation endpoint with sortable output. A group row displayed to the client consists of exactly two things: the **group value(s)** and the **count**. Sorting is therefore a single shared enum (in `enums.sort`, no per-entity variants):
+
+```java
+public enum GroupSort {
+    VALUE_ASC,    // by group field values ASC (each requested groupField, in order)
+    VALUE_DESC,   // by group field values DESC
+    COUNT_ASC,    // by count ASC, tie-break: values ASC
+    COUNT_DESC    // by count DESC, tie-break: values ASC (default)
+}
+```
+
+* One value per request (`sort` field, not a list) — the client sorts one displayed column at a time.
+* `VALUE_*` sorts by the requested group fields themselves, so it is always valid for any `groupFields` set — no "sort key must be grouped" validation is needed.
+* Default (`sort` absent): `COUNT_DESC` — biggest groups first; the values-ASC tie-break keeps pagination deterministic (group rows are unique by value combination).
+* For `/group/{searchId}` the configured-search **sorter featurer is not applied** — it is a row-level sorter and cannot order an aggregation. Only the client `GroupSort` applies.
+* **Sorting is done in Java, not SQL ORDER BY.** `VALUE_*` must order by the values the client actually displays (related entity names, i18n translations), while raw group columns hold ids / i18n keys — SQL would sort by the wrong thing. Since the Group API is limited to low-cardinality fields by convention, the full group list is small: `EntitySearchService` loads all group rows unpaginated, sorts them in memory (precomputed keys, `COUNT_*` by count + values-ASC tie-break), then applies offset/limit in memory. Display-aware sort keys are provided per domain by overriding `toGroupSortValue(GF field, Object rawValue)` (+ `preloadGroupSortValues` for N+1-safe bulk loading); the default uses the raw value, which is correct for enums/booleans/numbers/dates and deterministic (but not display-aware) for UUIDs.
 
 ---
 
@@ -44,7 +89,7 @@ The count API accepts the **same SearchDTO** (search criteria) + **Set<enum> gro
 
 ### 1. Enum for Grouping
 
-```java id="u1ojmz"
+```java
 package org.twins.core.enums.sort;
 
 public enum DomainBusinessAccountUserGroupField {
@@ -55,44 +100,105 @@ public enum DomainBusinessAccountUserGroupField {
 
 Simple enum without fieldPath — only direct entity fields (without JOIN).
 
-### 2. Count Request DTO
+### 1a. Shared Enum for Group Sorting
 
-```java id="zab3mv"
-// DomainBusinessAccountUserCountRqDTOv1.java
-@Schema(name = "DomainBusinessAccountUserCountRqV1")
-public class DomainBusinessAccountUserCountRqDTOv1 extends Request {
+```java
+package org.twins.core.enums.sort;
+
+public enum GroupSort {
+    VALUE_ASC,
+    VALUE_DESC,
+    COUNT_ASC,
+    COUNT_DESC
+}
+```
+
+One enum for all domains — a group row has only two sortable columns (value, count), so no per-entity sort enum is needed.
+
+### 2. Group Request DTO
+
+```java
+// DomainBusinessAccountUserGroupRqDTOv1.java
+@Schema(name = "DomainBusinessAccountUserGroupRqV1")
+public class DomainBusinessAccountUserGroupRqDTOv1 extends Request {
     @Schema(description = "search params")
     public DomainBusinessAccountUserSearchDTOv1 search;
 
     @Schema(description = "Group by fields")
     public Set<DomainBusinessAccountUserGroupField> groupFields;
+
+    @Schema(description = "Group row sort. Default: COUNT_DESC")
+    public GroupSort sort;
 }
 ```
 
 * Reuses `DomainBusinessAccountUserSearchDTOv1` (search criteria without sort)
 * `groupFields` — Set enum, Swagger displays a dropdown
+* `sort` — optional shared `GroupSort` enum; Jackson rejects unknown values with 400
 
-### 3. Base Count DTO
+The configured variant (`/group/{searchId}`) mirrors the configured search request:
 
-```java id="cdt1"
-// org.twins.core.dto.rest.CountDTOv1
+```java
+@Schema(name = "DomainBusinessAccountUserGroupConfiguredRqV1")
+public class DomainBusinessAccountUserGroupConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 {
+    public DomainBusinessAccountUserSearchDTOv1 narrow;
+    public Set<DomainBusinessAccountUserGroupField> groupFields;
+    public GroupSort sort;
+}
+```
+
+### 2a. Count Request/Response DTO (total)
+
+```java
+// DomainBusinessAccountUserCountRqDTOv1.java — free total count
+@Schema(name = "DomainBusinessAccountUserCountRqV1")
+public class DomainBusinessAccountUserCountRqDTOv1 extends Request {
+    @Schema(description = "search params")
+    public DomainBusinessAccountUserSearchDTOv1 search;
+}
+
+// DomainBusinessAccountUserCountRsDTOv1.java — shared by /count and /count/{searchId}
+@Schema(name = "DomainBusinessAccountUserCountRsV1")
+public class DomainBusinessAccountUserCountRsDTOv1 extends Response {
+    @Schema(description = "total records matching the search")
+    public Long count;
+}
+```
+
+No `groupFields`, no `sorts`, no pagination. The configured variant (`/count/{searchId}`) gets its own request DTO — do **not** reuse `{Entity}SearchConfiguredRqDTOv1` here: it advertises a `sorts` field that a scalar count would silently ignore, and the swagger contract must not offer sorting on a count endpoint:
+
+```java
+// DomainBusinessAccountUserCountConfiguredRqDTOv1.java — configured total count
+@Schema(name = "DomainBusinessAccountUserCountConfiguredRqV1")
+public class DomainBusinessAccountUserCountConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 {
+    @Schema(description = "search narrow")
+    public DomainBusinessAccountUserSearchDTOv1 narrow;
+}
+```
+
+`params` comes from the shared `SearchConfiguredRqDTOv1` base; `narrow` is the only own field.
+
+### 3. Base Group DTO
+
+```java
+// org.twins.core.dto.rest.GroupDTOv1
 @Data
 @Accessors(chain = true)
-@Schema(name = "CountDTOv1")
-public class CountDTOv1 {
+@Schema(name = "GroupDTOv1")
+public class GroupDTOv1 {
     @Schema(description = "count of records in this group")
     public Long count;
 }
 ```
 
-Minimal base class with only the `count` field. Each domain count DTO extends it and declares its own groupable fields.
+Minimal base class with only the `count` field. Each domain group DTO extends it and declares its own groupable fields.
 
-### 4. Domain Count DTO — Explicit Groupable Fields
+### 4. Domain Group DTO — Explicit Groupable Fields
 
-```java id="9lyx2t"
-// DomainBusinessAccountUserCountDTOv1.java
-@Schema(name = "DomainBusinessAccountUserCountV1")
-public class DomainBusinessAccountUserCountDTOv1 extends CountDTOv1 {
+```java
+// DomainBusinessAccountUserGroupDTOv1.java
+@Schema(name = "DomainBusinessAccountUserGroupV1")
+public class DomainBusinessAccountUserGroupDTOv1 extends GroupDTOv1 {
     @Schema(description = "user id", example = DTOExamples.UUID_ID)
     @RelatedObject(type = UserDTOv1.class, name = "user")
     public UUID userId;
@@ -103,39 +209,39 @@ public class DomainBusinessAccountUserCountDTOv1 extends CountDTOv1 {
 }
 ```
 
-Extends `CountDTOv1` (not `DomainBusinessAccountUserDTOv1`). Each groupable field is declared explicitly — no inheritance from entity DTO. Only the fields requested in `groupFields` are populated; absent group fields remain `null`. `@RelatedObject` annotations allow the controller to enrich group values with related-object details.
+Extends `GroupDTOv1` (not `DomainBusinessAccountUserDTOv1`). Each groupable field is declared explicitly — no inheritance from entity DTO. Only the fields requested in `groupFields` are populated; absent group fields remain `null`. `@RelatedObject` annotations allow the controller to enrich group values with related-object details.
 
-### 5. Count Response DTO
+### 5. Group Response DTO
 
-```java id="priq62"
-// DomainBusinessAccountUserCountRsDTOv1.java
-@Schema(name = "DomainBusinessAccountUserCountRsV1")
-public class DomainBusinessAccountUserCountRsDTOv1 extends ResponseCountDTOv1 {
+```java
+// DomainBusinessAccountUserGroupRsDTOv1.java
+@Schema(name = "DomainBusinessAccountUserGroupRsV1")
+public class DomainBusinessAccountUserGroupRsDTOv1 extends ResponseGroupDTOv1 {
     @Schema(description = "count results grouped by requested fields")
-    public List<DomainBusinessAccountUserCountDTOv1> counts;
+    public List<DomainBusinessAccountUserGroupDTOv1> groups;
 }
 ```
 
-Extends `ResponseCountDTOv1` (which extends `ResponseRelatedObjectsDTOv1` and adds `PaginationDTOv1 pagination`) — enables related-object enrichment and pagination metadata.
+Extends `ResponseGroupDTOv1` (which extends `ResponseRelatedObjectsDTOv1` and adds `PaginationDTOv1 pagination`) — enables related-object enrichment and pagination metadata.
 
 ### 6. Generic Result Wrapper
 
-```java id="q7k2n9"
-// org.twins.core.domain.CountResult
+```java
+// org.twins.core.domain.GroupResult
 @Data
 @Accessors(chain = true)
-public class CountResult<E, GF> {
+public class GroupResult<E, GF> {
     private E entity;           // partially populated — only group fields filled
     private Long count;
     private Set<GF> groupFields; // which group fields were requested — used by mapper for conditional loading
 }
 ```
 
-Typed alternative to raw `Object[]`. The `EntitySearchService` populates only group fields on the entity via `mapGroupedField()` and stores the requested `groupFields` set. The dedicated count mapper uses `groupFields` in `needLoad()` to conditionally load related objects only when the corresponding group field was actually requested.
+Typed alternative to raw `Object[]`. The `EntitySearchService` populates only group fields on the entity via `mapGroupedField()` and stores the requested `groupFields` set. The dedicated group mapper uses `groupFields` in `needLoad()` to conditionally load related objects only when the corresponding group field was actually requested.
 
 ### 7. Base Search Class — `EntitySearch<E>`
 
-```java id="es1"
+```java
 // org.twins.core.domain.search.EntitySearch
 public abstract class EntitySearch<E> {
 }
@@ -153,7 +259,7 @@ public class DomainBusinessAccountUserSearch extends EntitySearch<DomainBusiness
 
 ### 8. Abstract Service — `EntitySearchService<S, E, SF, GF>`
 
-```java id="es2"
+```java
 // org.twins.core.service.EntitySearchService
 public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> {
 
@@ -171,8 +277,9 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     // Shared logic — provided by the base class:
 
     PaginationResult<E> search(S search, SimplePagination pagination, SF sortField, SortDirection sortDirection);
-    List<CountResult<E, GF>> countByGroupFields(S search, Set<GF> groupFields);
-    PaginationResult<CountResult<E, GF>> countByGroupFields(S search, Set<GF> groupFields, SimplePagination pagination);
+    Long count(S search);                                     // total count — backs /count
+    List<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields);
+    PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields, GroupSort sort, SimplePagination pagination);
 }
 ```
 
@@ -182,18 +289,18 @@ Generic parameters:
 - `SF` — sort field enum type
 - `GF` — group field enum type
 
-The base class implements `search()`, `countByGroupFields()`, and `countByGroupFields(paginated)` with all shared logic. The paginated overload follows the same pattern as `JpaSpecificationExecutor.findAll(Specification, Pageable)`: executes a count query for total groups + a paginated GROUP BY query for the page data. Returns `PaginationResult` with `total`, `offset`, `limit`, and `list`. Concrete services only provide domain-specific mappings via abstract methods. This eliminates duplication across all search/count APIs.
+The base class implements `search()`, `count()`, `groupByFields()`, and `groupByFields(paginated)` with all shared logic. The paginated overload loads all group rows unpaginated, sorts them in Java by `GroupSort` (see "Group row sorting" above) and applies offset/limit in memory — viable because group fields are low-cardinality by convention. Returns `PaginationResult` with `total`, `offset`, `limit`, and `list`. Concrete services only provide domain-specific mappings via abstract methods. This eliminates duplication across all search/count/group APIs.
 
-### 9. `CountQueryExecutor` — Grouped Count via Criteria API
+### 9. `GroupQueryExecutor` — Grouped Count via Criteria API
 
-```java id="ce1"
-// org.twins.core.dao.specifications.CountQueryExecutor
+```java
+// org.twins.core.dao.specifications.GroupQueryExecutor
 @Component
-public class CountQueryExecutor {
+public class GroupQueryExecutor {
     @Autowired
     private EntityManager entityManager;
 
-    // Returns all groups (for internal use by validators, etc.)
+    // Returns all groups — no ORDER BY, no LIMIT/OFFSET (sorting/pagination happen in Java)
     public <E> List<Object[]> executeGroupedCount(
             Class<E> entityClass,
             Specification<E> filterSpec,
@@ -201,25 +308,20 @@ public class CountQueryExecutor {
         // SELECT field1, field2, ..., COUNT(*) FROM Entity GROUP BY field1, field2, ...
     }
 
-    // Returns paginated groups with total count (same pattern as JpaSpecificationExecutor.findAll)
-    public <E> Page<Object[]> executeGroupedCountPaginated(
+    // Same, but dimensions are GroupExpressionProviders (JOIN-backed: dynamic twin fields, links)
+    public <E> List<Object[]> executeGroupedCountByProviders(
             Class<E> entityClass,
             Specification<E> filterSpec,
-            List<String> groupFieldNames,
-            SimplePagination pagination) {
-        // 1. Count query: COUNT(DISTINCT field) for single field,
-        //    GROUP BY + .size() for multiple fields
-        // 2. Data query: GROUP BY + COUNT(*) with setFirstResult/setMaxResults
-        // Returns Page<Object[]> with content + totalElements
+            List<GroupExpressionProvider<E>> groupProviders) {
     }
 }
 ```
 
-Uses `EntityManager` + Criteria API directly (instead of Spring Data `findAll` with `Specification`) to avoid `Specification` limitations with `GROUP BY` + `multiselect`. The paginated method follows the same two-query pattern as `JpaSpecificationExecutor.findAll(Specification, Pageable)`: one count query for total groups, one data query with `LIMIT/OFFSET` for the page. Returns `Page<Object[]>` so the caller gets both content and total count in a single call.
+Uses `EntityManager` + Criteria API directly (instead of Spring Data `findAll` with `Specification`) to avoid `Specification` limitations with `GROUP BY` + `multiselect`. Deliberately has **no** paginated/ordered variant: SQL ORDER BY on raw group columns (ids, i18n keys) cannot reproduce display-value ordering, so sorting and pagination live in `EntitySearchService` (see "Group row sorting").
 
 ### 10. Concrete Service — `DomainBusinessAccountUserSearchService`
 
-```java id="p69h3u"
+```java
 // DomainBusinessAccountUserSearchService.java
 @Service
 public class DomainBusinessAccountUserSearchService extends EntitySearchService
@@ -276,17 +378,17 @@ public class DomainBusinessAccountUserSearchService extends EntitySearchService
 }
 ```
 
-All shared logic (`search`, `countByGroupFields`, `mapCountResults`) is inherited from `EntitySearchService`. The concrete service only implements domain-specific mappings: filter specification, sort specification, group field → entity field conversion, and row → entity population.
+All shared logic (`search`, `count`, `groupByFields`) is inherited from `EntitySearchService`. The concrete service only implements domain-specific mappings: filter specification, sort specification, group field → entity field conversion, and row → entity population.
 
-### 11. Dedicated Count Mapper
+### 11. Dedicated Group Mapper
 
-```java id="cm1"
-// DomainBusinessAccountUserCountRestDTOMapper.java
+```java
+// DomainBusinessAccountUserGroupRestDTOMapper.java
 @Component
 @MapperModeBinding(modes = DomainBusinessAccountUserMode.class)
-public class DomainBusinessAccountUserCountRestDTOMapper
-        extends RestSimpleDTOMapper<CountResult<DomainBusinessAccountUserEntity, DomainBusinessAccountUserGroupField>,
-                                    DomainBusinessAccountUserCountDTOv1> {
+public class DomainBusinessAccountUserGroupRestDTOMapper
+        extends RestSimpleDTOMapper<GroupResult<DomainBusinessAccountUserEntity, DomainBusinessAccountUserGroupField>,
+                                    DomainBusinessAccountUserGroupDTOv1> {
 
     @MapperModePointerBinding(modes = UserMode.DomainBusinessAccountUser2UserMode.class)
     private final UserRestDTOMapper userRestDTOMapper;
@@ -297,8 +399,8 @@ public class DomainBusinessAccountUserCountRestDTOMapper
     private final DomainBusinessAccountUserService domainBusinessAccountUserService;
 
     @Override
-    public void map(CountResult<DomainBusinessAccountUserEntity, DomainBusinessAccountUserGroupField> src,
-                    DomainBusinessAccountUserCountDTOv1 dst, MapperContext mapperContext) {
+    public void map(GroupResult<DomainBusinessAccountUserEntity, DomainBusinessAccountUserGroupField> src,
+                    DomainBusinessAccountUserGroupDTOv1 dst, MapperContext mapperContext) {
         var entity = src.getEntity();
         if (entity == null) {
             dst.setCount(src.getCount());
@@ -322,9 +424,9 @@ public class DomainBusinessAccountUserCountRestDTOMapper
 
     @Override
     public void beforeCollectionConversion(
-            Collection<CountResult<DomainBusinessAccountUserEntity, DomainBusinessAccountUserGroupField>> srcCollection,
+            Collection<GroupResult<DomainBusinessAccountUserEntity, DomainBusinessAccountUserGroupField>> srcCollection,
             MapperContext mapperContext) {
-        var entityCollection = srcCollection.stream().map(CountResult::getEntity).toList();
+        var entityCollection = srcCollection.stream().map(GroupResult::getEntity).toList();
         // Batch-load related objects — only for group fields that appear in at least one result
         if (srcCollection.stream().anyMatch(r -> r.getGroupFields().contains(DomainBusinessAccountUserGroupField.userId))
                 && mapperContext.hasModeButNot(UserMode.DomainBusinessAccountUser2UserMode.HIDE))
@@ -336,24 +438,26 @@ public class DomainBusinessAccountUserCountRestDTOMapper
 }
 ```
 
-Dedicated mapper for `CountResult<E, GF>` → `CountDTOv1`. Maps group fields from the partially populated entity and the `count` value. Key difference from regular mappers: **conditional loading via `needLoad()`** — related objects are only loaded when the corresponding group field is present in `src.getGroupFields()`. This avoids unnecessary DB queries when the client didn't request a particular grouping dimension. `beforeCollectionConversion` batch-loads only related objects for group fields that actually appear in the result set.
+Dedicated mapper for `GroupResult<E, GF>` → `GroupDTOv1`. Maps group fields from the partially populated entity and the `count` value. Key difference from regular mappers: **conditional loading via `needLoad()`** — related objects are only loaded when the corresponding group field is present in `src.getGroupFields()`. This avoids unnecessary DB queries when the client didn't request a particular grouping dimension. `beforeCollectionConversion` batch-loads only related objects for group fields that actually appear in the result set.
 
-### 12. Controller
+### 12. Controllers
 
-```java id="3w9tgv"
-@PostMapping(value = "/private/domain/business_account_user/count/v1")
-public ResponseEntity<?> domainBusinessAccountUserCountV1(
+**Group controller** (`/group`):
+
+```java
+@PostMapping(value = "/private/domain/business_account_user/group/v1")
+public ResponseEntity<?> domainBusinessAccountUserGroupV1(
         @MapperContextBinding(...) MapperContext mapperContext,
         @SimplePaginationParams SimplePagination pagination,
-        @RequestBody DomainBusinessAccountUserCountRqDTOv1 request) {
+        @RequestBody DomainBusinessAccountUserGroupRqDTOv1 request) {
 
-    DomainBusinessAccountUserCountRsDTOv1 rs = new DomainBusinessAccountUserCountRsDTOv1();
+    DomainBusinessAccountUserGroupRsDTOv1 rs = new DomainBusinessAccountUserGroupRsDTOv1();
     try {
         var results =
-                domainBusinessAccountUserSearchService.countByGroupFields(domainBusinessAccountUserSearchDTOReverseMapper
-                        .convert(request.getSearch(), mapperContext), request.getGroupFields(), pagination);
+                domainBusinessAccountUserSearchService.groupByFields(domainBusinessAccountUserSearchDTOReverseMapper
+                        .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
         rs
-                .setCounts(domainBusinessAccountUserCountRestDTOMapper.convertCollection(results.getList(), mapperContext))
+                .setGroups(domainBusinessAccountUserGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                 .setPagination(paginationMapper.convert(results))
                 .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
     } catch (ServiceException se) {
@@ -365,11 +469,35 @@ public ResponseEntity<?> domainBusinessAccountUserCountV1(
 }
 ```
 
-The controller accepts `@SimplePaginationParams` (offset/limit via query params, same as search endpoints) and passes it to the paginated `countByGroupFields` overload. Pagination metadata is set via `paginationMapper.convert(results)`. Related objects are populated by the mapper and collected via `relatedObjectsRestDTOMapper.convert(mapperContext)`.
+The group controller accepts `@SimplePaginationParams` (offset/limit via query params, same as search endpoints) and passes it to the paginated `groupByFields` overload together with the request's `sort` (`null` → `COUNT_DESC` default). Pagination metadata is set via `paginationMapper.convert(results)`. Related objects are populated by the mapper and collected via `relatedObjectsRestDTOMapper.convert(mapperContext)`.
+
+**Count controller** (`/count`):
+
+```java
+@PostMapping(value = "/private/domain/business_account_user/count/v1")
+public ResponseEntity<?> domainBusinessAccountUserCountV1(
+        @RequestBody DomainBusinessAccountUserCountRqDTOv1 request) {
+
+    DomainBusinessAccountUserCountRsDTOv1 rs = new DomainBusinessAccountUserCountRsDTOv1();
+    try {
+        rs.setCount(domainBusinessAccountUserSearchService
+                .count(domainBusinessAccountUserSearchDTOReverseMapper.convert(request.getSearch())));
+    } catch (ServiceException se) {
+        return createErrorRs(se, rs);
+    } catch (Exception e) {
+        return createErrorRs(e, rs);
+    }
+    return new ResponseEntity<>(rs, HttpStatus.OK);
+}
+```
+
+No mapper context, no pagination, no related objects — a single number. The configured variant (`/count/{searchId}`) delegates to `<X>SearchConfigService.countConfigured(searchId, params, narrow)`; `/group/{searchId}` delegates to `groupConfigured(searchId, params, narrow, groupFields, sort, pagination)`.
 
 ---
 
 ## API Contract
+
+### Group API
 
 **Request (body):**
 
@@ -378,7 +506,8 @@ The controller accepts `@SimplePaginationParams` (offset/limit via query params,
   "search": {
     "businessAccountIdList": ["uuid-1", "uuid-2"]
   },
-  "groupFields": ["userId", "businessAccountId"]
+  "groupFields": ["userId", "businessAccountId"],
+  "sort": "COUNT_DESC"
 }
 ```
 
@@ -388,7 +517,7 @@ The controller accepts `@SimplePaginationParams` (offset/limit via query params,
 
 ```json
 {
-  "counts": [
+  "groups": [
     {
       "userId": "user-uuid-1",
       "businessAccountId": "ba-uuid-1",
@@ -410,17 +539,36 @@ The controller accepts `@SimplePaginationParams` (offset/limit via query params,
 
 Fields not included in `groupFields` are `null`. `count` is the number of records in the group. `pagination.total` is the total number of distinct groups (not the total number of records).
 
+### Count API
+
+**Request (body):**
+
+```json
+{
+  "search": {
+    "businessAccountIdList": ["uuid-1", "uuid-2"]
+  }
+}
+```
+
+**Response:**
+
+```json
+{ "count": 1234 }
+```
+
 ---
 
 ## Critical Rules
 
 1. **Only direct fields** — `groupField` works only with direct entity fields. JOIN fields (`user.name`, etc.) are not supported.
-2. **groupFields are mandatory** — if the Set is empty → return the total number of records matching the search criteria.
+2. **groupFields are mandatory** — if the Set is empty → return the total number of records matching the search criteria (single-element `groups` list). Clients that need only the total should prefer the lighter `/count` API.
 3. **NULL grouping** — PostgreSQL `GROUP BY` automatically groups `NULL` into a separate group. This is correct behavior.
-4. **SearchDTO without sort** — count API does not support sorting, only filtering criteria.
-5. **Type safety** — enum whitelist, invalid `groupField` → 400 from Jackson.
+4. **Sort scope** — `/count` never accepts sort (single scalar). `/group` accepts only the shared `GroupSort` enum (`VALUE_ASC`/`VALUE_DESC`/`COUNT_ASC`/`COUNT_DESC`); default is `COUNT_DESC`. Row-level sort fields from the search API are not valid group sort keys — a group row exposes only its value(s) and its count. Group sorting is implemented **in Java** (`EntitySearchService`), never as SQL ORDER BY — display values (related names, i18n) are not what raw group columns hold.
+5. **Type safety** — enum whitelist, invalid `groupField`/`sortField` → 400 from Jackson.
 6. **No primary key** — do not put `id` in a group enum. Grouping by the primary key yields one group per row.
 7. **No request-fixed field** — do not group by a column the search already pins from the token (the caller's domain id). Every row shares that value.
+8. **No high-cardinality fields** — do not add timestamp/date fields (e.g., `createdAt`, `lastActivityAt`, `updatedAt`) as group fields. Each value is almost unique, producing one group per row. Only low-cardinality fields (UUID references to related entities, enums, booleans, status IDs) are valid grouping candidates. An entity without such fields gets no Group API at all.
 
 ---
 
@@ -428,12 +576,10 @@ Fields not included in `groupFields` are `null`. `count` is the number of record
 
 ### Available groupField Values
 
-| Enum value          | Entity field        | Type          | Field in CountDTOv1 |
+| Enum value          | Entity field        | Type          | Field in GroupDTOv1 |
 | ------------------- | ------------------- | ------------- | ------------------- |
 | `userId`            | `userId`            | UUID          | `userId`            |
 | `businessAccountId` | `businessAccountId` | UUID          | `businessAccountId` |
-
-> **Do NOT add timestamp/date fields** (e.g., `createdAt`, `lastActivityAt`, `updatedAt`) as group fields. These have high cardinality — each value is almost unique — producing one group per row. GROUP BY on such fields is meaningless and returns as many groups as there are records. Only low-cardinality fields (UUID references to related entities, enums, booleans, status IDs) are valid grouping candidates.
 
 ### Request Examples
 
@@ -455,15 +601,15 @@ Fields not included in `groupFields` are `null`. `count` is the number of record
 { "groupFields": [] }
 ```
 
-→ response: `{ "counts": [{ "count": 1234 }] }`
+→ response: `{ "groups": [{ "count": 1234 }] }` (prefer `POST /count` for this)
 
 ---
 
 ## Example: Resource
 
-`POST /private/resource/count/v1`. Reuses `ResourceSearchDTOv1`. Guarded by `RESOURCE_MANAGE` or `RESOURCE_VIEW`. Show modes `showResource2UserMode` and `showResource2StorageMode` load the grouped reference into `relatedObjects` only when that field is in `groupFields`.
+`POST /private/resource/group/v1`. Reuses `ResourceSearchDTOv1`. Guarded by `RESOURCE_MANAGE` or `RESOURCE_VIEW`. Show modes `showResource2UserMode` and `showResource2StorageMode` load the grouped reference into `relatedObjects` only when that field is in `groupFields`.
 
-| Enum value | Entity field | Type | Field in CountDTOv1 |
+| Enum value | Entity field | Type | Field in GroupDTOv1 |
 | --- | --- | --- | --- |
 | `uploadedByUserId` | `uploadedByUserId` | UUID | `uploadedByUserId` |
 | `storageId` | `storageId` | UUID | `storageId` |
@@ -484,10 +630,10 @@ Fields not included in `groupFields` are `null`. `count` is the number of record
 
 | Phase | What                                                                                                              | Status   |
 | ----- | ----------------------------------------------------------------------------------------------------------------- | -------- |
-| 1     | GroupField enum + CountRq/Rs DTO + CountService for DomainBusinessAccountUser                                     | Done     |
-| 2     | Abstract `EntitySearchService` + `EntitySearch` + `CountQueryExecutor` — eliminated code duplication              | Done     |
+| 1     | GroupField enum + GroupRq/Rs DTO + GroupService for DomainBusinessAccountUser                                     | Done     |
+| 2     | Abstract `EntitySearchService` + `EntitySearch` + `GroupQueryExecutor` — eliminated code duplication              | Done     |
 | 3     | Generalization to 3-5 priority APIs using EntitySearchService template                                            | Next     |
-| 4     | Template for new count/search APIs (enum mandatory, extend EntitySearchService)                                   | Ongoing  |
+| 4     | Template for new group/search APIs (enum mandatory, extend EntitySearchService)                                   | Ongoing  |
 
 ---
 

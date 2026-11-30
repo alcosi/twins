@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.pagination.SimplePagination;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -18,17 +17,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
-import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dto.rest.link.TwinLinkCountRqDTOv1;
 import org.twins.core.dto.rest.link.TwinLinkCountRsDTOv1;
-import org.twins.core.mappers.rest.link.TwinLinkCountRestDTOMapper;
 import org.twins.core.mappers.rest.link.TwinLinkSearchDTOReverseMapper;
-import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.pagination.PaginationMapper;
-import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.twinlink.TwinLinkSearchService;
 
@@ -40,31 +33,20 @@ import org.twins.core.service.twinlink.TwinLinkSearchService;
 public class TwinLinkCountController extends ApiController {
     private final TwinLinkSearchService twinLinkSearchService;
     private final TwinLinkSearchDTOReverseMapper twinLinkSearchDTOReverseMapper;
-    private final TwinLinkCountRestDTOMapper twinLinkCountRestDTOMapper;
-    private final PaginationMapper paginationMapper;
-    private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "twinLinkCountV1", summary = "Return count of twin links grouped by specified fields")
+    @Operation(operationId = "twinLinkCountV1", summary = "Total twin links count by search")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", content = {
+            @ApiResponse(responseCode = "200", description = "Twin links count", content = {
                     @Content(mediaType = "application/json", schema =
                     @Schema(implementation = TwinLinkCountRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
-    @PostMapping(value = "/private/twin_link/search/count/v1")
+    @PostMapping(value = "/private/twin_link/count/v1")
     public ResponseEntity<?> twinLinkCountV1(
-            @MapperContextBinding(roots = TwinLinkCountRestDTOMapper.class, response = TwinLinkCountRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid TwinLinkCountRqDTOv1 request) {
         TwinLinkCountRsDTOv1 rs = new TwinLinkCountRsDTOv1();
         try {
-            var results =
-                    twinLinkSearchService.countByGroupFields(twinLinkSearchDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), pagination);
-            rs
-                    .setCounts(twinLinkCountRestDTOMapper.convertCollection(results.getList(), mapperContext))
-                    .setPagination(paginationMapper.convert(results))
-                    .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
+            rs.setCount(twinLinkSearchService.count(twinLinkSearchDTOReverseMapper.convert(request.getSearch())));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

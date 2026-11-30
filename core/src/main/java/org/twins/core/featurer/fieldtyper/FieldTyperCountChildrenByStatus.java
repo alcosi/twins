@@ -34,7 +34,7 @@ public interface FieldTyperCountChildrenByStatus {
         return result;
     }
 
-    default Long getCountResult(Properties properties, TwinEntity twinEntity, TwinRepository twinRepository) {
+    default Long getGroupResult(Properties properties, TwinEntity twinEntity, TwinRepository twinRepository) {
         return exclude.extract(properties) ?
                 twinRepository.countChildrenTwinsWithStatusNotIn(twinEntity.getId(), childrenTwinStatusIdList.extract(properties)) :
                 twinRepository.countChildrenTwinsWithStatusIn(twinEntity.getId(), childrenTwinStatusIdList.extract(properties));

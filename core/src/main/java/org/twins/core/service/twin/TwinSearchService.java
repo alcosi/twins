@@ -310,20 +310,20 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         basicSearch.setDbuMembershipCheck(detectedCheck);
     }
 
-    public Map<UUID, Long> countByGroupFields(BasicSearch basicSearch, TwinEntity.BasicField basicField) throws ServiceException {
-        return countByGroupFields(basicSearch, basicField.getId());
+    public Map<UUID, Long> groupByFields(BasicSearch basicSearch, TwinEntity.BasicField basicField) throws ServiceException {
+        return groupByFields(basicSearch, basicField.getId());
     }
 
     /**
      * Provider path for twin grouping: basic system field -> direct root field (reusing the
      * {@link #convertToEntityField(UUID)} groupable whitelist); dynamic twin class field ->
      * {@link org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage#countGroup}. Provider order
-     * matches the {@code groupFields} iteration (the row columns are read back in that order).
+     * matches {@code fieldOrder} (the row columns are read back in that order).
      */
     @Override
-    protected List<GroupExpressionProvider<TwinEntity>> resolveGroupProviders(BasicSearch search, Set<UUID> groupFields) throws ServiceException {
-        List<GroupExpressionProvider<TwinEntity>> providers = new ArrayList<>(groupFields.size());
-        for (UUID fieldId : groupFields) {
+    protected List<GroupExpressionProvider<TwinEntity>> resolveGroupProviders(BasicSearch search, List<UUID> fieldOrder) throws ServiceException {
+        List<GroupExpressionProvider<TwinEntity>> providers = new ArrayList<>(fieldOrder.size());
+        for (UUID fieldId : fieldOrder) {
             TwinEntity.BasicField basicField = TwinEntity.BasicField.convertOrNull(fieldId);
             if (basicField != null) {
                 providers.add(GroupExpressionProvider.ofField(convertToEntityField(fieldId)));

@@ -67,7 +67,7 @@ public class TwinValidatorTwinChildrenBooleanFieldHasValue extends TwinValidator
                 .setTwinClassExtendsHierarchyContainsIdList(childrenTwinClassId.extract(properties))
                 .setFieldsFilter(new TwinFieldFilter().addClause(new TwinFieldClause().addCondition(fieldSearch)));
 
-        Map<UUID, Long> headTwinIdToChildrenCount = twinSearchService.countByGroupFields(basicSearch, TwinEntity.BasicField.HEAD_TWIN_ID);
+        Map<UUID, Long> headTwinIdToChildrenCount = twinSearchService.groupByFields(basicSearch, TwinEntity.BasicField.HEAD_TWIN_ID);
 
         CollectionValidationResult collectionValidationResult = new CollectionValidationResult();
         for (var twinEntity : twinEntityCollection) {

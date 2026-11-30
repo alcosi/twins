@@ -84,11 +84,14 @@ Twins support hierarchies (parent-child via `headTwinId`) and multi-tenant owner
 - `GET    /private/twin/{twinId}/v2` — view single twin
 - `GET    /private/twin_by_alias/{twinAlias}/v2` — lookup by alias
 - `POST   /private/twin/search/v4` — search with pagination + sorting + lazy relations + show modes
-- `POST   /private/twin/search/count/v1` — count with grouping
-- `POST   /private/twin/count/v1` — count (lightweight variant)
 - `POST   /private/twin/search/{searchId}/v1` — execute saved search
 - `POST   /private/twin/search_by_alias/{searchAlias}/v1` — search by alias
-- `POST   /private/twin/search_by_alias/count/v1` — count by alias
+- `POST   /private/twin/count/v1` — total count by search
+- `POST   /private/twin/count/{searchId}/v1` — total count by saved search
+- `POST   /private/twin/group/v1` — grouped counts by search (group by TwinClassFieldId)
+- `POST   /private/twin/group/{searchId}/v1` — grouped counts by saved search
+- `POST   /private/twin/search/count/v1` — batch count for a list of searches (legacy)
+- `POST   /private/twin/search_by_alias/count/v1` — batch count by alias (legacy)
 - `POST   /private/twin/{twinId}/field/{fieldKey}/v2` — set single field value
 - `GET    /private/twin/{twinId}/field/{fieldKey}/v1` — get single field value
 - `POST   /private/twin/{twinId}/field_list/v1` — set multiple field values

@@ -46,7 +46,7 @@ public class TwinValidatorTwinAllChildrenInStatuses extends TwinValidator {
         search
                 .addTwinClassId(classId, false)
                 .addStatusId(statusId, true);
-        Map<UUID, Long> counts = twinSearchService.countByGroupFields(search, TwinEntity.BasicField.HEAD_TWIN_ID);
+        Map<UUID, Long> counts = twinSearchService.groupByFields(search, TwinEntity.BasicField.HEAD_TWIN_ID);
         CollectionValidationResult result = new CollectionValidationResult();
         for (var twinEntity : twinEntityCollection) {
             long count = counts.getOrDefault(twinEntity.getId(), 0L);

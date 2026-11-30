@@ -37,7 +37,7 @@ public class TwinValidatorTwinHasChildrenInStatuses extends TwinValidator {
         search
                 .addStatusId(statusIdSet, false); // consider freeze status from twin class
 
-        Map<UUID, Long> counts = twinSearchService.countByGroupFields(search, TwinEntity.BasicField.HEAD_TWIN_ID);
+        Map<UUID, Long> counts = twinSearchService.groupByFields(search, TwinEntity.BasicField.HEAD_TWIN_ID);
         CollectionValidationResult result = new CollectionValidationResult();
         for (var twinEntity : twinEntityCollection) {
             long count = counts.getOrDefault(twinEntity.getId(), 0L);

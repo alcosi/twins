@@ -17,11 +17,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.twins.core.dao.specifications.CountQueryExecutor;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
-import org.twins.core.domain.CountResult;
+import org.twins.core.dao.specifications.GroupQueryExecutor;
+import org.twins.core.domain.GroupResult;
 import org.twins.core.domain.search.EntitySearch;
 import org.twins.core.enums.SortDirection;
+import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.auth.AuthService;
 
@@ -32,7 +33,7 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     @Autowired
     protected AuthService authService;
     @Autowired
-    protected CountQueryExecutor countQueryExecutor;
+    protected GroupQueryExecutor groupQueryExecutor;
     @Autowired
     protected EntityManager entityManager;
 
@@ -233,65 +234,67 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     protected void preloadSortFields(Set<SF> sortFields) throws ServiceException {
     }
 
-    public Map<GF, Long> countByGroupFields(S search, GF groupField) throws ServiceException {
+    public Map<GF, Long> groupByFields(S search, GF groupField) throws ServiceException {
         if (search == null)
             search = newSearch();
         Specification<E> filterSpec = createFilterSpecification(search);
         var entityGroupFields = List.of(convertToEntityField(groupField));
-        List<Object[]> rows = countQueryExecutor.executeGroupedCount(entityClass(), filterSpec, entityGroupFields);
+        List<Object[]> rows = groupQueryExecutor.executeGroupedCount(entityClass(), filterSpec, entityGroupFields);
         Map<GF, Long> resultMap = new HashMap<>();
         for (Object[] result : rows) resultMap.put((GF) result[0], (Long) result[1]);
         return resultMap;
     }
 
-    public List<CountResult<E, GF>> countByGroupFields(S search, Set<GF> groupFields) throws ServiceException {
+    public List<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields) throws ServiceException {
         if (search == null)
             search = newSearch();
-        Specification<E> filterSpec = createFilterSpecification(search);
 
         if (groupFields == null || groupFields.isEmpty()) {
-            long total = jpaSpecificationExecutor().count(filterSpec);
-            return List.of(new CountResult<E, GF>().setCount(total));
+            long total = jpaSpecificationExecutor().count(createFilterSpecification(search));
+            return List.of(new GroupResult<E, GF>().setCount(total));
         }
 
-        List<GroupExpressionProvider<E>> providers = resolveGroupProviders(search, groupFields);
-        List<Object[]> rows;
+        List<GF> fieldOrder = new ArrayList<>(groupFields);
+        return mapGroupResults(loadGroupRows(search, fieldOrder), fieldOrder);
+    }
+
+    private List<Object[]> loadGroupRows(S search, List<GF> fieldOrder) throws ServiceException {
+        Specification<E> filterSpec = createFilterSpecification(search);
+        List<GroupExpressionProvider<E>> providers = resolveGroupProviders(search, fieldOrder);
         if (providers != null) {
-            rows = countQueryExecutor.executeGroupedCountByProviders(entityClass(), filterSpec, providers);
-        } else {
-            List<String> entityGroupFields = new ArrayList<>(groupFields.size());
-            for (var field : groupFields) {
-                entityGroupFields.add(convertToEntityField(field));
-            }
-            rows = countQueryExecutor.executeGroupedCount(entityClass(), filterSpec, entityGroupFields);
+            return groupQueryExecutor.executeGroupedCountByProviders(entityClass(), filterSpec, providers);
         }
-        return mapCountResults(rows, groupFields);
+        List<String> entityGroupFields = new ArrayList<>(fieldOrder.size());
+        for (var field : fieldOrder) {
+            entityGroupFields.add(convertToEntityField(field));
+        }
+        return groupQueryExecutor.executeGroupedCount(entityClass(), filterSpec, entityGroupFields);
     }
 
     /**
      * Opt-in hook for services whose group dimensions need JOINs (dynamic fields, links).
      * Default {@code null} keeps the legacy {@link #convertToEntityField(GF)} String path
      * (direct root fields only). Override to return one provider per groupField, in the SAME
-     * iteration order as {@code groupFields} (the row columns are read back in that order).
+     * order as {@code fieldOrder} (the row columns are read back in that order).
      */
-    protected List<GroupExpressionProvider<E>> resolveGroupProviders(S search, Set<GF> groupFields) throws ServiceException {
+    protected List<GroupExpressionProvider<E>> resolveGroupProviders(S search, List<GF> fieldOrder) throws ServiceException {
         return null;
     }
 
-    private List<CountResult<E, GF>> mapCountResults(
+    private List<GroupResult<E, GF>> mapGroupResults(
             List<Object[]> rows,
-            Set<GF> groupFields) {
+            List<GF> fieldOrder) {
         return rows.stream().map(row -> {
             E entity = newEntity();
             int i = 0;
-            for (GF field : groupFields) {
+            for (GF field : fieldOrder) {
                 mapGroupedField(entity, field, row[i]);
                 i++;
             }
-            return new CountResult<E, GF>()
+            return new GroupResult<E, GF>()
                     .setEntity(entity)
                     .setCount((Long) row[i])
-                    .setGroupFields(groupFields);
+                    .setGroupFields(new LinkedHashSet<>(fieldOrder));
         }).toList();
     }
 
@@ -299,40 +302,130 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
 
     protected abstract E newEntity();
 
-    public PaginationResult<CountResult<E, GF>> countByGroupFields(S search, Set<GF> groupFields, SimplePagination pagination) throws ServiceException {
+    /**
+     * The Group API is limited to low-cardinality fields by convention, so the full group list
+     * is small: rows are loaded unpaginated, then sorted and paginated in memory. Sorting happens
+     * in Java (not SQL ORDER BY) because {@link GroupSort#VALUE_ASC}/{@link GroupSort#VALUE_DESC}
+     * must follow the values displayed to the client (related entity names, i18n), which the raw
+     * group columns (ids, i18n keys) do not represent.
+     */
+    public PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields, GroupSort sort, SimplePagination pagination) throws ServiceException {
         if (search == null)
             search = newSearch();
-        Specification<E> filterSpec = createFilterSpecification(search);
 
         if (groupFields == null || groupFields.isEmpty()) {
-            long total = jpaSpecificationExecutor().count(filterSpec);
-            PaginationResult<CountResult<E, GF>> result = new PaginationResult<>();
+            long total = jpaSpecificationExecutor().count(createFilterSpecification(search));
+            PaginationResult<GroupResult<E, GF>> result = new PaginationResult<>();
             result
-                    .setList(List.of(new CountResult<E, GF>().setCount(total)))
+                    .setList(List.of(new GroupResult<E, GF>().setCount(total)))
                     .setTotal(1)
                     .setOffset(pagination.getOffset())
                     .setLimit(pagination.getLimit());
             return result;
         }
 
-        List<GroupExpressionProvider<E>> providers = resolveGroupProviders(search, groupFields);
-        Page<Object[]> page;
-        if (providers != null) {
-            page = countQueryExecutor.executeGroupedCountPaginatedByProviders(entityClass(), filterSpec, providers, pagination);
-        } else {
-            List<String> entityGroupFields = new ArrayList<>(groupFields.size());
-            for (var field : groupFields) {
-                entityGroupFields.add(convertToEntityField(field));
-            }
-            page = countQueryExecutor.executeGroupedCountPaginated(entityClass(), filterSpec, entityGroupFields, pagination);
-        }
-        List<CountResult<E, GF>> results = mapCountResults(page.getContent(), groupFields);
-        PaginationResult<CountResult<E, GF>> pr = new PaginationResult<>();
-        pr.setList(results);
-        pr.setTotal(page.getTotalElements());
+        List<GF> fieldOrder = new ArrayList<>(groupFields);
+        List<Object[]> rows = loadGroupRows(search, fieldOrder);
+        List<GroupResult<E, GF>> results = mapGroupResults(sortGroupRows(rows, fieldOrder, sort), fieldOrder);
+        int total = results.size();
+        int from = Math.min(pagination.getOffset(), total);
+        int to = Math.min(from + pagination.getLimit(), total);
+        PaginationResult<GroupResult<E, GF>> pr = new PaginationResult<>();
+        pr.setList(results.subList(from, to));
+        pr.setTotal((long) total);
         pr.setOffset(pagination.getOffset());
         pr.setLimit(pagination.getLimit());
         return pr;
+    }
+
+    /**
+     * Bulk preload hook for group sort keys, invoked once before key extraction in
+     * {@link #sortGroupRows}. Default no-op. Override (together with {@link #toGroupSortValue})
+     * when sort keys resolve related/i18n data: batch-load it here so key extraction does not
+     * hit the DB per row (N+1 guard).
+     */
+    protected void preloadGroupSortValues(List<Object[]> rows, List<GF> fieldOrder) throws ServiceException {
+    }
+
+    /**
+     * Converts a raw grouped row value into a sort key for {@link GroupSort#VALUE_ASC}/{@link GroupSort#VALUE_DESC}
+     * ordering and the COUNT_* tie-breaker. Default returns the raw value as-is (correct for
+     * enums, booleans, numbers, dates, strings). UUID group values (related entities) sort
+     * deterministically but NOT by their displayed name — override in services whose group
+     * values are displayed via related entities or i18n and return the display string instead.
+     */
+    protected Comparable<?> toGroupSortValue(GF field, Object rawValue) throws ServiceException {
+        if (rawValue == null || rawValue instanceof Comparable<?>) {
+            return (Comparable<?>) rawValue;
+        }
+        return String.valueOf(rawValue);
+    }
+
+    private List<Object[]> sortGroupRows(List<Object[]> rows, List<GF> fieldOrder, GroupSort sort) throws ServiceException {
+        final GroupSort effectiveSort = sort == null ? GroupSort.COUNT_DESC : sort;
+        int countIdx = fieldOrder.size();
+
+        preloadGroupSortValues(rows, fieldOrder);
+
+        // Precompute sort keys once per row: toGroupSortValue may resolve related/i18n data
+        record RowWithKeys(Object[] row, Comparable<?>[] keys) {
+        }
+        List<RowWithKeys> decorated = new ArrayList<>(rows.size());
+        for (Object[] row : rows) {
+            Comparable<?>[] keys = new Comparable<?>[countIdx + 1];
+            for (int i = 0; i < countIdx; i++) {
+                keys[i] = toGroupSortValue(fieldOrder.get(i), row[i]);
+            }
+            keys[countIdx] = (Long) row[countIdx];
+            decorated.add(new RowWithKeys(row, keys));
+        }
+
+        decorated.sort((r1, r2) -> {
+            switch (effectiveSort) {
+                case VALUE_ASC, VALUE_DESC -> {
+                    // group key combinations are unique, so value ordering is fully deterministic
+                    int sign = effectiveSort == GroupSort.VALUE_ASC ? 1 : -1;
+                    for (int i = 0; i < countIdx; i++) {
+                        int c = compareGroupKeys(r1.keys()[i], r2.keys()[i]);
+                        if (c != 0) {
+                            return sign * c;
+                        }
+                    }
+                    return 0;
+                }
+                case COUNT_ASC, COUNT_DESC -> {
+                    int sign = effectiveSort == GroupSort.COUNT_ASC ? 1 : -1;
+                    int c = Long.compare((Long) r1.keys()[countIdx], (Long) r2.keys()[countIdx]);
+                    if (c != 0) {
+                        return sign * c;
+                    }
+                    // tie-breaker: group values ASC so groups sharing the same count keep a fixed order
+                    for (int i = 0; i < countIdx; i++) {
+                        c = compareGroupKeys(r1.keys()[i], r2.keys()[i]);
+                        if (c != 0) {
+                            return c;
+                        }
+                    }
+                    return 0;
+                }
+            }
+            return 0;
+        });
+        return decorated.stream().map(RowWithKeys::row).toList();
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static int compareGroupKeys(Comparable a, Comparable b) {
+        if (a == b) {
+            return 0;
+        }
+        if (a == null) {
+            return 1; // nulls last
+        }
+        if (b == null) {
+            return -1;
+        }
+        return a.compareTo(b);
     }
 
     protected Specification<E> createFilterSpecification(S search) throws ServiceException {

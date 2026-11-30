@@ -40,7 +40,7 @@ public class TwinValidatorCountOfTwinsSameTwinClassGTEValue extends TwinValidato
         var search = new BasicSearch();
         search
                 .setTwinClassIdList(twinsGroupedByClass.getGroupedKeySet());
-        Map<UUID, Long> counts = twinSearchService.countByGroupFields(search, TwinEntity.BasicField.TWIN_CLASS_ID);
+        Map<UUID, Long> counts = twinSearchService.groupByFields(search, TwinEntity.BasicField.TWIN_CLASS_ID);
         var collectionValidationResult = new CollectionValidationResult();
         for (var twinEntity : twinEntityCollection) {
             long count = counts.getOrDefault(twinEntity.getTwinClassId(), 0L);

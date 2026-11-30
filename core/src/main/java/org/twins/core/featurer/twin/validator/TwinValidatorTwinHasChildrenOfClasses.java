@@ -35,7 +35,7 @@ public class TwinValidatorTwinHasChildrenOfClasses extends TwinValidator {
         Set<UUID> classIdSet = classIds.extract(properties);
         BasicSearch search = new BasicSearch();
         search.addTwinClassExtendsHierarchyContainsId(classIdSet);
-        Map<UUID, Long> counts = twinSearchService.countByGroupFields(search, TwinEntity.BasicField.HEAD_TWIN_ID);
+        Map<UUID, Long> counts = twinSearchService.groupByFields(search, TwinEntity.BasicField.HEAD_TWIN_ID);
         CollectionValidationResult result = new CollectionValidationResult();
         for (var twinEntity : twinEntityCollection) {
             long count = counts.getOrDefault(twinEntity.getId(), 0L);
