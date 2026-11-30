@@ -14,6 +14,7 @@ import org.cambium.common.util.MapUtils;
 import org.cambium.common.util.PaginationUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.twins.core.dao.specifications.CountQueryExecutor;
@@ -91,8 +92,18 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
             sortFields = defaultSortMap();
         Specification<E> spec = addClientSorting(sortFields, pagination, createFilterSpecification(search));
         spec = addSortTieBreaker(spec);
-        Page<E> page = jpaSpecificationExecutor().findAll(spec, PaginationUtils.pageableOffset(pagination.setSort(null)));
+        Page<E> page = jpaSpecificationExecutor().findAll(spec, pageable(pagination.setSort(null)));
         return PaginationUtils.convertInPaginationResult(page, pagination);
+    }
+
+    /**
+     * Offset/limit → Pageable for the paged {@link #search}. The platform default is the strict
+     * page-index conversion ({@link PaginationUtils#pageableOffset}): an offset that is not a
+     * multiple of the limit is rejected. Override for entities that must accept arbitrary offsets
+     * (twin: concat executor child windows) with an offset-based pageable.
+     */
+    protected Pageable pageable(SimplePagination pagination) throws ServiceException {
+        return PaginationUtils.pageableOffset(pagination);
     }
 
     /**

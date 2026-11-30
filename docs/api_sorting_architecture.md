@@ -180,14 +180,15 @@ The base class encapsulates common logic: obtaining `domainId` from `AuthService
 
 The concrete service implements only entity-specific methods: filters, switch by sort enum, and group field mapping.
 
-#### Default direction, id tie-breaker, sort-field preloading, pre-search hook
+#### Default direction, id tie-breaker, sort-field preloading, pre-search hook, pageable seam
 
-Four opt-in hooks refine the paged `search()`:
+Five opt-in hooks refine the paged `search()`:
 
 - **`defaultSortDirection()`** — ASC by default; override for entities whose natural listing order is descending (twin overrides to DESC: `CREATED_AT DESC` is the entity default, independent of any pagination query sort). An empty/null sort map in the paged `search(S, pagination, Map)` falls back to `defaultSortMap()`, so callers never re-implement the default branch.
 - **`sortTieBreakerEnabled()`** — on by default: the entity id (resolved from the JPA metamodel) is appended as the last ORDER BY key (`addSortTieBreaker`). Sort keys are not unique, and without a deterministic total order separate page requests may return duplicates/skips on equal keys. The id is the PK, so the extra key is practically free. Override to `false` only when the order must stay fully caller-defined. The same tie-breaker closes the configured-search pipeline (`ConfiguredSearchService.runConfiguredSearch`).
 - **`preloadSortFields(Set<SF>)`** — no-op by default (enum sort fields carry no metadata). Override when the sort field type is a dynamic id whose metadata `createSortSpecification` resolves field-by-field: one bulk query loads that metadata and either fills it into the sort keys or warms the persistence context, so the per-field lookups no longer hit the DB (N+1 guard). For twin the sort key is `TwinSort` (twinClassFieldId + nullable `TwinClassFieldEntity` metadata): the override batch-fills the metadata into the keys via `loadTwinClassFieldsForTwinSorts` — keys compare by field id only (`@EqualsAndHashCode.Exclude` on the metadata), so filling a key already inserted into the sort map does not corrupt the map.
 - **`prepareSearch(S)`** — no-op pre-query mutation hook, invoked once per paged `search()` before the filter specification is built. Twin uses it for the upfront DBU system-class check (`detectSystemClassSearchCheck`: excludes system USER/BUSINESS_ACCOUNT twins from a classless search even for DOMAIN_TWINS_VIEW_ALL holders). Count, `searchIds` and the unpaged list keep their legacy semantics without it.
+- **`pageable(SimplePagination)`** — offset/limit → Pageable conversion. The platform default is strict: an offset that is not a multiple of the limit is rejected (`PaginationUtils.pageableOffset`, page-index based). Twin overrides it with an offset-based `OffsetLimitPageRequest`, because concat executor child windows are inherently unaligned (e.g. offset 23 / limit 7) — so the executor pipeline runs the standard `search()` funnel, no twin-specific execution method is needed.
 
 ### 8. SearchRqDTOReverseMapper — mapping search + sort
 

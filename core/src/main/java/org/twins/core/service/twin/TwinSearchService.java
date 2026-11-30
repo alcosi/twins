@@ -12,13 +12,10 @@ import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
 import org.cambium.common.util.CollectionUtils;
-import org.cambium.common.util.MapUtils;
 import org.cambium.common.util.PaginationUtils;
 import org.cambium.featurer.FeaturerService;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Service;
@@ -68,11 +65,12 @@ import static org.twins.core.dao.specifications.twin.TwinSpecification.*;
  *
  * <p>Twin-specific free executions: the paged free search is the standard base
  * {@code search(S, SimplePagination, Map)} pipeline — twin specifics are the {@link #prepareSearch}
- * hook (the upfront DBU system-class check), the CREATED_AT DESC entity default and {@link TwinSort}
- * sort keys with batch-preloaded field metadata. {@link #findTwinsUnaligned} repeats the same
- * pipeline for unaligned offsets, and {@link #findTwins(List, SimplePagination)} is the temporal
- * multi-search merge. Search objects stay sort-free: sorting is always an explicit execution
- * parameter (the same object drives count queries, where ORDER BY is meaningless).</p>
+ * hook (the upfront DBU system-class check), the CREATED_AT DESC entity default, {@link TwinSort}
+ * sort keys with batch-preloaded field metadata and the {@link #pageable} seam accepting unaligned
+ * offsets (concat executor child windows). The only extra execution is the temporal multi-search
+ * merge ({@link #findTwins(List, SimplePagination)}). Search objects stay sort-free: sorting is
+ * always an explicit execution parameter (the same object drives count queries, where ORDER BY is
+ * meaningless).</p>
  *
  * <p>Saved-search execution ({@code twin_search}/{@code twin_search_predicate} expansion and the
  * TwinSearchExecutor pipeline) lives in {@link TwinSearchConfigService}; alias resolution and
@@ -184,6 +182,19 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     @Override
     protected void preloadSortFields(Set<TwinSort> sortFields) throws ServiceException {
         loadTwinClassField(sortFields);
+    }
+
+    /**
+     * Twin accepts unaligned offsets (concat executor child windows are not multiples of the
+     * limit), so the strict page-index conversion is replaced by an offset-based pageable.
+     */
+    @Override
+    protected Pageable pageable(SimplePagination pagination) throws ServiceException {
+        if (pagination.getLimit() < 1)
+            throw new ServiceException(ErrorCodeTwins.PAGINATION_LIMIT_ERROR);
+        if (pagination.getOffset() < 0)
+            throw new ServiceException(ErrorCodeTwins.PAGINATION_ERROR, "pagination offset cannot be negative");
+        return new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), pagination.getSort());
     }
 
     @Override
@@ -389,27 +400,6 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         Map<GT, Long> resultMap = new HashMap<>();
         for (Object[] result : results) resultMap.put((GT) result[0], (Long) result[1]);
         return resultMap;
-    }
-
-    /**
-     * Same query as the standard paged {@code search}, including its sort (client sorts or the
-     * entity default, plus the id tie-breaker), but the offset does not have to be a multiple of
-     * the limit. Cannot reuse the base {@code search} funnel: the pageable-offset helper computes
-     * the page index as offset/limit, so an unaligned offset would be misinterpreted.
-     */
-    public PaginationResult<TwinEntity> findTwinsUnaligned(BasicSearch basicSearch, Map<TwinSort, SortDirection> sorts, SimplePagination pagination) throws ServiceException {
-        if (pagination.getLimit() < 1)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_LIMIT_ERROR);
-        if (pagination.getOffset() < 0)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_ERROR, "pagination offset cannot be negative");
-        prepareSearch(basicSearch);
-        // addClientSorting clears the pagination query sort inside, so the pageable stays unsorted
-        // and the Specification orders (client/default sorts + the id tie breaker) rule the query
-        Specification<TwinEntity> spec = addClientSorting(MapUtils.isEmpty(sorts) ? defaultSortMap() : sorts, pagination, createTwinEntitySearchSpecification(basicSearch));
-        spec = addSortTieBreaker(spec);
-        Pageable pageable = new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), Sort.unsorted());
-        Page<TwinEntity> ret = twinRepository.findAll(spec, pageable);
-        return PaginationUtils.convertInPaginationResult(ret, pagination);
     }
 
     public void loadTwinClassField(Collection<TwinSort> twinSorts) throws ServiceException {

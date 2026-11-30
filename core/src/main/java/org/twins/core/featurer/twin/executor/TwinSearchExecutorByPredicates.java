@@ -38,7 +38,8 @@ public class TwinSearchExecutorByPredicates extends TwinSearchExecutor {
     protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination) throws ServiceException {
         BasicSearch basicSearch = twinSearchConfigService.toBasicSearch(search, namedParams, narrow);
         Map<TwinSort, SortDirection> sorts = twinSearchConfigService.resolveSorts(search, clientSorts);
-        return twinSearchService.findTwinsUnaligned(basicSearch, sorts, pagination);
+        // the twin pageable seam accepts unaligned offsets, so concat child windows fit the standard search
+        return twinSearchService.search(basicSearch, pagination, sorts);
     }
 
     @Override
