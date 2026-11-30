@@ -41,7 +41,7 @@ public class FaceWT006RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             case SHORT -> dst
                     .setKey(faceWT006TwinClassField.getField().getKey())
                     .setEditable(true);
-            case DETAILED -> dst
+            case DETAILED, MANAGED -> dst
                     .setKey(faceWT006TwinClassField.getField().getKey())
                     .setLabel(I18nCacheHolder.addId(faceWT006TwinClassField.getField().getNameI18nId()))
                     .setTwinClassFieldId(faceWT006TwinClassField.getField().getId())

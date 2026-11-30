@@ -22,6 +22,8 @@ import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.face.PointedFace;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twinpointer.TwinPointerService;
+import org.twins.core.service.twinpointer.TwinPointerValidatorRuleService;
 
 import java.util.*;
 import java.util.function.Function;
@@ -36,6 +38,8 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
     @Lazy
     private final AuthService authService;
     private final TwinService twinService;
+    private final TwinPointerService twinPointerService;
+    private final TwinPointerValidatorRuleService twinPointerValidatorRuleService;
     @Getter
     private final RequestTwinPointers requestFacePointers;
 
@@ -94,6 +98,32 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
                 FacePointedEntity::getFaceId,
                 FacePointedEntity::getFace,
                 FacePointedEntity::setFace);
+    }
+
+    public void loadTargetTwinPointers(PointedFace<? extends FacePointedEntity> src) throws ServiceException {
+        loadTargetTwinPointers(Collections.singletonList(src));
+    }
+
+    public void loadTargetTwinPointers(Collection<? extends PointedFace<? extends FacePointedEntity>> srcCollection) throws ServiceException {
+        twinPointerService.load(srcCollection.stream().map(PointedFace::getConfig).toList(),
+                FacePointedEntity::getTargetTwinPointerId,
+                FacePointedEntity::getTargetTwinPointer,
+                FacePointedEntity::setTargetTwinPointer);
+    }
+
+    public void loadTwinPointerValidatorRules(PointedFace<? extends FacePointedEntity> src) throws ServiceException {
+        loadTwinPointerValidatorRules(Collections.singletonList(src));
+    }
+
+    /**
+     * Bulk-loads the transient twinPointerValidatorRule of each pointed config (shipped as a related
+     * object in MANAGED face mode).
+     */
+    public void loadTwinPointerValidatorRules(Collection<? extends PointedFace<? extends FacePointedEntity>> srcCollection) throws ServiceException {
+        twinPointerValidatorRuleService.load(srcCollection.stream().map(PointedFace::getConfig).toList(),
+                FacePointedEntity::getTwinPointerValidatorRuleId,
+                FacePointedEntity::getTwinPointerValidatorRule,
+                FacePointedEntity::setTwinPointerValidatorRule);
     }
 
     public void loadFaces(TwinEntity src) {

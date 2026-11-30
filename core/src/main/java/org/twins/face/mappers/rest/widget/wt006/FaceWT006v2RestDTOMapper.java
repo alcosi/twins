@@ -7,6 +7,7 @@ import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt006.FaceWT006Entity;
 import org.twins.face.domain.widget.wt006.FaceWT006TwinClassField;
 import org.twins.face.dto.rest.widget.wt006.FaceWT006DTOv2;
@@ -32,6 +33,12 @@ public class FaceWT006v2RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Fa
                 .setLabel(I18nCacheHolder.addId(src.getConfig().getLabelI18nId()))
                 .setStyleClasses(src.getConfig().getStyleClasses())
                 .setFields(faceWT006v2FieldRestDTOMapper.convertCollection(fields));
+        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
+            dst
+                    .setTwinClassFieldSearchId(src.getConfig().getTwinClassFieldSearchId())
+                    .setFieldFilterFeaturerId(src.getConfig().getFieldFilterFeaturerId())
+                    .setFieldFilterParams(src.getConfig().getFieldFilterParams());
+        }
     }
 
     @Override

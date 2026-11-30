@@ -19,4 +19,7 @@ public class FaceWT005AccordionItemDTOv1 {
 
     @Schema(description = "label for header")
     public String label;
+
+    @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")
+    public UUID faceWT005Id;
 }

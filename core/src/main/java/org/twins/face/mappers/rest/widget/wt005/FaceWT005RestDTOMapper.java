@@ -33,7 +33,7 @@ public class FaceWT005RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) { // perhaps we need some separate mode
             case SHORT -> dst
                     .setKey(src.getConfig().getKey());
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 faceWT005Service.loadI18nTwinClassFields(src.getConfig());
                 dst
                         .setKey(src.getConfig().getKey())
@@ -57,7 +57,8 @@ public class FaceWT005RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
         var configs = srcCollection.stream().map(PointedFace::getConfig).toList();
         faceWT005Service.loadAccordionItems(configs);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.DETAILED
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED
                 || mapperContext.hasModeButNot(FaceWT005Modes.FaceWT0052TwinClassFieldMode.HIDE)) {
             faceWT005Service.loadI18nTwinClassFields(configs);
         }

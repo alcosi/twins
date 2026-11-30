@@ -1,14 +1,14 @@
 package org.twins.core.dao.twin;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.validator.ContainsTwinValidatorSet;
 import org.twins.core.dao.validator.TwinValidatorEntity;
 import org.twins.core.dao.validator.TwinValidatorSetEntity;
+import org.twins.core.domain.Identifiable;
 
 import java.util.UUID;
 
@@ -16,7 +16,8 @@ import java.util.UUID;
 @Entity
 @Accessors(chain = true)
 @Table(name = "twin_pointer_validator_rule")
-public class TwinPointerValidatorRuleEntity implements ContainsTwinValidatorSet {
+@FieldNameConstants
+public class TwinPointerValidatorRuleEntity implements ContainsTwinValidatorSet, Identifiable<UUID> {
     @Id
     @Column(name = "id")
     private UUID id;
@@ -27,22 +28,36 @@ public class TwinPointerValidatorRuleEntity implements ContainsTwinValidatorSet 
     @Column(name = "twin_validator_set_id")
     private UUID twinValidatorSetId;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "twin_pointer_id", insertable = false, updatable = false)
+    private TwinPointerEntity twinPointerSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_validator_set_id", insertable = false, updatable = false)
+    private TwinValidatorSetEntity twinValidatorSetSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private TwinPointerEntity twinPointer;
 
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<TwinValidatorEntity, UUID> twinValidatorKit;
+    private TwinValidatorSetEntity twinValidatorSet;
 
+    @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "twin_validator_set_id", insertable = false, updatable = false)
-    private TwinValidatorSetEntity twinValidatorSet;
+    private Kit<TwinValidatorEntity, UUID> twinValidatorKit;
 
     @Override
     public String easyLog(Level level) {

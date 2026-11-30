@@ -28,12 +28,14 @@ import org.twins.core.dao.permission.PermissionGroupEntity;
 import org.twins.core.dao.permission.PermissionSchemaEntity;
 import org.twins.core.dao.projection.ProjectionTypeEntity;
 import org.twins.core.dao.projection.ProjectionTypeGroupEntity;
+import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.scheduler.SchedulerEntity;
 import org.twins.core.dao.space.SpaceRoleEntity;
 import org.twins.core.dao.trigger.TwinTriggerEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinclass.*;
 import org.twins.core.dao.twinflow.TwinflowEntity;
@@ -118,7 +120,9 @@ public class MapperContext {
             HistoryTypeEntity.class,
             ActionRestrictionReasonEntity.class,
             TwinPointerEntity.class,
+            TwinPointerValidatorRuleEntity.class,
             StorageEntity.class,
+            ResourceEntity.class,
             FeaturerParams.class,
             EntityRef.class);
 

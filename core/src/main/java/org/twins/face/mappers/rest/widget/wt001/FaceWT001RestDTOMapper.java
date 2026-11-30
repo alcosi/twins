@@ -42,7 +42,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) { // perhaps we need some separate mode
             case SHORT -> dst
                     .setKey(config.getKey());
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 faceWT001ColumnService.loadColumns(config);
                 dst
                         .setKey(config.getKey())
@@ -55,6 +55,8 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                 if (searchParams != null && !searchParams.isEmpty()) {
                     dst.setSearchParams(searchParams);
                 }
+                if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED)
+                    dst.setContextId(config.getContextId());
             }
         }
 
@@ -70,7 +72,8 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
         List<FaceWT001Entity> configs = srcCollection.stream().map(PointedFace::getConfig).toList();
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.DETAILED) {
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             faceWT001ColumnService.loadColumns(configs);
             faceWT001Service.loadSearchParams(configs);
         }

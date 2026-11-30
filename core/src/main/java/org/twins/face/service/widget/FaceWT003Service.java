@@ -13,6 +13,7 @@ import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
+import org.twins.core.service.twinpointer.TwinPointerService;
 import org.twins.face.dao.widget.wt003.FaceWT003Entity;
 import org.twins.face.dao.widget.wt003.FaceWT003Repository;
 
@@ -31,6 +32,7 @@ public class FaceWT003Service extends FacePointedService<FaceWT003Entity> {
     private final FaceTwinPointerService faceTwinPointerService;
     private final ResourceService resourceService;
     private final TwinClassFieldService twinClassFieldService;
+    private final TwinPointerService twinPointerService;
 
     @Override
     public CrudRepository<FaceWT003Entity, UUID> entityRepository() {
@@ -87,5 +89,16 @@ public class FaceWT003Service extends FacePointedService<FaceWT003Entity> {
         twinClassFieldService.load(srcCollection,
                 new LoadedField<>(FaceWT003Entity::getTitleSubstitutionTwinClassFieldId, FaceWT003Entity::getSubstitutionTitleField, FaceWT003Entity::setSubstitutionTitleField),
                 new LoadedField<>(FaceWT003Entity::getMessageSubstitutionTwinClassFieldId, FaceWT003Entity::getSubstitutionMessageField, FaceWT003Entity::setSubstitutionMessageField));
+    }
+
+    public void loadSubstitutionFromTwinPointers(FaceWT003Entity src) throws ServiceException {
+        loadSubstitutionFromTwinPointers(Collections.singletonList(src));
+    }
+
+    public void loadSubstitutionFromTwinPointers(Collection<FaceWT003Entity> srcCollection) throws ServiceException {
+        twinPointerService.load(srcCollection,
+                FaceWT003Entity::getSubstitutionFromTwinPointerId,
+                FaceWT003Entity::getSubstitutionFromTwinPointer,
+                FaceWT003Entity::setSubstitutionFromTwinPointer);
     }
 }

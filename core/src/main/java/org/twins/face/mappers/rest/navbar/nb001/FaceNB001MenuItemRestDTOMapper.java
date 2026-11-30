@@ -6,7 +6,10 @@ import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
+import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.permission.PermissionRestDTOMapper;
+import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001MenuItemDTOv1;
@@ -23,6 +26,8 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
 
     @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001MenuItem2PermissionMode.class)
     private final PermissionRestDTOMapper permissionRestDTOMapper;
+    @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
+    private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
     public void map(FaceNB001MenuItemEntity src, FaceNB001MenuItemDTOv1 dst, MapperContext mapperContext) throws Exception {
@@ -47,6 +52,15 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2PermissionMode.HIDE)) {
             faceNB001MenuItemService.loadPermissions(src);
             permissionRestDTOMapper.postpone(src.getPermission(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001MenuItem2PermissionMode.SHORT));
+        }
+        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
+            dst
+                    .setFaceId(src.getFaceId())
+                    .setIconResourceId(src.getIconResourceId());
+            if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
+                // icon resources are already loaded above (icon url is mapped in every mode)
+                resourceRestDTOMapper.postpone(src.getIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
+            }
         }
     }
 

@@ -29,13 +29,15 @@ import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.permission.PermissionGroupEntity;
 import org.twins.core.dao.permission.PermissionSchemaEntity;
 import org.twins.core.dao.projection.ProjectionTypeEntity;
-import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.projection.ProjectionTypeGroupEntity;
+import org.twins.core.dao.resource.ResourceEntity;
+import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.scheduler.SchedulerEntity;
 import org.twins.core.dao.space.SpaceRoleEntity;
 import org.twins.core.dao.trigger.TwinTriggerEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinclass.*;
 import org.twins.core.dao.twinflow.TwinflowEntity;
@@ -73,6 +75,7 @@ import org.twins.core.mappers.rest.permission.PermissionRestDTOMapper;
 import org.twins.core.mappers.rest.permission.PermissionSchemaRestDTOMapper;
 import org.twins.core.mappers.rest.projection.ProjectionTypeGroupRestDTOMapper;
 import org.twins.core.mappers.rest.projection.ProjectionTypeRestDTOMapper;
+import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.resource.StorageRestDTOMapper;
 import org.twins.core.mappers.rest.scheduler.SchedulerRestDTOMapperV1;
 import org.twins.core.mappers.rest.space.SpaceRoleDTOMapper;
@@ -86,6 +89,7 @@ import org.twins.core.mappers.rest.twinflow.TwinflowBaseV1RestDTOMapper;
 import org.twins.core.mappers.rest.twinflow.TwinflowFactoryRestDTOMapperV1;
 import org.twins.core.mappers.rest.twinflow.TwinflowSchemaRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
+import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.core.mappers.rest.twinstatus.TwinStatusRestDTOMapper;
 import org.twins.core.mappers.rest.user.UserRestDTOMapper;
 import org.twins.core.mappers.rest.usergroup.UserGroupRestDTOMapper;
@@ -158,7 +162,9 @@ public class EntityRestMapperRegistry {
     private final HistoryTypeRestDTOMapper historyTypeRestDTOMapper;
     private final ActionRestrictionReasonRestDTOMapper actionRestrictionReasonRestDTOMapper;
     private final TwinPointerRestDTOMapper twinPointerRestDTOMapper;
+    private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final StorageRestDTOMapper storageRestDTOMapper;
+    private final ResourceRestDTOMapper resourceRestDTOMapper;
     private final FeaturerParametrizedRestDTOMapper featurerParametrizedRestDTOMapper;
     private final EntityRefRestDTOMapper entityRefRestDTOMapper;
 
@@ -219,7 +225,9 @@ public class EntityRestMapperRegistry {
         register(HistoryTypeEntity.class, historyTypeRestDTOMapper, HistoryTypeMode.DETAILED);
         register(ActionRestrictionReasonEntity.class, actionRestrictionReasonRestDTOMapper, ActionRestrictionReasonMode.DETAILED);
         register(TwinPointerEntity.class, twinPointerRestDTOMapper, TwinPointerMode.DETAILED);
+        register(TwinPointerValidatorRuleEntity.class, twinPointerValidatorRuleRestDTOMapper, TwinPointerValidatorRuleMode.DETAILED);
         register(StorageEntity.class, storageRestDTOMapper, StorageMode.DETAILED);
+        register(ResourceEntity.class, resourceRestDTOMapper, ResourceMode.DETAILED);
     }
 
     private void register(Class<?> entityClass, RestSimpleDTOMapper<?, ?> mapper, MapperMode defaultShowMode) {

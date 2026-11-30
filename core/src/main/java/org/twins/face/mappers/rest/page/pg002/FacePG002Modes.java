@@ -32,7 +32,9 @@ public class FacePG002Modes {
     public enum FacePG002Widget2FaceMode implements MapperModePointer<FaceMode> {
         @FieldNameConstants.Include HIDE(0),
         @FieldNameConstants.Include SHORT(1),
-        @FieldNameConstants.Include DETAILED(2);
+        @FieldNameConstants.Include DETAILED(2),
+        // inherits the @ProtectedBy(FACE_MANAGE) gate from the pointed FaceMode.MANAGED via the pointer chain
+        @FieldNameConstants.Include MANAGED(3);
 
         final int priority;
 
@@ -42,6 +44,7 @@ public class FacePG002Modes {
                 case HIDE -> FaceMode.HIDE;
                 case SHORT -> FaceMode.SHORT;
                 case DETAILED -> FaceMode.DETAILED;
+                case MANAGED -> FaceMode.MANAGED;
             };
         }
     }

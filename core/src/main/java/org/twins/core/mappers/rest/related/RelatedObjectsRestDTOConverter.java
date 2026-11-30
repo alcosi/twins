@@ -28,13 +28,15 @@ import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.permission.PermissionGroupEntity;
 import org.twins.core.dao.permission.PermissionSchemaEntity;
 import org.twins.core.dao.projection.ProjectionTypeEntity;
-import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.projection.ProjectionTypeGroupEntity;
+import org.twins.core.dao.resource.ResourceEntity;
+import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.scheduler.SchedulerEntity;
 import org.twins.core.dao.space.SpaceRoleEntity;
 import org.twins.core.dao.trigger.TwinTriggerEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinclass.*;
 import org.twins.core.dao.twinflow.TwinflowEntity;
@@ -137,8 +139,10 @@ public class RelatedObjectsRestDTOConverter {
                 descriptor(RelatedObjectsDTOv1::setHistoryTypeMap, source(HistoryTypeEntity.class, entityRestMapperRegistry.getHistoryTypeRestDTOMapper(), HistoryTypeEntity::getId)),
                 descriptor(RelatedObjectsDTOv1::setActionRestrictionReasonMap, source(ActionRestrictionReasonEntity.class)),
                 descriptor(RelatedObjectsDTOv1::setTwinPointerMap, source(TwinPointerEntity.class)),
+                descriptor(RelatedObjectsDTOv1::setTwinPointerValidatorRuleMap, source(TwinPointerValidatorRuleEntity.class)),
                 descriptor(RelatedObjectsDTOv1::setDataListSubsetMap, source(DataListSubsetEntity.class)),
-                descriptor(RelatedObjectsDTOv1::setStorageMap, source(StorageEntity.class))
+                descriptor(RelatedObjectsDTOv1::setStorageMap, source(StorageEntity.class)),
+                descriptor(RelatedObjectsDTOv1::setResourceMap, source(ResourceEntity.class))
         );
     }
 

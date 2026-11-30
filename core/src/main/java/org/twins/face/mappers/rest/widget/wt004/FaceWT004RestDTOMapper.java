@@ -34,7 +34,7 @@ public class FaceWT004RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) { // perhaps we need some separate mode
             case SHORT -> dst
                     .setKey(src.getConfig().getKey());
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 FaceWT004Entity wt004 = src.getConfig();
                 faceWT004Service.loadRestriction(src);
 
@@ -71,8 +71,9 @@ public class FaceWT004RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         if (mapperContext.hasModeButNot(FaceWT004Modes.FaceWT0042TwinClassFieldMode.HIDE)) {
             faceWT004Service.loadImagesTwinClassFields(srcCollection.stream().map(PointedFace::getConfig).toList());
         }
-        // same gates as the two loadRestriction call sites in map(): DETAILED mode or attachment-restriction related object
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.DETAILED
+        // same gates as the two loadRestriction call sites in map(): DETAILED/MANAGED mode or attachment-restriction related object
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED
                 || mapperContext.hasModeButNot(FaceWT004Modes.FaceWT0042AttachmentRestrictionMode.HIDE)) {
             faceWT004Service.loadRestriction(srcCollection);
         }
