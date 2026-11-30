@@ -53,7 +53,6 @@ public class TwinSearchController extends ApiController {
     private final PaginationMapper paginationMapper;
     private final TwinSearchConfiguredDTOReverseMapper twinSearchConfiguredDTOReverseMapper;
     private final TwinSearchRqDTOv2ReverseMapper twinSearchRqDTOv2ReverseMapper;
-    private final TwinSortDTOReverseMapper twinSortDTOReverseMapper;
     private final TwinSortDTOReverseMapperV2 twinSortDTOReverseMapperV2;
 
     @ParametersApiUserHeaders
@@ -71,10 +70,10 @@ public class TwinSearchController extends ApiController {
             @RequestBody TwinSearchRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
-            PaginationResult<TwinEntity> twins = twinSearchService.findTwins(
+            PaginationResult<TwinEntity> twins = twinSearchService.search(
                     twinSearchExtendedDTOReverseMapper.convert(request),
-                    twinSortDTOReverseMapper.convertCollection(request.getSorts()),
-                    pagination);
+                    pagination,
+                    twinSortDTOReverseMapperV2.convert(request.getSorts()));
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(twins))
@@ -164,7 +163,7 @@ public class TwinSearchController extends ApiController {
             @RequestBody @Valid TwinSearchConfiguredRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
-            PaginationResult<TwinEntity> twins = twinSearchConfigService.findTwins(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), twinSortDTOReverseMapper.convertCollection(request.getSorts()), pagination);
+            PaginationResult<TwinEntity> twins = twinSearchConfigService.findTwins(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), twinSortDTOReverseMapperV2.convert(request.getSorts()), pagination);
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(twins))

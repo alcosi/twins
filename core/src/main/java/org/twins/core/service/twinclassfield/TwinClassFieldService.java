@@ -210,17 +210,6 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
                 twinSort.setTwinClassField(loadedFields.get(twinSort.getTwinClassFieldId()));
     }
 
-    /**
-     * Bulk-warms the persistence context with the given fields (one IN query). A subsequent
-     * per-field {@code findEntitySafe} in the same persistence context (OSIV web request,
-     * transaction) then hits L1 instead of the DB — the N+1 guard for per-field sort resolution
-     * ({@code EntitySearchService.preloadSortFields}). The result is intentionally discarded.
-     */
-    public void preloadTwinClassFields(Collection<UUID> twinClassFieldIds) {
-        if (CollectionUtils.isNotEmpty(twinClassFieldIds))
-            twinClassFieldRepository.findByIdIn(new ArrayList<>(twinClassFieldIds));
-    }
-
     public void loadRecomputeOnField(Collection<TwinClassFieldEntity> fields) {
         loadKit(
                 fields,

@@ -70,7 +70,7 @@ public class TwinHeadService {
         if (twinClassEntity.getHeadTwinClassId() == null)
             return PaginationUtils.convertInPaginationResult(pagination);
         validHeadsExpandSearch(twinClassEntity, basicSearch);
-        return twinSearchService.findTwins(basicSearch, pagination);
+        return twinSearchService.search(basicSearch, pagination);
     }
 
     public PaginationResult<TwinEntity> findValidHeadsByClass(UUID twinClassId, BasicSearch basicSearch, SimplePagination simplePagination) throws ServiceException {

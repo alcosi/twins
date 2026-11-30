@@ -12,13 +12,13 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 @RequiredArgsConstructor
 public class TwinSearchConfiguredDTOReverseMapper extends RestSimpleDTOMapper<TwinSearchConfiguredRqDTOv1, SearchByAlias> {
     private final TwinSearchExtendedDTOReverseMapper twinSearchExtendedDTOReverseMapper;
-    private final TwinSortDTOReverseMapper twinSortDTOReverseMapper;
+    private final TwinSortDTOReverseMapperV2 twinSortDTOReverseMapperV2;
 
     @Override
     public void map(TwinSearchConfiguredRqDTOv1 src, SearchByAlias dst, MapperContext mapperContext) throws Exception {
         dst
                 .setNarrow(twinSearchExtendedDTOReverseMapper.convert(src.getNarrow(), mapperContext))
-                .setSorts(twinSortDTOReverseMapper.convertCollection(src.getSorts(), mapperContext))
+                .setSorts(twinSortDTOReverseMapperV2.convert(src.getSorts(), mapperContext))
                 .setParams(src.getParams());
 
     }

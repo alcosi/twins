@@ -54,7 +54,7 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     public PaginationResult<E> search(S search, SimplePagination pagination, SF sortField, SortDirection sortDirection) throws ServiceException {
         Map<SF, SortDirection> sortFields = sortField != null
                 ? Map.of(sortField, sortDirection != null ? sortDirection : defaultSortDirection())
-                : defaultSortMap();
+                : Collections.emptyMap();
         return search(search, pagination, sortFields);
     }
 
@@ -79,13 +79,29 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
         return sortField == null ? Collections.emptyMap() : Map.of(sortField, defaultSortDirection());
     }
 
+    /**
+     * Paged search with explicit client sorts (map iteration order = ORDER BY precedence).
+     * A null or empty sort map falls back to the entity default sort ({@link #defaultSortMap()}).
+     */
     public PaginationResult<E> search(S search, SimplePagination pagination, Map<SF, SortDirection> sortFields) throws ServiceException {
         if (search == null)
             search = newSearch();
+        prepareSearch(search);
+        if (MapUtils.isEmpty(sortFields))
+            sortFields = defaultSortMap();
         Specification<E> spec = addClientSorting(sortFields, pagination, createFilterSpecification(search));
         spec = addSortTieBreaker(spec);
         Page<E> page = jpaSpecificationExecutor().findAll(spec, PaginationUtils.pageableOffset(pagination.setSort(null)));
         return PaginationUtils.convertInPaginationResult(page, pagination);
+    }
+
+    /**
+     * Pre-query mutation hook, invoked once per paged {@link #search} before the filter
+     * specification is built (e.g. twin runs the upfront DBU system-class check there). Default
+     * no-op. Only the paged pipeline calls it — count, searchIds and the unpaged list keep their
+     * legacy semantics without it.
+     */
+    protected void prepareSearch(S search) throws ServiceException {
     }
 
     /**
@@ -199,8 +215,9 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
      * Bulk preload hook for sort field metadata, invoked once per {@link #addClientSorting} before
      * the per-field {@link #createSortSpecification} loop. Default no-op: enum sort fields carry no
      * metadata. Override when the sort field type is a dynamic id whose metadata
-     * {@code createSortSpecification} resolves field-by-field (e.g. twin class fields) — warming the
-     * persistence context here turns those lookups into L1 hits (N+1 guard).
+     * {@code createSortSpecification} resolves field-by-field (e.g. twin class fields): the override
+     * batch-loads that metadata in one query and either fills it into the sort keys or warms the
+     * persistence context, so the per-field lookups no longer hit the DB (N+1 guard).
      */
     protected void preloadSortFields(Set<SF> sortFields) throws ServiceException {
     }

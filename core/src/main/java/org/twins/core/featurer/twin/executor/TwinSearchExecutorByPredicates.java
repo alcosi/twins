@@ -11,11 +11,11 @@ import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.domain.search.TwinSort;
+import org.twins.core.enums.SortDirection;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.service.twin.TwinSearchConfigService;
 import org.twins.core.service.twin.TwinSearchService;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -35,9 +35,9 @@ public class TwinSearchExecutorByPredicates extends TwinSearchExecutor {
     private final TwinSearchConfigService twinSearchConfigService;
 
     @Override
-    protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, List<TwinSort> clientSorts, SimplePagination pagination) throws ServiceException {
+    protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination) throws ServiceException {
         BasicSearch basicSearch = twinSearchConfigService.toBasicSearch(search, namedParams, narrow);
-        List<TwinSort> sorts = twinSearchConfigService.resolveSorts(search, clientSorts);
+        Map<TwinSort, SortDirection> sorts = twinSearchConfigService.resolveSorts(search, clientSorts);
         return twinSearchService.findTwinsUnaligned(basicSearch, sorts, pagination);
     }
 

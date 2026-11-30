@@ -15,6 +15,7 @@ import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.domain.search.TwinSort;
+import org.twins.core.enums.SortDirection;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.twin.executor.TwinSearchExecutor;
 import org.twins.core.holder.TwinSearchRecursionGuard;
@@ -90,7 +91,7 @@ class TwinSearchExecutorTest {
     private TwinSearchExecutor reentrantThroughExecute(TwinSearchEntity search) throws ServiceException {
         TwinSearchExecutor executor = new TwinSearchExecutor() {
             @Override
-            protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity s, Map<String, String> namedParams, BasicSearch narrow, List<TwinSort> clientSorts, SimplePagination pagination) throws ServiceException {
+            protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity s, Map<String, String> namedParams, BasicSearch narrow, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination) throws ServiceException {
                 return execute(search, Map.of(), null, null, pagination());
             }
 
@@ -106,7 +107,7 @@ class TwinSearchExecutorTest {
     private TwinSearchExecutor reentrantThroughExecuteChild(TwinSearchEntity search) throws ServiceException {
         TwinSearchExecutor executor = new TwinSearchExecutor() {
             @Override
-            protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity s, Map<String, String> namedParams, BasicSearch narrow, List<TwinSort> clientSorts, SimplePagination pagination) throws ServiceException {
+            protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity s, Map<String, String> namedParams, BasicSearch narrow, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination) throws ServiceException {
                 return executeChild(search, Map.of(), null, null, pagination());
             }
 
@@ -124,7 +125,7 @@ class TwinSearchExecutorTest {
         int runs = 0;
 
         @Override
-        protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity s, Map<String, String> namedParams, BasicSearch narrow, List<TwinSort> clientSorts, SimplePagination pagination) {
+        protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity s, Map<String, String> namedParams, BasicSearch narrow, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination) {
             runs++;
             return new PaginationResult<TwinEntity>().setList(List.of()).setTotal(0);
         }

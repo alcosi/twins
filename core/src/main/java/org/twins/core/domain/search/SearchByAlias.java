@@ -2,8 +2,8 @@ package org.twins.core.domain.search;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.enums.SortDirection;
 
-import java.util.List;
 import java.util.Map;
 
 @Data
@@ -11,6 +11,6 @@ import java.util.Map;
 public class SearchByAlias {
     String alias;
     BasicSearch narrow;
-    List<TwinSort> sorts;
+    Map<TwinSort, SortDirection> sorts;
     Map<String, String> params;
 }

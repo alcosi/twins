@@ -39,8 +39,8 @@ import static org.cambium.common.util.SetUtils.narrowSet;
  * @param <P>  predicate entity (the {@code <entity>_search_predicate} table)
  * @param <R>  domain search object
  * @param <E>  result entity
- * @param <SF> entity sort field type (a sort enum for most entities, twinClassFieldId for twin) —
- *             the SF of the free-search service; types the client sorts map keys
+ * @param <SF> entity sort field type (a sort enum for most entities, {@code TwinSort} key for
+ *             twin) — the SF of the free-search service; types the client sorts map keys
  */
 public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P extends ConfiguredSearchPredicate, R extends EntitySearch<E> & ConfiguredSearchHolder<S>, E, SF>
         extends EntitySecureFindServiceImpl<S> {
@@ -185,15 +185,16 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
 
     /**
      * Entity default sort for the configured pipeline, used when no configured sorter produced a sort
-     * and the client did not request one. Delegates to the free-search service's {@code defaultSortField()}
-     * (ASC); a null default sort field keeps legacy behavior — no ORDER BY.
+     * and the client did not request one. Delegates to the free-search service's
+     * {@code defaultSortField()}/{@code defaultSortDirection()}; a null default sort field keeps
+     * legacy behavior — no ORDER BY.
      */
     protected Specification<E> createDefaultSortSpecification(Locale locale) throws ServiceException {
         SF defaultSortField = entitySearchService().defaultSortField();
         if (defaultSortField == null) {
             return null;
         }
-        return entitySearchService().createSortSpecification(defaultSortField, SortDirection.ASC, locale);
+        return entitySearchService().createSortSpecification(defaultSortField, entitySearchService().defaultSortDirection(), locale);
     }
 
     /**
