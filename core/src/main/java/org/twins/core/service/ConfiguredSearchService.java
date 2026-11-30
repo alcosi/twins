@@ -73,6 +73,15 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
     }
 
     /**
+     * Ids of the twins matched by the saved search: the header is expanded predicate-only (the
+     * saved search's own executor is not run; no narrow), and the capped id query itself is the
+     * generic {@link org.twins.core.service.EntitySearchService#searchIds}.
+     */
+    public Set<UUID> findConfiguredIds(UUID searchId, Map<String, String> namedParamsMap, int limit) throws ServiceException {
+        return entitySearchService().searchIds(buildConfiguredSearch(searchId, namedParamsMap, null), limit);
+    }
+
+    /**
      * Counts entities matched by the configured search: the same predicate pipeline as
      * {@link #findConfigured}, but a single COUNT query — sorting and pagination are not applied.
      */
@@ -110,6 +119,7 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
         ApiUser apiUser = authService.getApiUser();
         Specification<E> spec = entitySearchService().createFilterSpecification(mainSearch, apiUser.getDomainId(), apiUser.getLocale());
         spec = addConfiguredSorting(mainSearch, clientSorts, pagination, spec);
+        spec = entitySearchService().addSortTieBreaker(spec);
         Page<E> page = searchExecutor().findAll(spec, PaginationUtils.pageableOffset(pagination));
         return PaginationUtils.convertInPaginationResult(page, pagination);
     }

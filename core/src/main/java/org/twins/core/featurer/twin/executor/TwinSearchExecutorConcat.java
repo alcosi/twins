@@ -17,7 +17,7 @@ import org.twins.core.domain.search.TwinSort;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.params.FeaturerParamUUIDListTwinsTwinSearchId;
-import org.twins.core.service.twin.TwinSearchService;
+import org.twins.core.service.twin.TwinSearchConfigService;
 
 import java.util.*;
 
@@ -43,7 +43,7 @@ public class TwinSearchExecutorConcat extends TwinSearchExecutor {
     public static final FeaturerParamUUIDListTwinsTwinSearchId childTwinSearchIds = new FeaturerParamUUIDListTwinsTwinSearchId("childTwinSearchIds");
 
     @Lazy
-    private final TwinSearchService twinSearchService;
+    private final TwinSearchConfigService twinSearchConfigService;
 
     @Override
     protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, List<TwinSort> clientSorts, SimplePagination pagination) throws ServiceException {
@@ -71,7 +71,7 @@ public class TwinSearchExecutorConcat extends TwinSearchExecutor {
         List<UUID> childrenTwinSearchIds = childTwinSearchIds.extract(properties);
         if (childrenTwinSearchIds.isEmpty())
             throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "concatenated search has no child searches");
-        return twinSearchService.getSearchById(childrenTwinSearchIds);
+        return twinSearchConfigService.getSearchById(childrenTwinSearchIds);
     }
 
     private long[] counts(List<TwinSearchEntity> children, Map<String, String> namedParams, BasicSearch narrow) throws ServiceException {

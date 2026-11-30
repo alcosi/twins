@@ -180,6 +180,14 @@ The base class encapsulates common logic: obtaining `domainId` from `AuthService
 
 The concrete service implements only entity-specific methods: filters, switch by sort enum, and group field mapping.
 
+#### Default direction, id tie-breaker, sort-field preloading
+
+Three opt-in hooks refine the paged `search()`:
+
+- **`defaultSortDirection()`** — ASC by default; override for entities whose natural listing order is descending (twin overrides to DESC: `CREATED_AT DESC` is the entity default, independent of any pagination query sort).
+- **`sortTieBreakerEnabled()`** — on by default: the entity id (resolved from the JPA metamodel) is appended as the last ORDER BY key (`addSortTieBreaker`). Sort keys are not unique, and without a deterministic total order separate page requests may return duplicates/skips on equal keys. The id is the PK, so the extra key is practically free. Override to `false` only when the order must stay fully caller-defined. The same tie-breaker closes the configured-search pipeline (`ConfiguredSearchService.runConfiguredSearch`).
+- **`preloadSortFields(Set<SF>)`** — no-op by default (enum sort fields carry no metadata). Override when the sort field type is a dynamic id whose metadata `createSortSpecification` resolves field-by-field (twin class fields): a single bulk query warms the persistence context and turns the per-field lookups into L1 hits (N+1 guard).
+
 ### 8. SearchRqDTOReverseMapper — mapping search + sort
 
 ```java

@@ -24,6 +24,7 @@ import org.twins.core.dto.rest.twin.*;
 import org.twins.core.mappers.rest.twin.TwinSearchConfiguredDTOReverseMapper;
 import org.twins.core.mappers.rest.twin.TwinSearchExtendedDTOReverseMapper;
 import org.twins.core.service.permission.Permissions;
+import org.twins.core.service.search.TwinSearchAliasService;
 import org.twins.core.service.twin.TwinSearchService;
 
 import java.util.HashMap;
@@ -37,6 +38,7 @@ import java.util.Map;
 public class TwinListCountController extends ApiController {
 
     private final TwinSearchService twinSearchService;
+    private final TwinSearchAliasService twinSearchAliasService;
     private final TwinSearchExtendedDTOReverseMapper twinSearchRqDTOMapper;
     private final TwinSearchConfiguredDTOReverseMapper twinSearchConfiguredDTOReverseMapper;
 
@@ -80,7 +82,7 @@ public class TwinListCountController extends ApiController {
                 searchByAlias.setAlias(entry.getKey());
                 searchMap.put(entry.getKey(), searchByAlias);
             }
-            rs.response(twinSearchService.countTwinsBySearchAliasInBatch(searchMap));
+            rs.response(twinSearchAliasService.countByAliasInBatch(searchMap));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

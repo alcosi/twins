@@ -30,6 +30,8 @@ import org.twins.core.mappers.rest.pagination.PaginationMapper;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.mappers.rest.twin.*;
 import org.twins.core.service.permission.Permissions;
+import org.twins.core.service.search.TwinSearchAliasService;
+import org.twins.core.service.twin.TwinSearchConfigService;
 import org.twins.core.service.twin.TwinSearchService;
 
 import java.util.ArrayList;
@@ -43,6 +45,8 @@ import java.util.UUID;
 @ProtectedBy({Permissions.TWIN_MANAGE, Permissions.TWIN_VIEW})
 public class TwinSearchController extends ApiController {
     private final TwinSearchService twinSearchService;
+    private final TwinSearchConfigService twinSearchConfigService;
+    private final TwinSearchAliasService twinSearchAliasService;
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
     private final TwinRestDTOMapperV2 twinRestDTOMapperV2;
     private final TwinSearchExtendedDTOReverseMapper twinSearchExtendedDTOReverseMapper;
@@ -131,7 +135,7 @@ public class TwinSearchController extends ApiController {
             @RequestBody @Valid TwinSearchConfiguredRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
-            PaginationResult<TwinEntity> twins = twinSearchService.findTwins(twinSearchConfiguredDTOReverseMapper.convert(request).setAlias(searchAlias), pagination);
+            PaginationResult<TwinEntity> twins = twinSearchAliasService.findTwinsByAlias(twinSearchConfiguredDTOReverseMapper.convert(request).setAlias(searchAlias), pagination);
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(twins))
@@ -160,7 +164,7 @@ public class TwinSearchController extends ApiController {
             @RequestBody @Valid TwinSearchConfiguredRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
-            PaginationResult<TwinEntity> twins = twinSearchService.findTwins(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), twinSortDTOReverseMapper.convertCollection(request.getSorts()), pagination);
+            PaginationResult<TwinEntity> twins = twinSearchConfigService.findTwins(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), twinSortDTOReverseMapper.convertCollection(request.getSorts()), pagination);
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(twins))

@@ -4,10 +4,14 @@ import io.github.breninsul.logging.aspect.JavaLoggingLevel;
 import io.github.breninsul.logging.aspect.annotation.LogExecutionTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.tuple.Pair;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
+import org.cambium.common.util.CollectionUtils;
 import org.cambium.common.util.KitUtils;
 import org.cambium.common.util.MapUtils;
+import org.cambium.common.util.PaginationUtils;
 import org.cambium.service.EntitySmartService;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -21,24 +25,40 @@ import org.twins.core.domain.search.TwinSearch;
 import org.twins.core.domain.search.TwinSort;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.search.SearchFinder;
 import org.twins.core.featurer.search.SearchSorter;
+import org.twins.core.featurer.twin.executor.TwinSearchExecutor;
 import org.twins.core.featurer.twin.finder.TwinFinder;
 import org.twins.core.featurer.twin.sorter.TwinSorter;
 import org.twins.core.service.ConfiguredSearchService;
+import org.twins.core.service.search.TwinSearchPredicateService;
 import org.twins.core.service.search.TwinSearchSortService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
+
+import static org.cambium.common.util.MapUtils.narrowMapOfSets;
+import static org.cambium.common.util.SetUtils.narrowSet;
 
 /**
  * Configured-search service for saved twin searches (see docs/configured_search_architecture.md).
- * The inherited findConfigured/countConfigured pipelines run predicates through TwinFinder featurers;
- * note they do not yet support head_twin_search_id (head search and concat executors are ignored).
+ * Two execution pipelines live here:
+ * <ul>
+ * <li>the inherited {@code findConfigured}/{@code countConfigured} (the standard
+ * {@link ConfiguredSearchService} flow — predicates through TwinFinder featurers, sort kit via
+ * {@link #addConfiguredSorting}); note it does not yet support head_twin_search_id (head search
+ * and concat executors are ignored) — except {@code findConfiguredIds}, which is overridden
+ * below to stay head-search-aware;</li>
+ * <li>the twin-specific executor pipeline ({@link #findTwins(UUID, Map, BasicSearch, List, SimplePagination)}):
+ * the header selects a {@link TwinSearchExecutor} featurer that owns query building
+ * ({@link #toBasicSearch}/{@link #resolveSorts}) and execution — supports head_twin_search_id and
+ * pluggable executors (e.g. concat).</li>
+ * </ul>
+ * Alias resolution and multi-search dispatch live in
+ * {@link org.twins.core.service.search.TwinSearchAliasService}.
  */
 @Service
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
@@ -50,6 +70,7 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
     private final TwinRepository twinRepository;
     private final TwinSearchService twinSearchService;
     private final TwinSearchSortService twinSearchSortService;
+    private final TwinSearchPredicateService twinSearchPredicateService;
     private final TwinClassFieldService twinClassFieldService;
 
     @Override
@@ -172,5 +193,142 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
                 spec = spec.and(defaultSort);
         }
         return spec;
+    }
+
+    //***********************************************************************//
+    //           Saved-search execution pipeline (TwinSearchExecutor)        //
+    //***********************************************************************//
+
+    /**
+     * Executes the saved search by id through its configured {@link TwinSearchExecutor} featurer
+     * (the executor pipeline — supports head_twin_search_id and pluggable executors).
+     * {@link SystemIds.TwinSearch#UNLIMITED} short-circuits to the free search: no configured
+     * pipeline, client sorts go straight to the free execution.
+     */
+    public PaginationResult<TwinEntity> findTwins(UUID searchId, Map<String, String> namedParamsMap, BasicSearch searchNarrow, List<TwinSort> sorts, SimplePagination pagination) throws ServiceException {
+        if (SystemIds.TwinSearch.UNLIMITED.equals(searchId)) {
+            if (searchNarrow == null)
+                searchNarrow = new BasicSearch();
+            return twinSearchService.findTwins(searchNarrow, sorts, pagination);
+        }
+        return findTwins(findEntitySafe(searchId), namedParamsMap, searchNarrow, sorts, pagination);
+    }
+
+    public PaginationResult<TwinEntity> findTwins(TwinSearchEntity twinSearchEntity, Map<String, String> namedParamsMap, BasicSearch searchNarrow, List<TwinSort> sorts, SimplePagination pagination) throws ServiceException {
+        PaginationUtils.validPagination(pagination);
+        return twinSearchExecutor(twinSearchEntity).execute(twinSearchEntity, namedParamsMap, searchNarrow, sorts, pagination);
+    }
+
+    /**
+     * Counts one saved search through its own executor (recursion-guarded). Unlike the inherited
+     * {@code countConfigured(UUID, ...)} this supports head_twin_search_id and concat executors.
+     */
+    public long countConfigured(TwinSearchEntity twinSearchEntity, Map<String, String> namedParamsMap, BasicSearch searchNarrow) throws ServiceException {
+        return twinSearchExecutor(twinSearchEntity).count(twinSearchEntity, namedParamsMap, searchNarrow);
+    }
+
+    /**
+     * Twin override of the base id lookup: expands the header through {@link #toBasicSearch}
+     * (head_twin_search_id-aware), not the base predicate-only {@code buildConfiguredSearch} —
+     * a saved search with a head search must keep its head restriction when used as a subquery
+     * source (TwinFinderSubquery heirs).
+     */
+    @Override
+    public Set<UUID> findConfiguredIds(UUID searchId, Map<String, String> namedParamsMap, int limit) throws ServiceException {
+        return twinSearchService.searchIds(toBasicSearch(findEntitySafe(searchId), namedParamsMap, null), limit);
+    }
+
+    /**
+     * Expands the saved search into a {@link BasicSearch}: predicates only. Sorting is resolved
+     * separately by {@link #resolveSorts} — the search object is sort-free (the same object drives
+     * count queries, where ORDER BY is meaningless).
+     */
+    public BasicSearch toBasicSearch(TwinSearchEntity twinSearchEntity, Map<String, String> namedParamsMap, BasicSearch narrowSearch) throws ServiceException {
+        BasicSearch basicSearch = new BasicSearch();
+        twinSearchPredicateService.loadPredicates(twinSearchEntity);
+        addPredicates(twinSearchEntity.getSearchPredicateKit().getList(), namedParamsMap, basicSearch, narrowSearch);
+        if (twinSearchEntity.getHeadTwinSearchId() != null) {
+            List<TwinSearchPredicateEntity> headSearchPredicates = twinSearchPredicateRepository.findByTwinSearchId(twinSearchEntity.getHeadTwinSearchId());
+            if (CollectionUtils.isNotEmpty(headSearchPredicates) && basicSearch.getHeadSearch() == null)
+                basicSearch.setHeadSearch(new TwinSearch());
+            addPredicates(headSearchPredicates, namedParamsMap, basicSearch.getHeadSearch(), narrowSearch);
+        }
+        basicSearch.setConfiguredSearch(twinSearchEntity);
+        return basicSearch;
+    }
+
+    /**
+     * Effective sort list for one saved search execution: client-requested sorts beat the configured
+     * sort kit ({@code twin_search_sort} rows). Null means "no explicit order" — the caller's
+     * pagination sort and the id tie-breaker decide.
+     */
+    public List<TwinSort> resolveSorts(TwinSearchEntity twinSearchEntity, List<TwinSort> clientSorts) throws ServiceException {
+        if (CollectionUtils.isNotEmpty(clientSorts))
+            return clientSorts;
+        twinSearchSortService.loadSorts(twinSearchEntity);
+        if (KitUtils.isEmpty(twinSearchEntity.getSortKit()))
+            return null;
+        List<TwinSort> sorts = new ArrayList<>();
+        for (TwinSearchSortEntity sortEntity : twinSearchEntity.getSortKit().getList())
+            sorts.add(new TwinSort().setTwinClassFieldId(sortEntity.getTwinClassFieldId()).setDirection(sortEntity.getDirection()));
+        return sorts;
+    }
+
+    /**
+     * Saved searches ordered as the requested id list; a missing id fails (a concat executor
+     * references only existing children).
+     */
+    public List<TwinSearchEntity> getSearchById(List<UUID> searchIds) throws ServiceException {
+        Map<UUID, TwinSearchEntity> byId = new HashMap<>();
+        for (TwinSearchEntity search : twinSearchRepository.findAllById(searchIds))
+            byId.put(search.getId(), search);
+        List<TwinSearchEntity> ordered = new ArrayList<>(searchIds.size());
+        for (UUID searchId : searchIds) {
+            TwinSearchEntity search = byId.get(searchId);
+            if (search == null)
+                throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "child search not found: " + searchId);
+            ordered.add(search);
+        }
+        return ordered;
+    }
+
+    /**
+     * Resolves the executor configured for the saved search. The recursion guard
+     * ({@link org.twins.core.holder.TwinSearchRecursionGuard}) lives entirely inside
+     * {@link TwinSearchExecutor} — callers never pass it.
+     */
+    private TwinSearchExecutor twinSearchExecutor(TwinSearchEntity search) throws ServiceException {
+        return featurerService.getFeaturer(search.getTwinSearchExecutorFeaturerId(), TwinSearchExecutor.class);
+    }
+
+    protected void addPredicates(List<TwinSearchPredicateEntity> searchPredicates, Map<String, String> namedParamsMap, TwinSearch mainSearch, TwinSearch narrowSearch) throws ServiceException {
+        TwinFinder twinFinder = null;
+        for (TwinSearchPredicateEntity mainSearchPredicate : searchPredicates) {
+            twinFinder = featurerService.getFeaturer(mainSearchPredicate.getTwinFinderFeaturerId(), TwinFinder.class);
+            twinFinder.concatSearch(mainSearchPredicate.getTwinFinderParams(), mainSearch, namedParamsMap);
+        }
+        narrowTwinSearch(mainSearch, narrowSearch);
+    }
+
+    /**
+     * Executor-pipeline narrowing (predicate expansion): narrows the explicit
+     * {@link TwinSearch#FUNCTIONS} pairs, twinNameLikeList and the link maps. Kept separate from
+     * the inherited scan-based {@code narrowSearch(BasicSearch, BasicSearch)} — it also serves
+     * head searches, whose type is {@link TwinSearch}, not {@link BasicSearch}.
+     */
+    private void narrowTwinSearch(TwinSearch mainSearch, TwinSearch narrowSearch) {
+        if (narrowSearch == null)
+            return;
+        for (Pair<Function<TwinSearch, Set<UUID>>, BiConsumer<TwinSearch, Set<UUID>>> functionPair : TwinSearch.FUNCTIONS) {
+            Set<UUID> mainSet = functionPair.getKey().apply(mainSearch);
+            Set<UUID> narrowSet = functionPair.getKey().apply(narrowSearch);
+            functionPair.getValue().accept(mainSearch, narrowSet(mainSet, narrowSet));
+        }
+        mainSearch.setTwinNameLikeList(narrowSet(mainSearch.getTwinNameLikeList(), narrowSearch.getTwinNameLikeList()));
+        mainSearch.setDstLinksAnyOfList(narrowMapOfSets(mainSearch.getDstLinksAnyOfList(), narrowSearch.getDstLinksAnyOfList()));
+        mainSearch.setDstLinksNoAnyOfList(narrowMapOfSets(mainSearch.getDstLinksNoAnyOfList(), narrowSearch.getDstLinksNoAnyOfList()));
+        mainSearch.setSrcLinksAnyOfList(narrowMapOfSets(mainSearch.getSrcLinksAnyOfList(), narrowSearch.getSrcLinksAnyOfList()));
+        mainSearch.setSrcLinksNoAnyOfList(narrowMapOfSets(mainSearch.getSrcLinksNoAnyOfList(), narrowSearch.getSrcLinksNoAnyOfList()));
+        // todo add distinct and hierarchyChildrenSearch
     }
 }

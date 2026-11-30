@@ -2,19 +2,18 @@ package org.twins.core.service.twin;
 
 import io.github.breninsul.logging.aspect.JavaLoggingLevel;
 import io.github.breninsul.logging.aspect.annotation.LogExecutionTime;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.*;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.tuple.Pair;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
 import org.cambium.common.util.CollectionUtils;
-import org.cambium.common.util.KitUtils;
 import org.cambium.common.util.PaginationUtils;
 import org.cambium.featurer.FeaturerService;
-import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,7 +23,6 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.datalist.DataListOptionEntity;
 import org.twins.core.dao.i18n.specifications.I18nSpecification;
-import org.twins.core.dao.search.*;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinRepository;
@@ -35,56 +33,48 @@ import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.apiuser.DBUMembershipCheck;
 import org.twins.core.domain.search.BasicSearch;
-import org.twins.core.domain.search.SearchByAlias;
-import org.twins.core.domain.search.TwinSearch;
 import org.twins.core.domain.search.TwinSort;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
-import org.twins.core.featurer.twin.detector.SearchDetector;
-import org.twins.core.featurer.twin.executor.TwinSearchExecutor;
-import org.twins.core.featurer.twin.finder.TwinFinder;
 import org.twins.core.featurer.twin.sorter.TwinSorter;
 import org.twins.core.service.EntitySearchService;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.domain.DBUService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.permission.Permissions;
-import org.twins.core.service.search.TwinSearchPredicateService;
-import org.twins.core.service.search.TwinSearchSortService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.core.service.usergroup.UserGroupService;
 
 import java.util.*;
-import java.util.function.BiConsumer;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static org.cambium.common.util.MapUtils.narrowMapOfSets;
-import static org.cambium.common.util.SetUtils.narrowSet;
 import static org.twins.core.dao.specifications.CommonSpecification.checkClassWithDomain;
 import static org.twins.core.dao.specifications.CommonSpecification.toSortSpecification;
 import static org.twins.core.dao.specifications.twin.TwinSpecification.*;
 
 /**
- * Twin search service (merged ex TwinSearchService + TwinSearchServiceV2): the standard
+ * Twin free-search service (merged ex TwinSearchService + TwinSearchServiceV2): the standard
  * {@link EntitySearchService} heir — sort and group fields are twinClassFieldIds, including the
- * system base-field pseudo ids — plus the saved-search execution pipeline that has no
- * configured-search counterpart (aliases, head search, pluggable {@link TwinSearchExecutor});
- * see docs/configured_search_architecture.md, "Accepted differences".
+ * system base-field pseudo ids; see docs/configured_search_architecture.md, "Accepted differences".
  *
  * <p>Standard part (free search/count): {@link #createFilterSpecification},
  * {@link #createSortSpecification} (basic fields, i18n joins and dynamic-field TwinSorter),
  * group counting via {@code twin_class_field} storages. Plain {@code count}/{@code exists}/
  * {@code countBatch} come from the base class.</p>
  *
- * <p>Twin-specific part: {@code twin_search}/{@code twin_search_predicate} expansion
- * ({@link #toBasicSearch}), effective sort resolution ({@link #resolveSorts}), alias detection,
- * and the explicit-{@link TwinSort} executions ({@link #findTwins(BasicSearch, List, SimplePagination)},
- * {@link #findTwinsUnaligned}) with the deterministic id tie-breaker. Search objects stay
- * sort-free: sorting is always an explicit execution parameter (the same object drives count
+ * <p>Twin-specific free executions: the explicit-{@link TwinSort} paged search
+ * ({@link #findTwins(BasicSearch, List, SimplePagination)}, {@link #findTwinsUnaligned}) — thin
+ * wrappers over the base search pipeline (client sorts via the sort map, the base id tie-breaker,
+ * the entity default CREATED_AT DESC) that additionally run the DBU system-class check upfront —
+ * and the temporal multi-search merge ({@link #findTwins(List, SimplePagination)}). Search objects
+ * stay sort-free: sorting is always an explicit execution parameter (the same object drives count
  * queries, where ORDER BY is meaningless).</p>
+ *
+ * <p>Saved-search execution ({@code twin_search}/{@code twin_search_predicate} expansion and the
+ * TwinSearchExecutor pipeline) lives in {@link TwinSearchConfigService}; alias resolution and
+ * dispatch lives in {@link org.twins.core.service.search.TwinSearchAliasService}.</p>
  */
 @Service
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
@@ -96,13 +86,6 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     private final TwinClassFieldService twinClassFieldService;
     private final PermissionService permissionService;
     private final DBUService dbuService;
-    private final EntityManager entityManager;
-    private final TwinSearchRepository twinSearchRepository;
-    private final TwinSearchAliasRepository twinSearchAliasRepository;
-    private final TwinSearchPredicateRepository twinSearchPredicateRepository;
-    private final TwinSearchSortService twinSearchSortService;
-    private final TwinSearchPredicateService twinSearchPredicateService;
-    private final EntitySmartService entitySmartService;
     @Lazy
     private final FeaturerService featurerService;
     // Shadows the inherited @Autowired field: both predecessor services constructor-injected
@@ -172,6 +155,24 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     @Override
     protected UUID defaultSortField() {
         return SystemIds.TwinClassField.Base.CREATED_AT;
+    }
+
+    /**
+     * Twin listings are newest-first: the entity default sort is CREATED_AT DESC (matches the
+     * historical createdAt-desc endpoint default, now independent of the pagination query sort).
+     */
+    @Override
+    protected SortDirection defaultSortDirection() {
+        return SortDirection.DESC;
+    }
+
+    /**
+     * Sort fields are twin class field ids: bulk-warm their metadata so the per-field
+     * {@link #createSortSpecification} lookups hit the persistence context, not the DB.
+     */
+    @Override
+    protected void preloadSortFields(Set<UUID> sortFields) {
+        twinClassFieldService.preloadTwinClassFields(sortFields);
     }
 
     @Override
@@ -337,16 +338,18 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     }
 
     /**
-     * Free search execution. {@code sorts} are explicit field-value sorts (via the TwinSorter
-     * featurer of each twin class field); when empty, the pagination query sort plus the id
-     * tie-breaker decide the order.
+     * Free search execution. Twin-specifics over the base {@code search(S, SimplePagination, Map)}:
+     * the DBU system-class check runs upfront (even for DOMAIN_TWINS_VIEW_ALL holders), and sorts
+     * arrive as {@link TwinSort} — converted to the standard ordered field→direction map. With no
+     * explicit sorts the entity default (CREATED_AT DESC) applies; the pagination query sort is
+     * ignored.
      */
     public PaginationResult<TwinEntity> findTwins(BasicSearch basicSearch, List<TwinSort> sorts, SimplePagination pagination) throws ServiceException {
         detectSystemClassSearchCheck(basicSearch);
-        Specification<TwinEntity> spec = createTwinEntitySearchSpecification(basicSearch);
-        spec = addSorting(sorts, pagination, spec);
-        Page<TwinEntity> ret = twinRepository.findAll(spec, PaginationUtils.pageableOffset(pagination));
-        return PaginationUtils.convertInPaginationResult(ret, pagination);
+        Map<UUID, SortDirection> sortMap = toSortDirectionMap(sorts);
+        if (sortMap.isEmpty())
+            return search(basicSearch, pagination);
+        return search(basicSearch, pagination, sortMap);
     }
 
     //todo THIS IS TEMPORAL SOLUTION FOR WORKING TWIN SEARCH V3
@@ -376,61 +379,6 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         return PaginationUtils.convertInPaginationResult(pageContent, pagination);
     }
 
-    public Map<String, Long> countTwinsBySearchAliasInBatch(Map<String, SearchByAlias> searchMap) throws ServiceException {
-        Map<String, Long> result = new HashMap<>();
-        for (Map.Entry<String, SearchByAlias> entry : searchMap.entrySet()) {
-            List<TwinSearchEntity> searchEntities = detectSearchesByAlias(entry.getKey());
-            if (searchEntities.size() == 1)
-                result.put(entry.getKey(), twinSearchExecutor(searchEntities.getFirst()).count(searchEntities.getFirst(), entry.getValue().getParams(), entry.getValue().getNarrow()));
-            else
-                result.put(entry.getKey(), count(getBasicSearchesByAlias(searchEntities, entry.getValue())));
-        }
-        return result;
-    }
-
-    private List<BasicSearch> getBasicSearchesByAlias(List<TwinSearchEntity> searchEntities, SearchByAlias searchByAlias) throws ServiceException {
-        List<BasicSearch> basicSearches = new ArrayList<>();
-        for (TwinSearchEntity twinSearchEntity : searchEntities)
-            basicSearches.add(toBasicSearch(twinSearchEntity, searchByAlias.getParams(), searchByAlias.getNarrow()));
-        return basicSearches;
-    }
-
-    /**
-     * Expands the saved search into a {@link BasicSearch}: predicates only. Sorting is resolved
-     * separately by {@link #resolveSorts} — the search object is sort-free (the same object drives
-     * count queries, where ORDER BY is meaningless).
-     */
-    public BasicSearch toBasicSearch(TwinSearchEntity twinSearchEntity, Map<String, String> namedParamsMap, BasicSearch narrowSearch) throws ServiceException {
-        BasicSearch basicSearch = new BasicSearch();
-        twinSearchPredicateService.loadPredicates(twinSearchEntity);
-        addPredicates(twinSearchEntity.getSearchPredicateKit().getList(), namedParamsMap, basicSearch, narrowSearch);
-        if (twinSearchEntity.getHeadTwinSearchId() != null) {
-            List<TwinSearchPredicateEntity> headSearchPredicates = twinSearchPredicateRepository.findByTwinSearchId(twinSearchEntity.getHeadTwinSearchId());
-            if (CollectionUtils.isNotEmpty(headSearchPredicates) && basicSearch.getHeadSearch() == null)
-                basicSearch.setHeadSearch(new TwinSearch());
-            addPredicates(headSearchPredicates, namedParamsMap, basicSearch.getHeadSearch(), narrowSearch);
-        }
-        basicSearch.setConfiguredSearch(twinSearchEntity);
-        return basicSearch;
-    }
-
-    /**
-     * Effective sort list for one saved search execution: client-requested sorts beat the configured
-     * sort kit ({@code twin_search_sort} rows). Null means "no explicit order" — the caller's
-     * pagination sort and the id tie-breaker decide.
-     */
-    public List<TwinSort> resolveSorts(TwinSearchEntity twinSearchEntity, List<TwinSort> clientSorts) throws ServiceException {
-        if (CollectionUtils.isNotEmpty(clientSorts))
-            return clientSorts;
-        twinSearchSortService.loadSorts(twinSearchEntity);
-        if (KitUtils.isEmpty(twinSearchEntity.getSortKit()))
-            return null;
-        List<TwinSort> sorts = new ArrayList<>();
-        for (TwinSearchSortEntity sortEntity : twinSearchEntity.getSortKit().getList())
-            sorts.add(new TwinSort().setTwinClassFieldId(sortEntity.getTwinClassFieldId()).setDirection(sortEntity.getDirection()));
-        return sorts;
-    }
-
     public <GT> Map<GT, Long> countGroupBy(BasicSearch basicSearch, String groupFieldName) throws ServiceException {
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Object[]> query = cb.createQuery(Object[].class);
@@ -446,98 +394,6 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         return resultMap;
     }
 
-    public List<TwinSearchEntity> detectSearchesByAlias(String searchAliasId) throws ServiceException {
-        TwinSearchAliasEntity twinSearchAliasEntity = twinSearchAliasRepository.findByDomainIdAndAlias(authService.getApiUser().getDomainId(), searchAliasId);
-        if (twinSearchAliasEntity == null)
-            throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_ALIAS_UNKNOWN);
-        List<TwinSearchEntity> twinSearchEntityList = twinSearchRepository.findByTwinSearchAliasId(twinSearchAliasEntity.getId());
-        if (twinSearchEntityList == null)
-            throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_ALIAS_UNKNOWN);
-        SearchDetector searchDetector = featurerService.getFeaturer(twinSearchAliasEntity.getTwinSearchDetectorFeaturerId(), SearchDetector.class);
-        List<TwinSearchEntity> detectedSearches = searchDetector.detect(twinSearchAliasEntity, twinSearchEntityList);
-        if (CollectionUtils.isEmpty(detectedSearches))
-            throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "no searches detected");
-        return detectedSearches; // hope we will get only single value here, otherwise we will get problems with sorting and pagination
-    }
-
-    public PaginationResult<TwinEntity> findTwins(SearchByAlias searchByAlias, SimplePagination pagination) throws ServiceException {
-        return findTwins(searchByAlias.getAlias(), searchByAlias.getParams(), searchByAlias.getNarrow(), searchByAlias.getSorts(), pagination);
-    }
-
-    public PaginationResult<TwinEntity> findTwins(String searchAliasId, Map<String, String> namedParamsMap, BasicSearch searchNarrow, List<TwinSort> sorts, SimplePagination pagination) throws ServiceException {
-        return findTwins(detectSearchesByAlias(searchAliasId), namedParamsMap, searchNarrow, sorts, pagination);
-    }
-
-    public PaginationResult<TwinEntity> findTwins(UUID searchId, Map<String, String> namedParamsMap, BasicSearch searchNarrow, List<TwinSort> sorts, SimplePagination pagination) throws ServiceException {
-        if (SystemIds.TwinSearch.UNLIMITED.equals(searchId)) {
-            // free search: no configured pipeline, client sorts go straight to the free execution
-            if (searchNarrow == null)
-                searchNarrow = new BasicSearch();
-            return findTwins(searchNarrow, sorts, pagination);
-        }
-        return findTwins(entitySmartService.findById(searchId, twinSearchRepository, EntitySmartService.FindMode.ifEmptyThrows), namedParamsMap, searchNarrow, sorts, pagination);
-    }
-
-    /**
-     * Ids of the twins matched by the saved search: single-column criteria query over the search
-     * predicates — no entities, no pagination, no count, no narrow. The saved search's own
-     * executor is not run (predicate search only). At most {@code limit} ids are returned; the
-     * {@code limit + 1} trick detects truncation and warns (no extra count query).
-     */
-    public Set<UUID> findTwinIds(UUID searchId, Map<String, String> namedParamsMap, int limit) throws ServiceException {
-        if (limit < 1)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_LIMIT_ERROR);
-        TwinSearchEntity search = entitySmartService.findById(searchId, twinSearchRepository, EntitySmartService.FindMode.ifEmptyThrows);
-        BasicSearch basicSearch = toBasicSearch(search, namedParamsMap, null);
-        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-        CriteriaQuery<UUID> query = cb.createQuery(UUID.class);
-        Root<TwinEntity> root = query.from(TwinEntity.class);
-        query.select(root.get(TwinEntity.Fields.id)).where(createTwinEntitySearchSpecification(basicSearch).toPredicate(root, query, cb));
-        List<UUID> ids = entityManager.createQuery(query).setMaxResults(limit + 1).getResultList();
-        if (ids.size() > limit)
-            log.warn("findTwinIds[{}] matched more than limit[{}] twins, capped - twins beyond the cap are missed", searchId, limit);
-        return Set.copyOf(ids.subList(0, Math.min(ids.size(), limit)));
-    }
-
-    public PaginationResult<TwinEntity> findTwins(TwinSearchEntity twinSearchEntity, Map<String, String> namedParamsMap, BasicSearch searchNarrow, List<TwinSort> sorts, SimplePagination pagination) throws ServiceException {
-        PaginationUtils.validPagination(pagination);
-        return twinSearchExecutor(twinSearchEntity).execute(twinSearchEntity, namedParamsMap, searchNarrow, sorts, pagination);
-    }
-
-    public PaginationResult<TwinEntity> findTwins(List<TwinSearchEntity> searchEntities, Map<String, String> namedParamsMap, BasicSearch searchNarrow, List<TwinSort> sorts, SimplePagination pagination) throws ServiceException {
-        if (searchEntities.size() == 1)
-            return findTwins(searchEntities.getFirst(), namedParamsMap, searchNarrow, sorts, pagination);
-        SearchByAlias searchByAlias = new SearchByAlias();
-        searchByAlias.setParams(namedParamsMap);
-        searchByAlias.setNarrow(searchNarrow);
-        // sorts are not resolved per search: the multi-search path sorts the merged result in memory
-        List<BasicSearch> basicSearches = getBasicSearchesByAlias(searchEntities, searchByAlias);
-        return findTwins(basicSearches, pagination);
-    }
-
-    /**
-     * Resolves the executor configured for the saved search. The recursion guard
-     * ({@link org.twins.core.holder.TwinSearchRecursionGuard}) lives entirely inside
-     * {@link TwinSearchExecutor} — callers never pass it.
-     */
-    private TwinSearchExecutor twinSearchExecutor(TwinSearchEntity search) throws ServiceException {
-        return featurerService.getFeaturer(search.getTwinSearchExecutorFeaturerId(), TwinSearchExecutor.class);
-    }
-
-    public List<TwinSearchEntity> getSearchById(List<UUID> searchIds) throws ServiceException {
-        Map<UUID, TwinSearchEntity> byId = new HashMap<>();
-        for (TwinSearchEntity search : twinSearchRepository.findAllById(searchIds))
-            byId.put(search.getId(), search);
-        List<TwinSearchEntity> ordered = new ArrayList<>(searchIds.size());
-        for (UUID searchId : searchIds) {
-            TwinSearchEntity search = byId.get(searchId);
-            if (search == null)
-                throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "child search not found: " + searchId);
-            ordered.add(search);
-        }
-        return ordered;
-    }
-
     /**
      * Same query as {@link #findTwins(BasicSearch, List, SimplePagination)}, including its sort,
      * but the offset does not have to be a multiple of the limit.
@@ -548,77 +404,25 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         if (pagination.getOffset() < 0)
             throw new ServiceException(ErrorCodeTwins.PAGINATION_ERROR, "pagination offset cannot be negative");
         detectSystemClassSearchCheck(basicSearch);
-        Specification<TwinEntity> spec = createTwinEntitySearchSpecification(basicSearch);
-        spec = addSorting(sorts, pagination, spec);
-        Sort sort = pagination.getSort();
-        Pageable pageable = new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), sort == null ? Sort.unsorted() : sort);
+        Map<UUID, SortDirection> sortMap = toSortDirectionMap(sorts);
+        // addClientSorting clears the pagination query sort inside, so the pageable stays unsorted
+        // and the Specification orders (client/default sorts + the id tie breaker) rule the query
+        Specification<TwinEntity> spec = addClientSorting(sortMap.isEmpty() ? defaultSortMap() : sortMap, pagination, createTwinEntitySearchSpecification(basicSearch));
+        spec = addSortTieBreaker(spec);
+        Pageable pageable = new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), Sort.unsorted());
         Page<TwinEntity> ret = twinRepository.findAll(spec, pageable);
         return PaginationUtils.convertInPaginationResult(ret, pagination);
     }
 
-    protected void addPredicates(List<TwinSearchPredicateEntity> searchPredicates, Map<String, String> namedParamsMap, TwinSearch mainSearch, TwinSearch narrowSearch) throws ServiceException {
-        TwinFinder twinFinder = null;
-        for (TwinSearchPredicateEntity mainSearchPredicate : searchPredicates) {
-            twinFinder = featurerService.getFeaturer(mainSearchPredicate.getTwinFinderFeaturerId(), TwinFinder.class);
-            twinFinder.concatSearch(mainSearchPredicate.getTwinFinderParams(), mainSearch, namedParamsMap);
-        }
-        narrowSearch(mainSearch, narrowSearch);
-    }
-
-    private Specification<TwinEntity> addSorting(List<TwinSort> sorts, SimplePagination pagination, Specification<TwinEntity> specification) throws ServiceException {
-        Specification<TwinEntity> sortedSpecification = specification;
-        boolean featurerSortApplied = false;
-        if (CollectionUtils.isNotEmpty(sorts)) {
-            twinClassFieldService.loadTwinClassFieldsForTwinSorts(sorts);
-            for (TwinSort twinSort : sorts) {
-                TwinClassFieldEntity twinClassField = twinSort.getTwinClassField();
-                TwinSorter fieldSorter = featurerService.getFeaturer(twinClassField.getTwinSorterFeaturerId(), TwinSorter.class);
-                var sortFunction = fieldSorter.createSort(twinClassField.getTwinSorterParams(), twinClassField, twinSort.getDirection());
-                if (sortFunction != null) {
-                    sortedSpecification = sortFunction.apply(sortedSpecification);
-                    featurerSortApplied = true;
-                    if (pagination != null)
-                        pagination.setSort(null);
-                }
-            }
-        }
-        return addIdOrderTail(sortedSpecification, pagination, featurerSortApplied);
-    }
-
-    /**
-     * Appends twin id as the last order key to make the total order deterministic: sort keys are not unique,
-     * and without a tie breaker separate page requests may return duplicates/skips on equal keys.
-     */
-    private Specification<TwinEntity> addIdOrderTail(Specification<TwinEntity> specification, SimplePagination pagination, boolean featurerSortApplied) {
-        if (pagination != null && !featurerSortApplied) {
-            // pageable sort replaces Specification orders (QueryUtils.toOrders), so unless a featurer sorter
-            // nulled pagination sort, the tie breaker must be appended to the pageable sort itself
-            Sort sort = pagination.getSort() == null ? Sort.unsorted() : pagination.getSort();
-            pagination.setSort(sort.and(Sort.by(Sort.Direction.ASC, TwinEntity.Fields.id)));
-        }
-        return specification.and((root, query, cb) -> {
-            if (!query.getResultType().equals(Long.class)) { // count query, same guard as TwinSorterDateField
-                List<Order> current = new ArrayList<>(query.getOrderList());
-                current.add(cb.asc(root.get(TwinEntity.Fields.id))); // tie breaker must stay the last order key
-                query.orderBy(current);
-            }
-            return cb.conjunction();
-        });
-    }
-
-    protected void narrowSearch(TwinSearch mainSearch, TwinSearch narrowSearch) {
-        if (narrowSearch == null)
-            return;
-        for (Pair<Function<TwinSearch, Set<UUID>>, BiConsumer<TwinSearch, Set<UUID>>> functionPair : TwinSearch.FUNCTIONS) {
-            Set<UUID> mainSet = functionPair.getKey().apply(mainSearch);
-            Set<UUID> narrowSet = functionPair.getKey().apply(narrowSearch);
-            functionPair.getValue().accept(mainSearch, narrowSet(mainSet, narrowSet));
-        }
-        mainSearch.setTwinNameLikeList(narrowSet(mainSearch.getTwinNameLikeList(), narrowSearch.getTwinNameLikeList()));
-        mainSearch.setDstLinksAnyOfList(narrowMapOfSets(mainSearch.getDstLinksAnyOfList(), narrowSearch.getDstLinksAnyOfList()));
-        mainSearch.setDstLinksNoAnyOfList(narrowMapOfSets(mainSearch.getDstLinksNoAnyOfList(), narrowSearch.getDstLinksNoAnyOfList()));
-        mainSearch.setSrcLinksAnyOfList(narrowMapOfSets(mainSearch.getSrcLinksAnyOfList(), narrowSearch.getSrcLinksAnyOfList()));
-        mainSearch.setSrcLinksNoAnyOfList(narrowMapOfSets(mainSearch.getSrcLinksNoAnyOfList(), narrowSearch.getSrcLinksNoAnyOfList()));
-        // todo add distinct and hierarchyChildrenSearch
+    /** TwinSort list → ordered field→direction map (the standard client-sort shape). */
+    private static Map<UUID, SortDirection> toSortDirectionMap(List<TwinSort> sorts) {
+        if (CollectionUtils.isEmpty(sorts))
+            return Collections.emptyMap();
+        Map<UUID, SortDirection> sortMap = new LinkedHashMap<>();
+        for (TwinSort sort : sorts)
+            if (sort.getTwinClassFieldId() != null)
+                sortMap.put(sort.getTwinClassFieldId(),
+                        sort.getDirection() == org.hibernate.query.SortDirection.DESCENDING ? SortDirection.DESC : SortDirection.ASC);
+        return sortMap;
     }
 }

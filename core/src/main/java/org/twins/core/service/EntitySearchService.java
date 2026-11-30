@@ -1,5 +1,11 @@
 package org.twins.core.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.SingularAttribute;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
@@ -15,6 +21,7 @@ import org.twins.core.dao.specifications.GroupExpressionProvider;
 import org.twins.core.domain.CountResult;
 import org.twins.core.domain.search.EntitySearch;
 import org.twins.core.enums.SortDirection;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.auth.AuthService;
 
 import java.util.*;
@@ -25,6 +32,8 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     protected AuthService authService;
     @Autowired
     protected CountQueryExecutor countQueryExecutor;
+    @Autowired
+    protected EntityManager entityManager;
 
     public abstract JpaSpecificationExecutor<E> jpaSpecificationExecutor();
 
@@ -43,13 +52,9 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     }
 
     public PaginationResult<E> search(S search, SimplePagination pagination, SF sortField, SortDirection sortDirection) throws ServiceException {
-        if (sortField == null)
-            sortField = defaultSortField();
-        Map<SF, SortDirection> sortFields;
-        if (sortField != null) {
-            sortFields = Map.of(sortField, sortDirection != null ? sortDirection : SortDirection.ASC);
-        } else
-            sortFields = Collections.emptyMap();
+        Map<SF, SortDirection> sortFields = sortField != null
+                ? Map.of(sortField, sortDirection != null ? sortDirection : defaultSortDirection())
+                : defaultSortMap();
         return search(search, pagination, sortFields);
     }
 
@@ -60,12 +65,57 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
      */
     protected abstract SF defaultSortField();
 
+    /**
+     * Direction of the entity default sort. ASC is the platform default; override for entities
+     * whose natural listing order is descending (e.g. twin: CREATED_AT DESC).
+     */
+    protected SortDirection defaultSortDirection() {
+        return SortDirection.ASC;
+    }
+
+    /** The default sort as a single-entry map (empty when {@link #defaultSortField()} is null). */
+    protected Map<SF, SortDirection> defaultSortMap() {
+        SF sortField = defaultSortField();
+        return sortField == null ? Collections.emptyMap() : Map.of(sortField, defaultSortDirection());
+    }
+
     public PaginationResult<E> search(S search, SimplePagination pagination, Map<SF, SortDirection> sortFields) throws ServiceException {
         if (search == null)
             search = newSearch();
         Specification<E> spec = addClientSorting(sortFields, pagination, createFilterSpecification(search));
+        spec = addSortTieBreaker(spec);
         Page<E> page = jpaSpecificationExecutor().findAll(spec, PaginationUtils.pageableOffset(pagination.setSort(null)));
         return PaginationUtils.convertInPaginationResult(page, pagination);
+    }
+
+    /**
+     * Whether the entity id is appended as the last ORDER BY key (default on). Sort keys are not
+     * unique, and without a tie breaker separate page requests may return duplicates/skips on equal
+     * keys. The id is the PK, so the extra key is practically free. Override to false only when the
+     * order must stay fully caller-defined.
+     */
+    protected boolean sortTieBreakerEnabled() {
+        return true;
+    }
+
+    /**
+     * Appends the entity id (from the JPA metamodel) as the last order key to make the total order
+     * deterministic — see {@link #sortTieBreakerEnabled()}. Specification-based (the pagination
+     * query sort is always nulled before this runs, so no pageable sort can replace these orders).
+     */
+    protected Specification<E> addSortTieBreaker(Specification<E> specification) {
+        if (!sortTieBreakerEnabled())
+            return specification;
+        SingularAttribute<? super E, UUID> idAttribute = entityIdAttribute();
+        Specification<E> tieBreaker = (root, query, cb) -> {
+            if (!query.getResultType().equals(Long.class)) { // count query, same guard as sort specifications
+                List<Order> current = new ArrayList<>(query.getOrderList());
+                current.add(cb.asc(root.get(idAttribute))); // the tie breaker must stay the last order key
+                query.orderBy(current);
+            }
+            return cb.conjunction();
+        };
+        return specification == null ? tieBreaker : specification.and(tieBreaker);
     }
 
     /**
@@ -96,6 +146,35 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     }
 
     /**
+     * The entity id attribute, resolved from the JPA metamodel (platform ids are UUID).
+     * Plain unit-test instantiations (no injected EntityManager) override this to a stub.
+     */
+    protected SingularAttribute<? super E, UUID> entityIdAttribute() {
+        return entityManager.getMetamodel().entity(entityClass()).getId(UUID.class);
+    }
+
+    /**
+     * Ids of the entities matched by the search: single-column criteria query over the filter
+     * specification — no entities, no pagination, no count. At most {@code limit} ids are
+     * returned; the {@code limit + 1} trick detects truncation and warns (no extra count query).
+     */
+    public Set<UUID> searchIds(S search, int limit) throws ServiceException {
+        if (limit < 1)
+            throw new ServiceException(ErrorCodeTwins.PAGINATION_LIMIT_ERROR);
+        if (search == null)
+            search = newSearch();
+        Specification<E> spec = createFilterSpecification(search);
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<UUID> query = cb.createQuery(UUID.class);
+        Root<E> root = query.from(entityClass());
+        query.select(root.get(entityIdAttribute())).where(spec.toPredicate(root, query, cb));
+        List<UUID> ids = entityManager.createQuery(query).setMaxResults(limit + 1).getResultList();
+        if (ids.size() > limit)
+            log.warn("searchIds matched more than limit[{}] entities, capped - entities beyond the cap are missed", limit);
+        return Set.copyOf(ids.subList(0, Math.min(ids.size(), limit)));
+    }
+
+    /**
      * Client-requested sorts via {@link #createSortSpecification} (Specification-based — never
      * Pageable sort, see docs/api_sorting_architecture.md); map iteration order defines ORDER BY
      * precedence. The pagination query sort is cleared when sorts are applied — the two sort
@@ -104,6 +183,7 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     protected Specification<E> addClientSorting(Map<SF, SortDirection> clientSorts, SimplePagination pagination, Specification<E> specification) throws ServiceException {
         if (MapUtils.isEmpty(clientSorts))
             return specification;
+        preloadSortFields(clientSorts.keySet());
         Locale locale = authService.getApiUser().getLocale();
         for (var entry : clientSorts.entrySet()) {
             var sortSpec = createSortSpecification(entry.getKey(), entry.getValue(), locale);
@@ -113,6 +193,16 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
         if (pagination != null)
             pagination.setSort(null);
         return specification;
+    }
+
+    /**
+     * Bulk preload hook for sort field metadata, invoked once per {@link #addClientSorting} before
+     * the per-field {@link #createSortSpecification} loop. Default no-op: enum sort fields carry no
+     * metadata. Override when the sort field type is a dynamic id whose metadata
+     * {@code createSortSpecification} resolves field-by-field (e.g. twin class fields) — warming the
+     * persistence context here turns those lookups into L1 hits (N+1 guard).
+     */
+    protected void preloadSortFields(Set<SF> sortFields) throws ServiceException {
     }
 
     public Map<GF, Long> countByGroupFields(S search, GF groupField) throws ServiceException {
