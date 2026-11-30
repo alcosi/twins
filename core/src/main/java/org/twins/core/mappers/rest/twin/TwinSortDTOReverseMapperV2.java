@@ -2,26 +2,20 @@ package org.twins.core.mappers.rest.twin;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.twins.core.domain.search.TwinSort;
 import org.twins.core.dto.rest.twin.TwinSortDTOv1;
-import org.twins.core.enums.SortDirection;
-import org.twins.core.mappers.rest.RestSimpleDTOConverter;
-import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.mappers.rest.SortDTOReverseMapper;
 
-import java.util.*;
-
+/**
+ * Twin sorts by twin class field id (not by an enum) — the map key is the {@link TwinSort} carrying
+ * that id, consumed by {@code TwinSearchService.createSortSpecification(TwinSort, SortDirection, Locale)}.
+ * The key's field metadata stays null here; it is batch-filled downstream (preloadSortFields).
+ */
 @Component
 @RequiredArgsConstructor
-public class TwinSortDTOReverseMapperV2 extends RestSimpleDTOConverter<List<TwinSortDTOv1>, Map<UUID, SortDirection>> {
+public class TwinSortDTOReverseMapperV2 extends SortDTOReverseMapper<TwinSortDTOv1, TwinSort> {
     @Override
-    public Map<UUID, SortDirection> convert(List<TwinSortDTOv1> src, MapperContext mapperContext) throws Exception {
-        if (src == null) {
-            return Collections.emptyMap();
-        }
-        var dst = new LinkedHashMap<UUID, SortDirection>();
-        for (var dto : src) {
-            dst.put(dto.getTwinClassFieldId(), dto.getDirection());
-        }
-        return dst;
+    protected TwinSort sortField(TwinSortDTOv1 dto) {
+        return new TwinSort().setTwinClassFieldId(dto.getTwinClassFieldId());
     }
-
 }

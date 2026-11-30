@@ -10,7 +10,7 @@ import org.twins.core.domain.ApiUser;
 import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.holder.TwinSearchRecursionGuard;
 import org.twins.core.service.auth.AuthService;
-import org.twins.core.service.twin.TwinSearchService;
+import org.twins.core.service.twin.TwinSearchConfigService;
 
 import java.util.Map;
 import java.util.Set;
@@ -34,7 +34,7 @@ public abstract class TwinFinderSubquery extends TwinFinder {
     private static final String CACHE_KEY_PREFIX = "TwinFinderSubquery_";
 
     @Autowired
-    TwinSearchService twinSearchService;
+    TwinSearchConfigService twinSearchConfigService;
     @Autowired
     AuthService authService;
 
@@ -59,7 +59,7 @@ public abstract class TwinFinderSubquery extends TwinFinder {
         // being resolved (including the one running this finder) fails here instead of looping
         TwinSearchRecursionGuard.push(subQueryTwinSearchId);
         try {
-            return twinSearchService.findTwinIds(subQueryTwinSearchId, namedParams, limit);
+            return twinSearchConfigService.findConfiguredIds(subQueryTwinSearchId, namedParams, limit);
         } finally {
             TwinSearchRecursionGuard.pop(subQueryTwinSearchId);
         }

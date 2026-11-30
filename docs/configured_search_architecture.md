@@ -45,7 +45,7 @@ create table twin_class_field_search (
 );
 ```
 
-`twin_search` deviates on purpose (see "Accepted differences"): no `domain_id`, but `permission_id`, `twin_search_alias_id`, `head_twin_search_id`, `twin_search_executor_featurer_id` + params, and a separate `twin_search_sort` table instead of the sorter block.
+`twin_search` deviates on purpose (see "Accepted differences"): extra `permission_id`, `twin_search_alias_id`, `head_twin_search_id`, `twin_search_executor_featurer_id` + params, and a separate `twin_search_sort` table instead of the sorter block. Its `domain_id` is nullable with NULL meaning a global (system) search, readable cross-domain (V1.4.395.02) — unlike the other tables, where NULL is allowed too but most rows are domain-owned.
 
 ### `<entity>_search_predicate` (one finder call per row)
 
@@ -86,15 +86,15 @@ Concrete finder/sorter featurer types are thin subclasses pinning the generic pa
 
 `namedParamsMap` carries runtime context from the caller (e.g. `FieldFinder.PARAM_CURRENT_TWIN_CLASS_ID`, `PARAM_CURRENT_TWIN_ID` — faces pass them when rendering).
 
-The sorter is applied when `force_sorting = true` **or** the client did not request a sort. The sort function wraps the filter specification; `pagination.setSort(null)` is then cleared so the two sort sources do not conflict.
+The sorter is applied when `force_sorting = true` **or** the client did not request a sort (neither request-body `sorts` nor the pagination query sort). The sort function wraps the filter specification; `pagination.setSort(null)` is then cleared so the two sort sources do not conflict.
 
-If the sorter does not apply (no sorter configured, it returned `null`, and the client did not request a sort), the configured pipeline falls back to the **entity default sort** — the base service's `createDefaultSortSpecification` builds it from the free-search service's `defaultSortField()` (ASC); a `null` default sort field keeps no ORDER BY. This keeps offset pagination deterministic. The sort precedence is: **client sort > configured sorter > entity default**, uniform with the free pipeline.
+If the sorter does not apply (no sorter configured, it returned `null`, and the client did not request a sort), the configured pipeline falls back to the **entity default sort** — the base service's `createDefaultSortSpecification` builds it from the free-search service's `defaultSortField()` (ASC); a `null` default sort field keeps no ORDER BY. This keeps offset pagination deterministic. The sort precedence is: **client sorts (body `sorts`) > configured sorter (unless force_sorting) > pagination query sort > entity default**, uniform with the free pipeline.
 
 Not covered by the base classes: `TwinSorter` (TYPE_41) sorts twins by a *field value* (`createSort(params, twinClassFieldEntity, direction)`) — a different contract, not a configured-search sorter.
 
 ## Execution flow
 
-The flow is owned by the **config service** (`<X>SearchConfigService`), so the plain `<X>SearchService` stays free-search only and new configured searches never touch it. All five non-twin implementations extend the common base `org.twins.core.service.ConfiguredSearchService<S, P, R, E>`, which implements the flow once as a template method `findConfigured(searchId, namedParamsMap, narrowSearch, pagination)` over small per-entity hooks (twin is the only exception — the same steps live in `TwinSearchService`, see "Accepted differences"):
+The flow is owned by the **config service** (`<X>SearchConfigService`), so the plain `<X>SearchService` stays free-search only and new configured searches never touch it. All five non-twin implementations extend the common base `org.twins.core.service.ConfiguredSearchService<S, P, R, E, SF>` (SF = the entity sort field type, which types the client sorts map), which implements the flow once as a template method `findConfigured(searchId, namedParamsMap, narrowSearch, pagination)` over small per-entity hooks (twin runs the same base flow in `TwinSearchConfigService` plus a second, executor-based pipeline — see "Accepted differences"):
 
 1. **UNLIMITED short-circuit** — `search(narrowSearch, pagination)` directly.
 2. **Load header** via `findEntitySafe(searchId)` on the config service itself — a plain `EntitySecureFindServiceImpl` doing the domain check (`checkDomainAccessDenied(entity.getDomainId(), ...)`; `domain_id = null` passes for everyone).
@@ -103,10 +103,10 @@ The flow is owned by the **config service** (`<X>SearchConfigService`), so the p
 5. **Narrow**: `narrowSearch(mainSearch, narrowSearch)` in the base — intersects the configured search with the client filter (see below).
 6. **Remember the header**: `mainSearch.setConfiguredSearch(searchEntity)` — the header travels inside the domain search so the sort step can reach it later.
 7. **Empty-search short-circuit**: if a finder marked `mainSearch.setEmptySearch(true)` (it detected an impossible condition, e.g. `FieldFinderStub`), return an empty page without hitting the DB.
-8. **Sort**: if `forceSorting` or client sort is absent → run the sorter featurer (for twin: `twin_search_sort` rows or TwinSearchExecutor).
+8. **Sort**: if `forceSorting` or the client did not request a sort → run the sorter featurer (for twin: `twin_search_sort` rows or TwinSearchExecutor); client-requested body sorts are applied when present (they beat a non-forced sorter); the entity default sort is the final fallback.
 9. Run the default execution: filter specification + sort wrapper + page fetch via the entity repository (base `runConfiguredSearch`; for twin: TwinSearchExecutor pipeline).
 
-Twin adds one level of indirection: the header selects a `TwinSearchExecutor` featurer (default ID_5701) that performs steps 4–8, enabling alternative execution strategies (e.g. id-only queries, count-only, recursion-guarded subsearches).
+Twin adds one level of indirection: the header selects a `TwinSearchExecutor` featurer (default ID_5701) that performs steps 4–8, enabling alternative execution strategies (e.g. id-only queries, count-only, recursion-guarded subsearches). This executor pipeline (`TwinSearchConfigService.findTwins(searchId | TwinSearchEntity, ...)`, `toBasicSearch`/`resolveSorts`, the head-search-aware `findConfiguredIds` override, `getSearchById`) is separate from the base `findConfigured` flow: it supports `head_twin_search_id` and concat executors, takes sorts as an explicit ordered `Map<TwinSort, SortDirection>` (iteration order = ORDER BY precedence), and its entry by id resolves the header via `findEntitySafe` (the domain read check applies). The capped id lookup itself lives in the base as `ConfiguredSearchService.findConfiguredIds` (predicate-only expansion over the generic `EntitySearchService.searchIds`); twin overrides it to route the expansion through `toBasicSearch`, so a saved search with a head search keeps its head restriction when used as a subquery source.
 
 ## Narrow semantics
 
@@ -116,7 +116,7 @@ Narrowing is a **restriction, never an extension** — the client can only shrin
 - `Ternary` fields: `TernaryUtils.narrow`.
 - `Map<UUID,Boolean>` fields: `MapUtils.narrowMapOfBooleans(..., Boolean.TRUE)`.
 - Anything the scan cannot express: override `narrowSearchSpecific(mainSearch, narrowSearch)` in the config service (e.g. `UserSearchConfigService` narrows `childTwinSearches` there).
-- twin also narrows `Map<UUID,Set<UUID>>` link filters and can override sorts.
+- twin also narrows `Map<UUID,Set<UUID>>` link filters.
 
 Fields of unsupported types (`IntegerRange`, `LongRange`, `DataTimeRange`, hierarchy objects) are silently skipped by the scan — the annotation still marks them as filter fields, but narrowing is not implemented for them yet (e.g. `TwinClassSearch.twinCounterRange`). Since every filter field is annotated, "forgot to list the field" bugs (e.g. a `freezeIdList` that silently was not narrowed) are impossible by construction.
 
@@ -129,21 +129,22 @@ POST /private/<entity>/search/v1|v2            — free search (full DTO body)
 POST /private/<entity>/search/{searchId}/v1    — configured search
 ```
 
-Configured-search request DTO (`TwinClassFieldSearchConfiguredRqDTOv1` style):
+Configured-search request DTO (`TwinClassFieldSearchConfiguredRqDTOv1` style) — the shared base `SearchConfiguredRqDTOv1` (in `org.twins.core.dto.rest`) carries `params`:
 
 ```java
-public class XSearchConfiguredRqDTOv1 extends Request {
-    public Map<String, String> params;   // named params for finders
+public class XSearchConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 {
     public XSearchDTOv1 narrow;          // client-side narrowing (same DTO as free search)
 }
 ```
+
+Every configured request DTO also carries an optional client-side `sorts` list (`@Valid @Size(max = 2)`, list order defines precedence). All sort DTOs extend the shared `SortDTOv1` base (`sortDirection`); each subclass pins its own sort field: twin uses `TwinSortDTOv1.twinClassFieldId`, the others use their entity `XSortField` enum (`CommentSortDTOv1`, `TwinClassSortDTOv1`, `TwinClassFieldSortDTOv1`, `DataListOptionSortDTOv1`, `UserSortDTOv1`). The controller converts the list into an ordered sortField→direction LinkedHashMap (a `SortDTOReverseMapper` subclass) and passes it to `findConfigured(searchId, params, narrow, clientSorts, pagination)`; the base `ConfiguredSearchService` applies it via the free-search service's `createSortSpecification` (Specification-based, never Pageable sort) with the precedence stated above. Twin is the exception in shape, not in support: its REST endpoints route through `TwinSearchConfigService` (executor pipeline), where client sorts travel as an explicit `List<TwinSort>` parameter on the `TwinSearchExecutor` contract (`execute`/`doExecute`/`executeChild`) and the precedence client sorts > configured sort kit (`twin_search_sort`) is resolved by `TwinSearchConfigService.resolveSorts`. Twin search objects are sort-free on purpose (`BasicSearch` also drives count queries, where ORDER BY is meaningless): the free-search and UNLIMITED endpoints pass converted sorts as an explicit execution parameter, never inside the search object. The map form (keys = twinClassFieldId) works on the `TwinSearchConfigService` configured pipeline and on the free-search v4 endpoint (`TwinSearchService.search`).
 
 Response is identical to free search (paged entity list + relatedObjects). Controllers are `@ProtectedBy` entity permissions; configured-search read access is domain-checked in the config service.
 
 ## Consumers
 
 - **Faces** store a FK to a configured search: `face_tc001_option.twin_class_field_search_id`, `face_tc001_option.twin_class_search_id`, `face_wt006.twin_class_field_search_id`, `face_wt010.twin_class_search_id`, `face_wt001.twin_search_id`. Face services call `findConfigured(searchId, contextParams, null, FRIENDLY)` directly (e.g. `FaceWT006Service`).
-- **twin_search aliases** (`twin_search_alias` + SearchDetector featurer) let a client reference a configured search by a stable alias and resolve 1..N searches at runtime.
+- **twin_search aliases** (`twin_search_alias` + SearchDetector featurer) let a client reference a configured search by a stable alias and resolve 1..N searches at runtime. `TwinSearchAliasService` (an `EntitySecureFindServiceImpl` over the alias table) is the dispatcher: it detects the searches behind the alias, then hands execution to `TwinSearchConfigService` (single detected search — the executor pipeline; batch counts likewise) or merges several detected searches in memory via `TwinSearchService` (per-search sorting is not resolved on the merged path).
 - Permission system: `twin_search.permission_id` gates a configured search itself.
 
 ## Lifecycle / CRUD
@@ -152,10 +153,11 @@ There is **no CRUD API** for configured searches (planned separately). They are 
 
 ## Accepted differences (twin is the heavyweight variant)
 
-1. `twin_search` has no `domain_id`; access is gated by `permission_id` instead. Adding `domain_id` would need a non-trivial backfill — candidate for a separate task.
+1. `twin_search.domain_id` is nullable and was backfilled as NULL (global, cross-domain readable); access is additionally gated by `permission_id`. Domain-level backfill of real domain ids is owned by domain migrations, not the engine.
 2. twin sorting lives in a separate `twin_search_sort` table (multi-field sort by twin class fields); the embedded sorter block used by other configured searches was dropped from `twin_search` in `V1.3.431.01`.
 3. twin configured searches support aliases, a head-search composition, and a pluggable executor.
-4. user: the execution path stays custom (`findUsers` weaves childTwinSearches subqueries, so `runConfiguredSearch` is overridden and the base default-sort fallback does not fire there). `UserSearchService` still extends `EntitySearchService` fully — enum-driven sorting (`UserSortField`: name/email/status, default `name`) and group counting by status (`UserGroupField`) are implemented and available.
+4. user: no longer a custom execution path. The childTwinSearches subquery weaving lives in `UserSearchService.createFilterSpecification` (the standard filter hook), so the configured/free/count pipelines run unchanged — including counts, which previously skipped the child twin filters silently. With the custom `findUsers` went its two historical quirks: the childTwinSearches branch no longer skips the configured sorter, and the base default-sort fallback (name ASC) now fires when nothing else sorted the query. The free user search endpoint behaves like every other free search: the pagination query sort is ignored and the entity default (name ASC) applies instead of the old createdAt query-sort default.
+5. twin search is split into three services. `TwinSearchService` (ex `TwinSearchService` + `TwinSearchServiceV2`) is free-search only: the standard `EntitySearchService` heir (filter/sort/group contracts; plain `count`/`exists`/`countBatch` are inherited) whose paged free search is the standard base `search(S, pagination, Map)` pipeline — twin specifics are the `prepareSearch` hook (the upfront DBU system-class check), the CREATED_AT DESC entity default, `TwinSort` sort keys (twinClassFieldId + metadata batch-filled by `preloadSortFields`; keys compare by field id only, so the metadata can be attached to an already inserted key), the id tie-breaker from the base and the `pageable` seam (offset-based, so concat executor child windows with unaligned offsets fit the same funnel). The only extra execution is the temporal multi-search in-memory merge. `TwinSearchConfigService` (ex `TwinSearchServiceV3`) owns everything saved-search: the `ConfiguredSearchService`-based `findConfigured`/`countConfigured` pipeline AND the `TwinSearchExecutor` pipeline (`findTwins(searchId | TwinSearchEntity, ...)`, `toBasicSearch`/`resolveSorts`, the head-search-aware `findConfiguredIds` override, `getSearchById`), delegating free executions to `TwinSearchService` via `entitySearchService()`. `TwinSearchAliasService` owns aliases (`twin_search_alias` + SearchDetector) and dispatches alias executions into the other two.
 
 ## Unified in the 2026-11 consistency pass
 
@@ -179,9 +181,9 @@ Checklist per entity `<X>` (existing free-search service `<X>SearchService exten
 2. **DAO**: `<X>SearchEntity` (implements `ConfiguredSearch` — two delegate getters for the sorter columns), `<X>SearchPredicateEntity` (implements `ConfiguredSearchPredicate`; SpecOnly back-reference, `@FieldNameConstants`), two `CrudRepository` interfaces with `findBy<X>SearchId`.
 3. **Featurers**: thin subclasses `<X>Finder extends SearchFinder<<X>Search>` and `<X>Sorter extends SearchSorter<<X>Entity>` with the `@FeaturerType` annotation, plus at least one stub implementation each.
 4. **Domain search**: add `<X>SearchEntity configuredSearch` and `boolean emptySearch` fields to `<X>Search`, `implements ConfiguredSearchHolder<<X>SearchEntity>`, and annotate every narrowable filter field with `@SearchFilter`.
-5. **Config service**: `<X>SearchConfigService extends ConfiguredSearchService<<X>SearchEntity, <X>SearchPredicateEntity, <X>Search, <X>Entity>>` — the whole flow comes from the base (`findConfigured` + default `runConfiguredSearch`); implement the hooks: the 4 `EntitySecureFindServiceImpl` overrides (`isEntityReadDenied` = domain check), `unlimitedSearchId()`, `entitySearchService()` (return the `<X>SearchService` — mandatory; the base takes `newSearch()`, `createFilterSpecification()` and the default sort fallback from it), `loadPredicates()`, `finderClass()`, `sorterClass()`, `searchExecutor()` (the entity repository). `runFreeSearch()` defaults to `<X>SearchService.search` — override it only when free search has a custom shape (`UserSearchConfigService` must weave childTwinSearches via `findUsers`), `runConfiguredSearch()` only for a non-standard execution shape, and `narrowSearchSpecific()` only for narrowing the generic `@SearchFilter` scan cannot express. `authService`/`featurerService` are inherited from the base.
+5. **Config service**: `<X>SearchConfigService extends ConfiguredSearchService<<X>SearchEntity, <X>SearchPredicateEntity, <X>Search, <X>Entity, <X>SortField>>` — the whole flow comes from the base (`findConfigured` + default `runConfiguredSearch`); implement the hooks: the 4 `EntitySecureFindServiceImpl` overrides (`isEntityReadDenied` = domain check), `unlimitedSearchId()`, `entitySearchService()` (return the `<X>SearchService` — mandatory; the base takes `newSearch()`, `createFilterSpecification()`, `createSortSpecification()` and the default sort fallback from it), `loadPredicates()`, `finderClass()`, `sorterClass()`, `searchExecutor()` (the entity repository). `runFreeSearch()` defaults to `<X>SearchService.search` and `runConfiguredSearch()` to filter spec + sorter + page fetch — override either only for a non-standard execution shape; entity-specific filter extras (subqueries, cross-entity conditions) belong in `<X>SearchService.createFilterSpecification` instead (see how `UserSearchService` weaves childTwinSearches there), and `narrowSearchSpecific()` only for narrowing the generic `@SearchFilter` scan cannot express. `authService`/`featurerService` are inherited from the base.
 6. **Search service**: untouched — no configured-search code there.
-7. **DTO + mapper**: `<X>SearchConfiguredRqDTOv1 { params, narrow }`; reuse the existing free-search DTO for `narrow` and its reverse mapper.
+7. **DTO + mapper**: `<X>SearchConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 { narrow }` (`params` comes from the shared base); reuse the existing free-search DTO for `narrow` and its reverse mapper.
 8. **Controller**: `POST /private/<x>/search/{searchId}/v1` in the existing search controller, calling `<x>SearchConfigService.findConfigured(searchId, request.getParams(), narrow, pagination)`, mirroring the free-search endpoint's mapper context and response DTO.
 9. **Consumers** (optional): add `<x>_search_id` FK columns to faces/permissions/factories that should reference configured searches.
 

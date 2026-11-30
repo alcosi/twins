@@ -21,9 +21,10 @@ import org.twins.core.controller.rest.annotation.ProtectedBy;
 import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.domain.search.SearchByAlias;
 import org.twins.core.dto.rest.twin.*;
-import org.twins.core.mappers.rest.twin.TwinSearchByAliasDTOReverseMapper;
+import org.twins.core.mappers.rest.twin.TwinSearchConfiguredDTOReverseMapper;
 import org.twins.core.mappers.rest.twin.TwinSearchExtendedDTOReverseMapper;
 import org.twins.core.service.permission.Permissions;
+import org.twins.core.service.search.TwinSearchAliasService;
 import org.twins.core.service.twin.TwinSearchService;
 
 import java.util.HashMap;
@@ -37,8 +38,9 @@ import java.util.Map;
 public class TwinListCountController extends ApiController {
 
     private final TwinSearchService twinSearchService;
+    private final TwinSearchAliasService twinSearchAliasService;
     private final TwinSearchExtendedDTOReverseMapper twinSearchRqDTOMapper;
-    private final TwinSearchByAliasDTOReverseMapper twinSearchByAliasDTOReverseMapper;
+    private final TwinSearchConfiguredDTOReverseMapper twinSearchConfiguredDTOReverseMapper;
 
     @ParametersApiUserHeaders
     @Operation(operationId = "twinSearchCountV1", summary = "Count twins by frontendId")
@@ -54,7 +56,7 @@ public class TwinListCountController extends ApiController {
             Map<String, BasicSearch> searchMap = new HashMap<>();
             for (Map.Entry<String, TwinSearchRqDTOv1> entry : request.searchMap.entrySet())
                 searchMap.put(entry.getKey(), twinSearchRqDTOMapper.convert(entry.getValue()));
-            rs.response(twinSearchService.countTwinsInBatch(searchMap));
+            rs.response(twinSearchService.countBatch(searchMap));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {
@@ -75,12 +77,12 @@ public class TwinListCountController extends ApiController {
         TwinSearchBatchRsDTOv1 rs = new TwinSearchBatchRsDTOv1();
         try {
             Map<String, SearchByAlias> searchMap = new HashMap<>();
-            for (Map.Entry<String, TwinSearchByAliasRqDTOv1> entry : request.searchMap.entrySet()) {
-                SearchByAlias searchByAlias = twinSearchByAliasDTOReverseMapper.convert(entry.getValue());
+            for (Map.Entry<String, TwinSearchConfiguredRqDTOv1> entry : request.searchMap.entrySet()) {
+                SearchByAlias searchByAlias = twinSearchConfiguredDTOReverseMapper.convert(entry.getValue());
                 searchByAlias.setAlias(entry.getKey());
                 searchMap.put(entry.getKey(), searchByAlias);
             }
-            rs.response(twinSearchService.countTwinsBySearchAliasInBatch(searchMap));
+            rs.response(twinSearchAliasService.countByAliasInBatch(searchMap));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

@@ -1,5 +1,6 @@
 package org.twins.core.unit.service.resource;
 
+import jakarta.persistence.metamodel.SingularAttribute;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.SimplePagination;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,9 +27,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class ResourceSearchServiceTest extends BaseUnitTest {
 
@@ -39,7 +38,13 @@ class ResourceSearchServiceTest extends BaseUnitTest {
 
     @BeforeEach
     void setUp() throws ServiceException {
-        service = new ResourceSearchService(resourceRepository);
+        service = new ResourceSearchService(resourceRepository) {
+            /** The tie-breaker spec is never executed against a real query here (the repository is mocked). */
+            @Override
+            protected SingularAttribute<? super ResourceEntity, UUID> entityIdAttribute() {
+                return null;
+            }
+        };
         AuthService authService = mock(AuthService.class);
         ApiUser apiUser = mock(ApiUser.class);
         when(apiUser.getLocale()).thenReturn(Locale.ENGLISH);
