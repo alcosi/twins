@@ -64,7 +64,7 @@ public class TwinGroupController extends ApiController {
         TwinGroupRsDTOv1 rs = new TwinGroupRsDTOv1();
         try {
             BasicSearch search = twinSearchExtendedDTOv2ReverseMapper.convert(request.getSearch());
-            var results = twinSearchService.groupByFields(search, request.getGroupFields(), request.getSort(), pagination);
+            var results = twinSearchService.groupByFields(search, request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))
@@ -93,7 +93,7 @@ public class TwinGroupController extends ApiController {
             @RequestBody @Valid TwinGroupConfiguredRqDTOv1 request) {
         TwinGroupRsDTOv1 rs = new TwinGroupRsDTOv1();
         try {
-            var results = twinSearchConfigService.groupConfigured(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), pagination);
+            var results = twinSearchConfigService.groupConfigured(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

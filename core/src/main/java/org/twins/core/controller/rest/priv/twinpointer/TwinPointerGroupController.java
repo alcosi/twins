@@ -64,7 +64,7 @@ public class TwinPointerGroupController extends ApiController {
         try {
             TwinPointerSearch search = twinPointerSearchDTOReverseMapper.convert(request.getSearch());
             PaginationResult<GroupResult<TwinPointerEntity, TwinPointerGroupField>> result =
-                    twinPointerSearchService.groupByFields(search, request.getGroupFields(), request.getSort(), pagination);
+                    twinPointerSearchService.groupByFields(search, request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinPointerGroupRestDTOMapper.convertCollection(result.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(result))

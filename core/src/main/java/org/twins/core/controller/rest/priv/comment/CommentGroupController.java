@@ -64,7 +64,7 @@ public class CommentGroupController extends ApiController {
         CommentGroupRsDTOv1 rs = new CommentGroupRsDTOv1();
         try {
             var results = commentSearchService
-                    .groupByFields(commentSearchDTORestDTOMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(commentSearchDTORestDTOMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(commentGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))
@@ -93,7 +93,7 @@ public class CommentGroupController extends ApiController {
         CommentGroupRsDTOv1 rs = new CommentGroupRsDTOv1();
         try {
             var results = commentSearchConfigService
-                    .groupConfigured(searchId, request.getParams(), commentSearchDTORestDTOMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupConfigured(searchId, request.getParams(), commentSearchDTORestDTOMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(commentGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

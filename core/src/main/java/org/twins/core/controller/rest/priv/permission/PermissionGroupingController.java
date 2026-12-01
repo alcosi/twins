@@ -59,7 +59,7 @@ public class PermissionGroupingController extends ApiController {
         PermissionGroupingRsDTOv1 rs = new PermissionGroupingRsDTOv1();
         try {
             var results = permissionSearchService
-                    .groupByFields(permissionSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(permissionSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(permissionGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

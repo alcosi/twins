@@ -62,7 +62,7 @@ public class FactoryEraserGroupController extends ApiController {
         FactoryEraserGroupRsDTOv1 rs = new FactoryEraserGroupRsDTOv1();
         try {
             PaginationResult<GroupResult<TwinFactoryEraserEntity, FactoryEraserGroupField>> result = factoryEraserSearchService
-                    .groupByFields(factoryEraserSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(factoryEraserSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(factoryEraserGroupRestDTOMapper.convertCollection(result.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(result))

@@ -60,7 +60,7 @@ public class DataListOptionProjectionGroupController extends ApiController {
         try {
             var results =
                     dataListOptionProjectionSearchService.groupByFields(dataListOptionProjectionSearchDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(dataListOptionProjectionGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

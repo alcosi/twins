@@ -62,7 +62,7 @@ public class FactoryConditionGroupController extends ApiController {
         FactoryConditionGroupRsDTOv1 rs = new FactoryConditionGroupRsDTOv1();
         try {
             PaginationResult<GroupResult<TwinFactoryConditionEntity, FactoryConditionGroupField>> result = factoryConditionSearchService
-                    .groupByFields(factoryConditionSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(factoryConditionSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(factoryConditionGroupRestDTOMapper.convertCollection(result.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(result))

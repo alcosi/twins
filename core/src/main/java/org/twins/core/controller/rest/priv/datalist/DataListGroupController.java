@@ -59,7 +59,7 @@ public class DataListGroupController extends ApiController {
         DataListGroupRsDTOv1 rs = new DataListGroupRsDTOv1();
         try {
             var results = dataListSearchService
-                    .groupByFields(dataListSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(dataListSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(dataListGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

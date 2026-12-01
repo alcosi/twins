@@ -60,7 +60,7 @@ public class FeaturerGroupController extends ApiController {
         try {
             var results =
                     featurerSearchService.groupByFields(featurerSearchDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(featurerGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

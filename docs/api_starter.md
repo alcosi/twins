@@ -58,7 +58,7 @@ For an entity named `{Entity}`, the following files are required:
 | `{Entity}DeleteRqDTOv1` | `Request` | `Set<UUID> {entity}IdList` |
 | `{Entity}SearchRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` + `sortField` + `sortDirection` |
 | `{Entity}CountRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` only (total count — no groupFields, no sort) |
-| `{Entity}GroupRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` + `Set<{Entity}GroupField> groupFields` + optional `GroupSort sort` |
+| `{Entity}GroupRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` + `Set<{Entity}GroupField> groupFields` + optional `GroupSort sort` + `SortDirection sortDirection` |
 | `{Entity}ExportSqlRqDTOv1` | `Request` | `Set<UUID> {entity}Ids` + optional boolean flags |
 
 ### 2.3 Response DTOs (`dto/rest/{domain}/`)
@@ -80,7 +80,7 @@ For an entity named `{Entity}`, the following files are required:
 | `{Entity}SortField` | Sort field whitelist for search |
 | `{Entity}GroupField` | Group field whitelist for grouping |
 
-> Group row sorting uses the shared `GroupSort` enum (`VALUE_ASC`/`VALUE_DESC`/`COUNT_ASC`/`COUNT_DESC`) — no per-entity sort enum for groups, a group row exposes only its value(s) and its count.
+> Group row sorting uses the shared `GroupSort` enum (`VALUE`/`COUNT`) — no per-entity sort enum for groups, a group row exposes only its value(s) and its count. The direction is passed separately via the standard `SortDirection` (`ASC`/`DESC`), same as the search API.
 
 ### 2.5 Mappers (`mappers/rest/{domain}/`)
 
@@ -735,7 +735,7 @@ public class {Entity}GroupRestDTOMapper
 1. Create enum `{Entity}GroupField` in `enums.sort` — only direct entity fields (no JOIN fields)
 2. `{Entity}GroupDTOv1` extends `GroupDTOv1` — explicit groupable fields with `@RelatedObject`
 3. `{Entity}GroupRsDTOv1` extends `ResponseGroupDTOv1` — `List<{Entity}GroupDTOv1> groups` + pagination
-4. `{Entity}GroupRqDTOv1` — `search` + `groupFields` + optional `GroupSort sort` (shared enum, default `COUNT_DESC`)
+4. `{Entity}GroupRqDTOv1` — `search` + `groupFields` + optional `GroupSort sort` (shared enum, `VALUE`/`COUNT`) + optional `SortDirection sortDirection` (defaults: `COUNT`/`DESC`)
 5. Implement `convertToEntityField()` and `mapGroupedField()` in `{Entity}SearchService`
 6. Reuse same `{Entity}SearchDTOv1` from search (search criteria without row-level sort)
 7. `groupFields` is mandatory — empty set returns total count (but clients should prefer `/count`)

@@ -61,8 +61,7 @@ public class ResourceGroupController extends ApiController {
         try {
             var results = resourceSearchService.groupByFields(
                     resourceSearchRestDTOReverseMapper.convert(request.getSearch(), mapperContext),
-                    request.getGroupFields(), request.getSort(),
-                    pagination);
+                    request.getGroupFields(), request.getSort(), request.getSortDirection(),                    pagination);
             rs
                     .setGroups(resourceGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

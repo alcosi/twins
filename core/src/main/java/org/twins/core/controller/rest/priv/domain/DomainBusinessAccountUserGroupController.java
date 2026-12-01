@@ -60,7 +60,7 @@ public class DomainBusinessAccountUserGroupController extends ApiController {
         try {
             var results =
                     domainBusinessAccountUserSearchService.groupByFields(domainBusinessAccountUserSearchDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(domainBusinessAccountUserGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

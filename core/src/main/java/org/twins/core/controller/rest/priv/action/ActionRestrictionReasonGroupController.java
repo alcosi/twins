@@ -58,7 +58,7 @@ public class ActionRestrictionReasonGroupController extends ApiController {
         try {
             var results =
                     actionRestrictionReasonSearchService.groupByFields(actionRestrictionReasonSearchRestDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(actionRestrictionReasonGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

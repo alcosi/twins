@@ -321,14 +321,18 @@ public class ResourceGroupRqDTOv1 extends Request {
     @Schema(description = "Group by fields")
     public Set<ResourceGroupField> groupFields;
 
-    @Schema(description = "Group row sort. Default: COUNT_DESC")
+    @Schema(description = "Group row sort key. Default: COUNT")
     public GroupSort sort;
+
+    @Schema(description = "Group row sort direction. Default: DESC")
+    public SortDirection sortDirection;
 }
 ```
 
 * Reuses the same `ResourceSearchDTO` from the search API (search criteria without sort)
 * `groupFields` — `Set<enum>`, Swagger renders a dropdown. Enum is in `enums.sort` package
-* `sort` — optional shared `GroupSort` enum (`VALUE_ASC`/`VALUE_DESC`/`COUNT_ASC`/`COUNT_DESC`, in `enums.sort`). A group row exposes only two sortable columns — the group value(s) and the count — so no per-entity group sort enum exists
+* `sort` — optional shared `GroupSort` enum (`VALUE`/`COUNT`, in `enums.sort`). A group row exposes only two sortable columns — the group value(s) and the count — so no per-entity group sort enum exists
+* `sortDirection` — optional standard `SortDirection` enum (`ASC`/`DESC`), same as the search API; defaults to `DESC`
 
 ### 5.4 Group Response DTO
 

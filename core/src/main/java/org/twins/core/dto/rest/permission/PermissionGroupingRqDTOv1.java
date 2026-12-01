@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.Request;
+import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.enums.sort.PermissionGroupField;
 
@@ -29,4 +30,7 @@ public class PermissionGroupingRqDTOv1 extends Request {
 
     @Schema(description = "Groups sorting")
     public GroupSort sort;
+
+    @Schema(description = "Groups sort direction")
+    public SortDirection sortDirection;
 }

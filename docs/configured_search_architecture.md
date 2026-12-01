@@ -133,7 +133,7 @@ POST /private/<entity>/group/v1                — grouped counts by free search
 POST /private/<entity>/group/{searchId}/v1     — grouped counts by configured search; sortable (GroupSort)
 ```
 
-`/count/{searchId}` delegates to the base `ConfiguredSearchService.countConfigured` (filter specification only — the configured sorter is meaningless for a scalar). `/group/{searchId}` delegates to `groupConfigured`: predicates + narrow expand the same way as a configured search, but the configured **sorter featurer is not applied** (it is row-level); only the client `GroupSort` (`VALUE_ASC`/`VALUE_DESC`/`COUNT_ASC`/`COUNT_DESC`) orders the aggregation. `/count` and `/group` are siblings of `/search` — never nested under it; twin's batch counters (`/private/twin/search/count/v1`, `/private/twin/search_by_alias/count/v1`) are legacy exceptions, not a pattern to copy.
+`/count/{searchId}` delegates to the base `ConfiguredSearchService.countConfigured` (filter specification only — the configured sorter is meaningless for a scalar). `/group/{searchId}` delegates to `groupConfigured`: predicates + narrow expand the same way as a configured search, but the configured **sorter featurer is not applied** (it is row-level); only the client `GroupSort` (`VALUE`/`COUNT`) + `SortDirection` pair orders the aggregation. `/count` and `/group` are siblings of `/search` — never nested under it; twin's batch counters (`/private/twin/search/count/v1`, `/private/twin/search_by_alias/count/v1`) are legacy exceptions, not a pattern to copy.
 
 Configured-search request DTO (`TwinClassFieldSearchConfiguredRqDTOv1` style) — the shared base `SearchConfiguredRqDTOv1` (in `org.twins.core.dto.rest`) carries `params`:
 

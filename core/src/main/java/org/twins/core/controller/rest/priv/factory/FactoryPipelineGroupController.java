@@ -62,7 +62,7 @@ public class FactoryPipelineGroupController extends ApiController {
         FactoryPipelineGroupRsDTOv1 rs = new FactoryPipelineGroupRsDTOv1();
         try {
             PaginationResult<GroupResult<TwinFactoryPipelineEntity, FactoryPipelineGroupField>> result = factoryPipelineSearchService
-                    .groupByFields(factoryPipelineSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(factoryPipelineSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(factoryPipelineGroupRestDTOMapper.convertCollection(result.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(result))

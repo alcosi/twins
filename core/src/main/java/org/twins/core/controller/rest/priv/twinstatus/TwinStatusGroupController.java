@@ -59,7 +59,7 @@ public class TwinStatusGroupController extends ApiController {
         TwinStatusGroupRsDTOv1 rs = new TwinStatusGroupRsDTOv1();
         try {
             var results = twinStatusSearchService
-                    .groupByFields(twinStatusSearchRestDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(twinStatusSearchRestDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinStatusGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

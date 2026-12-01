@@ -59,7 +59,7 @@ public class AttachmentGroupController extends ApiController {
         AttachmentGroupRsDTOv1 rs = new AttachmentGroupRsDTOv1();
         try {
             var results = attachmentSearchService
-                    .groupByFields(attachmentSearchDTOv1ReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(attachmentSearchDTOv1ReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(attachmentGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

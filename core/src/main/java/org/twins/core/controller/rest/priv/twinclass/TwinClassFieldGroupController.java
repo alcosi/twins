@@ -63,7 +63,7 @@ public class TwinClassFieldGroupController extends ApiController {
         TwinClassFieldGroupRsDTOv1 rs = new TwinClassFieldGroupRsDTOv1();
         try {
             var results = twinClassFieldSearchService
-                    .groupByFields(twinClassFieldSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(twinClassFieldSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinClassFieldGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))
@@ -92,7 +92,7 @@ public class TwinClassFieldGroupController extends ApiController {
         TwinClassFieldGroupRsDTOv1 rs = new TwinClassFieldGroupRsDTOv1();
         try {
             var results = twinClassFieldSearchConfigService
-                    .groupConfigured(searchId, request.getParams(), twinClassFieldSearchDTOReverseMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupConfigured(searchId, request.getParams(), twinClassFieldSearchDTOReverseMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinClassFieldGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

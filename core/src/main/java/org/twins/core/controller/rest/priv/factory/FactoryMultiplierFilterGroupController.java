@@ -62,7 +62,7 @@ public class FactoryMultiplierFilterGroupController extends ApiController {
         FactoryMultiplierFilterGroupRsDTOv1 rs = new FactoryMultiplierFilterGroupRsDTOv1();
         try {
             PaginationResult<GroupResult<TwinFactoryMultiplierFilterEntity, FactoryMultiplierFilterGroupField>> result = factoryMultiplierFilterSearchService
-                    .groupByFields(factoryMultiplierFilterSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(factoryMultiplierFilterSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(factoryMultiplierFilterGroupRestDTOMapper.convertCollection(result.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(result))

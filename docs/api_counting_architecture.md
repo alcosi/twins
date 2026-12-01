@@ -66,22 +66,20 @@ The **Count API** accepts the **same SearchDTO** only and returns a single `coun
 
 ### Group row sorting
 
-`/group` is the only aggregation endpoint with sortable output. A group row displayed to the client consists of exactly two things: the **group value(s)** and the **count**. Sorting is therefore a single shared enum (in `enums.sort`, no per-entity variants):
+`/group` is the only aggregation endpoint with sortable output. A group row displayed to the client consists of exactly two things: the **group value(s)** and the **count**. The sort key is therefore a single shared enum (in `enums.sort`, no per-entity variants), and the direction is passed separately — the standard `SortDirection` enum (ASC/DESC), exactly as in the search API:
 
 ```java
 public enum GroupSort {
-    VALUE_ASC,    // by group field values ASC (each requested groupField, in order)
-    VALUE_DESC,   // by group field values DESC
-    COUNT_ASC,    // by count ASC, tie-break: values ASC
-    COUNT_DESC    // by count DESC, tie-break: values ASC (default)
+    VALUE,    // by group field values (each requested groupField, in order)
+    COUNT     // by count, tie-break: values ASC
 }
 ```
 
-* One value per request (`sort` field, not a list) — the client sorts one displayed column at a time.
-* `VALUE_*` sorts by the requested group fields themselves, so it is always valid for any `groupFields` set — no "sort key must be grouped" validation is needed.
-* Default (`sort` absent): `COUNT_DESC` — biggest groups first; the values-ASC tie-break keeps pagination deterministic (group rows are unique by value combination).
-* For `/group/{searchId}` the configured-search **sorter featurer is not applied** — it is a row-level sorter and cannot order an aggregation. Only the client `GroupSort` applies.
-* **Sorting is done in Java, not SQL ORDER BY.** `VALUE_*` must order by the values the client actually displays (related entity names, i18n translations), while raw group columns hold ids / i18n keys — SQL would sort by the wrong thing. Since the Group API is limited to low-cardinality fields by convention, the full group list is small: `EntitySearchService` loads all group rows unpaginated, sorts them in memory (precomputed keys, `COUNT_*` by count + values-ASC tie-break), then applies offset/limit in memory. Display-aware sort keys are provided per domain by overriding `toGroupSortValue(GF field, Object rawValue)` (+ `preloadGroupSortValues` for N+1-safe bulk loading); the default uses the raw value, which is correct for enums/booleans/numbers/dates and deterministic (but not display-aware) for UUIDs.
+* One sort key per request (`sort` field, not a list) + separate `sortDirection` — the client sorts one displayed column at a time.
+* `VALUE` sorts by the requested group fields themselves, so it is always valid for any `groupFields` set — no "sort key must be grouped" validation is needed.
+* Defaults: `sort` absent → `COUNT`; `sortDirection` absent → `DESC` (biggest groups first). The values-ASC tie-break keeps pagination deterministic (group rows are unique by value combination).
+* For `/group/{searchId}` the configured-search **sorter featurer is not applied** — it is a row-level sorter and cannot order an aggregation. Only the client `GroupSort` + `SortDirection` applies.
+* **Sorting is done in Java, not SQL ORDER BY.** `VALUE` must order by the values the client actually displays (related entity names, i18n translations), while raw group columns hold ids / i18n keys — SQL would sort by the wrong thing. Since the Group API is limited to low-cardinality fields by convention, the full group list is small: `EntitySearchService` loads all group rows unpaginated, sorts them in memory (precomputed keys, `COUNT` by count + values-ASC tie-break), then applies offset/limit in memory. Display-aware sort keys are provided per domain by overriding `toGroupSortValue(GF field, Object rawValue)` (+ `preloadGroupSortValues` for N+1-safe bulk loading); the default uses the raw value, which is correct for enums/booleans/numbers/dates and deterministic (but not display-aware) for UUIDs.
 
 ---
 
@@ -106,14 +104,12 @@ Simple enum without fieldPath — only direct entity fields (without JOIN).
 package org.twins.core.enums.sort;
 
 public enum GroupSort {
-    VALUE_ASC,
-    VALUE_DESC,
-    COUNT_ASC,
-    COUNT_DESC
+    VALUE,
+    COUNT
 }
 ```
 
-One enum for all domains — a group row has only two sortable columns (value, count), so no per-entity sort enum is needed.
+One enum for all domains — a group row has only two sortable columns (value, count), so no per-entity sort enum is needed. The direction is NOT part of this enum: it is passed as a separate `sortDirection` field using the standard `SortDirection` enum (ASC/DESC), same as the search API.
 
 ### 2. Group Request DTO
 
@@ -127,14 +123,18 @@ public class DomainBusinessAccountUserGroupRqDTOv1 extends Request {
     @Schema(description = "Group by fields")
     public Set<DomainBusinessAccountUserGroupField> groupFields;
 
-    @Schema(description = "Group row sort. Default: COUNT_DESC")
+    @Schema(description = "Group row sort key. Default: COUNT")
     public GroupSort sort;
+
+    @Schema(description = "Group row sort direction. Default: DESC")
+    public SortDirection sortDirection;
 }
 ```
 
 * Reuses `DomainBusinessAccountUserSearchDTOv1` (search criteria without sort)
 * `groupFields` — Set enum, Swagger displays a dropdown
-* `sort` — optional shared `GroupSort` enum; Jackson rejects unknown values with 400
+* `sort` — optional shared `GroupSort` enum (`VALUE`/`COUNT`); Jackson rejects unknown values with 400
+* `sortDirection` — optional standard `SortDirection` enum (`ASC`/`DESC`), same as the search API
 
 The configured variant (`/group/{searchId}`) mirrors the configured search request:
 
@@ -144,6 +144,7 @@ public class DomainBusinessAccountUserGroupConfiguredRqDTOv1 extends SearchConfi
     public DomainBusinessAccountUserSearchDTOv1 narrow;
     public Set<DomainBusinessAccountUserGroupField> groupFields;
     public GroupSort sort;
+    public SortDirection sortDirection;
 }
 ```
 
@@ -279,7 +280,7 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     PaginationResult<E> search(S search, SimplePagination pagination, SF sortField, SortDirection sortDirection);
     Long count(S search);                                     // total count — backs /count
     List<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields);
-    PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields, GroupSort sort, SimplePagination pagination);
+    PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields, GroupSort sort, SortDirection direction, SimplePagination pagination);
 }
 ```
 
@@ -469,7 +470,7 @@ public ResponseEntity<?> domainBusinessAccountUserGroupV1(
 }
 ```
 
-The group controller accepts `@SimplePaginationParams` (offset/limit via query params, same as search endpoints) and passes it to the paginated `groupByFields` overload together with the request's `sort` (`null` → `COUNT_DESC` default). Pagination metadata is set via `paginationMapper.convert(results)`. Related objects are populated by the mapper and collected via `relatedObjectsRestDTOMapper.convert(mapperContext)`.
+The group controller accepts `@SimplePaginationParams` (offset/limit via query params, same as search endpoints) and passes it to the paginated `groupByFields` overload together with the request's `sort`/`sortDirection` (`null` → `COUNT`/`DESC` defaults). Pagination metadata is set via `paginationMapper.convert(results)`. Related objects are populated by the mapper and collected via `relatedObjectsRestDTOMapper.convert(mapperContext)`.
 
 **Count controller** (`/count`):
 
@@ -507,7 +508,8 @@ No mapper context, no pagination, no related objects — a single number. The co
     "businessAccountIdList": ["uuid-1", "uuid-2"]
   },
   "groupFields": ["userId", "businessAccountId"],
-  "sort": "COUNT_DESC"
+  "sort": "COUNT",
+  "sortDirection": "DESC"
 }
 ```
 
@@ -564,7 +566,7 @@ Fields not included in `groupFields` are `null`. `count` is the number of record
 1. **Only direct fields** — `groupField` works only with direct entity fields. JOIN fields (`user.name`, etc.) are not supported.
 2. **groupFields are mandatory** — if the Set is empty → return the total number of records matching the search criteria (single-element `groups` list). Clients that need only the total should prefer the lighter `/count` API.
 3. **NULL grouping** — PostgreSQL `GROUP BY` automatically groups `NULL` into a separate group. This is correct behavior.
-4. **Sort scope** — `/count` never accepts sort (single scalar). `/group` accepts only the shared `GroupSort` enum (`VALUE_ASC`/`VALUE_DESC`/`COUNT_ASC`/`COUNT_DESC`); default is `COUNT_DESC`. Row-level sort fields from the search API are not valid group sort keys — a group row exposes only its value(s) and its count. Group sorting is implemented **in Java** (`EntitySearchService`), never as SQL ORDER BY — display values (related names, i18n) are not what raw group columns hold.
+4. **Sort scope** — `/count` never accepts sort (single scalar). `/group` accepts only the shared `GroupSort` enum (`VALUE`/`COUNT`) + the standard `SortDirection` (`ASC`/`DESC`) as a separate field; defaults are `COUNT`/`DESC`. Row-level sort fields from the search API are not valid group sort keys — a group row exposes only its value(s) and its count. Group sorting is implemented **in Java** (`EntitySearchService`), never as SQL ORDER BY — display values (related names, i18n) are not what raw group columns hold.
 5. **Type safety** — enum whitelist, invalid `groupField`/`sortField` → 400 from Jackson.
 6. **No primary key** — do not put `id` in a group enum. Grouping by the primary key yields one group per row.
 7. **No request-fixed field** — do not group by a column the search already pins from the token (the caller's domain id). Every row shares that value.

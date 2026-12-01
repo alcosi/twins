@@ -305,11 +305,11 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     /**
      * The Group API is limited to low-cardinality fields by convention, so the full group list
      * is small: rows are loaded unpaginated, then sorted and paginated in memory. Sorting happens
-     * in Java (not SQL ORDER BY) because {@link GroupSort#VALUE_ASC}/{@link GroupSort#VALUE_DESC}
-     * must follow the values displayed to the client (related entity names, i18n), which the raw
-     * group columns (ids, i18n keys) do not represent.
+     * in Java (not SQL ORDER BY) because {@link GroupSort#VALUE} ordering must follow the values
+     * displayed to the client (related entity names, i18n), which the raw group columns
+     * (ids, i18n keys) do not represent.
      */
-    public PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields, GroupSort sort, SimplePagination pagination) throws ServiceException {
+    public PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields, GroupSort sort, SortDirection direction, SimplePagination pagination) throws ServiceException {
         if (search == null)
             search = newSearch();
 
@@ -326,7 +326,7 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
 
         List<GF> fieldOrder = new ArrayList<>(groupFields);
         List<Object[]> rows = loadGroupRows(search, fieldOrder);
-        List<GroupResult<E, GF>> results = mapGroupResults(sortGroupRows(rows, fieldOrder, sort), fieldOrder);
+        List<GroupResult<E, GF>> results = mapGroupResults(sortGroupRows(rows, fieldOrder, sort, direction), fieldOrder);
         int total = results.size();
         int from = Math.min(pagination.getOffset(), total);
         int to = Math.min(from + pagination.getLimit(), total);
@@ -348,8 +348,8 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     }
 
     /**
-     * Converts a raw grouped row value into a sort key for {@link GroupSort#VALUE_ASC}/{@link GroupSort#VALUE_DESC}
-     * ordering and the COUNT_* tie-breaker. Default returns the raw value as-is (correct for
+     * Converts a raw grouped row value into a sort key for {@link GroupSort#VALUE} ordering and
+     * the {@link GroupSort#COUNT} tie-breaker. Default returns the raw value as-is (correct for
      * enums, booleans, numbers, dates, strings). UUID group values (related entities) sort
      * deterministically but NOT by their displayed name — override in services whose group
      * values are displayed via related entities or i18n and return the display string instead.
@@ -361,8 +361,9 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
         return String.valueOf(rawValue);
     }
 
-    private List<Object[]> sortGroupRows(List<Object[]> rows, List<GF> fieldOrder, GroupSort sort) throws ServiceException {
-        final GroupSort effectiveSort = sort == null ? GroupSort.COUNT_DESC : sort;
+    private List<Object[]> sortGroupRows(List<Object[]> rows, List<GF> fieldOrder, GroupSort sort, SortDirection direction) throws ServiceException {
+        final GroupSort effectiveSort = sort == null ? GroupSort.COUNT : sort;
+        final SortDirection effectiveDirection = direction == null ? SortDirection.DESC : direction;
         int countIdx = fieldOrder.size();
 
         preloadGroupSortValues(rows, fieldOrder);
@@ -381,32 +382,27 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
         }
 
         decorated.sort((r1, r2) -> {
-            switch (effectiveSort) {
-                case VALUE_ASC, VALUE_DESC -> {
-                    // group key combinations are unique, so value ordering is fully deterministic
-                    int sign = effectiveSort == GroupSort.VALUE_ASC ? 1 : -1;
-                    for (int i = 0; i < countIdx; i++) {
-                        int c = compareGroupKeys(r1.keys()[i], r2.keys()[i]);
-                        if (c != 0) {
-                            return sign * c;
-                        }
-                    }
-                    return 0;
-                }
-                case COUNT_ASC, COUNT_DESC -> {
-                    int sign = effectiveSort == GroupSort.COUNT_ASC ? 1 : -1;
-                    int c = Long.compare((Long) r1.keys()[countIdx], (Long) r2.keys()[countIdx]);
+            int sign = effectiveDirection == SortDirection.ASC ? 1 : -1;
+            if (effectiveSort == GroupSort.VALUE) {
+                // group key combinations are unique, so value ordering is fully deterministic
+                for (int i = 0; i < countIdx; i++) {
+                    int c = compareGroupKeys(r1.keys()[i], r2.keys()[i]);
                     if (c != 0) {
                         return sign * c;
                     }
-                    // tie-breaker: group values ASC so groups sharing the same count keep a fixed order
-                    for (int i = 0; i < countIdx; i++) {
-                        c = compareGroupKeys(r1.keys()[i], r2.keys()[i]);
-                        if (c != 0) {
-                            return c;
-                        }
-                    }
-                    return 0;
+                }
+                return 0;
+            }
+            // COUNT: by count in the requested direction
+            int c = Long.compare((Long) r1.keys()[countIdx], (Long) r2.keys()[countIdx]);
+            if (c != 0) {
+                return sign * c;
+            }
+            // tie-breaker: group values ASC so groups sharing the same count keep a fixed order
+            for (int i = 0; i < countIdx; i++) {
+                c = compareGroupKeys(r1.keys()[i], r2.keys()[i]);
+                if (c != 0) {
+                    return c;
                 }
             }
             return 0;

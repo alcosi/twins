@@ -64,7 +64,7 @@ public class DataListOptionGroupController extends ApiController {
         try {
             var results =
                     dataListOptionSearchService.groupByFields(dataListOptionSearchDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(dataListOptionGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))
@@ -93,7 +93,7 @@ public class DataListOptionGroupController extends ApiController {
         DataListOptionGroupRsDTOv1 rs = new DataListOptionGroupRsDTOv1();
         try {
             var results = dataListOptionSearchConfigService
-                    .groupConfigured(searchId, request.getParams(), dataListOptionSearchDTOReverseMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupConfigured(searchId, request.getParams(), dataListOptionSearchDTOReverseMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(dataListOptionGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

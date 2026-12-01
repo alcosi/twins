@@ -62,7 +62,7 @@ public class FactoryBranchGroupController extends ApiController {
         FactoryBranchGroupRsDTOv1 rs = new FactoryBranchGroupRsDTOv1();
         try {
             PaginationResult<GroupResult<TwinFactoryBranchEntity, FactoryBranchGroupField>> result = factoryBranchSearchService
-                    .groupByFields(factoryBranchSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(factoryBranchSearchDTOReverseMapper.convert(request.getSearch()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(factoryBranchGroupRestDTOMapper.convertCollection(result.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(result))

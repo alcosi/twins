@@ -60,7 +60,7 @@ public class TwinValidatorGroupController extends ApiController {
         try {
             var results =
                     twinValidatorSearchService.groupByFields(twinValidatorSearchRestDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinValidatorGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

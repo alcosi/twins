@@ -59,7 +59,7 @@ public class TwinflowFactoryGroupController extends ApiController {
         TwinflowFactoryGroupRsDTOv1 rs = new TwinflowFactoryGroupRsDTOv1();
         try {
             var results = twinflowFactorySearchService
-                    .groupByFields(twinflowFactorySearchRestDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(twinflowFactorySearchRestDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinflowFactoryGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

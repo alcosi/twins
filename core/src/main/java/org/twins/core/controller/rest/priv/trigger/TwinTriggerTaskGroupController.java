@@ -59,7 +59,7 @@ public class TwinTriggerTaskGroupController extends ApiController {
         TwinTriggerTaskGroupRsDTOv1 rs = new TwinTriggerTaskGroupRsDTOv1();
         try {
             var results = twinTriggerTaskSearchService
-                    .groupByFields(twinTriggerTaskSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(twinTriggerTaskSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinTriggerTaskGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

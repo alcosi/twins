@@ -59,7 +59,7 @@ public class FactoryTriggerGroupController extends ApiController {
         FactoryTriggerGroupRsDTOv1 rs = new FactoryTriggerGroupRsDTOv1();
         try {
             var results = factoryTriggerSearchService
-                    .groupByFields(factoryTriggerSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(factoryTriggerSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(factoryTriggerGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

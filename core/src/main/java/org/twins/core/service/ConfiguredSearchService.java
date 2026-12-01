@@ -104,17 +104,18 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
      * Grouped counts over the configured search: the same predicate pipeline as
      * {@link #countConfigured}, but a GROUP BY + COUNT aggregation. The configured sorter
      * featurer is NOT applied — it is a row-level sorter and cannot order an aggregation;
-     * group rows are ordered by the client {@link GroupSort} (in Java, see EntitySearchService).
+     * group rows are ordered by the client {@link GroupSort} + {@link SortDirection}
+     * (in Java, see EntitySearchService).
      */
-    public PaginationResult<GroupResult<E, GF>> groupConfigured(UUID searchId, Map<String, String> namedParamsMap, R narrowSearch, Set<GF> groupFields, GroupSort sort, SimplePagination pagination) throws ServiceException {
+    public PaginationResult<GroupResult<E, GF>> groupConfigured(UUID searchId, Map<String, String> namedParamsMap, R narrowSearch, Set<GF> groupFields, GroupSort sort, SortDirection direction, SimplePagination pagination) throws ServiceException {
         if (unlimitedSearchId().equals(searchId)) {
-            return entitySearchService().groupByFields(narrowSearch != null ? narrowSearch : entitySearchService().newSearch(), groupFields, sort, pagination);
+            return entitySearchService().groupByFields(narrowSearch != null ? narrowSearch : entitySearchService().newSearch(), groupFields, sort, direction, pagination);
         }
         R mainSearch = buildConfiguredSearch(searchId, namedParamsMap, narrowSearch);
         if (mainSearch.isEmptySearch()) {
             return PaginationResult.EMPTY;
         }
-        return entitySearchService().groupByFields(mainSearch, groupFields, sort, pagination);
+        return entitySearchService().groupByFields(mainSearch, groupFields, sort, direction, pagination);
     }
 
     /** Builds the domain search from the saved header: predicates → narrow → header attached. */

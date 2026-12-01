@@ -59,7 +59,7 @@ public class SpaceRoleGroupController extends ApiController {
         SpaceRoleGroupRsDTOv1 rs = new SpaceRoleGroupRsDTOv1();
         try {
             var results = spaceRoleSearchService
-                    .groupByFields(spaceRoleSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(spaceRoleSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(spaceRoleGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

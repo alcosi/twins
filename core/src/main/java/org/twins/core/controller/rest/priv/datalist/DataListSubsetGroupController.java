@@ -59,7 +59,7 @@ public class DataListSubsetGroupController extends ApiController {
         DataListSubsetGroupRsDTOv1 rs = new DataListSubsetGroupRsDTOv1();
         try {
             var results = dataListSubsetSearchService
-                    .groupByFields(dataListSubsetSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                    .groupByFields(dataListSubsetSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(dataListSubsetGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))
