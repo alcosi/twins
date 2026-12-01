@@ -24,7 +24,6 @@ import org.twins.core.controller.rest.annotation.ProtectedBy;
 import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dto.rest.domain.DomainBusinessAccountGroupRqDTOv1;
 import org.twins.core.dto.rest.domain.DomainBusinessAccountGroupRsDTOv1;
-import org.twins.core.dto.rest.domain.DomainBusinessAccountSearchRsDTOv1;
 import org.twins.core.mappers.rest.domain.DomainBusinessAccountGroupRestDTOMapper;
 import org.twins.core.mappers.rest.domain.DomainBusinessAccountSearchRestDTOReverseMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
@@ -50,11 +49,11 @@ public class DomainBusinessAccountGroupController extends ApiController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Domain business account list prepared", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = DomainBusinessAccountSearchRsDTOv1.class))}),
+                    @Schema(implementation = DomainBusinessAccountGroupRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PostMapping(value = "/private/domain/business_account/group/v1")
     public ResponseEntity<?> domainBusinessAccountGroupV1(
-            @MapperContextBinding(roots = DomainBusinessAccountGroupRestDTOMapper.class, response = DomainBusinessAccountSearchRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
+            @MapperContextBinding(roots = DomainBusinessAccountGroupRestDTOMapper.class, response = DomainBusinessAccountGroupRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid DomainBusinessAccountGroupRqDTOv1 request) {
         var rs = new DomainBusinessAccountGroupRsDTOv1();
