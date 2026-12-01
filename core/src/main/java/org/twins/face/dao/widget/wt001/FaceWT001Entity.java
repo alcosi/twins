@@ -158,6 +158,11 @@ public class FaceWT001Entity implements FacePointedEntity {
     @ToString.Exclude
     private Kit<FaceWT001GroupingEntity, UUID> groupings;
 
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FaceWT001FilterEntity, UUID> filters;
+
     @Override
     public String easyLog(EasyLoggable.Level level) {
         switch (level) {

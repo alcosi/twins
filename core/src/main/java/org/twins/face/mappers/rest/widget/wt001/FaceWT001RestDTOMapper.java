@@ -14,6 +14,7 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
 import org.twins.face.service.widget.FaceWT001ColumnService;
+import org.twins.face.service.widget.FaceWT001FilterService;
 import org.twins.face.service.widget.FaceWT001GroupingService;
 import org.twins.face.service.widget.FaceWT001Service;
 
@@ -30,12 +31,16 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     protected final FaceWT001Service faceWT001Service;
     protected final FaceWT001ColumnService faceWT001ColumnService;
     protected final FaceWT001GroupingService faceWT001GroupingService;
+    protected final FaceWT001FilterService faceWT001FilterService;
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.class)
     protected final FaceWT001ColumnRestDTOMapper faceWT001ColumnRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Grouping2TwinClassFieldMode.class)
     protected final FaceWT001GroupingRestDTOMapper faceWT001GroupingRestDTOMapper;
+
+    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.class)
+    protected final FaceWT001FilterRestDTOMapper faceWT001FilterRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceMode.ModalFace2FaceMode.class)
     protected final FaceRestDTOMapper faceRestDTOMapper;
@@ -50,6 +55,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             case DETAILED, MANAGED -> {
                 faceWT001ColumnService.loadColumns(config);
                 faceWT001GroupingService.loadGroupings(config);
+                faceWT001FilterService.loadFilters(config);
                 dst
                         .setKey(config.getKey())
                         .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
@@ -57,7 +63,8 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setSearchId(config.getSearchId())
                         .setShowCreateButton(config.getShowCreateButton())
                         .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariants(config.getColumns()), mapperContext))
-                        .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariants(config.getGroupings()), mapperContext));
+                        .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariants(config.getGroupings()), mapperContext))
+                        .setFilters(faceWT001FilterRestDTOMapper.convertCollection(faceWT001FilterService.filterVariants(config.getFilters()), mapperContext));
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {
                     dst.setSearchParams(searchParams);
@@ -84,6 +91,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             faceWT001ColumnService.loadColumns(configs);
             faceWT001GroupingService.loadGroupings(configs);
+            faceWT001FilterService.loadFilters(configs);
             faceWT001Service.loadSearchParams(configs);
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
