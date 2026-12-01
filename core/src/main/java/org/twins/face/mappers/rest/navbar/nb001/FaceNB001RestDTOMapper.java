@@ -3,11 +3,14 @@ package org.twins.face.mappers.rest.navbar.nb001;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModeBinding;
+import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
+import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
+import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
@@ -28,19 +31,31 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
     protected final FaceNB001Service faceNB001Service;
     protected final FaceNB001MenuItemService faceNB001MenuItemService;
     private final ResourceService resourceService;
+    @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
+    private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
     public void map(FaceNB001Entity src, FaceNB001DTOv1 dst, MapperContext mapperContext) throws Exception {
         faceNB001Service.loadFaces(src);
         faceRestDTOMapper.map(src.getFace(), dst, mapperContext);
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) { // perhaps we need some separate mode
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 faceNB001Service.loadIconResources(src);
                 dst
                         .setAdminAreaLabel(I18nCacheHolder.addId(src.getAdminAreaLabelI18nId()))
                         .setAdminAreaIcon(resourceService.getResourceUri(src.getAdminAreaIconResource()))
                         .setUserAreaLabel(I18nCacheHolder.addId(src.getUserAreaLabelI18nId()))
                         .setUserAreaIcon(resourceService.getResourceUri(src.getUserAreaIconResource()));
+            }
+        }
+        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
+            dst
+                    .setAdminAreaIconResourceId(src.getAdminAreaIconResourceId())
+                    .setUserAreaIconResourceId(src.getUserAreaIconResourceId());
+            if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
+                // icon resources are already loaded above (icon urls are mapped in DETAILED/MANAGED)
+                resourceRestDTOMapper.postpone(src.getAdminAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
+                resourceRestDTOMapper.postpone(src.getUserAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
             }
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
@@ -53,7 +68,8 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
     public void beforeCollectionConversion(Collection<FaceNB001Entity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceNB001Service.loadFaces(srcCollection);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.DETAILED) {
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             faceNB001Service.loadIconResources(srcCollection);
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {

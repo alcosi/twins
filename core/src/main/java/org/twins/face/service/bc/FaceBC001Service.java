@@ -13,6 +13,7 @@ import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.face.FaceVariantsService;
 import org.twins.core.service.resource.ResourceService;
+import org.twins.core.service.twinpointer.TwinPointerService;
 import org.twins.face.dao.bc.FaceBC001Entity;
 import org.twins.face.dao.bc.FaceBC001ItemEntity;
 import org.twins.face.dao.bc.FaceBC001ItemRepository;
@@ -32,6 +33,7 @@ public class FaceBC001Service extends FaceVariantsService<FaceBC001Entity> {
     private final FaceTwinPointerService faceTwinPointerService;
     private final FaceService faceService;
     private final ResourceService resourceService;
+    private final TwinPointerService twinPointerService;
 
     @Override
     public CrudRepository<FaceBC001Entity, UUID> entityRepository() {
@@ -105,5 +107,16 @@ public class FaceBC001Service extends FaceVariantsService<FaceBC001Entity> {
         }
 
         return ret;
+    }
+
+    public void loadItemTwinPointers(FaceBC001ItemEntity src) throws ServiceException {
+        loadItemTwinPointers(Collections.singletonList(src));
+    }
+
+    public void loadItemTwinPointers(Collection<FaceBC001ItemEntity> srcCollection) throws ServiceException {
+        twinPointerService.load(srcCollection,
+                FaceBC001ItemEntity::getTwinPointerId,
+                FaceBC001ItemEntity::getTwinPointer,
+                FaceBC001ItemEntity::setTwinPointer);
     }
 }

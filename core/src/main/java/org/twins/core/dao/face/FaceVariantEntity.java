@@ -1,6 +1,7 @@
 package org.twins.core.dao.face;
 
 import org.cambium.common.EasyLoggable;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.domain.Identifiable;
 
 import java.util.UUID;
@@ -12,4 +13,10 @@ import java.util.UUID;
  */
 public interface FaceVariantEntity extends EasyLoggable, Identifiable<UUID> {
     UUID getTwinPointerValidatorRuleId();
+    TwinPointerValidatorRuleEntity getTwinPointerValidatorRule();
+    /**
+     * Covariant signature: entities use {@code @Accessors(chain = true)}, so the Lombok-generated
+     * setter returns the concrete entity type — a valid override of this method.
+     */
+    FaceVariantEntity setTwinPointerValidatorRule(TwinPointerValidatorRuleEntity twinPointerValidatorRule);
 }

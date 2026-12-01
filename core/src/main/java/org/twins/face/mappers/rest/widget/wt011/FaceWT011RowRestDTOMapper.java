@@ -6,6 +6,9 @@ import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
+import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
+import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.face.dao.widget.wt011.FaceWT011FieldEntity;
 import org.twins.face.dao.widget.wt011.FaceWT011RowEntity;
 import org.twins.face.dto.rest.widget.wt011.FaceWT011RowDTOv1;
@@ -18,6 +21,8 @@ import java.util.Collection;
 @RequiredArgsConstructor
 public class FaceWT011RowRestDTOMapper extends RestSimpleDTOMapper<FaceWT011RowEntity, FaceWT011RowDTOv1> {
     private final FaceWT011RowService faceWT011RowService;
+    @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
+    private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final FaceWT011FieldService faceWT011FieldService;
 
     @MapperModePointerBinding(modes = FaceWT011Modes.FaceWT011Field2TwinClassFieldMode.class)
@@ -33,11 +38,23 @@ public class FaceWT011RowRestDTOMapper extends RestSimpleDTOMapper<FaceWT011RowE
                 .setStyleClasses(StringUtils.splitToSet(src.getStyleClasses(), " "))
                 .setFields(faceWT011FieldRestDTOMapper.convertCollection(
                         faceWT011FieldService.filterVariants(src.getFields(), FaceWT011FieldEntity::getOrder), mapperContext));
+        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
+            dst
+                    .setFaceWT011SectionId(src.getFaceWT011SectionId())
+                    .setTwinPointerValidatorRuleId(src.getTwinPointerValidatorRuleId());
+            if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
+                faceWT011RowService.loadTwinPointerValidatorRules(src);
+                twinPointerValidatorRuleRestDTOMapper.postpone(src.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
+            }
+        }
     }
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT011RowEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT011RowService.loadFields(srcCollection);
+        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
+                && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
+            faceWT011RowService.loadTwinPointerValidatorRules(srcCollection);
     }
 }

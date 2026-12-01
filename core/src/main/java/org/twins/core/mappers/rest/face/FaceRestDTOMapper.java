@@ -17,7 +17,7 @@ public class FaceRestDTOMapper extends RestSimpleDTOMapper<FaceEntity, FaceDTOv1
     @Override
     public void map(FaceEntity src, FaceDTOv1 dst, MapperContext mapperContext) throws Exception {
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) {
-            case DETAILED -> dst
+            case DETAILED, MANAGED -> dst
                     .setComponent(src.getFaceComponentId())
                     .setId(src.getId())
                     .setName(src.getName())

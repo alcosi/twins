@@ -5,6 +5,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.DTOExamples;
+import org.twins.core.dto.rest.face.FaceDTOv1;
+import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.List;
@@ -39,5 +41,9 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     public List<FaceWT001ColumnDTOv1> columns;
 
     @Schema(description = "face modal id")
+    @RelatedObject(type = FaceDTOv1.class, name = "modalFace")
     public UUID modalFaceId;
+
+    @Schema(description = "context id, providing named search params values (mapped only in MANAGED face mode)")
+    public UUID contextId;
 }

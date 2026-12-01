@@ -5,8 +5,11 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.FaceDTOv1;
+import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.resource.ResourceDTOv1;
 
 import java.util.List;
+import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -27,4 +30,12 @@ public class FaceNB001DTOv1 extends FaceDTOv1 {
 
     @Schema(description = "menu items list")
     public List<FaceNB001MenuItemDTOv1> userAreaMenuItems;
+
+    @Schema(description = "admin area icon resource id (mapped only in MANAGED face mode)")
+    @RelatedObject(type = ResourceDTOv1.class, name = "adminAreaIconResource")
+    public UUID adminAreaIconResourceId;
+
+    @Schema(description = "user area icon resource id (mapped only in MANAGED face mode)")
+    @RelatedObject(type = ResourceDTOv1.class, name = "userAreaIconResource")
+    public UUID userAreaIconResourceId;
 }
