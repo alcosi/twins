@@ -13,7 +13,6 @@ import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
-import org.twins.core.dao.twinclass.TwinClassFieldSearchEntity;
 
 import java.util.UUID;
 
@@ -54,9 +53,6 @@ public class FaceWT001Entity implements FacePointedEntity {
 
     @Column(name = "modal_face_id")
     private UUID modalFaceId;
-
-    @Column(name = "group_by_twin_class_field_search_id")
-    private UUID groupByTwinClassFieldSearchId;
 
     @Column(name = "show_create_button", nullable = false)
     private Boolean showCreateButton;
@@ -152,23 +148,15 @@ public class FaceWT001Entity implements FacePointedEntity {
     @ToString.Exclude
     private FaceEntity modalFace;
 
-    @Deprecated // for specification only
-    @Getter(AccessLevel.NONE)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "group_by_twin_class_field_search_id", insertable = false, updatable = false)
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private TwinClassFieldSearchEntity groupByTwinClassFieldSearchSpecOnly;
-
-    @Transient
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private TwinClassFieldSearchEntity groupByTwinClassFieldSearch;
-
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Kit<FaceWT001ColumnEntity, UUID> columns;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FaceWT001GroupingEntity, UUID> groupings;
 
     @Override
     public String easyLog(EasyLoggable.Level level) {

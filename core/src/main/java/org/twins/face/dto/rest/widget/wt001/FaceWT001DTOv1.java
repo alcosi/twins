@@ -7,8 +7,6 @@ import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
-import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
-import org.twins.core.dto.rest.twinclass.TwinClassFieldSearchConfigDTOv1;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.List;
@@ -42,9 +40,8 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @Schema(description = "show given columns from table and filter")
     public List<FaceWT001ColumnDTOv1> columns;
 
-    @Schema(description = "twin class field ids, available for row grouping (resolved from the configured group-by field search)")
-    @RelatedObject(type = TwinClassFieldDTOv1.class, name = "groupByTwinClassField")
-    public List<UUID> groupByTwinClassFieldIds;
+    @Schema(description = "twin class fields, available for row grouping")
+    public List<FaceWT001GroupingDTOv1> groupings;
 
     @Schema(description = "face modal id")
     @RelatedObject(type = FaceDTOv1.class, name = "modalFace")
@@ -52,8 +49,4 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
 
     @Schema(description = "context id, providing named search params values (mapped only in MANAGED face mode)")
     public UUID contextId;
-
-    @Schema(description = "twin class field search id, selecting the group-by field set (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinClassFieldSearchConfigDTOv1.class, name = "groupByTwinClassFieldSearch")
-    public UUID groupByTwinClassFieldSearchId;
 }

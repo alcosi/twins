@@ -31,7 +31,7 @@ public class FaceWT001Modes {
     @Getter
     @AllArgsConstructor
     @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum FaceWT001GroupBy2TwinClassFieldMode implements MapperModePointer<TwinClassFieldMode> {
+    public enum FaceWT001Grouping2TwinClassFieldMode implements MapperModePointer<TwinClassFieldMode> {
         @FieldNameConstants.Include HIDE(0),
         @FieldNameConstants.Include SHORT(1),
         @FieldNameConstants.Include DETAILED(2),

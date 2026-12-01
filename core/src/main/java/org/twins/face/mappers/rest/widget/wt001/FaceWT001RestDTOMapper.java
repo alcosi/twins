@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModeBinding;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
-import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.face.PointedFace;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
@@ -12,11 +11,10 @@ import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
-import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
-import org.twins.core.mappers.rest.twinclass.TwinClassFieldSearchConfigRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
 import org.twins.face.service.widget.FaceWT001ColumnService;
+import org.twins.face.service.widget.FaceWT001GroupingService;
 import org.twins.face.service.widget.FaceWT001Service;
 
 import java.util.Collection;
@@ -31,14 +29,13 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     protected final FaceWidgetRestDTOMapper<FaceWT001Entity> faceWidgetRestDTOMapper;
     protected final FaceWT001Service faceWT001Service;
     protected final FaceWT001ColumnService faceWT001ColumnService;
+    protected final FaceWT001GroupingService faceWT001GroupingService;
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.class)
     protected final FaceWT001ColumnRestDTOMapper faceWT001ColumnRestDTOMapper;
 
-    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001GroupBy2TwinClassFieldMode.class)
-    protected final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
-
-    protected final TwinClassFieldSearchConfigRestDTOMapper twinClassFieldSearchConfigRestDTOMapper;
+    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Grouping2TwinClassFieldMode.class)
+    protected final FaceWT001GroupingRestDTOMapper faceWT001GroupingRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceMode.ModalFace2FaceMode.class)
     protected final FaceRestDTOMapper faceRestDTOMapper;
@@ -52,30 +49,21 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                     .setKey(config.getKey());
             case DETAILED, MANAGED -> {
                 faceWT001ColumnService.loadColumns(config);
+                faceWT001GroupingService.loadGroupings(config);
                 dst
                         .setKey(config.getKey())
                         .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
                         .setTwinClassId(config.getTwinClassId())
                         .setSearchId(config.getSearchId())
                         .setShowCreateButton(config.getShowCreateButton())
-                        .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariants(config.getColumns()), mapperContext));
+                        .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariants(config.getColumns()), mapperContext))
+                        .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariants(config.getGroupings()), mapperContext));
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {
                     dst.setSearchParams(searchParams);
                 }
-                List<TwinClassFieldEntity> groupByFields = faceWT001Service.loadGroupByTwinClassFields(src);
-                if (groupByFields != null) {
-                    dst.setGroupByTwinClassFieldIds(groupByFields.stream().map(TwinClassFieldEntity::getId).toList());
-                    if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001GroupBy2TwinClassFieldMode.HIDE)) {
-                        twinClassFieldRestDTOMapper.postpone(groupByFields, mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001GroupBy2TwinClassFieldMode.SHORT));
-                    }
-                }
                 if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
-                    faceWT001Service.loadGroupByTwinClassFieldSearch(config);
-                    twinClassFieldSearchConfigRestDTOMapper.postpone(config.getGroupByTwinClassFieldSearch(), mapperContext);
-                    dst
-                            .setContextId(config.getContextId())
-                            .setGroupByTwinClassFieldSearchId(config.getGroupByTwinClassFieldSearchId());
+                    dst.setContextId(config.getContextId());
                 }
             }
         }
@@ -95,11 +83,8 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
         if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             faceWT001ColumnService.loadColumns(configs);
+            faceWT001GroupingService.loadGroupings(configs);
             faceWT001Service.loadSearchParams(configs);
-            // loadGroupByTwinClassFields stays per-element: it is a per-config field search (featurer + twin params), not a bulkable transient load
-        }
-        if (faceMode == FaceMode.MANAGED) {
-            faceWT001Service.loadGroupByTwinClassFieldSearch(configs);
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
             faceWT001Service.loadModalFaces(configs);
