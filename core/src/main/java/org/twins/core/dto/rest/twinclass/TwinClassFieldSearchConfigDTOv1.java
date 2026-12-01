@@ -3,6 +3,8 @@ package org.twins.core.dto.rest.twinclass;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.featurer.FeaturerDTOv1;
+import org.twins.core.dto.rest.related.RelatedObject;
 
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +33,7 @@ public class TwinClassFieldSearchConfigDTOv1 {
     public Boolean forceSorting;
 
     @Schema(description = "field sorter featurer id")
+    @RelatedObject(type = FeaturerDTOv1.class, name = "fieldSorterFeaturer")
     public Integer fieldSorterFeaturerId;
 
     @Schema(description = "field sorter featurer params")
