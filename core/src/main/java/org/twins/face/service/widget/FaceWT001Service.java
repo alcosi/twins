@@ -3,16 +3,21 @@ package org.twins.face.service.widget;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.pagination.SimplePagination;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.domain.face.PointedFace;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.featurer.classfield.finder.FieldFinder;
 import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.service.context.ContextService;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
+import org.twins.core.service.twinclassfield.TwinClassFieldSearchConfigService;
 import org.twins.face.dao.widget.wt001.FaceWT001ColumnRepository;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001Repository;
@@ -32,6 +37,7 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
     private final FaceWT001ColumnRepository faceWT001ColumnRepository;
     private final FaceService faceService;
     private final ContextService contextService;
+    private final TwinClassFieldSearchConfigService twinClassFieldSearchConfigService;
 
     @Override
     public CrudRepository<FaceWT001Entity, UUID> entityRepository() {
@@ -69,6 +75,33 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
                 FaceWT001Entity::getModalFaceId,
                 FaceWT001Entity::getModalFace,
                 FaceWT001Entity::setModalFace);
+    }
+
+    public void loadGroupByTwinClassFieldSearch(FaceWT001Entity src) throws ServiceException {
+        loadGroupByTwinClassFieldSearch(Collections.singletonList(src));
+    }
+
+    public void loadGroupByTwinClassFieldSearch(Collection<FaceWT001Entity> srcCollection) throws ServiceException {
+        twinClassFieldSearchConfigService.load(srcCollection,
+                FaceWT001Entity::getGroupByTwinClassFieldSearchId,
+                FaceWT001Entity::getGroupByTwinClassFieldSearch,
+                FaceWT001Entity::setGroupByTwinClassFieldSearch);
+    }
+
+    /**
+     * Executes the widget's configured group-by field search ({@code face_wt001.group_by_twin_class_field_search_id})
+     * with the pointed twin params (same mechanism as FaceWT006Service.loadFields). Returns {@code null} when
+     * no search is configured — so the caller can distinguish "grouping not configured" from "configured,
+     * but no field matches".
+     */
+    public List<TwinClassFieldEntity> loadGroupByTwinClassFields(PointedFace<FaceWT001Entity> pointedFace) throws ServiceException {
+        if (pointedFace.getConfig().getGroupByTwinClassFieldSearchId() == null) {
+            return null;
+        }
+        Map<String, String> params = new HashMap<>();
+        params.put(FieldFinder.PARAM_CURRENT_TWIN_ID, pointedFace.getTargetTwin().getId().toString());
+        params.put(FieldFinder.PARAM_CURRENT_TWIN_CLASS_ID, pointedFace.getTargetTwin().getTwinClassId().toString());
+        return twinClassFieldSearchConfigService.findConfigured(pointedFace.getConfig().getGroupByTwinClassFieldSearchId(), params, null, SimplePagination.FRIENDLY).getList();
     }
 
     /**

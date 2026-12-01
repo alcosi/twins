@@ -60,6 +60,11 @@ public class TwinClassFieldSearchConfigService extends ConfiguredSearchService<T
         return fieldSearchPredicateRepository.findByTwinClassFieldSearchId(searchEntity.getId());
     }
 
+    /** Public view of the configured predicates (related-objects rendering); the protected loadPredicates stays the search-execution path. */
+    public List<TwinClassFieldSearchPredicateEntity> getPredicates(TwinClassFieldSearchEntity searchEntity) {
+        return loadPredicates(searchEntity);
+    }
+
     @Override
     protected Class<? extends SearchFinder<TwinClassFieldSearch>> finderClass() {
         return FieldFinder.class;

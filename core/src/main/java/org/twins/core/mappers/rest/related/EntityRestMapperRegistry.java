@@ -144,6 +144,7 @@ public class EntityRestMapperRegistry {
     private final FeaturerTypeRestDTOMapper featurerTypeRestDTOMapper;
     private final FaceRestDTOMapper faceRestDTOMapper;
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
+    private final TwinClassFieldSearchConfigRestDTOMapper twinClassFieldSearchConfigRestDTOMapper;
     private final CommentRestDTOMapper commentRestDTOMapper;
     private final I18nRestDTOMapper i18nRestDTOMapper;
     private final TierRestDTOMapper tierRestDTOMapper;
@@ -207,6 +208,7 @@ public class EntityRestMapperRegistry {
         register(FeaturerTypeEntity.class, featurerTypeRestDTOMapper, FeaturerTypeMode.SHOW); // HIDE/SHOW mode enum
         register(FaceEntity.class, faceRestDTOMapper, FaceMode.DETAILED);
         register(TwinClassFieldEntity.class, twinClassFieldRestDTOMapper, TwinClassFieldMode.DETAILED);
+        register(TwinClassFieldSearchEntity.class, twinClassFieldSearchConfigRestDTOMapper, null); // config view mapper has no mode enum
         register(TwinCommentEntity.class, commentRestDTOMapper, CommentMode.DETAILED);
         register(I18nEntity.class, i18nRestDTOMapper, I18nMode.DETAILED);
         register(TierEntity.class, tierRestDTOMapper, TierMode.DETAILED);

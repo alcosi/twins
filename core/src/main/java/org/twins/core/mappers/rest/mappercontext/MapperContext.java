@@ -100,6 +100,7 @@ public class MapperContext {
             FeaturerTypeEntity.class,
             FaceEntity.class,
             TwinClassFieldEntity.class,
+            TwinClassFieldSearchEntity.class,
             TwinCommentEntity.class,
             I18nEntity.class,
             TwinClassSchemaEntity.class,
