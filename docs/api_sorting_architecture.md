@@ -176,7 +176,7 @@ public abstract class EntitySearchService<
 }
 ```
 
-The base class encapsulates common logic: obtaining `domainId` from `AuthService`, combining filter + sort specifications, executing paginated queries through `JpaSpecificationExecutor`, and grouped counting through `CountQueryExecutor`.
+The base class encapsulates common logic: obtaining `domainId` from `AuthService`, combining filter + sort specifications, executing paginated queries through `JpaSpecificationExecutor`, and grouped counting through `GroupQueryExecutor`.
 
 The concrete service implements only entity-specific methods: filters, switch by sort enum, and group field mapping.
 

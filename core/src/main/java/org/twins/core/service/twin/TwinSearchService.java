@@ -48,9 +48,10 @@ import org.twins.core.service.usergroup.UserGroupService;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.twins.core.dao.specifications.CommonSpecification.checkClassWithDomain;
-import static org.twins.core.dao.specifications.CommonSpecification.toSortSpecification;
+import static org.twins.core.dao.specifications.CommonSpecification.*;
 import static org.twins.core.dao.specifications.twin.TwinSpecification.*;
+import static org.twins.core.dao.specifications.twin.TwinSpecification.checkClass;
+import static org.twins.core.dao.specifications.twin.TwinSpecification.checkPermissions;
 
 /**
  * Twin free-search service (merged ex TwinSearchService + TwinSearchServiceV2): the standard
@@ -257,6 +258,37 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
                 || basicField == TwinEntity.BasicField.CREATOR_USER_ID)
             return basicField.getName();
         throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "Field " + twinClassFieldId + " is not groupable");
+    }
+
+    /**
+     * Display-aware VALUE ordering for twin group fields: i18n-named dimensions (class, status,
+     * flavor option) order by their translated name in the user locale; user dimensions order by
+     * the user name. Other group fields (head twin, dynamic twin class fields) keep the raw group
+     * column order (null spec).
+     */
+    @Override
+    protected Specification<TwinEntity> createGroupSortFieldSpecification(UUID twinClassFieldId, SortDirection direction) throws ServiceException {
+        var basicField = TwinEntity.BasicField.convertOrNull(twinClassFieldId);
+        if (basicField == null)
+            return null; // dynamic twin class field — raw provider value order
+        boolean ascending = direction != SortDirection.DESC;
+        Locale locale = authService.getApiUser().getLocale();
+        switch (basicField) {
+            case TWIN_CLASS_ID:
+                return I18nSpecification.toSortSpecificationGroupedDirect(ascending, locale, TwinEntity.Fields.twinClass, TwinClassEntity.Fields.nameI18nTranslationsSpecOnly);
+            case TWIN_STATUS_ID:
+                return I18nSpecification.toSortSpecificationGroupedDirect(ascending, locale, TwinEntity.Fields.twinStatus, TwinStatusEntity.Fields.nameI18nTranslationsSpecOnly);
+            case FLAVOR_DATA_LIST_OPTION_ID:
+                return I18nSpecification.toSortSpecificationGroupedDirect(ascending, locale, TwinEntity.Fields.flavorDataListOptionSpecOnly, DataListOptionEntity.Fields.optionI18nTranslationsSpecOnly);
+            case OWNER_USER_ID:
+                return toSortSpecificationGrouped(ascending, TwinEntity.Fields.ownerUser, UserEntity.Fields.name);
+            case ASSIGNEE_USER_ID:
+                return toSortSpecificationGrouped(ascending, TwinEntity.Fields.assignerUserSpecOnly, UserEntity.Fields.name);
+            case CREATOR_USER_ID:
+                return toSortSpecificationGrouped(ascending, TwinEntity.Fields.createdByUserSpecOnly, UserEntity.Fields.name);
+            default:
+                return null; // HEAD_TWIN_ID — raw group column order
+        }
     }
 
     @Override

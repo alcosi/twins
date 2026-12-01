@@ -767,4 +767,28 @@ public class CommonSpecification<T> extends AbstractSpecification<T> {
             return cb.conjunction();
         };
     }
+
+    /**
+     * {@link #toSortSpecification} variant for GROUP BY queries: SQL requires every ORDER BY
+     * expression of a grouped query to be a grouping expression or an aggregate, so the sort
+     * path is also appended to GROUP BY. The path must be functionally dependent on the existing
+     * group columns (e.g. a to-one related entity attribute), otherwise the extra grouping
+     * column would change the result cardinality — and only to-one joins are allowed here,
+     * a to-many join would inflate COUNT.
+     */
+    public static <T> Specification<T> toSortSpecificationGrouped(boolean ascending, String... fieldPath) {
+        if (fieldPath == null)
+            return (root, query, cb) -> cb.conjunction();
+        return (root, query, cb) -> {
+            Path<?> sortPath = getFieldPath(root, JoinType.LEFT, fieldPath);
+            List<Expression<?>> groupList = new ArrayList<>(query.getGroupList());
+            if (!groupList.contains(sortPath))
+                groupList.add(sortPath);
+            query.groupBy(groupList);
+            List<Order> orders = new ArrayList<>(query.getOrderList());
+            orders.add(ascending ? cb.asc(sortPath) : cb.desc(sortPath));
+            query.orderBy(orders);
+            return cb.conjunction();
+        };
+    }
 }

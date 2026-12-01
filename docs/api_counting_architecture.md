@@ -79,7 +79,7 @@ public enum GroupSort {
 * `VALUE` sorts by the requested group fields themselves, so it is always valid for any `groupFields` set — no "sort key must be grouped" validation is needed.
 * Defaults: `sort` absent → `COUNT`; `sortDirection` absent → `DESC` (biggest groups first). The values-ASC tie-break keeps pagination deterministic (group rows are unique by value combination).
 * For `/group/{searchId}` the configured-search **sorter featurer is not applied** — it is a row-level sorter and cannot order an aggregation. Only the client `GroupSort` + `SortDirection` applies.
-* **Sorting is done in Java, not SQL ORDER BY.** `VALUE` must order by the values the client actually displays (related entity names, i18n translations), while raw group columns hold ids / i18n keys — SQL would sort by the wrong thing. Since the Group API is limited to low-cardinality fields by convention, the full group list is small: `EntitySearchService` loads all group rows unpaginated, sorts them in memory (precomputed keys, `COUNT` by count + values-ASC tie-break), then applies offset/limit in memory. Display-aware sort keys are provided per domain by overriding `toGroupSortValue(GF field, Object rawValue)` (+ `preloadGroupSortValues` for N+1-safe bulk loading); the default uses the raw value, which is correct for enums/booleans/numbers/dates and deterministic (but not display-aware) for UUIDs.
+* **Sorting is done in SQL, not in Java.** `COUNT` orders by the count aggregate; `VALUE` orders by the values the client actually displays (related entity names, i18n translations), while raw group columns hold ids / i18n keys — so display-aware ordering is provided per domain by overriding `EntitySearchService.createGroupSortFieldSpecification(GF field, SortDirection direction)` with the grouped variants of the search-sort helpers (`CommonSpecification.toSortSpecificationGrouped` / `I18nSpecification.toSortSpecificationGroupedDirect`). A null spec (the default) orders by the raw group column — correct for enums/booleans/numbers/dates/strings and deterministic (but not display-aware) for UUIDs. Pagination is SQL LIMIT/OFFSET; the total group count is fetched by a second lightweight query (Criteria API cannot nest a grouped subquery in a COUNT). Overrides must only use to-one joins (a to-many join would inflate COUNT), and the grouped helpers append their sort expression to GROUP BY as well — SQL requires ORDER BY expressions of a grouped query to be grouping expressions or aggregates, and functional dependency (e.g. an i18n name determined by its holder id + locale) keeps group cardinality unchanged.
 
 ---
 
@@ -290,7 +290,7 @@ Generic parameters:
 - `SF` — sort field enum type
 - `GF` — group field enum type
 
-The base class implements `search()`, `count()`, `groupByFields()`, and `groupByFields(paginated)` with all shared logic. The paginated overload loads all group rows unpaginated, sorts them in Java by `GroupSort` (see "Group row sorting" above) and applies offset/limit in memory — viable because group fields are low-cardinality by convention. Returns `PaginationResult` with `total`, `offset`, `limit`, and `list`. Concrete services only provide domain-specific mappings via abstract methods. This eliminates duplication across all search/count/group APIs.
+The base class implements `search()`, `count()`, `groupByFields()`, and `groupByFields(paginated)` with all shared logic. The paginated overload pushes ordering (see "Group row sorting" above) and offset/limit into SQL via `GroupQueryExecutor` and fetches the total group count with a second lightweight query. Returns `PaginationResult` with `total`, `offset`, `limit`, and `list`. Concrete services only provide domain-specific mappings via abstract methods. This eliminates duplication across all search/count/group APIs.
 
 ### 9. `GroupQueryExecutor` — Grouped Count via Criteria API
 
@@ -301,24 +301,39 @@ public class GroupQueryExecutor {
     @Autowired
     private EntityManager entityManager;
 
-    // Returns all groups — no ORDER BY, no LIMIT/OFFSET (sorting/pagination happen in Java)
+    // Ordered + paginated variant: SQL ORDER BY + LIMIT/OFFSET
     public <E> List<Object[]> executeGroupedCount(
             Class<E> entityClass,
             Specification<E> filterSpec,
-            List<String> groupFieldNames) {
+            List<String> groupFieldNames,
+            List<Specification<E>> valueOrderSpecs, // aligned with groupFieldNames; null entry = raw group column order
+            GroupSort sort,
+            SortDirection direction,
+            SimplePagination pagination) {
         // SELECT field1, field2, ..., COUNT(*) FROM Entity GROUP BY field1, field2, ...
+        // ORDER BY COUNT(*) dir [, value-expr dir ...]; LIMIT/OFFSET from pagination
     }
 
     // Same, but dimensions are GroupExpressionProviders (JOIN-backed: dynamic twin fields, links)
     public <E> List<Object[]> executeGroupedCountByProviders(
             Class<E> entityClass,
             Specification<E> filterSpec,
-            List<GroupExpressionProvider<E>> groupProviders) {
+            List<GroupExpressionProvider<E>> groupProviders,
+            List<Specification<E>> valueOrderSpecs,
+            GroupSort sort,
+            SortDirection direction,
+            SimplePagination pagination) {
+    }
+
+    // Total group count for pagination metadata
+    public <E> long countGroups(Class<E> entityClass, Specification<E> filterSpec, List<String> groupFieldNames) {
+    }
+    public <E> long countGroupsByProviders(Class<E> entityClass, Specification<E> filterSpec, List<GroupExpressionProvider<E>> groupProviders) {
     }
 }
 ```
 
-Uses `EntityManager` + Criteria API directly (instead of Spring Data `findAll` with `Specification`) to avoid `Specification` limitations with `GROUP BY` + `multiselect`. Deliberately has **no** paginated/ordered variant: SQL ORDER BY on raw group columns (ids, i18n keys) cannot reproduce display-value ordering, so sorting and pagination live in `EntitySearchService` (see "Group row sorting").
+Uses `EntityManager` + Criteria API directly (instead of Spring Data `findAll` with `Specification`) to avoid `Specification` limitations with `GROUP BY` + `multiselect`. Ordering is SQL-based (never in Java): `COUNT` sorts by the count aggregate in the requested direction, with group values ASC as tie-breaker; `VALUE` sorts by per-field order specs from `EntitySearchService.createGroupSortFieldSpecification` (display-aware, e.g. i18n name) in the requested direction, falling back to the raw group expression for fields without a spec. Sort expressions that are not grouping expressions or aggregates are appended to GROUP BY by the grouped sort helpers (SQL requirement; functional dependency keeps group cardinality unchanged). Pagination is SQL LIMIT/OFFSET; the total group count is fetched separately via `countGroups*` — Criteria API cannot express `SELECT COUNT(*) FROM (grouped subquery)`, so the group rows themselves are counted (cheap at the conventional low cardinality).
 
 ### 10. Concrete Service — `DomainBusinessAccountUserSearchService`
 
@@ -566,7 +581,7 @@ Fields not included in `groupFields` are `null`. `count` is the number of record
 1. **Only direct fields** — `groupField` works only with direct entity fields. JOIN fields (`user.name`, etc.) are not supported.
 2. **groupFields are mandatory** — if the Set is empty → return the total number of records matching the search criteria (single-element `groups` list). Clients that need only the total should prefer the lighter `/count` API.
 3. **NULL grouping** — PostgreSQL `GROUP BY` automatically groups `NULL` into a separate group. This is correct behavior.
-4. **Sort scope** — `/count` never accepts sort (single scalar). `/group` accepts only the shared `GroupSort` enum (`VALUE`/`COUNT`) + the standard `SortDirection` (`ASC`/`DESC`) as a separate field; defaults are `COUNT`/`DESC`. Row-level sort fields from the search API are not valid group sort keys — a group row exposes only its value(s) and its count. Group sorting is implemented **in Java** (`EntitySearchService`), never as SQL ORDER BY — display values (related names, i18n) are not what raw group columns hold.
+4. **Sort scope** — `/count` never accepts sort (single scalar). `/group` accepts only the shared `GroupSort` enum (`VALUE`/`COUNT`) + the standard `SortDirection` (`ASC`/`DESC`) as a separate field; defaults are `COUNT`/`DESC`. Row-level sort fields from the search API are not valid group sort keys — a group row exposes only its value(s) and its count. Group sorting is SQL-based (`GroupQueryExecutor` ORDER BY + LIMIT/OFFSET), never in Java; display-aware VALUE ordering comes from per-service `createGroupSortFieldSpecification` overrides (see "Group row sorting").
 5. **Type safety** — enum whitelist, invalid `groupField`/`sortField` → 400 from Jackson.
 6. **No primary key** — do not put `id` in a group enum. Grouping by the primary key yields one group per row.
 7. **No request-fixed field** — do not group by a column the search already pins from the token (the caller's domain id). Every row shares that value.
