@@ -27,7 +27,9 @@ public class FaceWT001FilterDTOv1 {
     public Integer order;
 
     @Schema(description = "pre-configured search id, narrowing the filter dropdown options " +
-            "(abstract reference: twin_search / user_search / data_list_option_search — resolved by the field type; null for scalar fields)")
+            "(abstract reference: twin_search / user_search / data_list_option_search — resolved by the field type; null for scalar fields). " +
+            "No server-side integrity check is possible: if the referenced search was deleted or its type does not match the field, " +
+            "the client MUST degrade gracefully (fall back to an unrestricted search), not fail")
     public UUID searchId;
 
     @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")

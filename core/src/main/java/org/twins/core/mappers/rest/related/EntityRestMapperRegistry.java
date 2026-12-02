@@ -241,8 +241,7 @@ public class EntityRestMapperRegistry {
     }
 
     /**
-     * Mapper serving the given entity class, or null if the class has no registered mapper
-     * (e.g. TwinClassFieldSearchEntity has no DTO/mapper yet).
+     * Mapper serving the given entity class, or null if the class has no registered mapper.
      */
     public RestSimpleDTOMapper<?, ?> getMapper(Class<?> entityClass) {
         return byEntityClass.get(entityClass);
