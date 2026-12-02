@@ -26,8 +26,9 @@ The configured search itself is **not** a stored JSON of search criteria. It is 
 | user | `user_search` | `user_search_predicate` | UserFinder (TYPE_43) | UserSorter (TYPE_42) + force_sorting | |
 | data_list_option | `data_list_option_search` | `data_list_option_search_predicate` | DataListOptionFinder (TYPE_51) | DataListOptionSorter (TYPE_52) + force_sorting | |
 | twin_comment | `twin_comment_search` | `twin_comment_search_predicate` | CommentFinder (TYPE_59) | CommentSorter (TYPE_60) + force_sorting | |
+| twin_status | `twin_status_search` | `twin_status_search_predicate` | TwinStatusFinder (TYPE_61) | TwinStatusSorter (TYPE_62) + force_sorting | |
 
-Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..006`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
+Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..007`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
 
 ## Data model
 
@@ -197,4 +198,4 @@ Recommended baseline to copy: **data_list_option** (newest, cleanest) or **twin_
 
 ### Candidate entities (already have a free-search service)
 
-twin_status, twinflow, twinflow_transition, link, permission, permission_schema, space_role, user_group, data_list, factory, attachment, history, scheduler_log, notification, featurer (admin).
+twinflow, twinflow_transition, link, permission, permission_schema, space_role, user_group, data_list, factory, attachment, history, scheduler_log, notification, featurer (admin).
