@@ -12,19 +12,20 @@ import org.twins.core.domain.factory.FactoryItem;
 import org.twins.core.domain.twinoperation.TwinCreate;
 import org.twins.core.featurer.factory.filler.FillerFieldFromParams;
 import org.twins.core.featurer.fieldtyper.value.FieldValueText;
-import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twin.TwinFieldService;
 
 import java.lang.reflect.Field;
 import java.util.Properties;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class FillerFieldFromParamsTest extends BaseUnitTest {
 
     @Mock
-    private TwinService twinService;
+    private TwinFieldService twinFieldService;
 
     private FillerFieldFromParams filler;
 
@@ -34,7 +35,7 @@ class FillerFieldFromParamsTest extends BaseUnitTest {
     @BeforeEach
     void setUp() throws Exception {
         filler = new FillerFieldFromParams();
-        inject(filler, "twinService", twinService);
+        inject(filler, "twinFieldService", twinFieldService);
     }
 
     private void inject(Object target, String name, Object value) throws Exception {
@@ -75,12 +76,12 @@ class FillerFieldFromParamsTest extends BaseUnitTest {
             // NAME promises: write the literal VALUE FROM FEATURER PARAMS into the output field.
             var factoryItem = buildFactoryItem();
             var created = new FieldValueText(new TwinClassFieldEntity().setId(FIELD_ID)).setValue(VALUE);
-            when(twinService.createFieldValue(FIELD_ID, VALUE)).thenReturn(created);
+            when(twinFieldService.createFieldValue(FIELD_ID, VALUE)).thenReturn(created);
 
             filler.fill(props(), factoryItem, null);
 
             assertSame(created, factoryItem.getOutput().getField(FIELD_ID));
-            verify(twinService).createFieldValue(FIELD_ID, VALUE);
+            verify(twinFieldService).createFieldValue(FIELD_ID, VALUE);
         }
     }
 }

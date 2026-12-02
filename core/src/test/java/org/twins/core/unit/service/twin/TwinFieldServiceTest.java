@@ -18,9 +18,16 @@ import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageSimple;
 import org.twins.core.featurer.fieldtyper.value.*;
+import org.twins.core.service.datalist.DataListOptionService;
+import org.twins.core.service.twin.TemporalIdContext;
 import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twinclass.TwinClassService;
+import org.twins.core.service.twinclassfield.TwinClassFieldService;
+import org.twins.core.service.twinstatus.TwinStatusService;
+import org.twins.core.service.user.UserService;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,7 +48,25 @@ class TwinFieldServiceTest extends BaseUnitTest {
     private TwinService twinService;
 
     @Mock
+    private TemporalIdContext temporalIdContext;
+
+    @Mock
     private FeaturerService featurerService;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private TwinStatusService twinStatusService;
+
+    @Mock
+    private TwinClassService twinClassService;
+
+    @Mock
+    private DataListOptionService dataListOptionService;
+
+    @Mock
+    private TwinClassFieldService twinClassFieldService;
 
     @InjectMocks
     private TwinFieldService twinFieldService;
@@ -212,5 +237,83 @@ class TwinFieldServiceTest extends BaseUnitTest {
         FieldValueText value = assertInstanceOf(FieldValueText.class,
                 twinFieldService.getFieldValue(new TwinEntity().setId(UUID.randomUUID()), field));
         assertNull(value.getScalarValue());
+    }
+
+    @Test
+    void materializationSwapsTheKitReferenceForAConcreteValue() throws Exception {
+        UUID assigneeId = UUID.randomUUID();
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID()).setAssignerUserId(assigneeId);
+        UserEntity ann = new UserEntity().setId(assigneeId).setName("Ann");
+        when(userService.findEntitiesSafe(any())).thenReturn(new Kit<>(List.of(ann), UserEntity::getId));
+
+        twinFieldService.materializeFieldValues(List.of(twin), List.of(field));
+
+        FieldValueUserSingle value = assertInstanceOf(FieldValueUserSingle.class, twin.getBaseFieldValuesKit().get(field.getId()));
+        assertEquals(ann, value.getValue());
+        // cached reads come back concrete after the swap
+        assertSame(value, twinFieldService.getFieldValue(twin, field));
+    }
+
+    @Test
+    void materializationBackfillsTheTwinRelation() throws Exception {
+        UUID assigneeId = UUID.randomUUID();
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID()).setAssignerUserId(assigneeId);
+        assertNull(twin.getAssignerUser());
+        UserEntity ann = new UserEntity().setId(assigneeId);
+        when(userService.findEntitiesSafe(any())).thenReturn(new Kit<>(List.of(ann), UserEntity::getId));
+
+        twinFieldService.materializeFieldValues(List.of(twin), List.of(field));
+
+        assertEquals(ann, twin.getAssignerUser());
+    }
+
+    @Test
+    void materializationLoadsEachEntityTypeOncePerBatch() throws Exception {
+        UUID assigneeId = UUID.randomUUID();
+        UUID statusId = UUID.randomUUID();
+        TwinClassFieldEntity assigneeField = new TwinClassFieldEntity().setId(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID);
+        TwinClassFieldEntity statusField = new TwinClassFieldEntity().setId(SystemIds.TwinClassField.Base.STATUS_ID);
+        TwinEntity first = new TwinEntity().setId(UUID.randomUUID()).setAssignerUserId(assigneeId).setTwinStatusId(statusId);
+        TwinEntity second = new TwinEntity().setId(UUID.randomUUID()).setAssignerUserId(assigneeId).setTwinStatusId(statusId);
+        when(userService.findEntitiesSafe(any())).thenReturn(new Kit<>(List.of(new UserEntity().setId(assigneeId)), UserEntity::getId));
+        when(twinStatusService.findEntitiesSafe(any())).thenReturn(new Kit<>(List.of(new TwinStatusEntity().setId(statusId)), TwinStatusEntity::getId));
+
+        twinFieldService.materializeFieldValues(List.of(first, second), List.of(assigneeField, statusField));
+
+        verify(userService, times(1)).findEntitiesSafe(any());
+        verify(twinStatusService, times(1)).findEntitiesSafe(any());
+        assertEquals(assigneeId, ((FieldValueUserSingle) first.getBaseFieldValuesKit().get(assigneeField.getId())).getValue().getId());
+        assertEquals(statusId, ((FieldValueStatus) second.getBaseFieldValuesKit().get(statusField.getId())).getValue().getId());
+    }
+
+    @Test
+    void materializationCoversTheDynamicKitNotJustTheBaseOne() throws Exception {
+        UUID userId = UUID.randomUUID();
+        TwinClassFieldEntity dynamicField = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
+        twin.getFieldValuesKit().add(new FieldValueReferenceSingle(dynamicField, FieldValueUserSingle.class, userId));
+        UserEntity user = new UserEntity().setId(userId);
+        when(userService.findEntitiesSafe(any())).thenReturn(new Kit<>(List.of(user), UserEntity::getId));
+
+        twinFieldService.materializeFieldValues(List.of(twin), List.of(dynamicField));
+
+        FieldValueUserSingle value = assertInstanceOf(FieldValueUserSingle.class, twin.getFieldValuesKit().get(dynamicField.getId()));
+        assertEquals(user, value.getValue());
+    }
+
+    @Test
+    void nothingToMaterializeKeepsTheKitsUntouched() throws Exception {
+        TwinClassFieldEntity dynamicField = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        when(twinService.createFieldValue(dynamicField)).thenReturn(new FieldValueUserSingle(dynamicField));
+
+        twinFieldService.materializeFieldValues(List.of(twin), List.of(dynamicField));
+
+        verifyNoInteractions(userService, twinStatusService, twinClassService, dataListOptionService);
+        assertNull(twin.getBaseFieldValuesKit());
+        assertNull(twin.getFieldValuesKit());
     }
 }

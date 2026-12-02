@@ -15,6 +15,7 @@ import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.featurer.fieldtyper.value.FieldValueText;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
@@ -26,6 +27,7 @@ public class TwinFieldValueRestDTOReverseMapperV2 extends RestSimpleDTOMapper<Fi
 
     private final TwinClassFieldService twinClassFieldService;
     private final TwinService twinService;
+    private final TwinFieldService twinFieldService;
     private final FeaturerService featurerService;
 
     @Override
@@ -57,7 +59,7 @@ public class TwinFieldValueRestDTOReverseMapperV2 extends RestSimpleDTOMapper<Fi
         // (convert() parses only). convertCollection passes its mutable result list, so the in-place swap
         // reaches the caller; convertMap's values() view is not replaceable and is not used for this mapper.
         if (dstCollection instanceof List<FieldValue> values)
-            twinService.materializeFieldValues(values);
+            twinFieldService.materializeFieldValues(values);
     }
 
     public FieldValueText createValueByClassIdAndFieldKey(UUID twinClassId, String fieldKey, String fieldValue) {
@@ -133,7 +135,7 @@ public class TwinFieldValueRestDTOReverseMapperV2 extends RestSimpleDTOMapper<Fi
     private FieldValue parse(FieldValueText src) throws ServiceException {
         // the one and only payload-origin mark: values parsed from a client request are the only
         // ones gated by field edit permission on update (see FieldTyper.updateRestricted)
-        return twinService.parseFieldValue(src.getTwinClassField(), src.getValue()).setUserProvided(true);
+        return twinFieldService.parseFieldValue(src.getTwinClassField(), src.getValue()).setUserProvided(true);
     }
 
     private List<FieldValue> parse(Collection<FieldValueText> fields) throws Exception {

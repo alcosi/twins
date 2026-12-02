@@ -14,9 +14,10 @@ import java.util.function.Function;
  * Invariant: the collection carries LOADED entities only — never id-only stubs, with ONE documented exception:
  * batch-internal references to the not-yet-persisted twins of the current create batch resolve to the batch
  * entities themselves — possibly id-only shells until the dto is mapped (TemporalIdContext /
- * TwinService.resolveTwinReferences); creation order for those is handled by extractDependencies.
+ * TwinFieldService.resolveTwinReferences); creation order for those is handled by extractDependencies.
  * A string input must first be parsed into {@link FieldValueReference} and then bulk-materialized
- * (TwinService.parseFieldValue / materializeFieldValues), so that no reader ever sees a half-loaded entity.
+ * (TwinFieldService.parseFieldValue / TwinFieldService.materializeFieldValues), so that no reader ever
+ * sees a half-loaded entity.
  * @param <T>
  */
 public abstract class FieldValueCollection<T> extends FieldValue {

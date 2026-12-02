@@ -15,12 +15,14 @@ import org.cambium.common.kit.DuplicateKeyMode;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.kit.KitGrouped;
 import org.cambium.common.kit.KitGroupedObj;
-import org.cambium.common.util.*;
+import org.cambium.common.util.CollectionUtils;
+import org.cambium.common.util.KitUtils;
+import org.cambium.common.util.StringUtils;
+import org.cambium.common.util.UuidUtils;
 import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.support.ScopeNotActiveException;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
@@ -48,7 +50,6 @@ import org.twins.core.enums.history.HistoryType;
 import org.twins.core.enums.twin.TwinCreateStrategy;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
-import org.twins.core.featurer.fieldtyper.FieldTyperList;
 import org.twins.core.featurer.fieldtyper.storage.*;
 import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.service.SystemIdLookup;
@@ -88,8 +89,6 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import static org.twins.core.featurer.fieldtyper.FieldTyperList.LIST_SPLITTER;
-
 //Log calls that took more then 2 seconds
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
 @Lazy
@@ -116,8 +115,6 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     private final TwinFieldDecimalRepository twinFieldDecimalRepository;
     private final TwinFieldTimestampRepository twinFieldTimestampRepository;
     private final TwinClassFieldService twinClassFieldService;
-    // request-scoped: ids of the not-yet-persisted twins of the current create batch, see resolveTwinReferences
-    private final TemporalIdContext temporalIdContext;
     @Lazy
     private final TwinClassFieldValidatorService twinClassFieldValidatorService;
     private final EntitySmartService entitySmartService;
@@ -1570,204 +1567,6 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         return fieldValue.undefine();
     }
 
-    // value types whose string form is a list of entity ids — parsed into FieldValueReference, never into id-only stub entities
-    private static final Set<Class<? extends FieldValue>> REFERENCE_VALUE_TYPES = Set.of(
-            FieldValueLink.class, FieldValueUser.class, FieldValueTwinClassList.class);
-
-    public FieldValue createFieldValue(UUID twinClassFieldEntityId, String value) throws ServiceException {
-        return createFieldValue(twinClassFieldService.findEntitySafe(twinClassFieldEntityId), value);
-    }
-
-    public FieldValue createFieldValue(TwinClassFieldEntity twinClassFieldEntity, String value) throws ServiceException {
-        // Single-value resolve by design: a one-off call for one field (filler params, service code) costs one
-        // query per referenced type — N = 1, not an N+1 loop. Batch callers (REST reverse mapping) must use
-        // parseFieldValue + materializeFieldValues to keep the whole batch at one query per entity type.
-        return materializeFieldValue(parseFieldValue(twinClassFieldEntity, value));
-    }
-
-    /**
-     * Parses a string field value WITHOUT loading the referenced entities: reference types (link, user, twin
-     * class list) with ids come back as {@link FieldValueReference} — a pure id carrier with no entity accessors.
-     * A null or empty reference is born already cleared: there are no ids to load, and a carrier left in place
-     * survives materialize and fails the serialize cast. Simple types are returned fully parsed. Callers
-     * iterating a batch must finish with {@link #materializeFieldValues} over the whole batch before using the values.
-     */
-    public FieldValue parseFieldValue(TwinClassFieldEntity twinClassFieldEntity, String value) throws ServiceException {
-        Class<? extends FieldValue> valueType = twinClassFieldService.fieldValueType(twinClassFieldEntity);
-        if (REFERENCE_VALUE_TYPES.contains(valueType)) {
-            List<UUID> ids = parseReferenceUuidList(twinClassFieldEntity, value);
-            if (ids.isEmpty())
-                return createFieldValue(twinClassFieldEntity).clear();
-            return new FieldValueReference(twinClassFieldEntity, valueType, ids);
-        }
-        var fieldValue = createFieldValue(twinClassFieldEntity);
-        setFieldValue(fieldValue, value);
-        return fieldValue;
-    }
-
-    private List<UUID> parseReferenceUuidList(TwinClassFieldEntity twinClassFieldEntity, String value) throws ServiceException {
-        if (value == null)
-            return new ArrayList<>(); // null input clears the value, mirroring the old setFieldValue(null) -> clear()
-        List<UUID> ids = new ArrayList<>();
-        for (String id : value.split(LIST_SPLITTER)) {
-            if (StringUtils.isEmpty(id))
-                continue;
-            UUID uuid;
-            try {
-                uuid = UUID.fromString(id);
-            } catch (Exception e) {
-                throw new ServiceException(ErrorCodeTwins.UUID_UNKNOWN, twinClassFieldEntity.logShort() + " incorrect reference UUID[" + id + "]");
-            }
-            if (UuidUtils.isNullifyMarker(uuid))
-                return new ArrayList<>(); // nullify marker clears the whole value, mirroring FieldValueCollection.add
-            ids.add(uuid);
-        }
-        return ids;
-    }
-
-    public FieldValue materializeFieldValue(FieldValue fieldValue) throws ServiceException {
-        return materializeFieldValues(new ArrayList<>(List.of(fieldValue))).getFirst();
-    }
-
-    /**
-     * Bulk-replaces {@link FieldValueReference} entries with concrete values carrying LOADED entities — the
-     * second, batch-level phase of the parse/materialize split. One query per entity type for the whole batch
-     * (no N+1); a missing referenced id fails fast here instead of surfacing later in serialize.
-     * <p>
-     * Mutates the given list IN PLACE (references are swapped for concrete values — a FieldValueReference
-     * cannot become a FieldValueLink, the entry itself is replaced) and returns the same list, so the call
-     * composes. The list must be mutable.
-     */
-    public List<FieldValue> materializeFieldValues(List<FieldValue> values) throws ServiceException {
-        if (values == null || values.isEmpty())
-            return values;
-        LoadedReferences loaded = loadReferences(values);
-        if (loaded == EMPTY_REFERENCES)
-            return values;
-        for (int i = 0; i < values.size(); i++) {
-            if (values.get(i) instanceof FieldValueReference reference)
-                values.set(i, buildReferencedValue(reference, loaded));
-        }
-        return values;
-    }
-
-    /**
-     * Grouped variant for batch flows (e.g. every TwinCreate of a mapped batch, each with its own fields kit):
-     * the SAME single bulk load shared across all groups — one query per entity type for the whole batch,
-     * with the in-place replacement applied per group.
-     */
-    public void materializeFieldValues(Collection<Map<UUID, FieldValue>> fieldGroups) throws ServiceException {
-        List<FieldValue> allValues = new ArrayList<>();
-        for (Map<UUID, FieldValue> group : fieldGroups)
-            if (MapUtils.isNotEmpty(group))
-                allValues.addAll(group.values());
-        if (allValues.isEmpty())
-            return;
-        LoadedReferences loaded = loadReferences(allValues);
-        if (loaded == EMPTY_REFERENCES)
-            return;
-        for (Map<UUID, FieldValue> group : fieldGroups) {
-            if (MapUtils.isEmpty(group))
-                continue;
-            for (Map.Entry<UUID, FieldValue> entry : group.entrySet()) {
-                if (entry.getValue() instanceof FieldValueReference reference)
-                    //materialization swaps the instance - carry the payload origin over to the built value
-                    group.put(entry.getKey(), buildReferencedValue(reference, loaded).setUserProvided(reference.isUserProvided()));
-            }
-        }
-    }
-
-    private record LoadedReferences(Map<UUID, TwinEntity> twins, Map<UUID, UserEntity> users,
-                                    Map<UUID, TwinClassEntity> twinClasses) {
-    }
-
-    private static final LoadedReferences EMPTY_REFERENCES = new LoadedReferences(Map.of(), Map.of(), Map.of());
-
-    /**
-     * Batch-aware resolution of twin references, shared by {@link #loadReferences} (REST field values) and
-     * featurer lookupers (output links): ids generated for the not-yet-persisted twins of the current create
-     * batch ({@link TemporalIdContext}) resolve to the batch entities themselves — no DB hit, no permission
-     * check (the entity does not exist yet), creation order is handled by extractDependencies; everything
-     * else loads strictly ({@code findEntitiesSafe}: ifMissedThrows + read permission check).
-     */
-    public Map<UUID, TwinEntity> resolveTwinReferences(Collection<UUID> ids) throws ServiceException {
-        Map<UUID, TwinEntity> batchTwins = currentBatchTwins();
-        Map<UUID, TwinEntity> result = new HashMap<>();
-        Set<UUID> toLoad = new LinkedHashSet<>();
-        for (UUID id : ids) {
-            if (id == null)
-                continue;
-            TwinEntity batchTwin = batchTwins.get(id);
-            if (batchTwin != null)
-                result.put(id, batchTwin);
-            else
-                toLoad.add(id);
-        }
-        if (!toLoad.isEmpty())
-            result.putAll(findEntitiesSafe(toLoad).getMap());
-        return result;
-    }
-
-    // no active web-request scope (e.g. a background flow) — no create batch, nothing batch-internal to resolve
-    private Map<UUID, TwinEntity> currentBatchTwins() {
-        try {
-            return temporalIdContext.getBatchTwinsById();
-        } catch (ScopeNotActiveException e) {
-            return Map.of();
-        }
-    }
-
-    private LoadedReferences loadReferences(Collection<FieldValue> values) throws ServiceException {
-        Set<UUID> twinIds = new LinkedHashSet<>();
-        Set<UUID> userIds = new LinkedHashSet<>();
-        Set<UUID> twinClassIds = new LinkedHashSet<>();
-        for (FieldValue value : values) {
-            if (!(value instanceof FieldValueReference reference) || reference.getIds() == null)
-                continue;
-            Class<? extends FieldValue> valueType = reference.getValueType();
-            if (valueType == FieldValueLink.class)
-                twinIds.addAll(reference.getIds());
-            else if (valueType == FieldValueUser.class)
-                userIds.addAll(reference.getIds());
-            else if (valueType == FieldValueTwinClassList.class)
-                twinClassIds.addAll(reference.getIds());
-            else
-                throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION, valueType + " is not a reference value type");
-        }
-        if (twinIds.isEmpty() && userIds.isEmpty() && twinClassIds.isEmpty())
-            return EMPTY_REFERENCES;
-        return new LoadedReferences(
-                twinIds.isEmpty() ? Map.of() : resolveTwinReferences(twinIds),
-                userIds.isEmpty() ? Map.of() : userService.findEntitiesSafe(userIds).getMap(),
-                twinClassIds.isEmpty() ? Map.of() : twinClassService.findEntitiesSafe(twinClassIds).getMap());
-    }
-
-    private FieldValue buildReferencedValue(FieldValueReference reference, LoadedReferences loaded) throws ServiceException {
-        Class<? extends FieldValue> valueType = reference.getValueType();
-        List<UUID> ids = reference.getIds();
-        if (valueType == FieldValueLink.class)
-            return fill(new FieldValueLink(reference.getTwinClassField()), ids, loaded.twins(), FieldValueLink::add);
-        if (valueType == FieldValueUser.class)
-            return fill(new FieldValueUser(reference.getTwinClassField()), ids, loaded.users(), FieldValueUser::add);
-        if (valueType == FieldValueTwinClassList.class)
-            return fill(new FieldValueTwinClassList(reference.getTwinClassField()), ids, loaded.twinClasses(), FieldValueTwinClassList::add);
-        throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION, valueType + " is not a reference value type");
-    }
-
-    // null ids = UNDEFINED, empty ids = CLEARED, otherwise each loaded entity is added by id.
-    // FieldValueCollection and FieldValueCollectionImmutable share the add/clear shape but not the hierarchy — hence the adder.
-    private <V extends FieldValue, T> V fill(V value, List<UUID> ids, Map<UUID, T> loaded, BiConsumer<V, T> adder) {
-        if (ids == null)
-            return value;
-        if (ids.isEmpty()) {
-            value.clear();
-            return value;
-        }
-        for (UUID id : ids)
-            adder.accept(value, loaded.get(id));
-        return value;
-    }
-
     public FieldValue createFieldValue(UUID twinClassFieldEntityId, TwinEntity value) throws ServiceException {
         return createFieldValue(twinClassFieldService.findEntitySafe(twinClassFieldEntityId), value);
     }
@@ -1781,59 +1580,6 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         else
             throw new ServiceException(ErrorCodeTwins.TWIN_CLASS_FIELD_VALUE_TYPE_INCORRECT, twinClassFieldEntity.logShort() + " is not of type link");
         return fieldValue;
-    }
-
-    public void setFieldValue(FieldValue fieldValue, String value) throws ServiceException {
-        if (value == null) {
-            fieldValue.clear();
-            return;
-        }
-        if (fieldValue instanceof FieldValueText fieldValueText)
-            fieldValueText.setValue(value);
-        if (fieldValue instanceof FieldValueColorHEX fieldValueColorHEX)
-            fieldValueColorHEX.setValue(value);
-        if (fieldValue instanceof FieldValueDate fieldValueDate)
-            fieldValueDate.setDate(value);
-        if (fieldValue instanceof FieldValueBoolean fieldValueBoolean)
-            fieldValueBoolean.setValue(Boolean.parseBoolean(value));
-        if (fieldValue instanceof FieldValueAttachment fieldValueAttachment) {
-            // Parse the value as JSON to extract name and base64Content
-            // For simplicity, we'll assume the value is in the format "name:base64Content"
-            if (value != null && value.contains(":")) {
-                String[] parts = value.split(":", 2);
-                fieldValueAttachment.setName(parts[0]);
-                fieldValueAttachment.setBase64Content(value);
-            } else {
-                fieldValueAttachment.setName("data");
-                fieldValueAttachment.setBase64Content(value);
-            }
-        }
-        // reference types (link, user, twin class list) are parsed by parseFieldValue into FieldValueReference
-        // and materialized by materializeFieldValues — never as id-only stub entities here;
-        // select stays on this legacy path: its resolution needs featurer params (dataListId, supportCustomValue)
-        if (fieldValue instanceof FieldValueSelect fieldValueSelect) {
-            for (String dataListOption : value.split(LIST_SPLITTER)) {
-                if (StringUtils.isEmpty(dataListOption)) continue;
-                DataListOptionEntity dataListOptionEntity = new DataListOptionEntity();
-                if (UuidUtils.isUUID(dataListOption)) {
-                    dataListOptionEntity.setId(UUID.fromString(dataListOption));
-                } else if (dataListOption.startsWith(FieldTyperList.EXTERNAL_ID_PREFIX)) {
-                    dataListOptionEntity.setExternalId(StringUtils.substringAfter(dataListOption, FieldTyperList.EXTERNAL_ID_PREFIX));
-                } else {
-                    dataListOptionEntity.setOption(dataListOption);
-                }
-                fieldValueSelect.add(dataListOptionEntity);
-            }
-        }
-        if (fieldValue instanceof FieldValueI18n fieldValueI18n) {
-            Map<Locale, String> translations = JsonUtils.jsonToTranslationsMap(value);
-            if (translations == null) {
-                throw new ServiceException(
-                        ErrorCodeTwins.TWIN_CLASS_FIELD_VALUE_INCORRECT,
-                        fieldValueI18n.getTwinClassField().logShort() + " can't deserialize i18n");
-            }
-            fieldValueI18n.setTranslations(translations);
-        }
     }
 
     public FieldValue copyToField(FieldValue src, UUID dstTwinClassFieldId) throws ServiceException {

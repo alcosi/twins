@@ -21,13 +21,9 @@ import org.twins.core.enums.twin.TwinGroupSort;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.service.auth.AuthService;
-import org.twins.core.service.datalist.DataListOptionService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.twin.*;
-import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
-import org.twins.core.service.twinstatus.TwinStatusService;
-import org.twins.core.service.user.UserService;
 
 import java.util.*;
 
@@ -42,10 +38,6 @@ class TwinGroupedSearchServiceTest {
     @Mock
     private TwinClassFieldService twinClassFieldService;
     @Mock
-    private TwinClassService twinClassService;
-    @Mock
-    private UserService userService;
-    @Mock
     private TwinService twinService;
     @Mock
     private TwinFieldService twinFieldService;
@@ -53,10 +45,6 @@ class TwinGroupedSearchServiceTest {
     private AuthService authService;
     @Mock
     private I18nService i18nService;
-    @Mock
-    private TwinStatusService twinStatusService;
-    @Mock
-    private DataListOptionService dataListOptionService;
     @Mock
     private TwinTagService twinTagService;
     @Mock
@@ -68,9 +56,8 @@ class TwinGroupedSearchServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TwinGroupedSearchService(twinSearchServiceV2, twinClassFieldService, twinClassService,
-                userService, twinService, twinFieldService, authService, i18nService, twinStatusService, dataListOptionService,
-                twinTagService, twinMarkerService);
+        service = new TwinGroupedSearchService(twinSearchServiceV2, twinClassFieldService, twinService,
+                twinFieldService, authService, i18nService, twinTagService, twinMarkerService);
     }
 
     @Test
@@ -106,8 +93,6 @@ class TwinGroupedSearchServiceTest {
         stubTranslations();
         when(twinSearchServiceV2.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
         when(twinSearchServiceV2.findAllUnpaged(any(), any(), anyLong())).thenReturn(List.of(task, unassigned));
-        when(userService.findEntitiesSafe(any())).thenReturn(new Kit<>(
-                List.of(new UserEntity().setId(ann).setName("Ann")), UserEntity::getId));
 
         TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
                 .setSearch(classes(UUID.randomUUID()))
@@ -115,9 +100,15 @@ class TwinGroupedSearchServiceTest {
 
         assertEquals(Arrays.asList(ann, null), result.getGroups().stream().map(TwinGroup::getKey).toList());
         assertEquals(List.of(task.getId()), result.getGroups().get(0).getTwins().stream().map(TwinEntity::getId).toList());
-        // the ids-only reference was bulk-materialized into a concrete user value
+        // the key value comes concrete from TwinFieldService — the reference bulk-materialization
+        // lives there now (covered by TwinFieldServiceTest), this service only delegates to it
         assertEquals("Ann", ((FieldValueUserSingle) result.getGroups().get(0).getKeyValue()).getValue().getName());
         assertNull(result.getGroups().get(1).getKey());
+        verify(twinFieldService).materializeFieldValues(anyCollection(), anyCollection());
+        // base-only levels skip the kit loads entirely
+        verify(twinService, never()).loadFieldsValues(anyCollection());
+        verify(twinTagService, never()).loadTags(anyCollection());
+        verify(twinMarkerService, never()).loadMarkers(anyCollection());
     }
 
     @Test
@@ -319,8 +310,9 @@ class TwinGroupedSearchServiceTest {
     }
 
     /**
-     * Stands in for TwinFieldService.getFieldValue: the assignee column becomes a reference (or the
-     * typed empty value), dynamic fields read the canonical kit, an absent value comes back
+     * Stands in for TwinFieldService.getFieldValue: the assignee column becomes the concrete user
+     * value (or the typed empty one) — reference materialization is TwinFieldService's own job and
+     * is mocked away here; dynamic fields read the canonical kit, an absent value comes back
      * typed-empty (the empty link shape covers the level-less twins of every dynamic test here —
      * the scalar is null either way).
      */
@@ -331,7 +323,7 @@ class TwinGroupedSearchServiceTest {
             if (TwinEntity.BasicField.convertOrNull(field.getId()) == TwinEntity.BasicField.ASSIGNEE_USER_ID) {
                 return twin.getAssignerUserId() == null
                         ? new FieldValueUserSingle(field)
-                        : new FieldValueReferenceSingle(field, FieldValueUserSingle.class, twin.getAssignerUserId());
+                        : new FieldValueUserSingle(field).setValue(new UserEntity().setId(twin.getAssignerUserId()).setName("Ann"));
             }
             FieldValue kitValue = twin.getFieldValuesKit() == null ? null : twin.getFieldValuesKit().get(field.getId());
             return kitValue != null ? kitValue : new FieldValueLink(field);

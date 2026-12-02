@@ -9,8 +9,8 @@ import java.util.UUID;
 
 /**
  * Transition state of a field value: the value is known only as a list of entity ids, the entities themselves
- * are NOT loaded. Produced by the string parser (TwinService.parseFieldValue) and consumed by
- * TwinService.materializeFieldValues, which bulk-resolves it into the concrete FieldValue* carrying loaded
+ * are NOT loaded. Produced by the string parser (TwinFieldService.parseFieldValue) and consumed by
+ * TwinFieldService.materializeFieldValues, which bulk-resolves it into the concrete FieldValue* carrying loaded
  * entities — one query per entity type per batch, so no N+1. The target value type is resolved once at parse
  * time and carried here, so materialization needs no featurer re-lookup.
  * <p>

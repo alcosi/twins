@@ -13,13 +13,11 @@ import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
-import org.twins.core.featurer.fieldtyper.value.FieldValue;
-import org.twins.core.featurer.fieldtyper.value.FieldValueLink;
-import org.twins.core.featurer.fieldtyper.value.FieldValueReference;
-import org.twins.core.featurer.fieldtyper.value.FieldValueText;
-import org.twins.core.featurer.fieldtyper.value.FieldValueUser;
+import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.service.twin.TemporalIdContext;
+import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.util.*;
 
@@ -29,14 +27,13 @@ import static org.mockito.Mockito.*;
 import static org.twins.core.featurer.fieldtyper.FieldTyperList.LIST_SPLITTER;
 
 /**
- * Unit contract of TwinService.resolveTwinReferences — the batch-aware seam behind materializeFieldValues
- * (REST field values, including relation twin fields) and featurer lookupers (output links):
- * ids of the not-yet-persisted twins of the current create batch (TemporalIdContext) resolve to the batch
- * entities themselves — the same instances the request will persist — with NO db call and no permission
- * check; everything else loads strictly (findEntitiesSafe: ifMissedThrows + read permission), so a
- * genuinely broken reference still fails fast.
+ * Unit contract of TwinFieldService.resolveTwinReferences — the batch-aware seam behind materializeFieldValues
+ * (REST field values, including relation twin fields): ids of the not-yet-persisted twins of the current
+ * create batch (TemporalIdContext) resolve to the batch entities themselves — the same instances the request
+ * will persist — with NO db call and no permission check; everything else loads strictly (findEntitiesSafe
+ * on TwinService: ifMissedThrows + read permission), so a genuinely broken reference still fails fast.
  */
-class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
+class TwinFieldServiceResolveTwinReferencesTest extends BaseUnitTest {
 
     @Spy
     @InjectMocks
@@ -47,6 +44,9 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
 
     @Mock
     private FeaturerService featurerService;
+
+    @Mock
+    private TwinClassFieldService twinClassFieldService;
 
     @Captor
     private ArgumentCaptor<Collection<UUID>> idsCaptor;
@@ -71,7 +71,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
         void batchInternalId_resolvesToBatchEntityWithoutDbCall() throws ServiceException {
             when(temporalIdContext.getBatchTwinsById()).thenReturn(Map.of(batchId, batchTwin));
 
-            Map<UUID, TwinEntity> resolved = twinService.resolveTwinReferences(List.of(batchId));
+            Map<UUID, TwinEntity> resolved = twinFieldService().resolveTwinReferences(List.of(batchId));
 
             assertSame(batchTwin, resolved.get(batchId));
             verify(twinService, never()).findEntitiesSafe(any());
@@ -82,7 +82,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             when(temporalIdContext.getBatchTwinsById()).thenReturn(Map.of());
             doReturn(new Kit<>(List.of(existingTwin), TwinEntity::getId)).when(twinService).findEntitiesSafe(any());
 
-            Map<UUID, TwinEntity> resolved = twinService.resolveTwinReferences(List.of(existingId));
+            Map<UUID, TwinEntity> resolved = twinFieldService().resolveTwinReferences(List.of(existingId));
 
             assertSame(existingTwin, resolved.get(existingId));
             verify(twinService).findEntitiesSafe(idsCaptor.capture());
@@ -94,7 +94,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             when(temporalIdContext.getBatchTwinsById()).thenReturn(Map.of(batchId, batchTwin));
             doReturn(new Kit<>(List.of(existingTwin), TwinEntity::getId)).when(twinService).findEntitiesSafe(any());
 
-            Map<UUID, TwinEntity> resolved = twinService.resolveTwinReferences(List.of(batchId, existingId));
+            Map<UUID, TwinEntity> resolved = twinFieldService().resolveTwinReferences(List.of(batchId, existingId));
 
             assertSame(batchTwin, resolved.get(batchId));       // batch entity, no db
             assertSame(existingTwin, resolved.get(existingId)); // strictly loaded
@@ -109,7 +109,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             List<UUID> withNull = new ArrayList<>(List.of(existingId));
             withNull.add(null);
 
-            Map<UUID, TwinEntity> resolved = twinService.resolveTwinReferences(withNull);
+            Map<UUID, TwinEntity> resolved = twinFieldService().resolveTwinReferences(withNull);
 
             assertEquals(1, resolved.size());
         }
@@ -119,7 +119,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             when(temporalIdContext.getBatchTwinsById()).thenReturn(Map.of());
             doThrow(new ServiceException(ErrorCodeTwins.UUID_UNKNOWN, "twin not found")).when(twinService).findEntitiesSafe(any());
 
-            assertThrows(ServiceException.class, () -> twinService.resolveTwinReferences(List.of(existingId)));
+            assertThrows(ServiceException.class, () -> twinFieldService().resolveTwinReferences(List.of(existingId)));
         }
     }
 
@@ -131,7 +131,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             when(temporalIdContext.getBatchTwinsById()).thenReturn(Map.of(batchId, batchTwin));
             FieldValueReference reference = new FieldValueReference(twinClassField(), FieldValueLink.class, List.of(batchId));
 
-            List<FieldValue> out = twinService.materializeFieldValues(new ArrayList<>(List.of(reference)));
+            List<FieldValue> out = twinFieldService().materializeFieldValues(new ArrayList<>(List.of(reference)));
 
             assertInstanceOf(FieldValueLink.class, out.get(0));
             assertEquals(List.of(batchTwin), ((FieldValueLink) out.get(0)).getItems());
@@ -144,7 +144,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             doReturn(new Kit<>(List.of(existingTwin), TwinEntity::getId)).when(twinService).findEntitiesSafe(any());
             FieldValueReference reference = new FieldValueReference(twinClassField(), FieldValueLink.class, List.of(existingId));
 
-            List<FieldValue> out = twinService.materializeFieldValues(new ArrayList<>(List.of(reference)));
+            List<FieldValue> out = twinFieldService().materializeFieldValues(new ArrayList<>(List.of(reference)));
 
             assertInstanceOf(FieldValueLink.class, out.get(0));
             assertEquals(List.of(existingTwin), ((FieldValueLink) out.get(0)).getItems());
@@ -158,9 +158,12 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             var field = new TwinClassFieldEntity();
             field.setId(UUID.randomUUID());
             field.setFieldTyperFeaturerId(42);
+            when(twinClassFieldService.fieldValueType(field)).thenReturn((Class) valueType);
+            // only the concrete-value parse paths reach createFieldValue — the reference carrier and
+            // the fail-fast paths never touch the typer, hence lenient
             FieldTyper fieldTyper = mock(FieldTyper.class);
-            when(featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class)).thenReturn(fieldTyper);
-            when(fieldTyper.getValueType(field)).thenReturn((Class) valueType);
+            lenient().when(featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class)).thenReturn(fieldTyper);
+            lenient().when(fieldTyper.getValueType(field)).thenReturn((Class) valueType);
             return field;
         }
 
@@ -170,7 +173,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             UUID id2 = UUID.randomUUID();
             var field = fieldTypedAs(FieldValueLink.class);
 
-            FieldValue parsed = twinService.parseFieldValue(field, id1 + LIST_SPLITTER + id2);
+            FieldValue parsed = twinFieldService().parseFieldValue(field, id1 + LIST_SPLITTER + id2);
 
             assertInstanceOf(FieldValueReference.class, parsed);
             var reference = (FieldValueReference) parsed;
@@ -182,7 +185,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
         void nullValue_parsesAsClearedConcreteValue() throws ServiceException {
             var field = fieldTypedAs(FieldValueUser.class);
 
-            FieldValue parsed = twinService.parseFieldValue(field, null);
+            FieldValue parsed = twinFieldService().parseFieldValue(field, null);
 
             assertInstanceOf(FieldValueUser.class, parsed);
             assertTrue(parsed.isCleared());
@@ -192,7 +195,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
         void nullifyMarker_clearsTheWholeValue() throws ServiceException {
             var field = fieldTypedAs(FieldValueLink.class);
 
-            FieldValue parsed = twinService.parseFieldValue(field, UuidUtils.NULLIFY_MARKER.toString());
+            FieldValue parsed = twinFieldService().parseFieldValue(field, UuidUtils.NULLIFY_MARKER.toString());
 
             assertInstanceOf(FieldValueLink.class, parsed);
             assertTrue(parsed.isCleared());
@@ -202,18 +205,24 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
         void incorrectUuid_failsFast() throws ServiceException {
             var field = fieldTypedAs(FieldValueLink.class);
 
-            assertThrows(ServiceException.class, () -> twinService.parseFieldValue(field, "not-a-uuid"));
+            assertThrows(ServiceException.class, () -> twinFieldService().parseFieldValue(field, "not-a-uuid"));
         }
 
         @Test
         void textTypedField_stillParsesInPlace() throws ServiceException {
             var field = fieldTypedAs(FieldValueText.class);
 
-            FieldValue parsed = twinService.parseFieldValue(field, "hello");
+            FieldValue parsed = twinFieldService().parseFieldValue(field, "hello");
 
             assertInstanceOf(FieldValueText.class, parsed);
             assertEquals("hello", ((FieldValueText) parsed).getValue());
         }
+    }
+
+    // the parse and resolve seams under test live on TwinFieldService; the strict load underneath
+    // (findEntitiesSafe) stays on the spied TwinService — only the twin path needs stubbing here
+    private TwinFieldService twinFieldService() {
+        return new TwinFieldService(twinService, temporalIdContext, featurerService, null, null, null, null, twinClassFieldService);
     }
 
     private TwinClassFieldEntity twinClassField() {

@@ -22,6 +22,7 @@ import org.twins.core.mappers.rest.link.TwinLinkAddTemporalRestDTOReverseMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twin.TemporalIdContext;
+import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.user.UserService;
 
@@ -41,6 +42,7 @@ public class TwinCreateRqRestDTOReverseMapper extends RestSimpleDTOMapper<TwinCr
     private final AuthService authService;
     private final TemporalIdContext temporalIdContext;
     private final TwinService twinService;
+    private final TwinFieldService twinFieldService;
 
 
     @Override
@@ -126,7 +128,7 @@ public class TwinCreateRqRestDTOReverseMapper extends RestSimpleDTOMapper<TwinCr
         for (TwinCreate twinCreate : dstCollection)
             if (MapUtils.isNotEmpty(twinCreate.getFields()))
                 fieldGroups.add(twinCreate.getFields());
-        twinService.materializeFieldValues(fieldGroups);
+        twinFieldService.materializeFieldValueGroups(fieldGroups);
     }
 
     /**

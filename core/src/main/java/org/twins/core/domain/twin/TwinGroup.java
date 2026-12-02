@@ -15,8 +15,10 @@ public class TwinGroup {
     /**
      * The key as a single field value: carries the key type (by its class, for the mapper) and the
      * loaded key entity (user, status, class, twin, data list option). Basic-field keys are born as
-     * FieldValueReferenceSingle (id only) and bulk-materialized by TwinGroupedSearchService. The
-     * empty key holds an undefined value of the level's type, so the type survives even without a key.
+     * FieldValueReferenceSingle (id only) in twin.baseFieldValuesKit and bulk-materialized by
+     * TwinFieldService.materializeFieldValues before the tree assembly — the group key IS the cached
+     * kit instance, so the swap reaches the key without a second pass. The empty key holds an
+     * undefined value of the level's type, so the type survives even without a key.
      */
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

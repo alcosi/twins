@@ -13,7 +13,7 @@ import org.twins.core.domain.factory.FactoryItem;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.featurer.params.FeaturerParamUUIDTwinsTwinClassFieldId;
-import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twin.TwinFieldService;
 
 import java.util.Properties;
 
@@ -30,11 +30,11 @@ public class FillerFieldFromParams extends FillerAtomic {
     public static final FeaturerParamString value = new FeaturerParamString("value");
 
     @Autowired
-    private TwinService twinService;
+    private TwinFieldService twinFieldService;
 
     @Override
     public void fill(Properties properties, FactoryItem factoryItem, TwinEntity templateTwin) throws ServiceException {
-        FieldValue fieldValue = twinService.createFieldValue(twinClassFieldId.extract(properties), value.extract(properties));
+        FieldValue fieldValue = twinFieldService.createFieldValue(twinClassFieldId.extract(properties), value.extract(properties));
         factoryItem.getOutput().addField(fieldValue);
     }
 }
