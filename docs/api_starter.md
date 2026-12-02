@@ -7,7 +7,7 @@ This document describes the full chain for creating a REST API to manage setting
 | Document | Purpose |
 |---|---|
 | [dto_code_convention.md](dto_code_convention.md) | DTO naming, inheritance hierarchy, field conventions |
-| [api_counting_architecture.md](api_counting_architecture.md) | Count API with grouping, `EntitySearchService`, `CountQueryExecutor` |
+| [api_counting_architecture.md](api_counting_architecture.md) | Count API (total) and Group API (grouped counts), `EntitySearchService`, `GroupQueryExecutor` |
 | [api_sorting_architecture.md](api_sorting_architecture.md) | Dynamic sorting via enum, `CommonSpecification`, I18n sorting |
 | [load_method_pattern.md](load_method_pattern.md) | Batch loading of `@Transient` fields (N+1 prevention) |
 | [api_export_architecture.md](api_export_architecture.md) | SQL Export API — `SqlBuilder`, `I18nExportService`, file download |
@@ -25,7 +25,8 @@ Each settings entity exposes the following endpoints. All batch operations accep
 | Delete (batch) | `POST` | `/private/{entity}/delete/v1` | `{ENTITY}_DELETE` | Delete one or more entities by ID list |
 | View (single) | `GET` | `/private/{entity}/{entityId}/v1` | `{ENTITY}_MANAGE` or `{ENTITY}_VIEW` | Get entity by ID |
 | Search | `POST` | `/private/{entity}/search/v1` | `{ENTITY}_MANAGE` or `{ENTITY}_VIEW` | Search with pagination + sorting |
-| Count | `POST` | `/private/{entity}/search/count/v1` | `{ENTITY}_MANAGE` or `{ENTITY}_VIEW` | Count with grouping |
+| Count | `POST` | `/private/{entity}/count/v1` | `{ENTITY}_MANAGE` or `{ENTITY}_VIEW` | Total count by search criteria (single number, no sort) |
+| Group | `POST` | `/private/{entity}/group/v1` | `{ENTITY}_MANAGE` or `{ENTITY}_VIEW` | Grouped counts with pagination + sorting — only when the entity has low-cardinality groupable fields |
 | Export SQL | `POST` | `/private/{entity}/export/sql/v1` | `{ENTITY}_MANAGE` | Export entities as SQL INSERT file download |
 
 > **Batch-first**: create and update always accept `List<...DTO>` even for a single item. The client sends a list with one element.
@@ -46,7 +47,7 @@ For an entity named `{Entity}`, the following files are required:
 | `{Entity}CreateDTOv1` | — | Create operation, self-contained, bean validation on required fields |
 | `{Entity}UpdateDTOv1` | — | Update operation, self-contained + `@NotNull UUID id` |
 | `{Entity}SearchDTOv1` | — | Search parameters (no sort fields here) |
-| `{Entity}CountDTOv1` | `CountDTOv1` | Count result with explicit groupable fields |
+| `{Entity}GroupDTOv1` | `GroupDTOv1` | Group result with explicit groupable fields |
 
 ### 2.2 Request DTOs (`dto/rest/{domain}/`)
 
@@ -56,7 +57,8 @@ For an entity named `{Entity}`, the following files are required:
 | `{Entity}UpdateRqDTOv1` | `Request` | `List<{Entity}UpdateDTOv1> {entities}` |
 | `{Entity}DeleteRqDTOv1` | `Request` | `Set<UUID> {entity}IdList` |
 | `{Entity}SearchRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` + `sortField` + `sortDirection` |
-| `{Entity}CountRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` + `Set<{Entity}GroupField> groupFields` |
+| `{Entity}CountRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` only (total count — no groupFields, no sort) |
+| `{Entity}GroupRqDTOv1` | `Request` | `{Entity}SearchDTOv1 search` + `Set<{Entity}GroupField> groupFields` + optional `GroupSort sort` + `SortDirection sortDirection` |
 | `{Entity}ExportSqlRqDTOv1` | `Request` | `Set<UUID> {entity}Ids` + optional boolean flags |
 
 ### 2.3 Response DTOs (`dto/rest/{domain}/`)
@@ -66,7 +68,8 @@ For an entity named `{Entity}`, the following files are required:
 | `{Entity}ListRsDTOv1` | `Response` | `List<{Entity}DTOv1> {entities}` |
 | `{Entity}SearchRsDTOv1` | `{Entity}ListRsDTOv1` | `+ PaginationDTOv1 pagination` |
 | `{Entity}ViewRsDTOv1` | `Response` | `{Entity}DTOv1 {entity}` |
-| `{Entity}CountRsDTOv1` | `ResponseCountDTOv1` | `List<{Entity}CountDTOv1> counts` |
+| `{Entity}CountRsDTOv1` | `Response` | `Long count` (total) |
+| `{Entity}GroupRsDTOv1` | `ResponseGroupDTOv1` | `List<{Entity}GroupDTOv1> groups` |
 
 > Export has no response DTO — the controller returns `ResponseEntity<byte[]>` (raw file download).
 
@@ -75,7 +78,9 @@ For an entity named `{Entity}`, the following files are required:
 | File | Purpose |
 |---|---|
 | `{Entity}SortField` | Sort field whitelist for search |
-| `{Entity}GroupField` | Group field whitelist for count |
+| `{Entity}GroupField` | Group field whitelist for grouping |
+
+> Group row sorting uses the shared `GroupSort` enum (`VALUE`/`COUNT`) — no per-entity sort enum for groups, a group row exposes only its value(s) and its count. The direction is passed separately via the standard `SortDirection` (`ASC`/`DESC`), same as the search API.
 
 ### 2.5 Mappers (`mappers/rest/{domain}/`)
 
@@ -85,7 +90,7 @@ For an entity named `{Entity}`, the following files are required:
 | `{Entity}CreateRestDTOReverseMapper` | `{Entity}CreateDTOv1` → domain Create object | Reverse mapper for create |
 | `{Entity}UpdateRestDTOReverseMapper` | `{Entity}UpdateDTOv1` → domain Update object | Reverse mapper for update |
 | `{Entity}SearchDTOReverseMapper` | `{Entity}SearchDTOv1` → `{Entity}Search` | Reverse mapper for search |
-| `{Entity}CountRestDTOMapper` | `CountResult<E, GF>` → `{Entity}CountDTOv1` | Count result mapper |
+| `{Entity}GroupRestDTOMapper` | `GroupResult<E, GF>` → `{Entity}GroupDTOv1` | Group result mapper |
 
 ### 2.6 Domain (`domain/{domain}/`)
 
@@ -103,7 +108,7 @@ For an entity named `{Entity}`, the following files are required:
 | File | Extends                                                               | Purpose                                                            |
 |---|-----------------------------------------------------------------------|--------------------------------------------------------------------|
 | `{Entity}Service` | `EntitySecureFindServiceImpl<E>` (via `TwinsEntitySecureFindService`) | CRUD operations, load methods, validation                          |
-| `{Entity}SearchService` | `EntitySearchService<S, E, SF, GF>`                                   | Search + count with sorting and grouping                           |
+| `{Entity}SearchService` | `EntitySearchService<S, E, SF, GF>`                                   | Search + total count + grouping                                    |
 | `{Entity}ExportService` |  `EntityExportService`    |  Composes SQL export (i18n → entity → children), uses `SqlBuilder` |
 
 ### 2.8 Controllers (`controller/rest/priv/{domain}/`)
@@ -116,6 +121,7 @@ For an entity named `{Entity}`, the following files are required:
 | `{Entity}ViewController` | `GET /private/{entity}/{id}/v1` |
 | `{Entity}SearchController` | `POST /private/{entity}/search/v1` |
 | `{Entity}CountController` | `POST /private/{entity}/count/v1` |
+| `{Entity}GroupController` | `POST /private/{entity}/group/v1` |
 | `{Entity}ExportSqlController` | `POST /private/{entity}/export/sql/v1` |
 
 > Controllers are split by operation — each in its own class — for clean permission isolation via `@ProtectedBy`.
@@ -269,7 +275,9 @@ public class {Entity}SearchController extends ApiController {
 
 `@ProtectedBy` on a search controller lists `{ENTITY}_MANAGE` and `{ENTITY}_VIEW` together. Either permission grants access. A search endpoint protected by `{ENTITY}_VIEW` alone is incorrect: MANAGE without a personal VIEW grant must still reach the list.
 
-### 3.6 Count Controller
+### 3.6 Group Controller
+
+Created only when the entity has low-cardinality groupable fields — otherwise the entity gets no `/group` endpoint at all.
 
 ```java
 @RestController
@@ -277,24 +285,24 @@ public class {Entity}SearchController extends ApiController {
 @RequiredArgsConstructor
 @ProtectedBy({Permissions.{ENTITY}_MANAGE, Permissions.{ENTITY}_VIEW})
 @Tag(name = ApiTag.{ENTITY})
-public class {Entity}CountController extends ApiController {
+public class {Entity}GroupController extends ApiController {
 
     private final {Entity}SearchService {entity}SearchService;
-    private final {Entity}CountRestDTOMapper {entity}CountRestDTOMapper;
+    private final {Entity}GroupRestDTOMapper {entity}GroupRestDTOMapper;
     private final {Entity}SearchDTOReverseMapper {entity}SearchDTOReverseMapper;
     private final PaginationMapper paginationMapper;
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
-    @PostMapping(value = "/private/{entity}/search/count/v1")
-    public ResponseEntity<?> {entity}CountV1(
-            @MapperContextBinding(roots = {Entity}CountRestDTOMapper.class, response = {Entity}CountRsDTOv1.class)
+    @PostMapping(value = "/private/{entity}/group/v1")
+    public ResponseEntity<?> {entity}GroupV1(
+            @MapperContextBinding(roots = {Entity}GroupRestDTOMapper.class, response = {Entity}GroupRsDTOv1.class)
             @SimplePaginationParams SimplePagination pagination,
-            @RequestBody {Entity}CountRqDTOv1 request) {
-        {Entity}CountRsDTOv1 rs = new {Entity}CountRsDTOv1();
+            @RequestBody {Entity}GroupRqDTOv1 request) {
+        {Entity}GroupRsDTOv1 rs = new {Entity}GroupRsDTOv1();
         try {
             {Entity}Search search = {entity}SearchDTOReverseMapper.convert(request.getSearch(), mapperContext);
-            var results = {entity}SearchService.countByGroupFields(search, request.getGroupFields(), pagination);
-            rs.setCounts({entity}CountRestDTOMapper.convertCollection(results.getList(), mapperContext))
+            var results = {entity}SearchService.groupByFields(search, request.getGroupFields(), request.getSort(), pagination);
+            rs.setGroups({entity}GroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
               .setPagination(paginationMapper.convert(results))
               .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
         } catch (ServiceException se) {
@@ -307,7 +315,37 @@ public class {Entity}CountController extends ApiController {
 }
 ```
 
-### 3.7 Export SQL Controller — see [api_export_architecture.md](api_export_architecture.md)
+### 3.7 Count Controller
+
+Total count — a single number, no mapper context, no pagination, no sort.
+
+```java
+@RestController
+@CrossOrigin(origins = "*", maxAge = 3600)
+@RequiredArgsConstructor
+@ProtectedBy({Permissions.{ENTITY}_MANAGE, Permissions.{ENTITY}_VIEW})
+@Tag(name = ApiTag.{ENTITY})
+public class {Entity}CountController extends ApiController {
+
+    private final {Entity}SearchService {entity}SearchService;
+    private final {Entity}SearchDTOReverseMapper {entity}SearchDTOReverseMapper;
+
+    @PostMapping(value = "/private/{entity}/count/v1")
+    public ResponseEntity<?> {entity}CountV1(@RequestBody @Valid {Entity}CountRqDTOv1 request) {
+        {Entity}CountRsDTOv1 rs = new {Entity}CountRsDTOv1();
+        try {
+            rs.setCount({entity}SearchService.count({entity}SearchDTOReverseMapper.convert(request.getSearch())));
+        } catch (ServiceException se) {
+            return createErrorRs(se, rs);
+        } catch (Exception e) {
+            return createErrorRs(e, rs);
+        }
+        return new ResponseEntity<>(rs, HttpStatus.OK);
+    }
+}
+```
+
+### 3.8 Export SQL Controller — see [api_export_architecture.md](api_export_architecture.md)
 
 Unlike other endpoints, export returns a **file download** (`ResponseEntity<byte[]>`), not a JSON response.
 
@@ -421,7 +459,7 @@ public class {Entity}Service extends TwinsEntitySecureFindService<{Entity}Entity
 
 ### 4.2 Search Service — extends `EntitySearchService`
 
-This service handles search and count. It extends `EntitySearchService<S, E, SF, GF>` from the cambium framework.
+This service handles search, total count and grouping. It extends `EntitySearchService<S, E, SF, GF>` from the cambium framework.
 
 ```java
 @Service
@@ -499,7 +537,7 @@ public class {Entity}SearchService extends EntitySearchService<
 **Required abstract method implementations:**
 - `jpaSpecificationExecutor()` — return the repository
 - `emptySearch()` — create empty search object
-- `newEntity()` — entity factory for count result population
+- `newEntity()` — entity factory for group result population
 - `entityClass()` — entity class for CriteriaQuery
 - `createFilterSpecification()` — JPA Specification for WHERE clause
 - `createSortSpecification()` — JPA Specification for ORDER BY (switch by enum)
@@ -508,8 +546,9 @@ public class {Entity}SearchService extends EntitySearchService<
 
 **Key inherited methods from `EntitySearchService`:**
 - `search(search, pagination, sortField, sortDirection)` — paginated search
-- `countByGroupFields(search, groupFields)` — count without pagination
-- `countByGroupFields(search, groupFields, pagination)` — count with pagination
+- `count(search)` — total count (backs `/count`)
+- `groupByFields(search, groupFields)` — grouped count without pagination
+- `groupByFields(search, groupFields, sort, pagination)` — grouped count with sorting and pagination
 
 ### 4.3 Export Service — SQL file generation — see [api_export_architecture.md](api_export_architecture.md)
 
@@ -565,14 +604,14 @@ For full rules see [dto_code_convention.md](dto_code_convention.md).
 ### Key Rules
 
 1. **Request DTOs** extend `Request`, suffix `RqDTOv1`
-2. **Response DTOs** extend `Response` or `ResponseCountDTOv1`, suffix `RsDTOv1`
+2. **Response DTOs** extend `Response` or `ResponseGroupDTOv1`, suffix `RsDTOv1`
 3. **Entity DTOs** — flat structure, no business logic, no entity dependencies
 4. **Create/Update DTOs** are self-contained — no shared `{Entity}SaveDTOv1` base; duplicate shared field declarations deliberately (required-ness differs between create and update)
 5. **`id` field** only in Update DTOs (`@NotNull`), never in Create DTOs
 6. **Bean validation** — required create fields carry `@NotNull` / `@NotBlank` / `@NotEmpty`; update fields are optional (`null` = do not change). Controllers must use `@RequestBody @Valid`, RqDTO lists must carry `@Valid` for cascade
 7. **Sort fields** (`sortField`, `sortDirection`) in `SearchRqDTOv1`, not in `SearchDTOv1`
-8. **Count DTOs** extend `CountDTOv1` (not entity DTO), declare groupable fields explicitly
-9. **Count response** extends `ResponseCountDTOv1` (includes `PaginationDTOv1`)
+8. **Group DTOs** extend `GroupDTOv1` (not entity DTO), declare groupable fields explicitly
+9. **Group response** extends `ResponseGroupDTOv1` (includes `PaginationDTOv1`)
 10. All DTOs annotated with `@Schema` for Swagger documentation
 
 ---
@@ -643,16 +682,16 @@ public class {Entity}CreateRestDTOReverseMapper extends RestSimpleDTOMapper<{Ent
 }
 ```
 
-### Count Mapper (conditional loading by groupFields)
+### Group Mapper (conditional loading by groupFields)
 
 ```java
 @Component
 @MapperModeBinding(modes = {Entity}Mode.class)
-public class {Entity}CountRestDTOMapper
-        extends RestSimpleDTOMapper<CountResult<{Entity}Entity, {Entity}GroupField>, {Entity}CountDTOv1> {
+public class {Entity}GroupRestDTOMapper
+        extends RestSimpleDTOMapper<GroupResult<{Entity}Entity, {Entity}GroupField>, {Entity}GroupDTOv1> {
 
     @Override
-    public void map(CountResult<{Entity}Entity, {Entity}GroupField> src, {Entity}CountDTOv1 dst, MapperContext mapperContext) {
+    public void map(GroupResult<{Entity}Entity, {Entity}GroupField> src, {Entity}GroupDTOv1 dst, MapperContext mapperContext) {
         var entity = src.getEntity();
         if (entity == null) {
             dst.setCount(src.getCount());
@@ -667,7 +706,7 @@ public class {Entity}CountRestDTOMapper
 
     @Override
     public void beforeCollectionConversion(
-            Collection<CountResult<{Entity}Entity, {Entity}GroupField>> srcCollection,
+            Collection<GroupResult<{Entity}Entity, {Entity}GroupField>> srcCollection,
             MapperContext mapperContext) {
         // Batch load related objects only for group fields present in results
         // See api_counting_architecture.md Section 11
@@ -689,16 +728,24 @@ public class {Entity}CountRestDTOMapper
 
 ---
 
-## 8. Counting — see [api_counting_architecture.md](api_counting_architecture.md)
+## 8. Counting & Grouping — see [api_counting_architecture.md](api_counting_architecture.md)
+
+**Group API** (`/group`) — only for entities with low-cardinality groupable fields:
 
 1. Create enum `{Entity}GroupField` in `enums.sort` — only direct entity fields (no JOIN fields)
-2. `{Entity}CountDTOv1` extends `CountDTOv1` — explicit groupable fields with `@RelatedObject`
-3. `{Entity}CountRsDTOv1` extends `ResponseCountDTOv1` — includes pagination
-4. Implement `convertToEntityField()` and `mapGroupedField()` in `{Entity}SearchService`
-5. Reuse same `{Entity}SearchDTOv1` from search (search criteria without sort)
-6. `groupFields` is mandatory — empty set returns total count
-7. Do not add timestamp/high-cardinality fields as group fields
-8. `{Entity}CountRqDTOv1` has Set of groupFields annotated with `@Size(max = 2)`
+2. `{Entity}GroupDTOv1` extends `GroupDTOv1` — explicit groupable fields with `@RelatedObject`
+3. `{Entity}GroupRsDTOv1` extends `ResponseGroupDTOv1` — `List<{Entity}GroupDTOv1> groups` + pagination
+4. `{Entity}GroupRqDTOv1` — `search` + `groupFields` + optional `GroupSort sort` (shared enum, `VALUE`/`COUNT`) + optional `SortDirection sortDirection` (defaults: `COUNT`/`DESC`)
+5. Implement `convertToEntityField()` and `mapGroupedField()` in `{Entity}SearchService`
+6. Reuse same `{Entity}SearchDTOv1` from search (search criteria without row-level sort)
+7. `groupFields` is mandatory — empty set returns total count (but clients should prefer `/count`)
+8. Do not add timestamp/high-cardinality fields as group fields
+
+**Count API** (`/count`) — total count, available for any entity with a search:
+
+1. `{Entity}CountRqDTOv1` — `search` only (no groupFields, no sort)
+2. `{Entity}CountRsDTOv1` extends `Response` — single `Long count`
+3. Backed by the inherited `EntitySearchService.count(search)`
    
 
 ---
@@ -752,7 +799,7 @@ When creating a new settings API, verify:
 - [ ] Forward mapper with `beforeCollectionConversion` for load methods
 - [ ] Every reference field (`@RelatedObject` / FK to another object) is mapped through a show mode: id on the DTO, `postpone` into `relatedObjects` only when the mode is not `HIDE`
 - [ ] Reverse mappers for create/update/search
-- [ ] Count mapper with conditional loading by groupFields
+- [ ] Group mapper with conditional loading by groupFields
 - [ ] CRUD service extending `TwinsEntitySecureFindService` with all 4 abstract methods
 - [ ] Search service extending `EntitySearchService` with all 8 abstract methods
 - [ ] Controllers split by operation, each with `@ProtectedBy`

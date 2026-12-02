@@ -56,7 +56,7 @@ class TwinValidatorTwinAllChildrenInStatusesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Collections.emptyMap());
 
             var props = new Properties();
@@ -76,7 +76,7 @@ class TwinValidatorTwinAllChildrenInStatusesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 0L));
 
             var props = new Properties();
@@ -96,7 +96,7 @@ class TwinValidatorTwinAllChildrenInStatusesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 3L));
 
             var props = new Properties();
@@ -116,7 +116,7 @@ class TwinValidatorTwinAllChildrenInStatusesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 3L));
 
             var props = new Properties();

@@ -48,9 +48,10 @@ import org.twins.core.service.usergroup.UserGroupService;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static org.twins.core.dao.specifications.CommonSpecification.checkClassWithDomain;
-import static org.twins.core.dao.specifications.CommonSpecification.toSortSpecification;
+import static org.twins.core.dao.specifications.CommonSpecification.*;
 import static org.twins.core.dao.specifications.twin.TwinSpecification.*;
+import static org.twins.core.dao.specifications.twin.TwinSpecification.checkClass;
+import static org.twins.core.dao.specifications.twin.TwinSpecification.checkPermissions;
 
 /**
  * Twin free-search service (merged ex TwinSearchService + TwinSearchServiceV2): the standard
@@ -190,10 +191,7 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
      */
     @Override
     protected Pageable pageable(SimplePagination pagination) throws ServiceException {
-        if (pagination.getLimit() < 1)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_LIMIT_ERROR);
-        if (pagination.getOffset() < 0)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_ERROR, "pagination offset cannot be negative");
+        PaginationUtils.validatePagination(pagination);
         return new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), pagination.getSort());
     }
 
@@ -230,7 +228,7 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
                 case CREATOR_USER_ID:
                     return toSortSpecification(ascending, TwinEntity.Fields.createdByUserSpecOnly, UserEntity.Fields.name);
                 default:
-                    throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "Field " + twinClassFieldId + " is not groupable");
+                    throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "Field " + twinClassFieldId + " is not sortable");
             }
         }
 
@@ -257,6 +255,37 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
                 || basicField == TwinEntity.BasicField.CREATOR_USER_ID)
             return basicField.getName();
         throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "Field " + twinClassFieldId + " is not groupable");
+    }
+
+    /**
+     * Display-aware VALUE ordering for twin group fields: i18n-named dimensions (class, status,
+     * flavor option) order by their translated name in the user locale; user dimensions order by
+     * the user name. Other group fields (head twin, dynamic twin class fields) keep the raw group
+     * column order (null spec).
+     */
+    @Override
+    protected Specification<TwinEntity> createGroupSortFieldSpecification(UUID twinClassFieldId, SortDirection direction) throws ServiceException {
+        var basicField = TwinEntity.BasicField.convertOrNull(twinClassFieldId);
+        if (basicField == null)
+            return null; // dynamic twin class field — raw provider value order
+        boolean ascending = direction != SortDirection.DESC;
+        Locale locale = authService.getApiUser().getLocale();
+        switch (basicField) {
+            case TWIN_CLASS_ID:
+                return I18nSpecification.toSortSpecificationGroupedDirect(ascending, locale, TwinEntity.Fields.twinClass, TwinClassEntity.Fields.nameI18nTranslationsSpecOnly);
+            case TWIN_STATUS_ID:
+                return I18nSpecification.toSortSpecificationGroupedDirect(ascending, locale, TwinEntity.Fields.twinStatus, TwinStatusEntity.Fields.nameI18nTranslationsSpecOnly);
+            case FLAVOR_DATA_LIST_OPTION_ID:
+                return I18nSpecification.toSortSpecificationGroupedDirect(ascending, locale, TwinEntity.Fields.flavorDataListOptionSpecOnly, DataListOptionEntity.Fields.optionI18nTranslationsSpecOnly);
+            case OWNER_USER_ID:
+                return toSortSpecificationGrouped(ascending, TwinEntity.Fields.ownerUser, UserEntity.Fields.name);
+            case ASSIGNEE_USER_ID:
+                return toSortSpecificationGrouped(ascending, TwinEntity.Fields.assignerUserSpecOnly, UserEntity.Fields.name);
+            case CREATOR_USER_ID:
+                return toSortSpecificationGrouped(ascending, TwinEntity.Fields.createdByUserSpecOnly, UserEntity.Fields.name);
+            default:
+                return null; // HEAD_TWIN_ID — raw group column order
+        }
     }
 
     @Override
@@ -310,18 +339,18 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         basicSearch.setDbuMembershipCheck(detectedCheck);
     }
 
-    public Map<UUID, Long> countByGroupFields(BasicSearch basicSearch, TwinEntity.BasicField basicField) throws ServiceException {
-        return countByGroupFields(basicSearch, basicField.getId());
+    public Map<UUID, Long> groupByFields(BasicSearch basicSearch, TwinEntity.BasicField basicField) throws ServiceException {
+        return groupByFields(basicSearch, basicField.getId());
     }
 
     /**
      * Provider path for twin grouping: basic system field -> direct root field (reusing the
      * {@link #convertToEntityField(UUID)} groupable whitelist); dynamic twin class field ->
      * {@link org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage#countGroup}. Provider order
-     * matches the {@code groupFields} iteration (the row columns are read back in that order).
+     * matches {@code groupFields} (the row columns are read back in that order).
      */
     @Override
-    protected List<GroupExpressionProvider<TwinEntity>> resolveGroupProviders(BasicSearch search, Set<UUID> groupFields) throws ServiceException {
+    protected List<GroupExpressionProvider<TwinEntity>> resolveGroupProviders(BasicSearch search, List<UUID> groupFields) throws ServiceException {
         List<GroupExpressionProvider<TwinEntity>> providers = new ArrayList<>(groupFields.size());
         for (UUID fieldId : groupFields) {
             TwinEntity.BasicField basicField = TwinEntity.BasicField.convertOrNull(fieldId);

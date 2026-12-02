@@ -162,21 +162,24 @@ public abstract class EntitySearchService<
     // Common methods (implemented in the base class):
     public PaginationResult<E> search(S search, SimplePagination pagination,
                                        SF sortField, SortDirection sortDirection);
-    public List<CountResult<E>> countByGroupFields(S search, Set<GF> groupFields);
+    public Long count(S search);
+    public List<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields);
+    public PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields,
+                                       GroupSort sort, SortDirection direction, SimplePagination pagination);
 
     // Abstract methods (implemented by a concrete service):
     abstract JpaSpecificationExecutor<E> jpaSpecificationExecutor();
-    abstract S emptySearch();
+    abstract S newSearch();
     abstract Class<E> entityClass();
-    abstract Specification<E> createFilterSpecification(S search, UUID domainId);
-    abstract Specification<E> createSortSpecification(SF sortField, SortDirection sortDirection);
+    abstract Specification<E> createFilterSpecification(S search, UUID domainId, Locale locale);
+    abstract Specification<E> createSortSpecification(SF sortField, SortDirection sortDirection, Locale locale);
     abstract String convertToEntityField(GF groupField);
     abstract void mapGroupedField(E entity, GF field, Object value);
     abstract E newEntity();
 }
 ```
 
-The base class encapsulates common logic: obtaining `domainId` from `AuthService`, combining filter + sort specifications, executing paginated queries through `JpaSpecificationExecutor`, and grouped counting through `CountQueryExecutor`.
+The base class encapsulates common logic: obtaining `domainId` from `AuthService`, combining filter + sort specifications, executing paginated queries through `JpaSpecificationExecutor`, and grouped counting through `GroupQueryExecutor`.
 
 The concrete service implements only entity-specific methods: filters, switch by sort enum, and group field mapping.
 

@@ -16,10 +16,12 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.twins.core.dao.annotation.ConfiguredSearch;
 import org.twins.core.dao.annotation.ConfiguredSearchPredicate;
 import org.twins.core.domain.ApiUser;
+import org.twins.core.domain.GroupResult;
 import org.twins.core.domain.search.ConfiguredSearchHolder;
 import org.twins.core.domain.search.EntitySearch;
 import org.twins.core.domain.search.SearchFilter;
 import org.twins.core.enums.SortDirection;
+import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.featurer.search.SearchFinder;
 import org.twins.core.featurer.search.SearchSorter;
 import org.twins.core.service.auth.AuthService;
@@ -41,8 +43,10 @@ import static org.cambium.common.util.SetUtils.narrowSet;
  * @param <E>  result entity
  * @param <SF> entity sort field type (a sort enum for most entities, {@code TwinSort} key for
  *             twin) — the SF of the free-search service; types the client sorts map keys
+ * @param <GF> entity group field type (a group enum for most entities, {@code UUID} field ids
+ *             for twin) — the GF of the free-search service; types {@code /group} groupFields
  */
-public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P extends ConfiguredSearchPredicate, R extends EntitySearch<E> & ConfiguredSearchHolder<S>, E, SF>
+public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P extends ConfiguredSearchPredicate, R extends EntitySearch<E> & ConfiguredSearchHolder<S>, E, SF, GF>
         extends EntitySecureFindServiceImpl<S> {
 
     @Autowired
@@ -94,6 +98,24 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
             return 0;
         }
         return runConfiguredCount(mainSearch);
+    }
+
+    /**
+     * Grouped counts over the configured search: the same predicate pipeline as
+     * {@link #countConfigured}, but a GROUP BY + COUNT aggregation. The configured sorter
+     * featurer is NOT applied — it is a row-level sorter and cannot order an aggregation;
+     * group rows are ordered in SQL by the client {@link GroupSort} + {@link SortDirection}
+     * (see GroupQueryExecutor.applyOrder).
+     */
+    public PaginationResult<GroupResult<E, GF>> groupConfigured(UUID searchId, Map<String, String> namedParamsMap, R narrowSearch, Set<GF> groupFields, GroupSort sort, SortDirection direction, SimplePagination pagination) throws ServiceException {
+        if (unlimitedSearchId().equals(searchId)) {
+            return entitySearchService().groupByFields(narrowSearch != null ? narrowSearch : entitySearchService().newSearch(), groupFields, sort, direction, pagination);
+        }
+        R mainSearch = buildConfiguredSearch(searchId, namedParamsMap, narrowSearch);
+        if (mainSearch.isEmptySearch()) {
+            return PaginationResult.EMPTY;
+        }
+        return entitySearchService().groupByFields(mainSearch, groupFields, sort, direction, pagination);
     }
 
     /** Builds the domain search from the saved header: predicates → narrow → header attached. */
@@ -181,7 +203,7 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
      * Free-search service for the entity — the source of fresh search instances, the sort field
      * type and the entity default sort fallback (when its {@code defaultSortField()} is non-null).
      */
-    protected abstract EntitySearchService<R, E, SF, ?> entitySearchService();
+    protected abstract EntitySearchService<R, E, SF, GF> entitySearchService();
 
     /**
      * Entity default sort for the configured pipeline, used when no configured sorter produced a sort

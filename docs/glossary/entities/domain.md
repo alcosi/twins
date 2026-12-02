@@ -101,7 +101,8 @@ BusinessAccount membership:
 - `DELETE /private/domain/business_account/v1` — remove BA from domain
 - `GET    /private/domain/business_account/{businessAccountId}/v1` — view BA-in-domain
 - `POST   /private/domain/business_account/search/v1` — search BAs in domain
-- `POST   /private/domain/business_account/count/v1` — count
+- `POST   /private/domain/business_account/count/v1` — total count by search
+- `POST   /private/domain/business_account/group/v1` — grouped counts by search
 - `GET    /private/domain/list/v1` — list (alternative)
 
 User membership:
@@ -115,7 +116,8 @@ User membership:
 BusinessAccount-User cross-reference:
 
 - `POST   /private/domain/business_account_user/search/v1` — search BA-User mappings
-- `POST   /private/domain/business_account_user/count/v1` — count
+- `POST   /private/domain/business_account_user/count/v1` — total count by search
+- `POST   /private/domain/business_account_user/group/v1` — grouped counts by search
 
 ## Examples
 

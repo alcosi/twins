@@ -93,7 +93,10 @@ Classes can extend each other via `extendsTwinClassId` (inheritance): a child cl
 - `POST   /private/twin_class/search/v1` — search classes
 - `POST   /private/twin_class/search/v2` — search (extended)
 - `POST   /private/twin_class/search/{searchId}/v1` — execute saved search
-- `POST   /private/twin_class/count/v1` — count
+- `POST   /private/twin_class/count/v1` — total count by search
+- `POST   /private/twin_class/count/{searchId}/v1` — total count by saved search
+- `POST   /private/twin_class/group/v1` — grouped counts by search
+- `POST   /private/twin_class/group/{searchId}/v1` — grouped counts by saved search
 - `POST   /private/twin_class/export/sql/v1` — export class as SQL INSERT file
 - `POST   /private/twin_class/duplicate/v1` — duplicate a class
 

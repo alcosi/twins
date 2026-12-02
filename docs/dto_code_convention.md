@@ -35,7 +35,7 @@ The DTO hierarchy is built around an abstract business entity (for example, `Res
 | `ResourceCreateDTO` | Creating a new resource (self-contained)       |
 | `ResourceUpdateDTO` | Updating an existing resource (self-contained) |
 | `ResourceSearchDTO` | Search parameters                              |
-| `ResourceCountDTO`  | Count result with groupable fields             |
+| `ResourceGroupDTO`  | Group result with groupable fields             |
 
 ---
 
@@ -267,30 +267,35 @@ public class ResourceSearchRsDTO extends ResourceListRsDTO {
 
 ---
 
-## 5. Count API DTOs
+## 5. Group and Count API DTOs
 
-Count APIs return the number of records grouped by one or more fields. The DTO pattern is separate from entity DTOs — count DTOs extend `CountDTOv1` and explicitly declare only groupable fields.
+The endpoint taxonomy distinguishes two sibling APIs (see [api_counting_architecture.md](api_counting_architecture.md)):
 
-### 5.1 `CountDTOv1` — Base Class
+* **Group API** (`/group`) — returns the number of records grouped by one or more fields (sortable, paginated rows)
+* **Count API** (`/count`) — returns the total number of records (a single scalar, no sort)
+
+**Naming exception — permission domain.** The Group API DTOs for permissions are named `PermissionGrouping*` (`PermissionGroupingDTOv1`, `PermissionGroupingRqDTOv1`, `PermissionGroupingRsDTOv1`) instead of `PermissionGroup*`, because the `PermissionGroup*` names are already taken by the permission-group entity DTOs (`PermissionGroupDTOv1`, `PermissionGroupSearchRqDTOv1`, …) — a real domain object predating the taxonomy. The group-field enum is still `PermissionGroupField` (in `enums.sort`), matching the convention.
+
+### 5.1 `GroupDTOv1` — Base Class
 
 ```java
-// org.twins.core.dto.rest.CountDTOv1
+// org.twins.core.dto.rest.GroupDTOv1
 @Data
 @Accessors(chain = true)
-@Schema(name = "CountDTOv1")
-public class CountDTOv1 {
+@Schema(name = "GroupDTOv1")
+public class GroupDTOv1 {
     @Schema(description = "count of records in this group")
     public Long count;
 }
 ```
 
-Minimal base class with only `count`. Every domain count DTO inherits from it.
+Minimal base class with only `count`. Every domain group DTO inherits from it.
 
-### 5.2 Domain Count DTO — Explicit Groupable Fields
+### 5.2 Domain Group DTO — Explicit Groupable Fields
 
 ```java
-@Schema(name = "ResourceCountV1")
-public class ResourceCountDTOv1 extends CountDTOv1 {
+@Schema(name = "ResourceGroupV1")
+public class ResourceGroupDTOv1 extends GroupDTOv1 {
     @Schema(description = "user id", example = DTOExamples.UUID_ID)
     @RelatedObject(type = UserDTOv1.class, name = "user")
     public UUID userId;
@@ -302,38 +307,66 @@ public class ResourceCountDTOv1 extends CountDTOv1 {
 ```
 
 Rules:
-* Extends `CountDTOv1` — **not** the entity DTO (e.g., not `ResourceDTOv1`)
+* Extends `GroupDTOv1` — **not** the entity DTO (e.g., not `ResourceDTOv1`)
 * Each groupable field is declared explicitly as a simple type (`UUID`, enum, etc.)
 * `@RelatedObject` annotations enable related-object enrichment (resolve `userId` → user details)
 * Only the fields requested in `groupFields` are populated; absent fields remain `null`
 
-### 5.3 Count Request DTO
+### 5.3 Group Request DTO
+
+```java
+@Schema(name = "ResourceGroupRqV1")
+public class ResourceGroupRqDTOv1 extends Request {
+    @Schema(description = "search params")
+    public ResourceSearchDTO search;
+
+    @Schema(description = "Group by fields")
+    public Set<ResourceGroupField> groupFields;
+
+    @Schema(description = "Group row sort key. Default: COUNT")
+    public GroupSort sort;
+
+    @Schema(description = "Group row sort direction. Default: DESC")
+    public SortDirection sortDirection;
+}
+```
+
+* Reuses the same `ResourceSearchDTO` from the search API (search criteria without sort)
+* `groupFields` — `Set<enum>`, Swagger renders a dropdown. Enum is in `enums.sort` package
+* `sort` — optional shared `GroupSort` enum (`VALUE`/`COUNT`, in `enums.sort`). A group row exposes only two sortable columns — the group value(s) and the count — so no per-entity group sort enum exists
+* `sortDirection` — optional standard `SortDirection` enum (`ASC`/`DESC`), same as the search API; defaults to `DESC`
+
+### 5.4 Group Response DTO
+
+```java
+@Schema(name = "ResourceGroupRsV1")
+public class ResourceGroupRsDTOv1 extends ResponseGroupDTOv1 {
+    @Schema(description = "count results grouped by requested fields")
+    public List<ResourceGroupDTOv1> groups;
+}
+```
+
+Extends `ResponseGroupDTOv1` (which adds `PaginationDTOv1` over `ResponseRelatedObjectsDTOv1`) — enables related-object enrichment for group field values and pagination metadata.
+
+### 5.5 Count Request/Response DTOs (total)
 
 ```java
 @Schema(name = "ResourceCountRqV1")
 public class ResourceCountRqDTOv1 extends Request {
     @Schema(description = "search params")
     public ResourceSearchDTO search;
-
-    @Schema(description = "Group by fields")
-    public Set<ResourceGroupField> groupFields;
 }
-```
 
-* Reuses the same `ResourceSearchDTO` from the search API (search criteria without sort)
-* `groupFields` — `Set<enum>`, Swagger renders a dropdown. Enum is in `enums.sort` package
-
-### 5.4 Count Response DTO
-
-```java
 @Schema(name = "ResourceCountRsV1")
-public class ResourceCountRsDTOv1 extends ResponseRelatedObjectsDTOv1 {
-    @Schema(description = "count results grouped by requested fields")
-    public List<ResourceCountDTOv1> counts;
+public class ResourceCountRsDTOv1 extends Response {
+    @Schema(description = "total records matching the search")
+    public Long count;
 }
 ```
 
-Extends `ResponseRelatedObjectsDTOv1` — enables related-object enrichment for group field values.
+* `Count*` names are reserved for the **total** count API — never use them for grouped results
+* No `groupFields`, no `sorts`, no pagination — the response is a single number
+* The configured variant (`/count/{searchId}`) has its own request DTO `{Entity}CountConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 { narrow }` — never reuse `{Entity}SearchConfiguredRqDTOv1` for count: its `sorts` field would advertise sorting that a scalar count ignores. Response is the same `{Entity}CountRsDTOv1`
 
 ---
 

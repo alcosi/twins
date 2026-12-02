@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.twins.core.dao.twinclass.*;
 import org.twins.core.domain.search.TwinClassFieldSearch;
 import org.twins.core.enums.consts.SystemIds;
+import org.twins.core.enums.sort.TwinClassFieldGroupField;
 import org.twins.core.enums.sort.TwinClassFieldSortField;
 import org.twins.core.featurer.classfield.finder.FieldFinder;
 import org.twins.core.featurer.classfield.sorter.FieldSorter;
@@ -24,7 +25,7 @@ import java.util.function.Function;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class TwinClassFieldSearchConfigService extends ConfiguredSearchService<TwinClassFieldSearchEntity, TwinClassFieldSearchPredicateEntity, TwinClassFieldSearch, TwinClassFieldEntity, TwinClassFieldSortField> {
+public class TwinClassFieldSearchConfigService extends ConfiguredSearchService<TwinClassFieldSearchEntity, TwinClassFieldSearchPredicateEntity, TwinClassFieldSearch, TwinClassFieldEntity, TwinClassFieldSortField, TwinClassFieldGroupField> {
     private final TwinClassFieldSearchRepository fieldSearchRepository;
     private final TwinClassFieldSearchPredicateRepository fieldSearchPredicateRepository;
     private final TwinClassFieldRepository twinClassFieldRepository;

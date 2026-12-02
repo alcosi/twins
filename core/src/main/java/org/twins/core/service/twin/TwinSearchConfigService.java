@@ -65,7 +65,7 @@ import static org.cambium.common.util.SetUtils.narrowSet;
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
 @Slf4j
 @RequiredArgsConstructor
-public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchEntity, TwinSearchPredicateEntity, BasicSearch, TwinEntity, TwinSort> {
+public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchEntity, TwinSearchPredicateEntity, BasicSearch, TwinEntity, TwinSort, UUID> {
     private final TwinSearchRepository twinSearchRepository;
     private final TwinSearchPredicateRepository twinSearchPredicateRepository;
     private final TwinRepository twinRepository;

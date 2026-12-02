@@ -55,7 +55,7 @@ class TwinValidatorCountOfTwinsSameTwinClassGTEValueTest extends BaseUnitTest {
             twin.setId(UUID.randomUUID());
             twin.setTwinClassId(classId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
                     .thenReturn(Map.of(classId, 5L));
 
             var props = new Properties();
@@ -73,7 +73,7 @@ class TwinValidatorCountOfTwinsSameTwinClassGTEValueTest extends BaseUnitTest {
             twin.setId(UUID.randomUUID());
             twin.setTwinClassId(classId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
                     .thenReturn(Map.of(classId, 2L));
 
             var props = new Properties();
@@ -91,7 +91,7 @@ class TwinValidatorCountOfTwinsSameTwinClassGTEValueTest extends BaseUnitTest {
             twin.setId(UUID.randomUUID());
             twin.setTwinClassId(classId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
                     .thenReturn(Map.of(classId, 5L));
 
             var props = new Properties();
@@ -109,7 +109,7 @@ class TwinValidatorCountOfTwinsSameTwinClassGTEValueTest extends BaseUnitTest {
             twin.setId(UUID.randomUUID());
             twin.setTwinClassId(classId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
                     .thenReturn(Collections.emptyMap());
 
             var props = new Properties();
@@ -127,7 +127,7 @@ class TwinValidatorCountOfTwinsSameTwinClassGTEValueTest extends BaseUnitTest {
             twin.setId(UUID.randomUUID());
             twin.setTwinClassId(classId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.TWIN_CLASS_ID)))
                     .thenReturn(Map.of(classId, 5L));
 
             var props = new Properties();

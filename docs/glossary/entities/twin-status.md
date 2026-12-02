@@ -62,7 +62,8 @@ The `type` enum (`StatusType`: `BASIC` or `SKETCH`) classifies whether the statu
 - `GET    /private/twin_status/{twinStatusId}/v1` — view single status
 - `POST   /private/twin_status/search/v1` — search statuses
 - `POST   /private/twin_status/search/v2` — search (extended)
-- `POST   /private/twin_status/count/v1` — count
+- `POST   /private/twin_status/count/v1` — total count by search
+- `POST   /private/twin_status/group/v1` — grouped counts by search
 - `POST   /private/twin_status/export/sql/v1` — export status as SQL INSERT file
 - `POST   /private/twin_status/duplicate/v1` — duplicate a status
 - `POST   /private/twin_status/trigger/v1` — create status-level trigger
