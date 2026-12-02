@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
@@ -58,7 +59,7 @@ public class FactoryEraserGroupController extends ApiController {
     public ResponseEntity<?> factoryEraserGroupV1(
             @MapperContextBinding(roots = FactoryEraserGroupRestDTOMapper.class, response = FactoryEraserGroupRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @SimplePaginationParams SimplePagination pagination,
-            @RequestBody FactoryEraserGroupRqDTOv1 request) {
+            @RequestBody @Valid FactoryEraserGroupRqDTOv1 request) {
         FactoryEraserGroupRsDTOv1 rs = new FactoryEraserGroupRsDTOv1();
         try {
             PaginationResult<GroupResult<TwinFactoryEraserEntity, FactoryEraserGroupField>> result = factoryEraserSearchService

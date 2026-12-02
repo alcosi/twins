@@ -191,10 +191,7 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
      */
     @Override
     protected Pageable pageable(SimplePagination pagination) throws ServiceException {
-        if (pagination.getLimit() < 1)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_LIMIT_ERROR);
-        if (pagination.getOffset() < 0)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_ERROR, "pagination offset cannot be negative");
+        PaginationUtils.validatePagination(pagination);
         return new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), pagination.getSort());
     }
 
@@ -231,7 +228,7 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
                 case CREATOR_USER_ID:
                     return toSortSpecification(ascending, TwinEntity.Fields.createdByUserSpecOnly, UserEntity.Fields.name);
                 default:
-                    throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "Field " + twinClassFieldId + " is not groupable");
+                    throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "Field " + twinClassFieldId + " is not sortable");
             }
         }
 

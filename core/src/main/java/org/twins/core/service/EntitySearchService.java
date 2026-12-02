@@ -304,13 +304,16 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
 
     /**
      * Group ordering is SQL-based (never in Java): {@link GroupSort#COUNT} orders by the count
-     * aggregate, {@link GroupSort#VALUE} orders by the values displayed to the client (related
-     * entity names, i18n) via per-field order specs ({@link #createGroupSortFieldSpecification}),
-     * falling back to the raw group column for fields without a spec. Pagination is SQL
-     * LIMIT/OFFSET; the total group count is fetched by a second lightweight query
-     * (Criteria API cannot nest a grouped subquery in a COUNT).
+     * aggregate with raw group values ASC as tie-breaker (display-aware specs are not applied —
+     * the raw expression gives the same determinism without display JOINs); {@link GroupSort#VALUE}
+     * orders by the values displayed to the client (related entity names, i18n) via per-field
+     * order specs ({@link #createGroupSortFieldSpecification}), falling back to the raw group
+     * column for fields without a spec. Pagination is SQL LIMIT/OFFSET; the total group count
+     * is fetched separately (scalar COUNT(DISTINCT) fast-path for a single plain field,
+     * capped row counting otherwise — Criteria API cannot nest a grouped subquery in a COUNT).
      */
     public PaginationResult<GroupResult<E, GF>> groupByFields(S search, Set<GF> groupFields, GroupSort sort, SortDirection direction, SimplePagination pagination) throws ServiceException {
+        PaginationUtils.validatePagination(pagination);
         if (search == null)
             search = newSearch();
 
@@ -318,8 +321,8 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
             long total = jpaSpecificationExecutor().count(createFilterSpecification(search));
             PaginationResult<GroupResult<E, GF>> result = new PaginationResult<>();
             result
-                    .setList(List.of(new GroupResult<E, GF>().setCount(total)))
-                    .setTotal(1)
+                    .setList(total > 0 && pagination.getOffset() == 0 ? List.of(new GroupResult<E, GF>().setCount(total)) : List.of())
+                    .setTotal(total > 0 ? 1 : 0)
                     .setOffset(pagination.getOffset())
                     .setLimit(pagination.getLimit());
             return result;
@@ -330,19 +333,23 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
         SortDirection effectiveDirection = direction == null ? SortDirection.DESC : direction;
 
         Specification<E> filterSpec = createFilterSpecification(search);
-        List<Specification<E>> valueOrderSpecs = buildGroupValueOrderSpecs(fieldOrder, effectiveSort, effectiveDirection);
+        // display-aware specs are applied only in VALUE mode (COUNT mode tie-breaks by raw values)
+        List<Specification<E>> valueOrderSpecs = effectiveSort == GroupSort.VALUE
+                ? buildGroupValueOrderSpecs(fieldOrder, effectiveDirection) : null;
         List<Object[]> rows;
         long total;
         List<GroupExpressionProvider<E>> providers = resolveGroupProviders(search, fieldOrder);
         if (providers != null) {
             total = groupQueryExecutor.countGroupsByProviders(entityClass(), filterSpec, providers);
-            rows = groupQueryExecutor.executeGroupedCountByProviders(entityClass(), filterSpec, providers, valueOrderSpecs, effectiveSort, effectiveDirection, pagination);
+            rows = total == 0 ? List.of()
+                    : groupQueryExecutor.executeGroupedCountByProviders(entityClass(), filterSpec, providers, valueOrderSpecs, effectiveSort, effectiveDirection, pagination);
         } else {
             List<String> entityGroupFields = new ArrayList<>(fieldOrder.size());
             for (var field : fieldOrder)
                 entityGroupFields.add(convertToEntityField(field));
             total = groupQueryExecutor.countGroups(entityClass(), filterSpec, entityGroupFields);
-            rows = groupQueryExecutor.executeGroupedCount(entityClass(), filterSpec, entityGroupFields, valueOrderSpecs, effectiveSort, effectiveDirection, pagination);
+            rows = total == 0 ? List.of()
+                    : groupQueryExecutor.executeGroupedCount(entityClass(), filterSpec, entityGroupFields, valueOrderSpecs, effectiveSort, effectiveDirection, pagination);
         }
 
         PaginationResult<GroupResult<E, GF>> result = new PaginationResult<>();
@@ -356,21 +363,19 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
 
     /**
      * Per-field VALUE order specs aligned with {@code fieldOrder} (a null entry orders the field
-     * by its raw group expression). {@link GroupSort#VALUE}: the requested direction;
-     * {@link GroupSort#COUNT}: the tie-breaker is always ASC so groups sharing the same count
-     * keep a fixed order.
+     * by its raw group expression). Built only for {@link GroupSort#VALUE} mode.
      */
-    private List<Specification<E>> buildGroupValueOrderSpecs(List<GF> fieldOrder, GroupSort sort, SortDirection direction) throws ServiceException {
-        SortDirection valueDirection = sort == GroupSort.VALUE ? direction : SortDirection.ASC;
+    private List<Specification<E>> buildGroupValueOrderSpecs(List<GF> fieldOrder, SortDirection direction) throws ServiceException {
         List<Specification<E>> specs = new ArrayList<>(fieldOrder.size());
         for (GF field : fieldOrder)
-            specs.add(createGroupSortFieldSpecification(field, valueDirection));
+            specs.add(createGroupSortFieldSpecification(field, direction));
         return specs;
     }
 
     /**
-     * VALUE order specification for one group field — primary order for {@link GroupSort#VALUE},
-     * tie-breaker for {@link GroupSort#COUNT}. Default {@code null}: the executor orders by the
+     * VALUE order specification for one group field, applied only in {@link GroupSort#VALUE} mode
+     * ({@link GroupSort#COUNT} tie-breaks by the raw group expression — see
+     * {@code GroupQueryExecutor.applyOrder}). Default {@code null}: the executor orders by the
      * raw group expression (correct for enums, booleans, numbers, dates, strings; deterministic
      * but NOT display-aware for UUID values). Override for group fields displayed via related
      * entities or i18n (e.g. twin class name) and order by the display value instead. The spec

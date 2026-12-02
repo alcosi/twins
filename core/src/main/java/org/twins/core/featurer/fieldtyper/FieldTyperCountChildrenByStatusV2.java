@@ -33,7 +33,7 @@ public class FieldTyperCountChildrenByStatusV2 extends FieldTyperSimple<FieldDes
     @Override
     protected String processValue(Properties properties, TwinFieldSimpleEntity twinFieldEntity, FieldValueText value) throws ServiceException {
         // Count fields ignore the incoming value — the stored value is computed from children.
-        return getGroupResult(properties, twinFieldEntity.getTwin(), twinRepository).toString();
+        return getCountResult(properties, twinFieldEntity.getTwin(), twinRepository).toString();
     }
 
     @Override

@@ -9,7 +9,7 @@ import org.twins.core.dto.rest.Request;
 @Data
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(name = "FactoryTriggerCountRqV1")
+@Schema(name = "TwinFactoryTriggerCountRqV1")
 public class FactoryTriggerCountRqDTOv1 extends Request {
     @Schema(description = "Search params")
     public FactoryTriggerSearchDTOv1 search;

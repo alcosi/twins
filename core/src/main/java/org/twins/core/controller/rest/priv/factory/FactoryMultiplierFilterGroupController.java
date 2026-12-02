@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
@@ -58,7 +59,7 @@ public class FactoryMultiplierFilterGroupController extends ApiController {
     public ResponseEntity<?> factoryMultiplierFilterGroupV1(
             @MapperContextBinding(roots = FactoryMultiplierFilterGroupRestDTOMapper.class, response = FactoryMultiplierFilterGroupRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @SimplePaginationParams SimplePagination pagination,
-            @RequestBody FactoryMultiplierFilterGroupRqDTOv1 request) {
+            @RequestBody @Valid FactoryMultiplierFilterGroupRqDTOv1 request) {
         FactoryMultiplierFilterGroupRsDTOv1 rs = new FactoryMultiplierFilterGroupRsDTOv1();
         try {
             PaginationResult<GroupResult<TwinFactoryMultiplierFilterEntity, FactoryMultiplierFilterGroupField>> result = factoryMultiplierFilterSearchService

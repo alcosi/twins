@@ -1,7 +1,7 @@
 # Architecture: Count and Group APIs for Search
 
-**Date:** 2026-06-01 (updated 2026-11-30 — endpoint taxonomy: `/count` = total, `/group` = grouped)
-**Status:** In Progress
+**Date:** 2026-06-01 (updated 2026-12-01 — TWINS-956: group sorting/pagination moved to SQL, scalar count fast-path)
+**Status:** Done
 **Context:** TWINS-831 — count API alongside every search API
 
 ---
@@ -267,10 +267,11 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     // Abstract methods — each domain implements these:
 
     JpaSpecificationExecutor<E> jpaSpecificationExecutor();   // repository
-    S emptySearch();                                          // empty search instance
+    S newSearch();                                            // empty search instance
     Class<E> entityClass();                                   // entity class for CriteriaQuery
-    Specification<E> createFilterSpecification(S search, UUID domainId);
-    Specification<E> createSortSpecification(SF sortField, SortDirection sortDirection);
+    Specification<E> createFilterSpecification(S search, UUID domainId, Locale locale);
+    Specification<E> createSortSpecification(SF sortField, SortDirection sortDirection, Locale locale);
+    SF defaultSortField();                                    // fallback sort field
     String convertToEntityField(GF groupField);               // enum → entity field name
     void mapGroupedField(E entity, GF field, Object value);   // populate entity from row
     E newEntity();                                            // entity factory
@@ -349,7 +350,7 @@ public class DomainBusinessAccountUserSearchService extends EntitySearchService
     @Override public JpaSpecificationExecutor<DomainBusinessAccountUserEntity> jpaSpecificationExecutor() {
         return domainBusinessAccountUserRepository;
     }
-    @Override public DomainBusinessAccountUserSearch emptySearch() {
+    @Override public DomainBusinessAccountUserSearch newSearch() {
         return new DomainBusinessAccountUserSearch();
     }
     @Override protected DomainBusinessAccountUserEntity newEntity() {
@@ -471,7 +472,7 @@ public ResponseEntity<?> domainBusinessAccountUserGroupV1(
     try {
         var results =
                 domainBusinessAccountUserSearchService.groupByFields(domainBusinessAccountUserSearchDTOReverseMapper
-                        .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), pagination);
+                        .convert(request.getSearch(), mapperContext), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
         rs
                 .setGroups(domainBusinessAccountUserGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                 .setPagination(paginationMapper.convert(results))
@@ -649,8 +650,8 @@ Fields not included in `groupFields` are `null`. `count` is the number of record
 | ----- | ----------------------------------------------------------------------------------------------------------------- | -------- |
 | 1     | GroupField enum + GroupRq/Rs DTO + GroupService for DomainBusinessAccountUser                                     | Done     |
 | 2     | Abstract `EntitySearchService` + `EntitySearch` + `GroupQueryExecutor` — eliminated code duplication              | Done     |
-| 3     | Generalization to 3-5 priority APIs using EntitySearchService template                                            | Next     |
-| 4     | Template for new group/search APIs (enum mandatory, extend EntitySearchService)                                   | Ongoing  |
+| 3     | Generalization to 3-5 priority APIs using EntitySearchService template                                            | Done     |
+| 4     | Template for new group/search APIs (enum mandatory, extend EntitySearchService)                                   | Done     |
 
 ---
 

@@ -12,5 +12,5 @@ import org.twins.core.dto.rest.SearchConfiguredRqDTOv1;
 @Schema(name = "TwinCountConfiguredRqV1")
 public class TwinCountConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 {
     @Schema(description = "search narrowing")
-    public TwinSearchExtendedDTOv1 narrow;
+    public TwinSearchExtendedDTOv2 narrow;
 }

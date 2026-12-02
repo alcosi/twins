@@ -1,6 +1,7 @@
 package org.twins.core.dto.rest.comment;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -19,6 +20,7 @@ public class CommentGroupConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 {
     @Schema(description = "search narrowing")
     public CommentSearchDTO narrow;
 
+    @Size(max = 2)
     @Schema(description = "Group by fields")
     public Set<CommentGroupField> groupFields;
 

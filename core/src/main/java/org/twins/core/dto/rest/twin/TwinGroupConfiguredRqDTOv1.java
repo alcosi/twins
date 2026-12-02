@@ -18,7 +18,7 @@ import java.util.UUID;
 @Schema(name = "TwinGroupConfiguredRqV1")
 public class TwinGroupConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 {
     @Schema(description = "search narrowing")
-    public TwinSearchExtendedDTOv1 narrow;
+    public TwinSearchExtendedDTOv2 narrow;
 
     @Size(max = 2)
     @Schema(description = "Group by TwinClassFieldId UUIDs. Supported: Basic fields and dynamic fields")

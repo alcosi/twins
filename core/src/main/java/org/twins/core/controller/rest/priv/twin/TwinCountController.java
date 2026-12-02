@@ -21,9 +21,8 @@ import org.twins.core.controller.rest.annotation.ProtectedBy;
 import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.twin.TwinCountConfiguredRqDTOv1;
-import org.twins.core.dto.rest.twin.TwinCountRqDTOv1;
-import org.twins.core.dto.rest.twin.TwinCountRsDTOv1;
-import org.twins.core.mappers.rest.twin.TwinSearchExtendedDTOReverseMapper;
+import org.twins.core.dto.rest.twin.TwinCountRqDTOv2;
+import org.twins.core.dto.rest.twin.TwinCountRsDTOv2;
 import org.twins.core.mappers.rest.twin.TwinSearchExtendedDTOv2ReverseMapper;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.twin.TwinSearchConfigService;
@@ -40,20 +39,19 @@ public class TwinCountController extends ApiController {
     private final TwinSearchService twinSearchService;
     private final TwinSearchConfigService twinSearchConfigService;
     private final TwinSearchExtendedDTOv2ReverseMapper twinSearchExtendedDTOv2ReverseMapper;
-    private final TwinSearchExtendedDTOReverseMapper twinSearchExtendedDTOReverseMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "twinCountV1", summary = "Total twins count by search")
+    @Operation(operationId = "twinCountV2", summary = "Total twins count by search")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Twins count", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = TwinCountRsDTOv1.class))}),
+                    @Schema(implementation = TwinCountRsDTOv2.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
-    @PostMapping(value = "/private/twin/count/v1")
+    @PostMapping(value = "/private/twin/count/v2")
     @Loggable(rsBodyThreshold = 2000)
-    public ResponseEntity<?> twinCountV1(
-            @RequestBody @Valid TwinCountRqDTOv1 request) {
-        TwinCountRsDTOv1 rs = new TwinCountRsDTOv1();
+    public ResponseEntity<?> twinCountV2(
+            @RequestBody @Valid TwinCountRqDTOv2 request) {
+        TwinCountRsDTOv2 rs = new TwinCountRsDTOv2();
         try {
             BasicSearch search = twinSearchExtendedDTOv2ReverseMapper.convert(request.getSearch());
             rs.setCount(twinSearchService.count(search));
@@ -70,16 +68,16 @@ public class TwinCountController extends ApiController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Twins count", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = TwinCountRsDTOv1.class))}),
+                    @Schema(implementation = TwinCountRsDTOv2.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PostMapping(value = "/private/twin/count/{searchId}/v1")
     @Loggable(rsBodyThreshold = 2000)
     public ResponseEntity<?> twinCountBySearchIdV1(
             @Parameter(example = DTOExamples.SEARCH_ID) @PathVariable UUID searchId,
             @RequestBody @Valid TwinCountConfiguredRqDTOv1 request) {
-        TwinCountRsDTOv1 rs = new TwinCountRsDTOv1();
+        TwinCountRsDTOv2 rs = new TwinCountRsDTOv2();
         try {
-            rs.setCount(twinSearchConfigService.countConfigured(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow())));
+            rs.setCount(twinSearchConfigService.countConfigured(searchId, request.getParams(), twinSearchExtendedDTOv2ReverseMapper.convert(request.getNarrow())));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

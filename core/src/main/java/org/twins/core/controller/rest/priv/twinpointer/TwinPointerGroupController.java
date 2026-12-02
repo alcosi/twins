@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
@@ -59,7 +60,7 @@ public class TwinPointerGroupController extends ApiController {
     public ResponseEntity<?> twinPointerGroupV1(
             @MapperContextBinding(roots = TwinPointerGroupRestDTOMapper.class, response = TwinPointerGroupRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @SimplePaginationParams SimplePagination pagination,
-            @RequestBody TwinPointerGroupRqDTOv1 request) {
+            @RequestBody @Valid TwinPointerGroupRqDTOv1 request) {
         TwinPointerGroupRsDTOv1 rs = new TwinPointerGroupRsDTOv1();
         try {
             TwinPointerSearch search = twinPointerSearchDTOReverseMapper.convert(request.getSearch());

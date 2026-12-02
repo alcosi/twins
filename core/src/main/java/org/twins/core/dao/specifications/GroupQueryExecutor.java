@@ -2,12 +2,14 @@ package org.twins.core.dao.specifications;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.*;
+import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.SimplePagination;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.sort.GroupSort;
+import org.twins.core.exception.ErrorCodeTwins;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +23,15 @@ import java.util.List;
  */
 @Component
 public class GroupQueryExecutor {
+    /**
+     * Hard cap on the number of groups returned by a single group query. Group rows are
+     * materialized in memory (Criteria API cannot nest a grouped subquery in a COUNT), so
+     * high-cardinality group fields would otherwise be able to pull millions of rows per
+     * request. Exceeding the cap fails the request with
+     * {@link ErrorCodeTwins#GROUP_COUNT_LIMIT_EXCEEDED} instead of silently loading rows.
+     */
+    public static final int MAX_GROUPS = 10000;
+
     @Autowired
     private EntityManager entityManager;
 
@@ -126,35 +137,110 @@ public class GroupQueryExecutor {
     }
 
     /**
-     * Total number of groups for pagination metadata. Criteria API cannot express
-     * {@code SELECT COUNT(*) FROM (grouped subquery)}, so the group rows are counted directly
-     * (cheap — the Group API is limited to low-cardinality fields by convention).
+     * Total number of groups for pagination metadata. Single-field plain path uses a scalar
+     * {@code COUNT(DISTINCT field)} + null-group EXISTS check (constant memory). Multi-field
+     * and provider paths fall back to counting group rows directly (Criteria API cannot nest
+     * a grouped subquery in a COUNT) but capped at {@link #MAX_GROUPS} — see the constant
+     * javadoc.
      */
     public <E> long countGroups(
             Class<E> entityClass,
             Specification<E> filterSpec,
-            List<String> groupFieldNames) {
-        return executeGroupedCount(entityClass, filterSpec, groupFieldNames).size();
+            List<String> groupFieldNames) throws ServiceException {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        if (groupFieldNames.size() == 1) {
+            return checkGroupCap(countDistinctSingleGroup(entityClass, filterSpec, groupFieldNames.get(0), cb));
+        }
+        CriteriaQuery<Object[]> query = cb.createQuery(Object[].class);
+        Root<E> root = query.from(entityClass);
+        List<Expression<?>> groupBy = buildGroupBy(root, groupFieldNames);
+        query.multiselect(new ArrayList<Selection<?>>(groupBy));
+        applyFilter(query, root, filterSpec, cb);
+        query.groupBy(groupBy);
+        return countCappedRows(query);
     }
 
     /**
-     * Provider-backed variant of {@link #countGroups}.
+     * Provider-backed variant of {@link #countGroups}. Provider expressions are JOIN-based,
+     * so the scalar fast-path is not used; group rows are counted directly, capped at
+     * {@link #MAX_GROUPS}.
      */
     public <E> long countGroupsByProviders(
             Class<E> entityClass,
             Specification<E> filterSpec,
-            List<GroupExpressionProvider<E>> groupProviders) {
-        return executeGroupedCountByProviders(entityClass, filterSpec, groupProviders).size();
+            List<GroupExpressionProvider<E>> groupProviders) throws ServiceException {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Object[]> query = cb.createQuery(Object[].class);
+        Root<E> root = query.from(entityClass);
+        applyFilter(query, root, filterSpec, cb);
+        List<Expression<?>> groupBy = buildGroupBy(root, query, groupProviders, cb);
+        query.multiselect(new ArrayList<Selection<?>>(groupBy));
+        query.groupBy(groupBy);
+        return countCappedRows(query);
+    }
+
+    /**
+     * Scalar group count for a single plain field: {@code COUNT(DISTINCT field)} (SQL COUNT
+     * excludes NULLs, so a null group is added back via an EXISTS check, matching the grouped
+     * query semantics).
+     */
+    private <E> long countDistinctSingleGroup(Class<E> entityClass, Specification<E> filterSpec, String fieldName, CriteriaBuilder cb) {
+        CriteriaQuery<Long> query = cb.createQuery(Long.class);
+        Root<E> root = query.from(entityClass);
+        applyFilter(query, root, filterSpec, cb);
+        query.select(cb.countDistinct(root.get(fieldName)));
+        Long result = entityManager.createQuery(query).getSingleResult();
+        long groups = result != null ? result : 0;
+        if (hasNullGroup(entityClass, filterSpec, fieldName, cb)) {
+            groups++;
+        }
+        return groups;
+    }
+
+    private <E> boolean hasNullGroup(Class<E> entityClass, Specification<E> filterSpec, String fieldName, CriteriaBuilder cb) {
+        CriteriaQuery<Integer> query = cb.createQuery(Integer.class);
+        Root<E> root = query.from(entityClass);
+        Predicate predicate = filterSpec != null
+                ? filterSpec.toPredicate(root, query, cb)
+                : null;
+        Predicate isNull = cb.isNull(root.get(fieldName));
+        query.select(cb.literal(1));
+        query.where(predicate == null ? isNull : cb.and(predicate, isNull));
+        return !entityManager.createQuery(query)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    /**
+     * Counts group rows of a grouped query, loading at most {@link #MAX_GROUPS} + 1 rows and
+     * throwing {@link ErrorCodeTwins#GROUP_COUNT_LIMIT_EXCEEDED} when the cap is exceeded.
+     */
+    private long countCappedRows(CriteriaQuery<Object[]> query) throws ServiceException {
+        List<Object[]> rows = entityManager.createQuery(query)
+                .setMaxResults(MAX_GROUPS + 1)
+                .getResultList();
+        return checkGroupCap(rows.size());
+    }
+
+    private long checkGroupCap(long groups) throws ServiceException {
+        if (groups > MAX_GROUPS) {
+            throw new ServiceException(ErrorCodeTwins.GROUP_COUNT_LIMIT_EXCEEDED,
+                    "Group query produces more than " + MAX_GROUPS + " groups — narrow the search criteria or choose lower-cardinality group fields");
+        }
+        return groups;
     }
 
     /**
      * ORDER BY for a grouped query. {@link GroupSort#COUNT}: the count aggregate in the requested
-     * direction first, then group values ASC as tie-breaker so groups sharing the same count keep
-     * a fixed order. {@link GroupSort#VALUE}: group values in the requested direction (unique
-     * group key combinations make the order fully deterministic). Fields with a value order spec
-     * order by it (display-aware, e.g. i18n name); the spec also appends its expression to
-     * GROUP BY — SQL requires ORDER BY expressions of a grouped query to be grouping expressions
-     * or aggregates. Fields without a spec order by their raw group expression.
+     * direction first, then the RAW group expressions ASC as tie-breaker so groups sharing the
+     * same count keep a fixed order. Display-aware value specs are NOT applied in COUNT mode —
+     * the raw expression gives the same determinism without display JOINs. {@link GroupSort#VALUE}:
+     * per-field order in the requested direction — a field with a value order spec orders by it
+     * (display-aware, e.g. i18n name; the spec also appends its expression to GROUP BY — SQL
+     * requires ORDER BY expressions of a grouped query to be grouping expressions or aggregates),
+     * a field without a spec orders by its raw group expression. A raw expression ASC is appended
+     * after each spec order as tie-breaker for duplicate display values, keeping pagination stable.
      */
     private <E> void applyOrder(
             CriteriaQuery<Object[]> query,
@@ -167,24 +253,30 @@ public class GroupQueryExecutor {
             SortDirection direction) {
         if (sort == GroupSort.COUNT) {
             Expression<Long> countExpr = distinctCount ? cb.countDistinct(root) : cb.count(root);
-            List<Order> orders = new ArrayList<>(query.getOrderList());
-            orders.add(direction == SortDirection.ASC ? cb.asc(countExpr) : cb.desc(countExpr));
-            query.orderBy(orders);
+            appendOrder(query, direction == SortDirection.ASC ? cb.asc(countExpr) : cb.desc(countExpr));
+            for (Expression<?> groupExpr : groupBy) {
+                appendOrder(query, cb.asc(groupExpr));
+            }
+            return;
         }
-        // COUNT tie-breaker is always ASC; VALUE ordering uses the requested direction
-        boolean ascendingValues = sort == GroupSort.VALUE ? direction != SortDirection.DESC : true;
+        boolean ascending = direction != SortDirection.DESC;
         for (int i = 0; i < groupBy.size(); i++) {
             Specification<E> valueOrderSpec = valueOrderSpecs != null && i < valueOrderSpecs.size()
                     ? valueOrderSpecs.get(i) : null;
             if (valueOrderSpec != null) {
                 // appends its expression to orderBy and groupBy (see applyOrder javadoc)
                 valueOrderSpec.toPredicate(root, query, cb);
+                appendOrder(query, cb.asc(groupBy.get(i)));
             } else {
-                List<Order> orders = new ArrayList<>(query.getOrderList());
-                orders.add(ascendingValues ? cb.asc(groupBy.get(i)) : cb.desc(groupBy.get(i)));
-                query.orderBy(orders);
+                appendOrder(query, ascending ? cb.asc(groupBy.get(i)) : cb.desc(groupBy.get(i)));
             }
         }
+    }
+
+    private void appendOrder(CriteriaQuery<Object[]> query, Order order) {
+        List<Order> orders = new ArrayList<>(query.getOrderList());
+        orders.add(order);
+        query.orderBy(orders);
     }
 
     private <E> List<Expression<?>> buildGroupBy(

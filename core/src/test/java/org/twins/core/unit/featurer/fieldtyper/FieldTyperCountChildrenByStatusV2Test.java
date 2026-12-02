@@ -36,7 +36,7 @@ class FieldTyperCountChildrenByStatusV2Test extends BaseUnitTest {
 
     // V2 persists the computed count into the twin's own simple (text) field on serializeValue, then
     // deserializeValue parses it back via parseTwinFieldValue and renders Long.toString(). The
-    // repository is only touched on the serialize path (getGroupResult), not on deserialize.
+    // repository is only touched on the serialize path (getCountResult), not on deserialize.
     private void setField(Object target, String fieldName, Object value) throws Exception {
         var field = findField(target.getClass(), fieldName);
         field.setAccessible(true);

@@ -274,6 +274,8 @@ The endpoint taxonomy distinguishes two sibling APIs (see [api_counting_architec
 * **Group API** (`/group`) — returns the number of records grouped by one or more fields (sortable, paginated rows)
 * **Count API** (`/count`) — returns the total number of records (a single scalar, no sort)
 
+**Naming exception — permission domain.** The Group API DTOs for permissions are named `PermissionGrouping*` (`PermissionGroupingDTOv1`, `PermissionGroupingRqDTOv1`, `PermissionGroupingRsDTOv1`) instead of `PermissionGroup*`, because the `PermissionGroup*` names are already taken by the permission-group entity DTOs (`PermissionGroupDTOv1`, `PermissionGroupSearchRqDTOv1`, …) — a real domain object predating the taxonomy. The group-field enum is still `PermissionGroupField` (in `enums.sort`), matching the convention.
+
 ### 5.1 `GroupDTOv1` — Base Class
 
 ```java
