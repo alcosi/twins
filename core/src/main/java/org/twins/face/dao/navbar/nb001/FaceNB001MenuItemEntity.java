@@ -54,6 +54,9 @@ public class FaceNB001MenuItemEntity implements EasyLoggable, Identifiable<UUID>
     @Column(name = "counter_twin_search_id")
     private UUID counterTwinSearchId;
 
+    @Column(name = "counter_aggregate")
+    private Boolean counterAggregate;
+
     @Column(name = "parent_face_nb001_menu_item_id")
     private UUID parentFaceMenuItemId;
 

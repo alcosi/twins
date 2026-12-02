@@ -49,7 +49,10 @@ public class FaceNB001MenuItemDTOv1 {
     @Schema(description = "saved twin search id for the counter badge", example = DTOExamples.SEARCH_ID)
     public UUID counterTwinSearchId;
 
-    @Schema(description = "twins count matching the saved search; filled only when counterTwinSearchId is set")
+    @Schema(description = "when true and no counterTwinSearchId is set, the counter badge is computed as the sum of direct children counters (no extra search execution)")
+    public boolean counterAggregate;
+
+    @Schema(description = "twins count matching the saved search; filled only when counterTwinSearchId is set or counterAggregate is true")
     public Long counter;
 
     @Schema(description = "display order among siblings, smaller values are shown first")
