@@ -40,6 +40,12 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @Schema(description = "show given columns from table and filter")
     public List<FaceWT001ColumnDTOv1> columns;
 
+    @Schema(description = "twin class fields, available for row grouping")
+    public List<FaceWT001GroupingDTOv1> groupings;
+
+    @Schema(description = "twin class fields, available in the filter panel")
+    public List<FaceWT001FilterDTOv1> filters;
+
     @Schema(description = "face modal id")
     @RelatedObject(type = FaceDTOv1.class, name = "modalFace")
     public UUID modalFaceId;

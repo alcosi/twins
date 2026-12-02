@@ -120,6 +120,7 @@ public class RelatedObjectsRestDTOConverter {
                 // Integer id: no EntitySecureFindServiceImpl service to derive the id getter from
                 descriptor(RelatedObjectsDTOv1::setFeaturerTypeMap, source(FeaturerTypeEntity.class, entityRestMapperRegistry.getFeaturerTypeRestDTOMapper(), FeaturerTypeEntity::getId)),
                 descriptor(RelatedObjectsDTOv1::setTwinClassFieldMap, source(TwinClassFieldEntity.class)),
+                descriptor(RelatedObjectsDTOv1::setTwinClassFieldSearchMap, source(TwinClassFieldSearchEntity.class)),
                 descriptor(RelatedObjectsDTOv1::setTwinClassSchemaMap, source(TwinClassSchemaEntity.class)),
                 descriptor(RelatedObjectsDTOv1::setTwinflowSchemaMap, source(TwinflowSchemaEntity.class)),
                 descriptor(RelatedObjectsDTOv1::setTierMap, source(TierEntity.class)),

@@ -162,6 +162,9 @@ public class RelatedObjectsDTOv1 {
     @Schema(description = "related class field map", example = "{class field map}")
     public Map<UUID, TwinClassFieldDTOv1> twinClassFieldMap;
 
+    @Schema(description = "related twin class field search config map", example = "{twin class field search map}")
+    public Map<UUID, TwinClassFieldSearchConfigDTOv1> twinClassFieldSearchMap;
+
     @Schema(description = "related twin validator set map")
     public Map<UUID, TwinValidatorSetDTOv1> twinValidatorSetMap;
 
@@ -303,6 +306,8 @@ public class RelatedObjectsDTOv1 {
             return (T) i18nMap.get(id);
         } else if (relatedObjectClass == TwinClassFieldDTOv1.class) {
             return (T) twinClassFieldMap.get(id);
+        } else if (relatedObjectClass == TwinClassFieldSearchConfigDTOv1.class) {
+            return (T) twinClassFieldSearchMap.get(id);
         } else if (relatedObjectClass == TwinValidatorSetDTOv1.class) {
             return (T) twinValidatorSetMap.get(id);
         } else if (relatedObjectClass == AttachmentRestrictionDTOv1.class) {
