@@ -49,6 +49,8 @@ public class TwinGroupDTOv1 extends GroupDTOv1 {
     public UUID headTwinId;
 
     @Schema(description = "Dynamic field values this group is keyed by: twin class field id -> storage value " +
-            "(number/text/boolean/timestamp/dataList option id). One entry per dynamic group field from the request")
+            "(number/text/boolean/timestamp/dataList option id/user id/linked twin id). One entry per dynamic " +
+            "group field from the request. Entity-referencing values are resolved into relatedObjects " +
+            "(dataListsOptionMap/userMap/twinMap) when the corresponding show mode is requested")
     public Map<UUID, Object> groupedFieldValues;
 }
