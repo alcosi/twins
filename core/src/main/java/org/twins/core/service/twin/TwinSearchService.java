@@ -319,15 +319,15 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
 
     /**
      * Entity-referencing dynamic group values (data list option / user / linked twin ids) are wrapped into
-     * an EntityRef right at fill time — the ref carries the entity class derived from the field typer's
-     * value type, so the REST mapper postpones it into relatedObjects without re-reading the field
+     * an EntityRef right at fill time — the ref carries the referenced entity class declared by the field
+     * storage, so the REST mapper postpones it into relatedObjects without re-reading the field
      * metadata. Scalar group values (text/number/boolean/timestamp) stay raw. The metadata is attached
      * to the group field by resolveGroupProviders, which always runs before this mapping.
      */
     private Object wrapGroupedValue(TwinClassFieldEntity twinClassField, Object value) throws ServiceException {
         if (!(value instanceof UUID id) || twinClassField == null)
             return value;
-        Class<?> entityClass = twinClassFieldService.fieldEntityType(twinClassField);
+        Class<?> entityClass = twinClassFieldService.fieldReferencedEntityType(twinClassField);
         return entityClass == null ? value : new EntityRef(entityClass, id);
     }
 
@@ -359,6 +359,18 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
 
     public Map<UUID, Long> groupByFields(BasicSearch basicSearch, TwinEntity.BasicField basicField) throws ServiceException {
         return countGroupBy(basicSearch, convertToEntityField(TwinGroupField.of(basicField.getId())));
+    }
+
+    /**
+     * The base {@link EntitySearchService#groupByFields(Object, Object)} contract puts raw group values
+     * into a {@code Map<GF, Long>} — legal only when the group value IS a GF (enum-GF searches). For twin
+     * the group value is a plain id/scalar and cannot become a TwinGroupField key, so the base method is
+     * disabled here; use {@link #groupByFields(BasicSearch, TwinEntity.BasicField)} or the Set/pagination
+     * variants instead. (Without this override the base implementation dies on a {@code (GF) result[0]} cast.)
+     */
+    @Override
+    public Map<TwinGroupField, Long> groupByFields(BasicSearch search, TwinGroupField groupField) throws ServiceException {
+        throw new UnsupportedOperationException("Twin group values are not TwinGroupField instances; use groupByFields(BasicSearch, TwinEntity.BasicField) or the Set/pagination variants");
     }
 
     /**

@@ -60,7 +60,7 @@ public class TwinFieldStorageUser extends TwinFieldStorageMater<TwinFieldUserEnt
     }
 
     @Override
-    public Class<?> getEntityType() {
+    public Class<?> getReferencedEntityType() {
         return UserEntity.class;
     }
 

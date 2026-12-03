@@ -40,9 +40,4 @@ public class TwinFieldStorageSimple extends TwinFieldStorageMater<TwinFieldSimpl
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
         return countGroupByColumn(field.getId(), TwinEntity.Fields.fieldsSimpleSpecOnly, TwinFieldSimpleEntity.Fields.value);
     }
-
-    @Override
-    public Class<?> getEntityType() {
-        return TwinFieldSimpleEntity.class;
-    }
 }

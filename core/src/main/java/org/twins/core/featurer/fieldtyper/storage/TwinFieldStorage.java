@@ -54,7 +54,14 @@ public abstract class TwinFieldStorage {
      */
     public abstract GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) throws ServiceException;
 
-    public Class<?> getEntityType() {
+    /**
+     * Entity class this storage's count-group values REFER to, for reference storages only:
+     * the data list option / user / linked twin class. Used to wrap group values into EntityRef
+     * for the relatedObjects resolution. {@code null} (the default) means the group value is
+     * a scalar, not an entity reference — scalar storages must NOT return their row entity class
+     * here: the consumer treats any non-null result as the referenced entity class.
+     */
+    public Class<?> getReferencedEntityType() {
         return null;
     }
 

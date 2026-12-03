@@ -5,7 +5,6 @@ import org.cambium.common.kit.Kit;
 import org.springframework.stereotype.Component;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.dao.twin.TwinFieldBaseEntity;
 import org.twins.core.dao.twin.TwinFieldBooleanEntity;
 import org.twins.core.dao.twin.TwinFieldBooleanRepository;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
@@ -25,11 +24,6 @@ public class TwinFieldStorageBoolean extends TwinFieldStorageMater<TwinFieldBool
     @Override
     protected void assignKit(TwinEntity twin, Collection<TwinFieldBooleanEntity> entities) {
         twin.setTwinFieldBooleanKit(new Kit<>(entities, TwinFieldBooleanEntity::getTwinClassFieldId));
-    }
-
-    @Override
-    public Class<? extends TwinFieldBaseEntity> getEntityType() {
-        return TwinFieldBooleanEntity.class;
     }
 
     @Override

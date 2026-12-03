@@ -51,7 +51,7 @@ public class TwinFieldStorageDatalist extends TwinFieldStorageMater<TwinFieldDat
     }
 
     @Override
-    public Class<?> getEntityType() {
+    public Class<?> getReferencedEntityType() {
         return DataListOptionEntity.class;
     }
 
