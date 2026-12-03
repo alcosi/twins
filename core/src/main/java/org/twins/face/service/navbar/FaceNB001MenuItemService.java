@@ -125,7 +125,8 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
      * Fills the transient counter badge for every item with counterTwinSearchId set. Each distinct
      * search is counted once through the configured pipeline (the header is resolved inside);
      * items without a configured search keep counter null. A failing search degrades to a null
-     * counter (logged) instead of failing the whole navbar request.
+     * counter (logged) instead of failing the whole navbar request. Items with counterAggregate
+     * are resolved separately by {@link #aggregateCounter}, after children counters are filled.
      */
     public void loadCounters(Collection<FaceNB001MenuItemEntity> srcList) {
         Map<UUID, Long> counts = new HashMap<>();
@@ -148,6 +149,31 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
             log.warn("Counter badge failed for twin search {}: {}", searchId, e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Computes the counter badge as the sum of direct children counters, for items with
+     * counterAggregate enabled and no own counterTwinSearchId (an own search always wins).
+     * Must be called after children counters are already filled (i.e. after the childs
+     * collection was processed by the mapper), so no extra DB queries are needed here.
+     * The badge stays null when no child produced a counter.
+     */
+    public void aggregateCounter(FaceNB001MenuItemEntity src) {
+        if (src.getCounter() != null
+                || src.getCounterTwinSearchId() != null
+                || !Boolean.TRUE.equals(src.getCounterAggregate())
+                || src.getChilds() == null)
+            return;
+        long sum = 0;
+        boolean any = false;
+        for (FaceNB001MenuItemEntity child : src.getChilds()) {
+            if (child.getCounter() != null) {
+                sum += child.getCounter();
+                any = true;
+            }
+        }
+        if (any)
+            src.setCounter(sum);
     }
 
 }

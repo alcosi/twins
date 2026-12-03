@@ -16,6 +16,7 @@ import org.twins.face.dto.rest.navbar.nb001.FaceNB001MenuItemDTOv1;
 import org.twins.face.service.navbar.FaceNB001MenuItemService;
 
 import java.util.Collection;
+import java.util.List;
 
 
 @Component
@@ -34,6 +35,9 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
         faceNB001MenuItemService.loadChilds(src);
         faceNB001MenuItemService.loadIconResources(src);
         faceNB001MenuItemService.loadCounters(src);
+        //endless looping is impossible: parent cycles are rejected by face_nb001_menu_item_compute_tree_trigger (V1.4.397.05)
+        List<FaceNB001MenuItemDTOv1> children = convertCollection(src.getChilds() == null ? null : faceNB001MenuItemService.sorted(src.getChilds()));
+        faceNB001MenuItemService.aggregateCounter(src); // after children counters are filled
         dst
                 .setId(src.getId())
                 .setKey(src.getKey())
@@ -46,8 +50,9 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
                 .setParentFaceMenuItemId(src.getParentFaceMenuItemId())
                 .setOrder(src.getOrder())
                 .setCounterTwinSearchId(src.getCounterTwinSearchId())
+                .setCounterAggregate(Boolean.TRUE.equals(src.getCounterAggregate()))
                 .setCounter(src.getCounter() != null && src.getCounter() > 0 ? src.getCounter() : null)
-                .setChildren(convertCollection(src.getChilds() == null ? null : faceNB001MenuItemService.sorted(src.getChilds()))); //be afraid of endless looping!
+                .setChildren(children);
 
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2PermissionMode.HIDE)) {
             faceNB001MenuItemService.loadPermissions(src);
