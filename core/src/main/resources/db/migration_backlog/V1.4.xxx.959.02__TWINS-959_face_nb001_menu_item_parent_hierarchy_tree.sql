@@ -1,4 +1,4 @@
--- TWINS-949: parent_hierarchy_tree (ltree) for face_nb001_menu_item, mirroring
+-- TWINS-959: parent_hierarchy_tree (ltree) for face_nb001_menu_item, mirroring
 -- twin_class.head_twin_class_id + head_hierarchy_tree.
 -- Goals:
 --  1) parent cycles are rejected at write time (BEFORE wrapper raises), so every consumer
@@ -14,8 +14,9 @@
 alter table face_nb001_menu_item
     add column if not exists parent_hierarchy_tree ltree;
 
--- Validate that placing the row under its (new) parent does not create a cycle.
-create or replace function face_nb001_menu_item_parent_cycle_check(new face_nb001_menu_item) returns void
+-- Compute the row's own tree from the parent's tree, rejecting placements that would create
+-- a cycle. The parent's row is read once: it is both validated and used as the tree base.
+create or replace function face_nb001_menu_item_tree_compute(new face_nb001_menu_item) returns face_nb001_menu_item
     language plpgsql
 as
 $$
@@ -24,7 +25,8 @@ declare
     self_label  text;
 begin
     if new.parent_face_nb001_menu_item_id is null then
-        return;
+        new.parent_hierarchy_tree := replace(new.id::text, '-', '_')::ltree;
+        return new;
     end if;
 
     if new.parent_face_nb001_menu_item_id = new.id then
@@ -44,24 +46,8 @@ begin
     if self_label = any (string_to_array(parent_tree::text, '.')) then
         raise exception 'face_nb001_menu_item[%]: cycle detected - the item is already an ancestor of the new parent %', new.id, new.parent_face_nb001_menu_item_id;
     end if;
-end;
-$$;
 
--- Compute the row's own tree from the parent's tree. Cycle safety is enforced separately
--- by face_nb001_menu_item_parent_cycle_check, called before this function.
-create or replace function face_nb001_menu_item_tree_compute(new face_nb001_menu_item) returns face_nb001_menu_item
-    language plpgsql
-as
-$$
-begin
-    if new.parent_face_nb001_menu_item_id is null then
-        new.parent_hierarchy_tree := replace(new.id::text, '-', '_')::ltree;
-    else
-        select (m.parent_hierarchy_tree::text || '.' || replace(new.id::text, '-', '_'))::ltree
-        into new.parent_hierarchy_tree
-        from face_nb001_menu_item m
-        where m.id = new.parent_face_nb001_menu_item_id;
-    end if;
+    new.parent_hierarchy_tree := (parent_tree::text || '.' || self_label)::ltree;
     return new;
 end;
 $$;
@@ -71,7 +57,6 @@ create or replace function face_nb001_menu_item_before_insert_wrapper() returns 
 as
 $$
 begin
-    perform face_nb001_menu_item_parent_cycle_check(new);
     new := face_nb001_menu_item_tree_compute(new);
     return new;
 end;
@@ -83,7 +68,6 @@ as
 $$
 begin
     if new.parent_face_nb001_menu_item_id is distinct from old.parent_face_nb001_menu_item_id then
-        perform face_nb001_menu_item_parent_cycle_check(new);
         new := face_nb001_menu_item_tree_compute(new);
     end if;
     return new;
@@ -91,7 +75,7 @@ end;
 $$;
 
 -- Rebuild descendants' trees after a reparent. Recursion is safe: cycles cannot exist
--- (rejected by face_nb001_menu_item_parent_cycle_check), depth is bounded by the menu depth.
+-- (rejected by face_nb001_menu_item_tree_compute), depth is bounded by the menu depth.
 create or replace function face_nb001_menu_item_descendants_tree_rebuild(parent_item_id uuid) returns void
     language plpgsql
 as
