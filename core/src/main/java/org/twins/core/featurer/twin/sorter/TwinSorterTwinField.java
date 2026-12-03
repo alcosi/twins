@@ -11,6 +11,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTwin;
@@ -49,8 +50,10 @@ public class TwinSorterTwinField extends TwinSorter {
         return fieldTyper.getStorageType().equals(TwinFieldStorageTwin.class);
     }
 
-    private String getTwinEntityField(UUID fieldId) {
+    private String getTwinEntityField(UUID fieldId) throws ServiceException {
         var basicField = TwinEntity.BasicField.convertOrNull(fieldId);
+        if (basicField != null && !basicField.isSortable())
+            throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "Field " + fieldId + " is not sortable");
         return basicField != null ? basicField.getName() : null;
     }
 }

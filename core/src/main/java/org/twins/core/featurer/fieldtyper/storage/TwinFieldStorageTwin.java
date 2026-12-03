@@ -1,5 +1,9 @@
 package org.twins.core.featurer.fieldtyper.storage;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.kit.Kit;
 import org.springframework.stereotype.Component;
@@ -52,9 +56,27 @@ public class TwinFieldStorageTwin extends TwinFieldStorage {
         //nothing to delete
     }
 
+    /**
+     * Column-backed base fields group by their own root column (the {@code twinColumn} metadata);
+     * kit-backed base fields (tags, markers) group via their dedicated storages, and everything
+     * else stays a non-dimension (null). The groupable metadata mirrors the service-level contract.
+     */
     @Override
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
-        return null;
+        TwinEntity.BasicField basicField = TwinEntity.BasicField.convertOrNull(field.getId());
+        if (basicField == null || !basicField.isTwinColumn() || !basicField.isGroupable())
+            return null;
+        return new GroupExpressionProvider<>() {
+            @Override
+            public Expression<?> apply(Root<TwinEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+                return root.get(basicField.getName());
+            }
+
+            @Override
+            public boolean isDistinctGroup() {
+                return false;
+            }
+        };
     }
 
 }

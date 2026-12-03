@@ -174,6 +174,26 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     }
 
     /**
+     * Unpaginated fetch for callers that need the whole selection in memory, without a count query:
+     * reads at most maxResult + 1 rows and rejects the overflow. The sort spec is applied to the
+     * fetch only.
+     */
+    public List<E> findAllUnpaged(S search, Specification<E> sort, long maxResult) throws ServiceException {
+        if (search == null) {
+            search = newSearch();
+        }
+        Specification<E> filter = createFilterSpecification(search);
+        Specification<E> fetchSpec = sort == null ? filter : filter.and(sort);
+        // one row over the limit is the overflow marker, so no separate count query is needed
+        List<E> result = jpaSpecificationExecutor().findBy(fetchSpec, query -> query.limit(Math.toIntExact(maxResult + 1)).all());
+        if (result.size() > maxResult) {
+            throw new ServiceException(ErrorCodeTwins.SEARCH_RESULT_LIMIT_EXCEEDED,
+                    "search result exceeds limit " + maxResult);
+        }
+        return result;
+    }
+
+    /**
      * The entity id attribute, resolved from the JPA metamodel (platform ids are UUID).
      * Plain unit-test instantiations (no injected EntityManager) override this to a stub.
      */

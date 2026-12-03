@@ -10,6 +10,7 @@ import org.twins.core.domain.search.TwinFieldSearchNotImplemented;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorImmutable;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTwin;
+import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.featurer.fieldtyper.value.FieldValueTwinClassSingle;
 
 import java.util.Properties;
@@ -29,5 +30,14 @@ public class FieldTyperBaseTwinClassField extends FieldTyperImmutable<FieldDescr
     protected FieldValueTwinClassSingle deserializeValue(Properties properties, TwinField twinField) throws ServiceException {
         TwinEntity twin = twinField.getTwin();
         return new FieldValueTwinClassSingle(twinField.getTwinClassField()).setValue(twin.getTwinClass());
+    }
+
+    /**
+     * No-load read for twin grouping: an attached class becomes the value at once, a bare column
+     * id becomes an id-only reference for the caller to bulk-materialize.
+     */
+    @Override
+    public FieldValue groupValue(TwinEntity twin, TwinClassFieldEntity twinClassField) {
+        return entityOrReference(twinClassField, FieldValueTwinClassSingle::new, twin.getTwinClass(), twin.getTwinClassId());
     }
 }

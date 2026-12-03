@@ -115,6 +115,7 @@ public abstract class FeaturerTwins extends Featurer {
     public static final int ID_1356 = 1356;
     public static final int ID_1357 = 1357;
     public static final int ID_1358 = 1358;
+    public static final int ID_1359 = 1359;
     public static final int ID_1401 = 1401;
     public static final int ID_1402 = 1402;
     public static final int ID_1403 = 1403;
@@ -411,6 +412,10 @@ public abstract class FeaturerTwins extends Featurer {
     public static final int ID_4105 = 4105;
     public static final int ID_4106 = 4106;
     public static final int ID_4107 = 4107;
+    public static final int ID_4108 = 4108;
+    public static final int ID_4109 = 4109;
+    public static final int ID_4110 = 4110;
+    public static final int ID_4111 = 4111;
     public static final int ID_4201 = 4201;
     public static final int ID_4301 = 4301;
     public static final int ID_4302 = 4302;

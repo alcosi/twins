@@ -1,0 +1,87 @@
+package org.twins.core.service.twin;
+
+import lombok.RequiredArgsConstructor;
+import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
+import org.cambium.featurer.FeaturerService;
+import org.springframework.stereotype.Service;
+import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.featurer.fieldtyper.FieldTyper;
+import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
+import org.twins.core.featurer.fieldtyper.value.FieldValue;
+import org.twins.core.featurer.fieldtyper.value.FieldValueReferenceSingle;
+
+import java.util.UUID;
+
+/**
+ * Twin field VALUE access and groupability — the contract behind twin grouping. Today it is the
+ * pre-search groupability check plus the single read point for group keys; the rest of the
+ * field-value machinery (parseFieldValue / materializeFieldValues / createFieldValue, still on
+ * TwinService) migrates here over time.
+ */
+@Service
+@RequiredArgsConstructor
+public class TwinFieldService {
+    // createFieldValue until the value plumbing migrates here
+    private final TwinService twinService;
+    private final FeaturerService featurerService;
+
+    /**
+     * Whether the field may serve as a group level — checked before the search runs, so a bad level
+     * fails cheaply instead of mid-assembly. One uniform rule for base and dynamic fields alike:
+     * the field typer's storage must provide a group expression
+     * ({@link TwinFieldStorage#countGroup} != null). Base fields are backed by the metadata of
+     * TwinFieldStorageTwin / TwinFieldStorageTag / TwinFieldStorageMarker; dynamic fields by their
+     * own storages (link, datalist, simple, decimal, boolean, timestamp).
+     */
+    public void checkGroupable(TwinClassFieldEntity field) throws ServiceException {
+        FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
+        if (fieldTyper.getStorage(field).countGroup(field) == null) {
+            throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT,
+                    "Field " + field.getId() + " is not groupable");
+        }
+    }
+
+    /**
+     * The current value of one field on one twin — the single read point for twin grouping
+     * (TwinGroupLevel.extractKeys). A dynamic field reads twin.fieldValuesKit (filled by
+     * TwinService.loadFieldsValues); an absent value comes back as an undefined value of the field's
+     * type, never null, so the group key type survives even without a value. A base field delegates
+     * to its field typer ({@link FieldTyper#groupValue}): a kit-backed one (tags, markers)
+     * deserializes from the (bulk-preloaded) twin kit into a FieldValueSelect, so it groups exactly
+     * like a dynamic select field; a column-backed one turns an entity already attached to the twin
+     * (EAGER association or a filled transient relation — ownerUser, twinStatus, twinClass,
+     * assignerUser, createdByUser, headTwin, flavorDataListOption) into the concrete single value
+     * at once, and a bare id into an id-only {@link FieldValueReferenceSingle} for the caller to
+     * bulk-materialize (TwinGroupedSearchService.materializeKeyValues). Every base-field value is
+     * computed once and cached in twin.baseFieldValuesKit, so repeated reads return the same instance.
+     */
+    public FieldValue getFieldValue(TwinEntity twin, TwinClassFieldEntity field) throws ServiceException {
+        if (field.isBaseField()) {
+            // base fields (column-backed or kit-backed) are cached on the twin, like fieldValuesKit:
+            // a repeated read of the same field returns the same FieldValue instance. The cache
+            // reflects the twin state at first read and is dropped by the reset* methods.
+            Kit<FieldValue, UUID> kit = twin.getBaseFieldValuesKit();
+            if (kit != null) {
+                FieldValue cached = kit.get(field.getId());
+                if (cached != null) {
+                    return cached;
+                }
+            }
+            FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
+            FieldValue value = fieldTyper.groupValue(twin, field);
+            if (kit == null) {
+                kit = new Kit<>(FieldValue::getTwinClassFieldId);
+                twin.setBaseFieldValuesKit(kit);
+            }
+            kit.add(value);
+            return value;
+
+        } else {
+            FieldValue value = twin.getFieldValuesKit() == null ? null : twin.getFieldValuesKit().get(field.getId());
+            return value != null ? value : twinService.createFieldValue(field);
+        }
+    }
+}
