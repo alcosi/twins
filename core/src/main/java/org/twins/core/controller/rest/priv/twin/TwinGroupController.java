@@ -23,6 +23,7 @@ import org.twins.core.dto.rest.twin.*;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.pagination.PaginationMapper;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
+import org.twins.core.mappers.rest.twin.TwinGroupFieldDTOReverseMapper;
 import org.twins.core.mappers.rest.twin.TwinGroupRestDTOMapper;
 import org.twins.core.mappers.rest.twin.TwinSearchExtendedDTOv2ReverseMapper;
 import org.twins.core.service.permission.Permissions;
@@ -43,6 +44,7 @@ public class TwinGroupController extends ApiController {
     private final PaginationMapper paginationMapper;
     private final TwinSearchExtendedDTOv2ReverseMapper twinSearchExtendedDTOv2ReverseMapper;
     private final TwinGroupRestDTOMapper twinGroupRestDTOMapper;
+    private final TwinGroupFieldDTOReverseMapper twinGroupFieldDTOReverseMapper;
 
     @ParametersApiUserHeaders
     @Operation(operationId = "twinGroupV1", summary = "Count twins grouped by TwinClassFieldId")
@@ -60,7 +62,7 @@ public class TwinGroupController extends ApiController {
         TwinGroupRsDTOv1 rs = new TwinGroupRsDTOv1();
         try {
             BasicSearch search = twinSearchExtendedDTOv2ReverseMapper.convert(request.getSearch());
-            var results = twinSearchService.groupByFields(search, request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
+            var results = twinSearchService.groupByFields(search, twinGroupFieldDTOReverseMapper.convert(request.getGroupFields(), mapperContext), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))
@@ -95,7 +97,7 @@ public class TwinGroupController extends ApiController {
         TwinCountRsDTOv1 rs = new TwinCountRsDTOv1();
         try {
             BasicSearch search = twinSearchExtendedDTOv2ReverseMapper.convert(request.getSearch());
-            var results = twinSearchService.groupByFields(search, request.getGroupFields(), null, null, pagination);
+            var results = twinSearchService.groupByFields(search, twinGroupFieldDTOReverseMapper.convert(request.getGroupFields(), mapperContext), null, null, pagination);
             rs
                     .setCounts(twinGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))
@@ -124,7 +126,7 @@ public class TwinGroupController extends ApiController {
             @RequestBody @Valid TwinGroupConfiguredRqDTOv1 request) {
         TwinGroupRsDTOv1 rs = new TwinGroupRsDTOv1();
         try {
-            var results = twinSearchConfigService.groupConfigured(searchId, request.getParams(), twinSearchExtendedDTOv2ReverseMapper.convert(request.getNarrow()), request.getGroupFields(), request.getSort(), request.getSortDirection(), pagination);
+            var results = twinSearchConfigService.groupConfigured(searchId, request.getParams(), twinSearchExtendedDTOv2ReverseMapper.convert(request.getNarrow()), twinGroupFieldDTOReverseMapper.convert(request.getGroupFields(), mapperContext), request.getSort(), request.getSortDirection(), pagination);
             rs
                     .setGroups(twinGroupRestDTOMapper.convertCollection(results.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(results))

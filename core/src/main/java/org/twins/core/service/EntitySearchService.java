@@ -283,22 +283,24 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
 
     private List<GroupResult<E, GF>> mapGroupResults(
             List<Object[]> rows,
-            List<GF> fieldOrder) {
-        return rows.stream().map(row -> {
+            List<GF> fieldOrder) throws ServiceException {
+        List<GroupResult<E, GF>> results = new ArrayList<>(rows.size());
+        for (Object[] row : rows) {
             E entity = newEntity();
             int i = 0;
             for (GF field : fieldOrder) {
                 mapGroupedField(entity, field, row[i]);
                 i++;
             }
-            return new GroupResult<E, GF>()
+            results.add(new GroupResult<E, GF>()
                     .setEntity(entity)
                     .setCount((Long) row[i])
-                    .setGroupFields(new LinkedHashSet<>(fieldOrder));
-        }).toList();
+                    .setGroupFields(new LinkedHashSet<>(fieldOrder)));
+        }
+        return results;
     }
 
-    public abstract void mapGroupedField(E entity, GF field, Object o);
+    public abstract void mapGroupedField(E entity, GF field, Object o) throws ServiceException;
 
     protected abstract E newEntity();
 

@@ -244,6 +244,15 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
     }
 
     /**
+     * Entity class the field's count-group values refer to — see {@link TwinFieldStorage#getReferencedEntityType()}.
+     * The referenced entity class for reference storages (data list option / user / linked twin),
+     * {@code null} when group values do not identify any entity.
+     */
+    public Class<?> fieldReferencedEntityType(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
+        return fieldTyper(twinClassFieldEntity).getStorage(twinClassFieldEntity).getReferencedEntityType();
+    }
+
+    /**
      * Resolves the field's typer and asserts its value type matches the expected one.
      *
      * @return the resolved typer, so the caller does not resolve it twice

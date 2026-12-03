@@ -13,7 +13,7 @@ import org.twins.core.mappers.rest.SortDTOReverseMapper;
  */
 @Component
 @RequiredArgsConstructor
-public class TwinSortDTOReverseMapperV2 extends SortDTOReverseMapper<TwinSortDTOv1, TwinSort> {
+public class TwinSortDTOReverseMapper extends SortDTOReverseMapper<TwinSortDTOv1, TwinSort> {
     @Override
     protected TwinSort sortField(TwinSortDTOv1 dto) {
         return new TwinSort().setTwinClassFieldId(dto.getTwinClassFieldId());

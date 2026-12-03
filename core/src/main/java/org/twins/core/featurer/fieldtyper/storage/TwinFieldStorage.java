@@ -1,10 +1,6 @@
 package org.twins.core.featurer.fieldtyper.storage;
 
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.*;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
@@ -57,6 +53,17 @@ public abstract class TwinFieldStorage {
      * itself whether to count each twin once per group.
      */
     public abstract GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) throws ServiceException;
+
+    /**
+     * Entity class this storage's count-group values REFER to, for reference storages only:
+     * the data list option / user / linked twin class. Used to wrap group values into EntityRef
+     * for the relatedObjects resolution. {@code null} (the default) means the group value is
+     * a scalar, not an entity reference — scalar storages must NOT return their row entity class
+     * here: the consumer treats any non-null result as the referenced entity class.
+     */
+    public Class<?> getReferencedEntityType() {
+        return null;
+    }
 
     protected final GroupExpressionProvider<TwinEntity> countGroupByColumn(UUID fieldId, String collection, String attribute) {
         return countGroupByColumn(fieldId, collection, attribute, false);

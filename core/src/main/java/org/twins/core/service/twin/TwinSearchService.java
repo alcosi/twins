@@ -31,12 +31,14 @@ import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.apiuser.DBUMembershipCheck;
 import org.twins.core.domain.search.BasicSearch;
+import org.twins.core.domain.search.TwinGroupField;
 import org.twins.core.domain.search.TwinSort;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.twin.sorter.TwinSorter;
+import org.twins.core.mappers.rest.mappercontext.EntityRef;
 import org.twins.core.service.EntitySearchService;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.domain.DBUService;
@@ -81,7 +83,7 @@ import static org.twins.core.dao.specifications.twin.TwinSpecification.checkPerm
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
 @Slf4j
 @RequiredArgsConstructor
-public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEntity, TwinSort, UUID> {
+public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEntity, TwinSort, TwinGroupField> {
     private final TwinRepository twinRepository;
     private final UserGroupService userGroupService;
     private final TwinClassFieldService twinClassFieldService;
@@ -244,7 +246,8 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     }
 
     @Override
-    public String convertToEntityField(UUID twinClassFieldId) throws ServiceException {
+    public String convertToEntityField(TwinGroupField groupField) throws ServiceException {
+        UUID twinClassFieldId = groupField.getTwinClassFieldId();
         var basicField = TwinEntity.BasicField.convertOrNull(twinClassFieldId);
         if (basicField == TwinEntity.BasicField.HEAD_TWIN_ID
                 || basicField == TwinEntity.BasicField.FLAVOR_DATA_LIST_OPTION_ID
@@ -264,8 +267,8 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
      * column order (null spec).
      */
     @Override
-    protected Specification<TwinEntity> createGroupSortFieldSpecification(UUID twinClassFieldId, SortDirection direction) throws ServiceException {
-        var basicField = TwinEntity.BasicField.convertOrNull(twinClassFieldId);
+    protected Specification<TwinEntity> createGroupSortFieldSpecification(TwinGroupField groupField, SortDirection direction) throws ServiceException {
+        var basicField = TwinEntity.BasicField.convertOrNull(groupField.getTwinClassFieldId());
         if (basicField == null)
             return null; // dynamic twin class field — raw provider value order
         boolean ascending = direction != SortDirection.DESC;
@@ -289,28 +292,43 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     }
 
     @Override
-    public void mapGroupedField(TwinEntity entity, UUID field, Object value) {
-        if (field.equals(SystemIds.TwinClassField.Base.TWIN_CLASS_ID))
+    public void mapGroupedField(TwinEntity entity, TwinGroupField field, Object value) throws ServiceException {
+        UUID fieldId = field.getTwinClassFieldId();
+        if (fieldId.equals(SystemIds.TwinClassField.Base.TWIN_CLASS_ID))
             entity.setTwinClassId((UUID) value);
-        else if (field.equals(SystemIds.TwinClassField.Base.STATUS_ID))
+        else if (fieldId.equals(SystemIds.TwinClassField.Base.STATUS_ID))
             entity.setTwinStatusId((UUID) value);
-        else if (field.equals(SystemIds.TwinClassField.Base.OWNER_USER_ID))
+        else if (fieldId.equals(SystemIds.TwinClassField.Base.OWNER_USER_ID))
             entity.setOwnerUserId((UUID) value);
-        else if (field.equals(SystemIds.TwinClassField.Base.FLAVOR_ID))
+        else if (fieldId.equals(SystemIds.TwinClassField.Base.FLAVOR_ID))
             entity.setFlavorDataListOptionId((UUID) value);
-        else if (field.equals(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID))
+        else if (fieldId.equals(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID))
             entity.setAssignerUserId((UUID) value);
-        else if (field.equals(SystemIds.TwinClassField.Base.CREATOR_USER_ID))
+        else if (fieldId.equals(SystemIds.TwinClassField.Base.CREATOR_USER_ID))
             entity.setCreatedByUserId((UUID) value);
-        else if (field.equals(SystemIds.TwinClassField.Base.HEAD_ID))
+        else if (fieldId.equals(SystemIds.TwinClassField.Base.HEAD_ID))
             entity.setHeadTwinId((UUID) value);
         else {
             // dynamic twin class field — store the grouped value generically for the count DTO;
             // one entry per field, so several dynamic dimensions survive the round trip
             if (entity.getGroupedFieldValues() == null)
                 entity.setGroupedFieldValues(new HashMap<>());
-            entity.getGroupedFieldValues().put(field, value);
+            entity.getGroupedFieldValues().put(fieldId, wrapGroupedValue(field.getTwinClassField(), value));
         }
+    }
+
+    /**
+     * Entity-referencing dynamic group values (data list option / user / linked twin ids) are wrapped into
+     * an EntityRef right at fill time — the ref carries the referenced entity class declared by the field
+     * storage, so the REST mapper postpones it into relatedObjects without re-reading the field
+     * metadata. Scalar group values (text/number/boolean/timestamp) stay raw. The metadata is attached
+     * to the group field by resolveGroupProviders, which always runs before this mapping.
+     */
+    private Object wrapGroupedValue(TwinClassFieldEntity twinClassField, Object value) throws ServiceException {
+        if (!(value instanceof UUID id) || twinClassField == null)
+            return value;
+        Class<?> entityClass = twinClassFieldService.fieldReferencedEntityType(twinClassField);
+        return entityClass == null ? value : new EntityRef(entityClass, id);
     }
 
     private static org.hibernate.query.SortDirection toHibernateDirection(SortDirection direction) {
@@ -340,24 +358,39 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     }
 
     public Map<UUID, Long> groupByFields(BasicSearch basicSearch, TwinEntity.BasicField basicField) throws ServiceException {
-        return groupByFields(basicSearch, basicField.getId());
+        return countGroupBy(basicSearch, convertToEntityField(TwinGroupField.of(basicField.getId())));
+    }
+
+    /**
+     * The base {@link EntitySearchService#groupByFields(Object, Object)} contract puts raw group values
+     * into a {@code Map<GF, Long>} — legal only when the group value IS a GF (enum-GF searches). For twin
+     * the group value is a plain id/scalar and cannot become a TwinGroupField key, so the base method is
+     * disabled here; use {@link #groupByFields(BasicSearch, TwinEntity.BasicField)} or the Set/pagination
+     * variants instead. (Without this override the base implementation dies on a {@code (GF) result[0]} cast.)
+     */
+    @Override
+    public Map<TwinGroupField, Long> groupByFields(BasicSearch search, TwinGroupField groupField) throws ServiceException {
+        throw new UnsupportedOperationException("Twin group values are not TwinGroupField instances; use groupByFields(BasicSearch, TwinEntity.BasicField) or the Set/pagination variants");
     }
 
     /**
      * Provider path for twin grouping: basic system field -> direct root field (reusing the
-     * {@link #convertToEntityField(UUID)} groupable whitelist); dynamic twin class field ->
+     * {@link #convertToEntityField(TwinGroupField)} groupable whitelist); dynamic twin class field ->
      * {@link org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage#countGroup}. Provider order
-     * matches {@code groupFields} (the row columns are read back in that order).
+     * matches {@code groupFields} (the row columns are read back in that order). Field metadata is
+     * batch-filled first (one IN query), so the per-field countGroup and the later mapGroupedField
+     * read the attached entity without any DB hit.
      */
     @Override
-    protected List<GroupExpressionProvider<TwinEntity>> resolveGroupProviders(BasicSearch search, List<UUID> groupFields) throws ServiceException {
+    protected List<GroupExpressionProvider<TwinEntity>> resolveGroupProviders(BasicSearch search, List<TwinGroupField> groupFields) throws ServiceException {
+        loadTwinClassFields(groupFields);
         List<GroupExpressionProvider<TwinEntity>> providers = new ArrayList<>(groupFields.size());
-        for (UUID fieldId : groupFields) {
-            TwinEntity.BasicField basicField = TwinEntity.BasicField.convertOrNull(fieldId);
+        for (TwinGroupField field : groupFields) {
+            TwinEntity.BasicField basicField = TwinEntity.BasicField.convertOrNull(field.getTwinClassFieldId());
             if (basicField != null) {
-                providers.add(GroupExpressionProvider.ofField(convertToEntityField(fieldId)));
+                providers.add(GroupExpressionProvider.ofField(convertToEntityField(field)));
             } else {
-                providers.add(countGroup(twinClassFieldService.findEntitySafe(fieldId)));
+                providers.add(countGroup(field.getTwinClassField()));
             }
         }
         return providers;
@@ -437,5 +470,13 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
                 TwinSort::getTwinClassFieldId,
                 TwinSort::getTwinClassField,
                 TwinSort::setTwinClassField);
+    }
+
+    public void loadTwinClassFields(Collection<TwinGroupField> groupFields) throws ServiceException {
+        twinClassFieldService.load(
+                groupFields,
+                TwinGroupField::getTwinClassFieldId,
+                TwinGroupField::getTwinClassField,
+                TwinGroupField::setTwinClassField);
     }
 }

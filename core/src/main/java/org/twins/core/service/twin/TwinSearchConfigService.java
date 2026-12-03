@@ -22,6 +22,7 @@ import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinRepository;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.search.BasicSearch;
+import org.twins.core.domain.search.TwinGroupField;
 import org.twins.core.domain.search.TwinSearch;
 import org.twins.core.domain.search.TwinSort;
 import org.twins.core.enums.SortDirection;
@@ -65,7 +66,7 @@ import static org.cambium.common.util.SetUtils.narrowSet;
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
 @Slf4j
 @RequiredArgsConstructor
-public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchEntity, TwinSearchPredicateEntity, BasicSearch, TwinEntity, TwinSort, UUID> {
+public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchEntity, TwinSearchPredicateEntity, BasicSearch, TwinEntity, TwinSort, TwinGroupField> {
     private final TwinSearchRepository twinSearchRepository;
     private final TwinSearchPredicateRepository twinSearchPredicateRepository;
     private final TwinRepository twinRepository;

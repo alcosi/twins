@@ -53,7 +53,7 @@ public class TwinSearchController extends ApiController {
     private final PaginationMapper paginationMapper;
     private final TwinSearchConfiguredDTOReverseMapper twinSearchConfiguredDTOReverseMapper;
     private final TwinSearchRqDTOv2ReverseMapper twinSearchRqDTOv2ReverseMapper;
-    private final TwinSortDTOReverseMapperV2 twinSortDTOReverseMapperV2;
+    private final TwinSortDTOReverseMapper twinSortDTOReverseMapper;
 
     @ParametersApiUserHeaders
     @Operation(operationId = "twinSearchV2", summary = "Twins basic search")
@@ -73,7 +73,7 @@ public class TwinSearchController extends ApiController {
             PaginationResult<TwinEntity> twins = twinSearchService.search(
                     twinSearchExtendedDTOReverseMapper.convert(request),
                     pagination,
-                    twinSortDTOReverseMapperV2.convert(request.getSorts()));
+                    twinSortDTOReverseMapper.convert(request.getSorts()));
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(twins))
@@ -163,7 +163,7 @@ public class TwinSearchController extends ApiController {
             @RequestBody @Valid TwinSearchConfiguredRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
-            PaginationResult<TwinEntity> twins = twinSearchConfigService.findTwins(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), twinSortDTOReverseMapperV2.convert(request.getSorts()), pagination);
+            PaginationResult<TwinEntity> twins = twinSearchConfigService.findTwins(searchId, request.getParams(), twinSearchExtendedDTOReverseMapper.convert(request.getNarrow()), twinSortDTOReverseMapper.convert(request.getSorts()), pagination);
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(twins))
@@ -192,7 +192,7 @@ public class TwinSearchController extends ApiController {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
             var basicSearch = twinSearchRqDTOv2ReverseMapper.convert(request);
-            var sort = twinSortDTOReverseMapperV2.convert(request.getSorts());
+            var sort = twinSortDTOReverseMapper.convert(request.getSorts());
             PaginationResult<TwinEntity> twins = twinSearchService.search(basicSearch, pagination, sort);
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
