@@ -2,7 +2,6 @@ package org.twins.core.unit.service.twin;
 
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
-import org.cambium.featurer.FeaturerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,20 +19,14 @@ import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.exception.ErrorCodeTwins;
-import org.twins.core.featurer.fieldtyper.FieldTyper;
-import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.service.auth.AuthService;
-import org.twins.core.service.datalist.DataListOptionService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinGroupedSearchService;
 import org.twins.core.service.twin.TwinSearchService;
 import org.twins.core.service.twin.TwinService;
-import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
-import org.twins.core.service.twinstatus.TwinStatusService;
-import org.twins.core.service.user.UserService;
 
 import java.util.*;
 
@@ -48,10 +41,6 @@ class TwinGroupedSearchServiceTest {
     @Mock
     private TwinClassFieldService twinClassFieldService;
     @Mock
-    private TwinClassService twinClassService;
-    @Mock
-    private UserService userService;
-    @Mock
     private TwinService twinService;
     @Mock
     private TwinFieldService twinFieldService;
@@ -60,21 +49,14 @@ class TwinGroupedSearchServiceTest {
     @Mock
     private I18nService i18nService;
     @Mock
-    private TwinStatusService twinStatusService;
-    @Mock
-    private DataListOptionService dataListOptionService;
-    @Mock
-    private FeaturerService featurerService;
-    @Mock
     private ApiUser apiUser;
 
     private TwinGroupedSearchService service;
 
     @BeforeEach
     void setUp() {
-        service = new TwinGroupedSearchService(twinSearchService, twinClassFieldService, twinClassService,
-                userService, twinService, twinFieldService, authService, i18nService, twinStatusService, dataListOptionService,
-                featurerService);
+        service = new TwinGroupedSearchService(twinSearchService, twinClassFieldService, twinService,
+                twinFieldService, authService, i18nService);
     }
 
     @Test
@@ -109,8 +91,6 @@ class TwinGroupedSearchServiceTest {
         stubTranslations();
         when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
         when(twinSearchService.findAllUnpaged(any(), any(), anyLong())).thenReturn(List.of(task, unassigned));
-        when(userService.findEntitiesSafe(any())).thenReturn(new Kit<>(
-                List.of(new UserEntity().setId(ann).setName("Ann")), UserEntity::getId));
 
         TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
                 .setSearch(classes(UUID.randomUUID()))
@@ -118,9 +98,28 @@ class TwinGroupedSearchServiceTest {
 
         assertEquals(Arrays.asList(ann, null), result.getGroups().stream().map(TwinGroup::getKey).toList());
         assertEquals(List.of(task.getId()), result.getGroups().get(0).getTwins().stream().map(TwinEntity::getId).toList());
-        // the ids-only reference was bulk-materialized into a concrete user value
+        // the bulk-preloaded assignee rides in the key value: no per-group load is needed
         assertEquals("Ann", ((FieldValueUserSingle) result.getGroups().get(0).getKeyValue()).getValue().getName());
         assertNull(result.getGroups().get(1).getKey());
+    }
+
+    @Test
+    void baseFieldRelationsAreBulkPreloadedForTheRequestedLevelsOnly() throws Exception {
+        stubBaseFields();
+        stubGetFieldValue();
+        stubLocale();
+        stubTranslations();
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID()).setAssignerUserId(UUID.randomUUID());
+        when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
+        when(twinSearchService.findAllUnpaged(any(), any(), anyLong())).thenReturn(List.of(twin));
+
+        service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(assignee())));
+
+        // the demand-driven preload gets exactly the level field ids; the per-storage dispatch is
+        // TwinService.loadFields' contract
+        verify(twinService).loadFields(List.of(twin), Set.of(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID));
     }
 
     @Test
@@ -156,24 +155,21 @@ class TwinGroupedSearchServiceTest {
     }
 
     @Test
-    void tagsLevelBulkLoadsTheTagKit() throws Exception {
+    void tagsLevelGroupsByTheBulkLoadedTagKit() throws Exception {
         UUID tagOption1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
         UUID tagOption2 = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
         TwinEntity tagged = new TwinEntity().setId(UUID.randomUUID());
         TwinEntity untagged = new TwinEntity().setId(UUID.randomUUID());
         stubBaseFields();
-        // the level field's own storage does the bulk kit load (TwinFieldStorageTag.load -> loadTags)
-        FieldTyper tagTyper = mock(FieldTyper.class);
-        TwinFieldStorage tagStorage = mock(TwinFieldStorage.class);
-        when(featurerService.getFeaturer(1330, FieldTyper.class)).thenReturn(tagTyper);
-        when(tagTyper.getStorage(any(TwinClassFieldEntity.class))).thenReturn(tagStorage);
+        // TwinService.loadFields delegates to the tag field's storage (TwinFieldStorageTag.load),
+        // which bulk-fills twin.twinTagKit — simulated here at the loadFields seam
         doAnswer(invocation -> {
             tagged.setTwinTagKit(new Kit<>(List.of(
                     new DataListOptionEntity().setId(tagOption1),
                     new DataListOptionEntity().setId(tagOption2)), DataListOptionEntity::getId));
             untagged.setTwinTagKit(new Kit<>(new ArrayList<>(), DataListOptionEntity::getId));
             return null;
-        }).when(tagStorage).load(any());
+        }).when(twinService).loadFields(anyCollection(), anySet());
         when(twinFieldService.getFieldValue(any(TwinEntity.class), any(TwinClassFieldEntity.class))).thenAnswer(invocation -> {
             TwinEntity twin = invocation.getArgument(0);
             TwinClassFieldEntity tagField = invocation.getArgument(1);
@@ -190,12 +186,12 @@ class TwinGroupedSearchServiceTest {
 
         TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
                 .setSearch(classes(UUID.randomUUID()))
-                .setLevels(List.of(new TwinGroupLevel().setFieldId(SystemIds.TwinClassField.Base.TAGS))));
+                .setLevels(List.of(new TwinGroupLevel().setTwinClassFieldId(SystemIds.TwinClassField.Base.TAGS))));
 
         // one twin lands in every branch of its options, the untagged one under the empty key
         assertEquals(Arrays.asList(tagOption1, tagOption2, null),
                 result.getGroups().stream().map(TwinGroup::getKey).toList());
-        verify(tagStorage).load(argThat(kit -> kit instanceof Kit && ((Kit<?, ?>) kit).size() == 2));
+        verify(twinService).loadFields(List.of(tagged, untagged), Set.of(SystemIds.TwinClassField.Base.TAGS));
     }
 
     @Test
@@ -226,7 +222,7 @@ class TwinGroupedSearchServiceTest {
 
         TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
                 .setSearch(classes(UUID.randomUUID(), UUID.randomUUID()))
-                .setLevels(List.of(new TwinGroupLevel().setFieldId(fieldId))));
+                .setLevels(List.of(new TwinGroupLevel().setTwinClassFieldId(fieldId))));
 
         assertEquals(1, result.getGroups().size());
         assertNull(result.getGroups().get(0).getKey());
@@ -268,7 +264,7 @@ class TwinGroupedSearchServiceTest {
 
         TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
                 .setSearch(classes(UUID.randomUUID()))
-                .setLevels(List.of(new TwinGroupLevel().setFieldId(fieldId))));
+                .setLevels(List.of(new TwinGroupLevel().setTwinClassFieldId(fieldId))));
 
         assertEquals(1, result.getGroups().size());
         assertNull(result.getGroups().get(0).getKey());
@@ -298,13 +294,12 @@ class TwinGroupedSearchServiceTest {
 
         TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
                 .setSearch(classes(UUID.randomUUID()))
-                .setLevels(List.of(new TwinGroupLevel().setFieldId(fieldId))));
+                .setLevels(List.of(new TwinGroupLevel().setTwinClassFieldId(fieldId))));
 
         assertEquals(1, result.getGroups().size());
         assertEquals(dstId, result.getGroups().get(0).getKey());
         // the far twin rides in the key value: no second findEntitiesSafe load is needed
         assertEquals(farTwin, ((FieldValueLinkSingle) result.getGroups().get(0).getKeyValue()).getValue());
-        verify(twinService).loadFieldsValues(List.of(twin));
         verify(twinService, never()).findEntitiesSafe(any());
     }
 
@@ -330,10 +325,10 @@ class TwinGroupedSearchServiceTest {
     }
 
     /**
-     * Stands in for TwinFieldService.getFieldValue: the assignee column becomes a reference (or the
-     * typed empty value), dynamic fields read the canonical kit, an absent value comes back
-     * typed-empty (the empty link shape covers the level-less twins of every dynamic test here —
-     * the scalar is null either way).
+     * Stands in for TwinFieldService.getFieldValue: the assignee column becomes the concrete user
+     * value with the bulk-preloaded entity attached (or the typed empty value), dynamic fields read
+     * the canonical kit, an absent value comes back typed-empty (the empty link shape covers the
+     * level-less twins of every dynamic test here — the scalar is null either way).
      */
     private void stubGetFieldValue() throws Exception {
         when(twinFieldService.getFieldValue(any(TwinEntity.class), any(TwinClassFieldEntity.class))).thenAnswer(invocation -> {
@@ -342,7 +337,8 @@ class TwinGroupedSearchServiceTest {
             if (TwinEntity.BasicField.convertOrNull(field.getId()) == TwinEntity.BasicField.ASSIGNEE_USER_ID) {
                 return twin.getAssignerUserId() == null
                         ? new FieldValueUserSingle(field)
-                        : new FieldValueReferenceSingle(field, FieldValueUserSingle.class, twin.getAssignerUserId());
+                        : new FieldValueUserSingle(field).setValue(
+                        new UserEntity().setId(twin.getAssignerUserId()).setName("Ann"));
             }
             FieldValue kitValue = twin.getFieldValuesKit() == null ? null : twin.getFieldValuesKit().get(field.getId());
             return kitValue != null ? kitValue : new FieldValueLink(field);
@@ -370,14 +366,14 @@ class TwinGroupedSearchServiceTest {
 
     private static TwinGroupLevel assignee() {
         return new TwinGroupLevel()
-                .setFieldId(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID)
+                .setTwinClassFieldId(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID)
                 .setSort(GroupSort.VALUE)
                 .setDirection(SortDirection.ASC);
     }
 
     private static TwinGroupLevel status() {
         return new TwinGroupLevel()
-                .setFieldId(SystemIds.TwinClassField.Base.STATUS_ID)
+                .setTwinClassFieldId(SystemIds.TwinClassField.Base.STATUS_ID)
                 .setSort(GroupSort.VALUE)
                 .setDirection(SortDirection.ASC);
     }

@@ -14,9 +14,10 @@ import java.util.List;
 public class TwinGroup {
     /**
      * The key as a single field value: carries the key type (by its class, for the mapper) and the
-     * loaded key entity (user, status, class, twin, data list option). Basic-field keys are born as
-     * FieldValueReferenceSingle (id only) and bulk-materialized by TwinGroupedSearchService. The
-     * empty key holds an undefined value of the level's type, so the type survives even without a key.
+     * loaded key entity (user, status, class, twin, data list option). Base-field keys come from the
+     * typer's deserializeValue over the relations TwinGroupedSearchService bulk-preloaded before
+     * assembly. The empty key holds an undefined value of the level's type, so the type survives
+     * even without a key.
      */
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

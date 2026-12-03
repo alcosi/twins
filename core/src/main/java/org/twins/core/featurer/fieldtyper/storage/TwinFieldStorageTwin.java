@@ -5,6 +5,7 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
+import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.springframework.stereotype.Component;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
@@ -17,7 +18,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class TwinFieldStorageTwin extends TwinFieldStorage {
     @Override
-    public void load(Kit<TwinEntity, UUID> twinsKit) {
+    public void load(Kit<TwinEntity, UUID> twinsKit) throws ServiceException {
         //nothing to load, cause all data is already in TwinEntity
     }
 

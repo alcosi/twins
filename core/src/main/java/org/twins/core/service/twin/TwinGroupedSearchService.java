@@ -3,34 +3,24 @@ package org.twins.core.service.twin;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
-import org.cambium.featurer.FeaturerService;
-import org.cambium.service.EntitySecureFindServiceImpl;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
-import org.twins.core.dao.datalist.DataListOptionEntity;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.dao.twin.TwinStatusEntity;
-import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
-import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.search.TwinSort;
-import org.twins.core.domain.twin.*;
+import org.twins.core.domain.twin.TwinGroupLevel;
+import org.twins.core.domain.twin.TwinGroupedSearch;
+import org.twins.core.domain.twin.TwinGroupedSearchResult;
+import org.twins.core.domain.twin.TwinMemberSort;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.exception.ErrorCodeTwins;
-import org.twins.core.featurer.fieldtyper.FieldTyper;
-import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.service.auth.AuthService;
-import org.twins.core.service.datalist.DataListOptionService;
 import org.twins.core.service.i18n.I18nService;
-import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
-import org.twins.core.service.twinstatus.TwinStatusService;
-import org.twins.core.service.user.UserService;
 
 import java.util.*;
 
@@ -43,15 +33,10 @@ public class TwinGroupedSearchService {
 
     private final TwinSearchService twinSearchService;
     private final TwinClassFieldService twinClassFieldService;
-    private final TwinClassService twinClassService;
-    private final UserService userService;
     private final TwinService twinService;
     private final TwinFieldService twinFieldService;
     private final AuthService authService;
     private final I18nService i18nService;
-    private final TwinStatusService twinStatusService;
-    private final DataListOptionService dataListOptionService;
-    private final FeaturerService featurerService;
 
     @Transactional(readOnly = true, rollbackFor = Throwable.class)
     public TwinGroupedSearchResult search(TwinGroupedSearch request) throws ServiceException {
@@ -69,72 +54,17 @@ public class TwinGroupedSearchService {
 
         // canonical batch load: every dynamic field value (FieldValueLink included) lands in twin.fieldValuesKit
         twinService.loadFieldsValues(twins);
-        loadKitBackedLevels(twins, levels);
+        // demand-driven bulk load of the base-field level values: each level field's own storage
+        // bulk-fills its slice — kits (tags, markers) or lazy relations (user, head, flavor) —
+        // so the per-twin loads inside the typers' deserializeValue stay query-free and nothing
+        // unrequested is loaded. Status/class are eager, scalars ride the twin row.
+        twinService.loadFields(twins, levelFieldIds(levels));
         TwinTreeAssembler.Assembly assembly = TwinTreeAssembler.assemble(twins, levels, twinFieldService::getFieldValue);
-        materializeKeyValues(assembly.all());
         // VALUE sorts compare the localized names of the i18n-backed keys (statuses, classes,
         // datalist options) — one bulk translate before the sort, so no N+1
         Map<UUID, String> localizedNames = i18nService.translateToLocale(TwinTreeAssembler.localizedKeyIds(assembly.all()), apiUser.getLocale());
         TwinTreeAssembler.sort(assembly.roots(), levels, localizedNames);
         return new TwinGroupedSearchResult().setGroups(assembly.roots());
-    }
-
-    /**
-     * Bulk-materializes the id-only FieldValueReferenceSingle key values (base-field keys) into concrete
-     * values carrying the loaded entity — one findEntitiesSafe per entity type per request, so no N+1.
-     * Dynamic-field keys (link, datalist) already carry their entities from loadFieldsValues and need
-     * no second load. Keys come from the fetched twins, so a missed or read-denied entity means broken
-     * data and fails the request (findEntitiesSafe). Scalar keys (text, decimal, boolean, date) have
-     * no entity to load.
-     */
-    private void materializeKeyValues(List<TwinGroup> allGroups) throws ServiceException {
-        Map<Class<? extends FieldValue>, List<TwinGroup>> byValueType = new LinkedHashMap<>();
-        for (TwinGroup group : allGroups) {
-            if (group.getKeyValue() instanceof FieldValueReferenceSingle reference) {
-                byValueType.computeIfAbsent(reference.getValueType(), type -> new ArrayList<>()).add(group);
-            }
-        }
-        materialize(byValueType.get(FieldValueUserSingle.class), userService);
-        materialize(byValueType.get(FieldValueStatus.class), twinStatusService);
-        materialize(byValueType.get(FieldValueTwinClassSingle.class), twinClassService);
-        materialize(byValueType.get(FieldValueLinkSingle.class), twinService);
-        materialize(byValueType.get(FieldValueSelectSingle.class), dataListOptionService);
-    }
-
-    private static void materialize(List<TwinGroup> groups, EntitySecureFindServiceImpl<?> entityService) throws ServiceException {
-        if (CollectionUtils.isEmpty(groups)) {
-            return;
-        }
-        Set<UUID> ids = new LinkedHashSet<>();
-        for (TwinGroup group : groups) {
-            ids.add(((FieldValueReferenceSingle) group.getKeyValue()).getId());
-        }
-        Kit<?, UUID> kit = entityService.findEntitiesSafe(new ArrayList<>(ids));
-        for (TwinGroup group : groups) {
-            FieldValueReferenceSingle reference = (FieldValueReferenceSingle) group.getKeyValue();
-            group.setKeyValue(concreteValue(reference, kit.get(reference.getId())));
-        }
-    }
-
-    private static FieldValueSingle concreteValue(FieldValueReferenceSingle reference, Object entity) {
-        TwinClassFieldEntity field = reference.getTwinClassField();
-        Class<? extends FieldValue> type = reference.getValueType();
-        if (type == FieldValueUserSingle.class) {
-            return new FieldValueUserSingle(field).setValue((UserEntity) entity);
-        }
-        if (type == FieldValueStatus.class) {
-            return new FieldValueStatus(field).setValue((TwinStatusEntity) entity);
-        }
-        if (type == FieldValueTwinClassSingle.class) {
-            return new FieldValueTwinClassSingle(field).setValue((TwinClassEntity) entity);
-        }
-        if (type == FieldValueLinkSingle.class) {
-            return new FieldValueLinkSingle(field).setValue((TwinEntity) entity);
-        }
-        if (type == FieldValueSelectSingle.class) {
-            return new FieldValueSelectSingle(field).setValue((DataListOptionEntity) entity);
-        }
-        throw new IllegalStateException("Unsupported key value type " + type);
     }
 
     private List<TwinGroupLevel> resolveLevels(List<TwinGroupLevel> levels) throws ServiceException {
@@ -145,17 +75,17 @@ public class TwinGroupedSearchService {
         Set<UUID> seen = new HashSet<>();
         List<UUID> fieldIds = new ArrayList<>();
         for (TwinGroupLevel level : levels) {
-            if (!seen.add(level.getFieldId())) {
-                throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "duplicate group level " + level.getFieldId());
+            if (!seen.add(level.getTwinClassFieldId())) {
+                throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "duplicate group level " + level.getTwinClassFieldId());
             }
-            fieldIds.add(level.getFieldId());
+            fieldIds.add(level.getTwinClassFieldId());
         }
         // base fields are regular twin_class_field rows of the global ancestor class: one load covers all levels
-        Kit<TwinClassFieldEntity, UUID> fields = loadFields(fieldIds);
+        Kit<TwinClassFieldEntity, UUID> fields = loadFieldEntities(fieldIds);
         for (TwinGroupLevel level : levels) {
-            TwinClassFieldEntity field = fields.get(level.getFieldId());
+            TwinClassFieldEntity field = fields.get(level.getTwinClassFieldId());
             twinFieldService.checkGroupable(field);
-            level.setField(field);
+            level.setTwinClassField(field);
             if (level.getSort() == null) {
                 level.setSort(GroupSort.VALUE);
             }
@@ -166,29 +96,19 @@ public class TwinGroupedSearchService {
         return levels;
     }
 
-    private Kit<TwinClassFieldEntity, UUID> loadFields(List<UUID> fieldIds) throws ServiceException {
+    private Kit<TwinClassFieldEntity, UUID> loadFieldEntities(List<UUID> fieldIds) throws ServiceException {
         if (fieldIds.isEmpty()) {
             return Kit.emptyKit();
         }
         return twinClassFieldService.findEntitiesSafe(fieldIds);
     }
 
-    /**
-     * Kit-backed base-field levels (the non-column BasicField members: tags, markers) read their
-     * values from twin.twinTagKit / twin.twinMarkerKit (the base pseudo rows are not part of any
-     * class field kit, so loadFieldsValues does not touch them). The level field's own storage
-     * knows how to bulk-fill its kit (TwinFieldStorageTag / TwinFieldStorageMarker), so one
-     * generic load per such level keeps the per-twin deserialize query-free.
-     */
-    private void loadKitBackedLevels(List<TwinEntity> twins, List<TwinGroupLevel> levels) throws ServiceException {
+    private static Set<UUID> levelFieldIds(List<TwinGroupLevel> levels) {
+        Set<UUID> ids = new LinkedHashSet<>();
         for (TwinGroupLevel level : levels) {
-            TwinEntity.BasicField basicField = TwinEntity.BasicField.convertOrNull(level.getFieldId());
-            if (basicField == null || basicField.isTwinColumn()) {
-                continue;
-            }
-            FieldTyper fieldTyper = featurerService.getFeaturer(level.getField().getFieldTyperFeaturerId(), FieldTyper.class);
-            fieldTyper.getStorage(level.getField()).load(new Kit<>(twins, TwinEntity::getId));
+            ids.add(level.getTwinClassFieldId());
         }
+        return ids;
     }
 
     /**

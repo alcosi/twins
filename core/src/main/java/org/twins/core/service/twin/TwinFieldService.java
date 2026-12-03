@@ -11,7 +11,6 @@ import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
-import org.twins.core.featurer.fieldtyper.value.FieldValueReferenceSingle;
 
 import java.util.UUID;
 
@@ -49,13 +48,11 @@ public class TwinFieldService {
      * (TwinGroupLevel.extractKeys). A dynamic field reads twin.fieldValuesKit (filled by
      * TwinService.loadFieldsValues); an absent value comes back as an undefined value of the field's
      * type, never null, so the group key type survives even without a value. A base field delegates
-     * to its field typer ({@link FieldTyper#groupValue}): a kit-backed one (tags, markers)
+     * to its field typer's deserializeValue over a wrapped TwinField: a kit-backed one (tags, markers)
      * deserializes from the (bulk-preloaded) twin kit into a FieldValueSelect, so it groups exactly
-     * like a dynamic select field; a column-backed one turns an entity already attached to the twin
-     * (EAGER association or a filled transient relation — ownerUser, twinStatus, twinClass,
-     * assignerUser, createdByUser, headTwin, flavorDataListOption) into the concrete single value
-     * at once, and a bare id into an id-only {@link FieldValueReferenceSingle} for the caller to
-     * bulk-materialize (TwinGroupedSearchService.materializeKeyValues). Every base-field value is
+     * like a dynamic select field; a column-backed one reads the twin relation (ownerUser, twinStatus,
+     * twinClass, assignerUser, createdByUser, headTwin, flavorDataListOption), loading it on demand —
+     * a no-op when the caller bulk-preloaded the relation (TwinGroupedSearchService). Every base-field value is
      * computed once and cached in twin.baseFieldValuesKit, so repeated reads return the same instance.
      */
     public FieldValue getFieldValue(TwinEntity twin, TwinClassFieldEntity field) throws ServiceException {
@@ -71,7 +68,7 @@ public class TwinFieldService {
                 }
             }
             FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
-            FieldValue value = fieldTyper.groupValue(twin, field);
+            FieldValue value = fieldTyper.deserializeValue(twinService.wrapField(twin, field));
             if (kit == null) {
                 kit = new Kit<>(FieldValue::getTwinClassFieldId);
                 twin.setBaseFieldValuesKit(kit);

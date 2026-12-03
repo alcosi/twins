@@ -21,8 +21,6 @@ import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptor;
 import org.twins.core.featurer.fieldtyper.storage.FieldStorageService;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
-import org.twins.core.featurer.fieldtyper.value.FieldValueItem;
-import org.twins.core.featurer.fieldtyper.value.FieldValueReferenceSingle;
 import org.twins.core.service.history.HistoryService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.twin.TwinService;
@@ -32,8 +30,6 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import java.util.UUID;
-import java.util.function.Function;
 
 
 @FeaturerType(id = FeaturerTwins.TYPE_13,
@@ -162,37 +158,6 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
     }
 
     protected abstract T deserializeValue(Properties properties, TwinField twinField) throws ServiceException;
-
-    /**
-     * The current value of this typer's field on the twin, as the group-key source for twin grouping
-     * (TwinFieldService.getFieldValue). A typer whose field may serve as a group level overrides
-     * this; the default rejects the call, mirroring the TwinFieldStorage.countGroup contract
-     * (null = not a dimension).
-     * <p>
-     * The read must be query-free per twin: any bulk data (tags/markers kits, link rows, field
-     * values) is expected to be preloaded by the caller before the walk. A column-backed base typer
-     * returns either a concrete single value (when the related entity is already attached to the
-     * twin) or an id-only {@link org.twins.core.featurer.fieldtyper.value.FieldValueReferenceSingle}
-     * for the caller to bulk-materialize.
-     */
-    public FieldValue groupValue(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
-        throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT,
-                "Field " + twinClassField.getId() + " is not groupable");
-    }
-
-    /**
-     * Base-field group-key builder: an entity already attached to the twin becomes the concrete
-     * single value at once, a bare id becomes an id-only
-     * {@link org.twins.core.featurer.fieldtyper.value.FieldValueReferenceSingle} for the caller to
-     * bulk-materialize, and neither means the undefined (empty) value of the level's type.
-     */
-    protected static <E, V extends FieldValueItem<E>> FieldValue entityOrReference(TwinClassFieldEntity field, Function<TwinClassFieldEntity, V> newValue, E entity, UUID id) {
-        V empty = newValue.apply(field);
-        if (entity != null) {
-            return empty.setValue(entity);
-        }
-        return id == null ? empty : new FieldValueReferenceSingle(field, empty.getClass(), id);
-    }
 
     public Specification<TwinEntity> searchBy(A twinFieldSearch) throws ServiceException {
         throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED, "Field of type: [" + this.getClass().getSimpleName() + "] do not support twin field search not implemented");

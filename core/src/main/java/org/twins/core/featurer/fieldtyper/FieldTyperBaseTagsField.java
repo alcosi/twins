@@ -32,13 +32,4 @@ public class FieldTyperBaseTagsField extends FieldTyperImmutable<FieldDescriptor
         ret.setItems(twin.getTwinTagKit().getList());
         return ret;
     }
-    /**
-     * The tag/marker kit is bulk-preloaded by the caller through this typer's storage
-     * (storage.load over the whole twin batch), so the deserialize read below stays query-free
-     * per twin; the public deserializeValue still self-heals a single unloaded twin.
-     */
-    @Override
-    public FieldValueSelect groupValue(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
-        return deserializeValue(twinService.wrapField(twin, twinClassField));
-    }
 }

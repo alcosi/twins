@@ -9,8 +9,7 @@ import org.twins.core.domain.TwinField;
 import org.twins.core.domain.search.TwinFieldSearchNotImplemented;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorImmutable;
-import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTwin;
-import org.twins.core.featurer.fieldtyper.value.FieldValue;
+import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTwinFlavor;
 import org.twins.core.featurer.fieldtyper.value.FieldValueSelectSingle;
 
 import java.util.Properties;
@@ -25,7 +24,7 @@ import java.util.Properties;
 @Featurer(id = FeaturerTwins.ID_1359,
         name = "BaseFlavor",
         description = "Field typer for base flavor twin field")
-public class FieldTyperBaseFlavorField extends FieldTyperImmutable<FieldDescriptorImmutable, FieldValueSelectSingle, TwinFieldStorageTwin, TwinFieldSearchNotImplemented> {
+public class FieldTyperBaseFlavorField extends FieldTyperImmutable<FieldDescriptorImmutable, FieldValueSelectSingle, TwinFieldStorageTwinFlavor, TwinFieldSearchNotImplemented> {
 
     @Override
     public FieldDescriptorImmutable getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) {
@@ -37,16 +36,5 @@ public class FieldTyperBaseFlavorField extends FieldTyperImmutable<FieldDescript
         TwinEntity twin = twinField.getTwin();
         twinService.loadFlavorDataListOption(twin);
         return new FieldValueSelectSingle(twinField.getTwinClassField()).setValue(twin.getFlavorDataListOption());
-    }
-
-    /**
-     * No-load read for twin grouping: unlike deserializeValue it never calls
-     * twinService.loadFlavorDataListOption (a per-twin query) — an attached option becomes the
-     * value at once, a bare column id becomes an id-only reference for the caller to
-     * bulk-materialize.
-     */
-    @Override
-    public FieldValue groupValue(TwinEntity twin, TwinClassFieldEntity twinClassField) {
-        return entityOrReference(twinClassField, FieldValueSelectSingle::new, twin.getFlavorDataListOption(), twin.getFlavorDataListOptionId());
     }
 }

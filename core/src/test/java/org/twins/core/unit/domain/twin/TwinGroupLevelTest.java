@@ -89,8 +89,8 @@ class TwinGroupLevelTest {
 
     private static TwinGroupLevel level(TwinClassFieldEntity field) {
         return new TwinGroupLevel()
-                .setFieldId(field.getId())
-                .setField(field);
+                .setTwinClassFieldId(field.getId())
+                .setTwinClassField(field);
     }
 
     private static List<Object> scalars(Collection<FieldValueSingle> values) {

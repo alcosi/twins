@@ -10,7 +10,8 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 public class TwinGroupLevelDTOReverseMapper extends RestSimpleDTOMapper<TwinGroupLevelDTOv1, TwinGroupLevel> {
     @Override
     public void map(TwinGroupLevelDTOv1 src, TwinGroupLevel dst, MapperContext mapperContext) throws Exception {
-        dst.setFieldId(src.getFieldId());
+        // the field metadata stays null here; it is batch-filled downstream (resolveLevels)
+        dst.setTwinClassFieldId(src.getFieldId());
         dst.setSort(src.getSort());
         dst.setDirection(src.getSortDirection());
     }

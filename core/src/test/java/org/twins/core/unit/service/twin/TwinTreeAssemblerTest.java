@@ -157,22 +157,21 @@ class TwinTreeAssemblerTest {
     }
 
     private static TwinGroupLevel statusLevel() {
-        return new TwinGroupLevel()
-                .setField(STATUS_FIELD)
-                .setSort(GroupSort.VALUE)
-                .setDirection(SortDirection.ASC);
+        return level(STATUS_FIELD);
     }
 
     private static TwinGroupLevel assigneeLevel() {
-        return new TwinGroupLevel()
-                .setField(ASSIGNEE_FIELD)
-                .setSort(GroupSort.VALUE)
-                .setDirection(SortDirection.ASC);
+        return level(ASSIGNEE_FIELD);
     }
 
     private static TwinGroupLevel linkLevel() {
+        return level(LINK_FIELD);
+    }
+
+    private static TwinGroupLevel level(TwinClassFieldEntity field) {
         return new TwinGroupLevel()
-                .setField(LINK_FIELD)
+                .setTwinClassFieldId(field.getId())
+                .setTwinClassField(field)
                 .setSort(GroupSort.VALUE)
                 .setDirection(SortDirection.ASC);
     }

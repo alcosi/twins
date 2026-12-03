@@ -1,11 +1,14 @@
 package org.twins.core.domain.twin;
 
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.cambium.common.exception.ServiceException;
 import org.twins.core.dao.datalist.DataListOptionEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.domain.search.TwinGroupField;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.exception.ErrorCodeTwins;
@@ -13,13 +16,29 @@ import org.twins.core.featurer.fieldtyper.value.*;
 
 import java.util.*;
 
+/**
+ * One grouping level of the grouped twin search: a {@link TwinGroupField} (the field id, with the
+ * metadata batch-filled by TwinGroupedSearchService.resolveLevels) plus the level's own sort config.
+ */
 @Data
 @Accessors(chain = true)
-public class TwinGroupLevel {
-    private UUID fieldId;
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
+public class TwinGroupLevel extends TwinGroupField {
     private GroupSort sort;
     private SortDirection direction;
-    private TwinClassFieldEntity field;
+
+    @Override
+    public TwinGroupLevel setTwinClassFieldId(UUID twinClassFieldId) {
+        super.setTwinClassFieldId(twinClassFieldId);
+        return this;
+    }
+
+    @Override
+    public TwinGroupLevel setTwinClassField(TwinClassFieldEntity twinClassField) {
+        super.setTwinClassField(twinClassField);
+        return this;
+    }
 
     /**
      * The group keys of one twin at this level, read from the level field's current value
@@ -34,19 +53,19 @@ public class TwinGroupLevel {
             Map<UUID, FieldValueSingle> keys = new LinkedHashMap<>();
             for (TwinEntity end : link.getItemsOrEmpty()) {
                 if (end != null && end.getId() != null && !keys.containsKey(end.getId())) {
-                    keys.put(end.getId(), new FieldValueLinkSingle(field).setValue(end));
+                    keys.put(end.getId(), new FieldValueLinkSingle(getTwinClassField()).setValue(end));
                 }
             }
-            return keys.isEmpty() ? List.of(new FieldValueLinkSingle(field)) : List.copyOf(keys.values());
+            return keys.isEmpty() ? List.of(new FieldValueLinkSingle(getTwinClassField())) : List.copyOf(keys.values());
         }
         if (value instanceof FieldValueSelect select) {
             Map<UUID, FieldValueSingle> keys = new LinkedHashMap<>();
             for (DataListOptionEntity option : select.getItemsOrEmpty()) {
                 if (option != null && option.getId() != null && !keys.containsKey(option.getId())) {
-                    keys.put(option.getId(), new FieldValueSelectSingle(field).setValue(option));
+                    keys.put(option.getId(), new FieldValueSelectSingle(getTwinClassField()).setValue(option));
                 }
             }
-            return keys.isEmpty() ? List.of(new FieldValueSelectSingle(field)) : List.copyOf(keys.values());
+            return keys.isEmpty() ? List.of(new FieldValueSelectSingle(getTwinClassField())) : List.copyOf(keys.values());
         }
         if (value instanceof FieldValueSingle scalar) {
             // simple values and dates; an undefined value is the empty key of its type (null scalar);
@@ -55,6 +74,6 @@ public class TwinGroupLevel {
             return List.of(scalar);
         }
         throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT,
-                "Field " + field.getId() + " is not countable");
+                "Field " + getTwinClassFieldId() + " is not countable");
     }
 }

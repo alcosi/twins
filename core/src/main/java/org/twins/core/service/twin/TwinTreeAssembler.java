@@ -49,7 +49,7 @@ public final class TwinTreeAssembler {
             return;
         }
         TwinGroupLevel level = levels.get(levelIndex);
-        for (FieldValueSingle keyValue : level.extractKeys(valueGetter.getFieldValue(twin, level.getField()))) {
+        for (FieldValueSingle keyValue : level.extractKeys(valueGetter.getFieldValue(twin, level.getTwinClassField()))) {
             Bucket child = node.children.computeIfAbsent(keyValue.getScalarValue(), key -> new Bucket());
             if (child.keyValue == null) {
                 child.keyValue = keyValue;

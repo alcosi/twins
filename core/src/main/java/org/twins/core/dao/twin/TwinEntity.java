@@ -725,7 +725,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
 
         /**
          * The raw column/kit value (id, scalar or kit) — NOT a typed FieldValue. Typed group-key
-         * values are built by the field's typer (FieldTyper.groupValue).
+         * values are built through TwinFieldService.getFieldValue (the field typer's deserializeValue).
          */
         public Object getRawValue(TwinEntity twinEntity) {
             return functionGetValue.apply(twinEntity);

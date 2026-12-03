@@ -354,8 +354,8 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     protected List<GroupExpressionProvider<TwinEntity>> resolveGroupProviders(BasicSearch search, List<TwinGroupField> groupFields) throws ServiceException {
         loadTwinClassFields(groupFields);
         List<GroupExpressionProvider<TwinEntity>> providers = new ArrayList<>(groupFields.size());
-        for (UUID fieldId : groupFields)
-            providers.add(countGroup(field.getTwinClassField()));
+        for (TwinGroupField groupField : groupFields)
+            providers.add(countGroup(groupField.getTwinClassField()));
         return providers;
     }
 
