@@ -2361,33 +2361,12 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setFlavorDataListOption);
     }
 
-    /**
-     * Bulk load of the values behind the requested fields for a batch of twins — BASE fields only
-     * (dynamic field ids are silently skipped). Each base field's own storage knows how to
-     * bulk-fill its slice: kit-backed fields (tags, markers) fill their twin kits, reference fields
-     * (user, head, flavor) fill the lazy relations — skipping twins already attached — and
-     * plain-column or eager fields (name, status, class, ...) need no load at all. Storages of one
-     * class merge (TwinFieldStorage.canBeMerged), so each distinct storage loads once, and reading
-     * the fields afterwards stays query-free.
-     *
-     * TODO dynamic fields are out of scope: twin.fieldValuesKit does not support partial filling
-     * (loadFieldsValues is all-or-nothing) — revisit once per-field kit loading exists.
-     */
-    public void loadFields(Collection<TwinEntity> twins, Set<UUID> twinClassFieldIds) throws ServiceException {
+    public void loadFields(Collection<TwinEntity> twins, Set<TwinClassFieldEntity> twinClassFieldIds) throws ServiceException {
         if (twins == null || twins.isEmpty() || twinClassFieldIds == null || twinClassFieldIds.isEmpty()) {
             return;
         }
-        List<UUID> baseFieldIds = new ArrayList<>();
-        for (UUID fieldId : twinClassFieldIds) {
-            if (TwinEntity.BasicField.convertOrNull(fieldId) != null) {
-                baseFieldIds.add(fieldId);
-            }
-        }
-        if (baseFieldIds.isEmpty()) {
-            return;
-        }
         Set<TwinFieldStorage> storages = new LinkedHashSet<>();
-        for (TwinClassFieldEntity field : twinClassFieldService.findEntitiesSafe(baseFieldIds)) {
+        for (TwinClassFieldEntity field : twinClassFieldIds) {
             FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
             storages.add(fieldTyper.getStorage(field));
         }
