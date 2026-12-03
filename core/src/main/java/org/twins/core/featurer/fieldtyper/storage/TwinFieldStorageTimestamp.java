@@ -40,4 +40,9 @@ public class TwinFieldStorageTimestamp extends TwinFieldStorageMater<TwinFieldTi
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
         return countGroupByColumn(field.getId(), TwinEntity.Fields.fieldsTimestampSpecOnly, TwinFieldTimestampEntity.Fields.value);
     }
+
+    @Override
+    public Class<?> getEntityType() {
+        return TwinFieldTimestampEntity.class;
+    }
 }

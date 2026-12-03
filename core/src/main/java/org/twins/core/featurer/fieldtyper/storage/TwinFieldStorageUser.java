@@ -11,6 +11,7 @@ import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinFieldUserEntity;
 import org.twins.core.dao.twin.TwinFieldUserRepository;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.dao.user.UserEntity;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.FieldTyperUser;
 
@@ -56,6 +57,11 @@ public class TwinFieldStorageUser extends TwinFieldStorageMater<TwinFieldUserEnt
     @Override
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) throws ServiceException {
         return countGroupByColumn(field.getId(), TwinEntity.Fields.fieldsUserSpecOnly, TwinFieldUserEntity.Fields.userId, isMultiple(field));
+    }
+
+    @Override
+    public Class<?> getEntityType() {
+        return UserEntity.class;
     }
 
     /**

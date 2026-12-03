@@ -41,4 +41,9 @@ public class TwinFieldStorageTwinClassList extends TwinFieldStorageMater<TwinFie
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
         return null;
     }
+
+    @Override
+    public Class<?> getEntityType() {
+        return TwinFieldTwinClassEntity.class;
+    }
 }

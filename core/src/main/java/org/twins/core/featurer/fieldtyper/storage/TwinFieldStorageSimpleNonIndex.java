@@ -40,4 +40,9 @@ public class TwinFieldStorageSimpleNonIndex extends TwinFieldStorageMater<TwinFi
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
         return null;
     }
+
+    @Override
+    public Class<?> getEntityType() {
+        return TwinFieldSimpleNonIndexedEntity.class;
+    }
 }

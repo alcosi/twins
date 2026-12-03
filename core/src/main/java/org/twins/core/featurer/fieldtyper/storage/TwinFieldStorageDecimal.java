@@ -41,4 +41,9 @@ public class TwinFieldStorageDecimal extends TwinFieldStorageMater<TwinFieldDeci
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
         return countGroupByColumn(field.getId(), TwinEntity.Fields.fieldsDecimalSpecOnly, TwinFieldDecimalEntity.Fields.value);
     }
+
+    @Override
+    public Class<?> getEntityType() {
+        return TwinFieldDecimalEntity.class;
+    }
 }

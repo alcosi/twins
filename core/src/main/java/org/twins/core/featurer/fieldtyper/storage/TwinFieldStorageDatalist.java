@@ -6,6 +6,7 @@ import org.cambium.common.kit.KitGrouped;
 import org.cambium.featurer.FeaturerService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import org.twins.core.dao.datalist.DataListOptionEntity;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinFieldDataListEntity;
@@ -47,6 +48,11 @@ public class TwinFieldStorageDatalist extends TwinFieldStorageMater<TwinFieldDat
     @Override
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) throws ServiceException {
         return countGroupByColumn(field.getId(), TwinEntity.Fields.fieldsListSpecOnly, TwinFieldDataListEntity.Fields.dataListOptionId, isMultipleSelect(field));
+    }
+
+    @Override
+    public Class<?> getEntityType() {
+        return DataListOptionEntity.class;
     }
 
     /**

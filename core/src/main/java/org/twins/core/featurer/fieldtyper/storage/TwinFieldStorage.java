@@ -1,10 +1,6 @@
 package org.twins.core.featurer.fieldtyper.storage;
 
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.*;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
@@ -57,6 +53,10 @@ public abstract class TwinFieldStorage {
      * itself whether to count each twin once per group.
      */
     public abstract GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) throws ServiceException;
+
+    public Class<?> getEntityType() {
+        return null;
+    }
 
     protected final GroupExpressionProvider<TwinEntity> countGroupByColumn(UUID fieldId, String collection, String attribute) {
         return countGroupByColumn(fieldId, collection, attribute, false);

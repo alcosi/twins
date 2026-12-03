@@ -106,4 +106,9 @@ public class TwinFieldStorageLink extends TwinFieldStorage {
             }
         };
     }
+
+    @Override
+    public Class<?> getEntityType() {
+        return TwinEntity.class;
+    }
 }
