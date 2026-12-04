@@ -3,7 +3,7 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.cambium.common.util.DataTimeRange;
+import org.cambium.common.date.DataTimeRange;
 import org.twins.core.enums.history.HistoryType;
 
 import java.util.Set;

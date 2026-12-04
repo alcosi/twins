@@ -3,9 +3,9 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.cambium.common.date.DataTimeRange;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.util.CollectionUtils;
-import org.cambium.common.util.DataTimeRange;
 import org.cambium.common.util.RangeUtils;
 import org.cambium.common.util.SetUtils;
 import org.twins.core.dao.search.TwinSearchEntity;
@@ -24,21 +24,21 @@ public class TwinSearch extends EntitySearch<TwinEntity> implements ConfiguredSe
     private Set<UUID> twinIdList;
     @SearchFilter
     private Set<String> twinNameLikeList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> twinNameNotLikeList;
     @SearchFilter
     private Set<String> twinDescriptionLikeList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> twinDescriptionNotLikeList;
     @SearchFilter
     private Set<String> externalIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> externalIdExcludeList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> twinIdExcludeList;
     @SearchFilter
     private Set<UUID> twinClassIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> twinClassIdExcludeList;
     private DBUMembershipCheck dbuMembershipCheck; // this will take sense only if we search by TWIN_CLASS_USER or TWIN_CLASS_BUSINESS_ACCOUNT
     @SearchFilter
@@ -51,62 +51,62 @@ public class TwinSearch extends EntitySearch<TwinEntity> implements ConfiguredSe
     private Set<UUID> statusIdList;
     @SearchFilter
     private Set<UUID> assigneeUserIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> assigneeUserIdExcludeList;
     @SearchFilter
     private Set<String> assigneeUserNameList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> assigneeUserNameExcludeList;
     @SearchFilter
     private Set<UUID> createdByUserIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> createdByUserIdExcludeList;
     @SearchFilter
     private Set<String> createdByUserNameList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> createdByUserNameExcludeList;
     @SearchFilter
     private Set<UUID> ownerUserIdList;
     @SearchFilter
     private Set<UUID> ownerBusinessAccountIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> ownerBusinessAccountIdExcludeList;
     @SearchFilter
     private Map<UUID, Set<UUID>> dstLinksAnyOfList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> dstLinksNoAnyOfList;
     @SearchFilter
     private Map<UUID, Set<UUID>> dstLinksAllOfList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> dstLinksNoAllOfList;
     @SearchFilter
     private Map<UUID, Set<UUID>> srcLinksAnyOfList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> srcLinksNoAnyOfList;
     @SearchFilter
     private Map<UUID, Set<UUID>> srcLinksAllOfList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> srcLinksNoAllOfList;
     private List<TwinSearchBySpaceRoleUser> spaceRoleUsersList;
     @SearchFilter
     private Set<UUID> hierarchyTreeContainsIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> statusIdExcludeList;
     @SearchFilter
     private Set<UUID> tagDataListOptionIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> tagDataListOptionIdExcludeList;
     @SearchFilter
     private Set<UUID> markerDataListOptionIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> markerDataListOptionIdExcludeList;
     @SearchFilter
     private Set<UUID> flavorDataListOptionIdList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> flavorDataListOptionIdExcludeList;
     @SearchFilter
     private Set<Touch> touchList;
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<Touch> touchExcludeList;
     private List<TwinFieldSearch> fields;
     @SearchFilter

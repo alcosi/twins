@@ -2,7 +2,7 @@ package org.twins.core.domain.twin;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.cambium.common.util.DataTimeRange;
+import org.cambium.common.date.DataTimeRange;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.domain.search.EntitySearch;
 

@@ -20,37 +20,86 @@ public class MapUtils extends org.apache.commons.collections.MapUtils {
 
     /**
      * Narrows a link-filter style map: restriction only, never extension. Main-only keys are kept
-     * (the main restriction still applies), narrow-only keys are added, colliding keys are
-     * intersected value-wise via {@link SetUtils#narrowSet}. Null-safe on both sides.
+     * (the main restriction still applies); narrow-only keys are added only when
+     * {@code addNarrowOnlyKeys} — valid for AND-keyed maps (AllOf/NoAllOf: one more AND-ed
+     * predicate is a restriction), while for OR-keyed maps (AnyOf/NoAnyOf) a new key is a new OR
+     * alternative and would widen the result. Colliding keys are merged value-wise: intersected via
+     * {@link SetUtils#narrowSet} for include maps, unioned for exclude maps
+     * ({@code excludeValues}) — intersecting exclusions would silently drop some of them.
+     * Null-safe on both sides. The result never shares mutable sets with the narrow map (the
+     * caller's filter object may be reused downstream).
      */
-    public static <K, V> Map<K, Set<V>> narrowMapOfSets(Map<K, Set<V>> mainMap, Map<K, Set<V>> narrowMap) {
+    public static <K, V> Map<K, Set<V>> narrowMapOfSets(Map<K, Set<V>> mainMap, Map<K, Set<V>> narrowMap, boolean addNarrowOnlyKeys, boolean excludeValues) {
         if (isEmpty(narrowMap)) return mainMap;
-        if (isEmpty(mainMap)) return narrowMap;
-        Map<K, Set<V>> resultMap = new HashMap<>(mainMap);
+        if (isEmpty(mainMap)) return copyMapOfSets(narrowMap);
+        Map<K, Set<V>> resultMap = copyMapOfSets(mainMap);
         for (Map.Entry<K, Set<V>> entry : narrowMap.entrySet()) {
             K key = entry.getKey();
-            resultMap.put(key, mainMap.containsKey(key) ? narrowSet(mainMap.get(key), entry.getValue()) : entry.getValue());
+            if (mainMap.containsKey(key))
+                resultMap.put(key, excludeValues
+                        ? mergeExcludeLinkValues(mainMap.get(key), entry.getValue())
+                        : narrowSet(mainMap.get(key), entry.getValue(), false));
+            else if (addNarrowOnlyKeys)
+                resultMap.put(key, entry.getValue() == null ? null : new HashSet<>(entry.getValue()));
         }
         return resultMap;
     }
-    
+
+    /**
+     * Exclude link-map value merge: an empty value set is a wildcard ("no such link at all") — the
+     * strongest exclusion, it must win the merge; otherwise the excluded ids are unioned.
+     */
+    private static <V> Set<V> mergeExcludeLinkValues(Set<V> mainValue, Set<V> narrowValue) {
+        if (mainValue == null || mainValue.isEmpty() || narrowValue == null || narrowValue.isEmpty())
+            return new HashSet<>();
+        Set<V> unionSet = new HashSet<>(mainValue);
+        unionSet.addAll(narrowValue);
+        return unionSet;
+    }
+
+    private static <K, V> Map<K, Set<V>> copyMapOfSets(Map<K, Set<V>> map) {
+        Map<K, Set<V>> copy = new HashMap<>();
+        for (Map.Entry<K, Set<V>> entry : map.entrySet())
+            copy.put(entry.getKey(), entry.getValue() == null ? null : new HashSet<>(entry.getValue()));
+        return copy;
+    }
+
     public static <K> Map<K, Boolean> narrowMapOfBooleans(Map<K, Boolean> mainMap, Map<K, Boolean> narrowMap, Boolean mainMapPassFlag) {
         if (MapUtils.isNotEmpty(mainMap) && MapUtils.isNotEmpty(narrowMap)) {
             Map<K, Boolean> narrowedMap = new HashMap<>();
-            Set<K> narrowedSet = narrowSet(mainMap.keySet(), narrowMap.keySet());
-            for (var twinClassId : narrowedSet) {
-                if (mainMap.get(twinClassId) && mainMapPassFlag.equals(narrowMap.get(twinClassId))) { //if main has pass flag, then we can narrow it
-                    narrowedMap.put(twinClassId, false);
+            Set<K> narrowedSet = narrowSet(mainMap.keySet(), narrowMap.keySet(), false);
+            for (var key : narrowedSet) {
+                boolean mainFlag = Boolean.TRUE.equals(mainMap.get(key));
+                if (mainFlag && mainMapPassFlag.equals(narrowMap.get(key))) { //if main has pass flag, then we can narrow it
+                    narrowedMap.put(key, false);
                 } else {
-                    narrowedMap.put(twinClassId, mainMap.get(twinClassId));
+                    narrowedMap.put(key, mainFlag);
                 }
             }
             return narrowedMap;
         } else if (MapUtils.isEmpty(mainMap)) {
-            return narrowMap;
+            return narrowMap == null ? null : new HashMap<>(narrowMap); // never adopt the caller's filter object by reference
         } else {
             return mainMap;
         }
+    }
+
+    /**
+     * Narrows an exclude-semantics Boolean map (e.g. twinClassIdExcludeMap): exclusions can only be
+     * added, never removed — the keys are unioned (dropping a main-only key would silently drop its
+     * exclusion and widen the result), and on a colliding key the wider exclusion scope wins
+     * (true = exclude the class with its extends hierarchy). Null-safe on both sides; the narrow
+     * map is never adopted by reference.
+     */
+    public static <K> Map<K, Boolean> narrowExcludeMapOfBooleans(Map<K, Boolean> mainMap, Map<K, Boolean> narrowMap) {
+        if (isEmpty(narrowMap)) return mainMap;
+        if (isEmpty(mainMap)) return new HashMap<>(narrowMap);
+        Map<K, Boolean> resultMap = new HashMap<>(mainMap);
+        for (Map.Entry<K, Boolean> entry : narrowMap.entrySet()) {
+            if (entry.getValue() == null) continue;
+            resultMap.merge(entry.getKey(), entry.getValue(), (mainFlag, narrowFlag) -> Boolean.TRUE.equals(mainFlag) || Boolean.TRUE.equals(narrowFlag));
+        }
+        return resultMap;
     }
 
     public static int sizeOf(Map<?, ?> map) {

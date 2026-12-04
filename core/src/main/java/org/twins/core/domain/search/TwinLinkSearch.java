@@ -4,7 +4,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.cambium.common.util.DataTimeRange;
+import org.cambium.common.date.DataTimeRange;
 import org.twins.core.dao.twin.TwinLinkEntity;
 
 import java.util.Set;

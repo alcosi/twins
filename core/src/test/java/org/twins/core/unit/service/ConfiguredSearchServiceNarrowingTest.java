@@ -1,8 +1,8 @@
 package org.twins.core.service;
 
+import org.cambium.common.date.DataTimeRange;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.math.LongRange;
-import org.cambium.common.util.DataTimeRange;
 import org.cambium.common.util.Ternary;
 import org.junit.jupiter.api.Test;
 import org.twins.core.base.BaseUnitTest;
@@ -130,7 +130,9 @@ class ConfiguredSearchServiceNarrowingTest extends BaseUnitTest {
 
         commentService.narrowSearch(main, narrow);
 
-        assertSame(narrow.getCreatedAt(), main.getCreatedAt()); // empty main takes narrow
+        // empty main takes a copy of narrow — never the caller's object by reference
+        assertNotSame(narrow.getCreatedAt(), main.getCreatedAt());
+        assertEquals(t1, main.getCreatedAt().getFrom());
     }
 
     @Test
@@ -200,17 +202,16 @@ class ConfiguredSearchServiceNarrowingTest extends BaseUnitTest {
     }
 
     @Test
-    void twinLinkMapsNarrowKeyWise() {
-        UUID l1 = UUID.randomUUID(), l2 = UUID.randomUUID();
+    void anyOfLinkMapDropsNarrowOnlyKeys() {
+        UUID l0 = UUID.randomUUID(), l1 = UUID.randomUUID(), l2 = UUID.randomUUID();
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
         Map<UUID, Set<UUID>> narrowMap = new HashMap<>(Map.of(
                 l1, new HashSet<>(Set.of(b, c)),  // colliding key -> value intersection
-                l2, new HashSet<>(Set.of(c))));   // narrow-only key -> added
+                l2, new HashSet<>(Set.of(c))));   // narrow-only key -> dropped (a new OR alternative would extend)
         BasicSearch narrow = new BasicSearch();
         narrow.setDstLinksAnyOfList(narrowMap);
 
         // main-only keys survive (a narrow must never extend the configured search)
-        UUID l0 = UUID.randomUUID();
         BasicSearch main = new BasicSearch();
         main.setDstLinksAnyOfList(new HashMap<>(Map.of(
                 l0, new HashSet<>(Set.of(a)),
@@ -218,17 +219,189 @@ class ConfiguredSearchServiceNarrowingTest extends BaseUnitTest {
         twinService.narrowSearch(main, narrow);
         assertEquals(Set.of(a), main.getDstLinksAnyOfList().get(l0));
         assertEquals(Set.of(b), main.getDstLinksAnyOfList().get(l1));
-        assertEquals(Set.of(c), main.getDstLinksAnyOfList().get(l2));
+        assertNull(main.getDstLinksAnyOfList().get(l2));
 
-        // null main map takes narrow (no NPE)
+        // null main map takes a copy of narrow (no NPE, no aliasing)
         BasicSearch emptyMain = new BasicSearch();
         twinService.narrowSearch(emptyMain, narrow);
-        assertSame(narrowMap, emptyMain.getDstLinksAnyOfList());
+        assertEquals(narrowMap, emptyMain.getDstLinksAnyOfList());
+        assertNotSame(narrowMap, emptyMain.getDstLinksAnyOfList());
 
-        // empty narrow keeps main; AllOf/NoAllOf maps are narrowed too
+        // empty narrow keeps main
         BasicSearch untouched = new BasicSearch();
-        untouched.setDstLinksAllOfList(new HashMap<>(Map.of(l1, new HashSet<>(Set.of(a)))));
+        untouched.setDstLinksAnyOfList(new HashMap<>(Map.of(l1, new HashSet<>(Set.of(a)))));
         twinService.narrowSearch(untouched, new BasicSearch());
-        assertEquals(Set.of(a), untouched.getDstLinksAllOfList().get(l1));
+        assertEquals(Set.of(a), untouched.getDstLinksAnyOfList().get(l1));
+    }
+
+    @Test
+    void allOfLinkMapAddsNarrowOnlyKeys() {
+        UUID l0 = UUID.randomUUID(), l1 = UUID.randomUUID(), l2 = UUID.randomUUID();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+        BasicSearch narrow = new BasicSearch();
+        narrow.setDstLinksAllOfList(new HashMap<>(Map.of(
+                l1, new HashSet<>(Set.of(b, c)),  // colliding key -> value intersection
+                l2, new HashSet<>(Set.of(c)))));  // narrow-only key -> added (one more AND-ed predicate restricts)
+
+        BasicSearch main = new BasicSearch();
+        main.setDstLinksAllOfList(new HashMap<>(Map.of(
+                l0, new HashSet<>(Set.of(a)),
+                l1, new HashSet<>(Set.of(a, b)))));
+        twinService.narrowSearch(main, narrow);
+        assertEquals(Set.of(a), main.getDstLinksAllOfList().get(l0));
+        assertEquals(Set.of(b), main.getDstLinksAllOfList().get(l1));
+        assertEquals(Set.of(c), main.getDstLinksAllOfList().get(l2));
+    }
+
+    @Test
+    void noAnyOfLinkMapUnionsValues() {
+        UUID l1 = UUID.randomUUID(), l2 = UUID.randomUUID();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+        BasicSearch narrow = new BasicSearch();
+        narrow.setDstLinksNoAnyOfList(new HashMap<>(Map.of(
+                l1, new HashSet<>(Set.of(b)),    // colliding key -> value union (dropping exclusions would extend)
+                l2, new HashSet<>(Set.of(c))))); // narrow-only key -> dropped (a new OR alternative would weaken exclusion)
+
+        BasicSearch main = new BasicSearch();
+        main.setDstLinksNoAnyOfList(new HashMap<>(Map.of(l1, new HashSet<>(Set.of(a)))));
+        twinService.narrowSearch(main, narrow);
+        assertEquals(Set.of(a, b), main.getDstLinksNoAnyOfList().get(l1));
+        assertNull(main.getDstLinksNoAnyOfList().get(l2));
+
+        // an empty value set is a wildcard ("no such link at all") — the strongest exclusion, it wins the merge
+        BasicSearch wildcardMain = new BasicSearch();
+        wildcardMain.setDstLinksNoAnyOfList(new HashMap<>(Map.of(l1, new HashSet<>())));
+        BasicSearch narrowValues = new BasicSearch();
+        narrowValues.setDstLinksNoAnyOfList(new HashMap<>(Map.of(l1, new HashSet<>(Set.of(a)))));
+        twinService.narrowSearch(wildcardMain, narrowValues);
+        assertEquals(Set.of(), wildcardMain.getDstLinksNoAnyOfList().get(l1));
+
+        BasicSearch valuesMain = new BasicSearch();
+        valuesMain.setDstLinksNoAnyOfList(new HashMap<>(Map.of(l1, new HashSet<>(Set.of(a)))));
+        BasicSearch wildcardNarrow = new BasicSearch();
+        wildcardNarrow.setDstLinksNoAnyOfList(new HashMap<>(Map.of(l1, new HashSet<>())));
+        twinService.narrowSearch(valuesMain, wildcardNarrow);
+        assertEquals(Set.of(), valuesMain.getDstLinksNoAnyOfList().get(l1));
+    }
+
+    @Test
+    void noAllOfLinkMapAddsKeysAndUnionsValues() {
+        UUID l1 = UUID.randomUUID(), l2 = UUID.randomUUID();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+        BasicSearch narrow = new BasicSearch();
+        narrow.setDstLinksNoAllOfList(new HashMap<>(Map.of(
+                l1, new HashSet<>(Set.of(b)),    // colliding key -> value union
+                l2, new HashSet<>(Set.of(c))))); // narrow-only key -> added (one more AND-ed exclusion restricts)
+
+        BasicSearch main = new BasicSearch();
+        main.setDstLinksNoAllOfList(new HashMap<>(Map.of(l1, new HashSet<>(Set.of(a)))));
+        twinService.narrowSearch(main, narrow);
+        assertEquals(Set.of(a, b), main.getDstLinksNoAllOfList().get(l1));
+        assertEquals(Set.of(c), main.getDstLinksNoAllOfList().get(l2));
+    }
+
+    @Test
+    void excludeSetsNarrowByUnion() {
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+
+        // union: intersecting exclusions would silently drop some of them and widen the result
+        BasicSearch main = new BasicSearch();
+        main.setStatusIdExcludeList(new HashSet<>(Set.of(a, b)));
+        BasicSearch narrow = new BasicSearch();
+        narrow.setStatusIdExcludeList(new HashSet<>(Set.of(c)));
+        twinService.narrowSearch(main, narrow);
+        assertEquals(Set.of(a, b, c), main.getStatusIdExcludeList());
+
+        // overlapping exclusions are kept, not dropped
+        BasicSearch overlap = new BasicSearch();
+        overlap.setStatusIdExcludeList(new HashSet<>(Set.of(a, b)));
+        BasicSearch narrowOverlap = new BasicSearch();
+        narrowOverlap.setStatusIdExcludeList(new HashSet<>(Set.of(a)));
+        twinService.narrowSearch(overlap, narrowOverlap);
+        assertEquals(Set.of(a, b), overlap.getStatusIdExcludeList());
+    }
+
+    @Test
+    void excludeBooleanMapsNarrowByUnion() {
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+
+        // keys are unioned — a dropped main-only key would silently drop its exclusion
+        TwinClassFieldSearch main = new TwinClassFieldSearch()
+                .setTwinClassIdExcludeMap(new HashMap<>(Map.of(a, true)));
+        TwinClassFieldSearch narrow = new TwinClassFieldSearch()
+                .setTwinClassIdExcludeMap(new HashMap<>(Map.of(b, false)));
+        fieldService.narrowSearch(main, narrow);
+        assertEquals(Map.of(a, true, b, false), main.getTwinClassIdExcludeMap());
+
+        // on a colliding key the wider exclusion scope wins (true = exclude with extends hierarchy)
+        TwinClassFieldSearch colliding = new TwinClassFieldSearch()
+                .setTwinClassIdExcludeMap(new HashMap<>(Map.of(a, false)));
+        TwinClassFieldSearch narrowTrue = new TwinClassFieldSearch()
+                .setTwinClassIdExcludeMap(new HashMap<>(Map.of(a, true)));
+        fieldService.narrowSearch(colliding, narrowTrue);
+        assertEquals(Map.of(a, true), colliding.getTwinClassIdExcludeMap());
+    }
+
+    @Test
+    void adoptedNarrowValuesAreCopied() {
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+
+        // an adopted set is copied: mutating the result must not pollute the caller's narrow object
+        // (a narrow search instance is reused downstream — main + heads + concat children)
+        Set<UUID> narrowSet = new HashSet<>(Set.of(a));
+        BasicSearch narrow = new BasicSearch();
+        narrow.setStatusIdExcludeList(narrowSet);
+        BasicSearch main = new BasicSearch();
+        twinService.narrowSearch(main, narrow);
+        assertNotSame(narrowSet, main.getStatusIdExcludeList());
+        main.getStatusIdExcludeList().add(b);
+        assertEquals(Set.of(a), narrow.getStatusIdExcludeList());
+
+        // an adopted map is deep-copied down to the value sets
+        UUID l1 = UUID.randomUUID();
+        Map<UUID, Set<UUID>> narrowMap = new HashMap<>(Map.of(l1, new HashSet<>(Set.of(a))));
+        BasicSearch narrowLinks = new BasicSearch();
+        narrowLinks.setDstLinksAnyOfList(narrowMap);
+        BasicSearch emptyMain = new BasicSearch();
+        twinService.narrowSearch(emptyMain, narrowLinks);
+        assertNotSame(narrowMap, emptyMain.getDstLinksAnyOfList());
+        assertNotSame(narrowMap.get(l1), emptyMain.getDstLinksAnyOfList().get(l1));
+        emptyMain.getDstLinksAnyOfList().get(l1).add(b);
+        assertEquals(Set.of(a), narrowLinks.getDstLinksAnyOfList().get(l1));
+    }
+
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void unsupportedMapValueTypeFailsScan() {
+        // a @SearchFilter map whose value type is neither Set nor Boolean fails fast at scan time —
+        // the legacy silent fallback to Boolean semantics resurfaced as a ClassCastException mid-request
+        class BadMapSearch extends BasicSearch {
+            @SearchFilter
+            Map<UUID, List<UUID>> unsupported;
+        }
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> twinService.narrowSearch(new BadMapSearch(), new BadMapSearch()));
+        assertTrue(e.getMessage().contains("unsupported"));
+
+        // a raw map has no resolvable value type at all
+        class RawMapSearch extends BasicSearch {
+            @SearchFilter
+            Map raw;
+        }
+        assertThrows(IllegalStateException.class,
+                () -> twinService.narrowSearch(new RawMapSearch(), new RawMapSearch()));
+    }
+
+    @Test
+    void linkMapWithoutArityNameFailsScan() {
+        // the AnyOf/AllOf arity of a link map is derived from the field name — a name that matches
+        // neither convention fails fast instead of silently picking a narrowing mode
+        class WeirdLinkSearch extends BasicSearch {
+            @SearchFilter
+            Map<UUID, Set<UUID>> linksWhatever;
+        }
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> twinService.narrowSearch(new WeirdLinkSearch(), new WeirdLinkSearch()));
+        assertTrue(e.getMessage().contains("linksWhatever"));
     }
 }

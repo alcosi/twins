@@ -1,5 +1,7 @@
 package org.twins.core.service;
 
+import lombok.extern.slf4j.Slf4j;
+import org.cambium.common.date.DataTimeRange;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.math.LongRange;
@@ -48,6 +50,7 @@ import static org.cambium.common.util.SetUtils.narrowSet;
  * @param <GF> entity group field type (a group enum for most entities, {@code UUID} field ids
  *             for twin) — the GF of the free-search service; types {@code /group} groupFields
  */
+@Slf4j
 public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P extends ConfiguredSearchPredicate, R extends EntitySearch<E> & ConfiguredSearchHolder<S>, E, SF, GF>
         extends EntitySecureFindServiceImpl<S> {
 
@@ -281,12 +284,14 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
         return entitySearchService().count(search);
     }
 
-    // Generic narrowing over @SearchFilter fields. Narrowed types: Set, Ternary,
-    // Map<UUID, Boolean> (map entries carry a Boolean flag, narrowed with Boolean.TRUE semantics),
-    // Map<UUID, Set<UUID>> (key-wise intersect, main-only keys survive), range types (intersection:
-    // DataTimeRange, IntegerRange, LongRange), TwinFieldFilter (CNF clause append). Fields of any
-    // other type (hierarchy objects, composite lists) are skipped — the annotation marks them as
-    // filter fields, but narrowing for them is not implemented yet.
+    // Generic narrowing over @SearchFilter fields. Narrowed types: Set (intersection; union for
+    // exclude=true fields — intersecting exclusions would drop them and widen the result), Ternary,
+    // Map<UUID, Boolean> (flag-wise; exclude=true maps union keys), Map<UUID, Set<UUID>> link maps
+    // (the mode is derived from the AnyOf/AllOf field name + the exclude attribute), range types
+    // (intersection: DataTimeRange, IntegerRange, LongRange), TwinFieldFilter (CNF clause append).
+    // An annotated field of any other type is skipped with a scan-time warning; a map with an
+    // unresolvable value type fails the scan — silent narrowing skips resurface as FE-visible
+    // "filter ignored" bugs, so they must stay loud.
 
     private static final Map<Class<?>, List<FieldNarrowing>> NARROWING_CACHE = new ConcurrentHashMap<>();
 
@@ -297,10 +302,13 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
                 if (field.isSynthetic() || Modifier.isStatic(field.getModifiers()) || !field.isAnnotationPresent(SearchFilter.class))
                     continue;
                 FieldNarrowing fieldNarrowing = fieldNarrowingFor(field);
-                if (fieldNarrowing != null) {
-                    field.setAccessible(true);
-                    result.add(fieldNarrowing);
+                if (fieldNarrowing == null) {
+                    log.warn("{}: @SearchFilter field of unsupported type is skipped by narrowing: {} — extend fieldNarrowingFor or remove the annotation",
+                            searchClass.getSimpleName(), field);
+                    continue;
                 }
+                field.setAccessible(true);
+                result.add(fieldNarrowing);
             }
         }
         return List.copyOf(result);
@@ -308,15 +316,16 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static FieldNarrowing fieldNarrowingFor(Field field) {
+        boolean exclude = field.getAnnotation(SearchFilter.class).exclude();
         Class<?> type = field.getType();
         if (Set.class.isAssignableFrom(type))
-            return (main, narrow) -> writeField(field, main, narrowSet((Set) readField(field, main), (Set) readField(field, narrow)));
+            return (main, narrow) -> writeField(field, main, narrowSet((Set) readField(field, main), (Set) readField(field, narrow), exclude));
         if (Ternary.class.isAssignableFrom(type))
             return (main, narrow) -> writeField(field, main, TernaryUtils.narrow((Ternary) readField(field, main), (Ternary) readField(field, narrow)));
         if (Map.class.isAssignableFrom(type))
-            return mapNarrowingFor(field);
+            return mapNarrowingFor(field, exclude);
         if (DataTimeRange.class.isAssignableFrom(type))
-            return (main, narrow) -> writeField(field, main, DateUtils.narrowDataTimeRange((DataTimeRange) readField(field, main), (DataTimeRange) readField(field, narrow)));
+            return (main, narrow) -> writeField(field, main, RangeUtils.narrowDataTimeRange((DataTimeRange) readField(field, main), (DataTimeRange) readField(field, narrow)));
         if (IntegerRange.class.isAssignableFrom(type))
             return (main, narrow) -> writeField(field, main, RangeUtils.narrowIntegerRange((IntegerRange) readField(field, main), (IntegerRange) readField(field, narrow)));
         if (LongRange.class.isAssignableFrom(type))
@@ -327,16 +336,43 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
     }
 
     /**
-     * Map narrowing depends on the value type: {@code Map<UUID, Boolean>} narrows flag-wise,
-     * {@code Map<UUID, Set<UUID>>} narrows key-wise with set intersection. An unresolvable value
-     * type keeps the legacy default — Boolean semantics.
+     * Map narrowing depends on the value type: {@code Map<UUID, Boolean>} narrows flag-wise
+     * (exclude maps union the keys — a dropped key would silently drop its exclusion),
+     * {@code Map<UUID, Set<UUID>>} link maps narrow key-wise per {@link #linkMapAddsKeys} with
+     * colliding values intersected (include) or unioned (exclude). An unresolvable value type fails
+     * the scan — the previous silent fallback to Boolean semantics resurfaced as a
+     * ClassCastException mid-request.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static FieldNarrowing mapNarrowingFor(Field field) {
+    private static FieldNarrowing mapNarrowingFor(Field field, boolean exclude) {
         Class<?> valueClass = mapValueClass(field);
-        if (valueClass != null && Set.class.isAssignableFrom(valueClass))
-            return (main, narrow) -> writeField(field, main, MapUtils.narrowMapOfSets((Map<UUID, Set<UUID>>) readField(field, main), (Map<UUID, Set<UUID>>) readField(field, narrow)));
-        return (main, narrow) -> writeField(field, main, MapUtils.narrowMapOfBooleans((Map<UUID, Boolean>) readField(field, main), (Map<UUID, Boolean>) readField(field, narrow), Boolean.TRUE));
+        if (valueClass != null && Set.class.isAssignableFrom(valueClass)) {
+            boolean addNarrowOnlyKeys = linkMapAddsKeys(field);
+            return (main, narrow) -> writeField(field, main, MapUtils.narrowMapOfSets((Map<UUID, Set<UUID>>) readField(field, main), (Map<UUID, Set<UUID>>) readField(field, narrow), addNarrowOnlyKeys, exclude));
+        }
+        if (valueClass != null && Boolean.class.isAssignableFrom(valueClass))
+            return exclude
+                    ? (main, narrow) -> writeField(field, main, MapUtils.narrowExcludeMapOfBooleans((Map<UUID, Boolean>) readField(field, main), (Map<UUID, Boolean>) readField(field, narrow)))
+                    : (main, narrow) -> writeField(field, main, MapUtils.narrowMapOfBooleans((Map<UUID, Boolean>) readField(field, main), (Map<UUID, Boolean>) readField(field, narrow), Boolean.TRUE));
+        throw new IllegalStateException("Unsupported @SearchFilter map value type <" + valueClass + "> on "
+                + field.getDeclaringClass().getSimpleName() + "." + field.getName()
+                + " — supported: Map<UUID, Boolean>, Map<UUID, Set<UUID>>; extend mapNarrowingFor");
+    }
+
+    /**
+     * Link-map arity from the API-contract field name: AllOf maps AND their keys (a narrow-only key
+     * is one more AND-ed predicate — a restriction, so it is added); AnyOf maps OR their keys (a
+     * new key would be a new OR alternative — an extension, so narrow-only keys are dropped).
+     * Fail-fast keeps the naming convention explicit.
+     */
+    private static boolean linkMapAddsKeys(Field field) {
+        String name = field.getName();
+        if (name.contains("AllOf"))
+            return true;
+        if (name.contains("AnyOf"))
+            return false;
+        throw new IllegalStateException("Cannot derive link-map arity (AnyOf/AllOf) from @SearchFilter field name: "
+                + field.getDeclaringClass().getSimpleName() + "." + name);
     }
 
     private static Class<?> mapValueClass(Field field) {

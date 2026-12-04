@@ -1,6 +1,6 @@
 package org.twins.core.mappers.rest;
 
-import org.cambium.common.util.DataTimeRange;
+import org.cambium.common.date.DataTimeRange;
 import org.springframework.stereotype.Component;
 import org.twins.core.dto.rest.DataTimeRangeDTOv1;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
