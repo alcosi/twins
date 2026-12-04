@@ -40,7 +40,7 @@ public class TwinFinderByFieldLastChangeBeforeGiven extends TwinFinder {
     private final TwinClassFieldService twinClassFieldService;
 
     @Override
-    public void concatSearch(Properties properties, TwinSearch twinSearch, Map<String, String> namedParamsMap) throws ServiceException {
+    public void concat(TwinSearch twinSearch, Properties properties, Map<String, String> namedParamsMap) throws ServiceException {
         TwinClassFieldEntity field = twinClassFieldService.findEntitySafe(twinClassFieldId.extract(properties));
         TwinFieldLastChangeSearchBefore condition = new TwinFieldLastChangeSearchBefore()
                 .setLessThenSecondsAgo(secondsAgo.extract(properties));

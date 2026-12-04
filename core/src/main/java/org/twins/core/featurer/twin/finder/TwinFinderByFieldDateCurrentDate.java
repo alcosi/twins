@@ -68,7 +68,7 @@ public class TwinFinderByFieldDateCurrentDate extends TwinFinder {
     private final AuthService authService;
 
     @Override
-    public void concatSearch(Properties properties, TwinSearch twinSearch, Map<String, String> namedParamsMap) throws ServiceException {
+    public void concat(TwinSearch twinSearch, Properties properties, Map<String, String> namedParamsMap) throws ServiceException {
         TwinClassFieldEntity field = twinClassFieldService.findEntitySafe(twinClassFieldId.extract(properties));
         FieldTyper fieldTyper = twinClassFieldService.checkValueType(field, FieldValueDate.class);
         if (!fieldTyper.getTwinFieldSearch().isAssignableFrom(TwinFieldValueSearchDate.class))
