@@ -18,31 +18,31 @@ public class TwinStatusSearch extends EntitySearch<TwinStatusEntity> implements 
     @SearchFilter
     private Set<UUID> idList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> idExcludeList;
 
     @SearchFilter
     private Map<UUID, Boolean> twinClassIdMap;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Map<UUID, Boolean> twinClassIdExcludeMap;
 
     @SearchFilter
     private Set<String> keyLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> keyNotLikeList;
 
     @SearchFilter
     private Set<String> nameI18nLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> nameI18nNotLikeList;
 
     @SearchFilter
     private Set<String> descriptionI18nLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> descriptionI18nNotLikeList;
 
     @SearchFilter

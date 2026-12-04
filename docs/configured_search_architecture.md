@@ -111,15 +111,30 @@ Twin adds one level of indirection: the header selects a `TwinSearchExecutor` fe
 
 ## Narrow semantics
 
-Narrowing is a **restriction, never an extension** — the client can only shrink the configured search's result set. The base `ConfiguredSearchService.narrowSearch(mainSearch, narrowSearch)` (null-safe) narrows every field annotated with **`@SearchFilter`** — fields are scanned once per search class (walk the class hierarchy) and cached in a static map inside the base service:
+Narrowing is a **restriction, never an extension** — the client can only shrink the configured search's result set. The base `ConfiguredSearchService.narrowSearch(mainSearch, narrowSearch)` (null-safe) narrows every field annotated with **`@SearchFilter`** — fields are scanned once per search class (walk the class hierarchy) and cached in a static map inside the base service. The annotation carries an `exclude` flag for NOT-semantics fields (`...ExcludeList`, `...NotLikeList`, `...ExcludeMap`, `...NoAnyOfList`, `...NoAllOfList`): intersecting exclusions would silently drop some of them and widen the result, so exclude fields narrow by **union** instead:
 
-- `Set` fields: `SetUtils.narrowSet` — intersect (empty main = take narrow, i.e. main was "no restriction").
+- `Set` fields: `SetUtils.narrowSet(..., exclude)` — intersect for include fields (empty main = take narrow, i.e. main was "no restriction"; an empty intersection keeps main — a narrowing conflict never produces an empty result), union for `exclude = true` fields.
 - `Ternary` fields: `TernaryUtils.narrow`.
-- `Map<UUID,Boolean>` fields: `MapUtils.narrowMapOfBooleans(..., Boolean.TRUE)`.
-- Anything the scan cannot express: override `narrowSearchSpecific(mainSearch, narrowSearch)` in the config service (e.g. `UserSearchConfigService` narrows `childTwinSearches` there).
-- twin also narrows `Map<UUID,Set<UUID>>` link filters.
+- `Map<UUID,Boolean>` fields: include maps narrow flag-wise via `MapUtils.narrowMapOfBooleans(..., Boolean.TRUE)`; `exclude = true` maps (`twinClassIdExcludeMap`) union the keys via `MapUtils.narrowExcludeMapOfBooleans` — a dropped key would silently drop its exclusion, and on a colliding key the wider scope wins (`true` = exclude with the extends hierarchy).
+- `Map<UUID,Set<UUID>>` link maps: the mode is derived from the field name (`AnyOf`/`AllOf`, fail-fast otherwise) plus the `exclude` flag:
 
-Fields of unsupported types (`IntegerRange`, `LongRange`, `DataTimeRange`, hierarchy objects) are silently skipped by the scan — the annotation still marks them as filter fields, but narrowing is not implemented for them yet (e.g. `TwinClassSearch.twinCounterRange`). Since every filter field is annotated, "forgot to list the field" bugs (e.g. a `freezeIdList` that silently was not narrowed) are impossible by construction.
+  | mode | keys | colliding values |
+  |---|---|---|
+  | `AnyOf` (OR-ed keys) | narrow-only keys dropped (a new OR alternative would extend) | intersect |
+  | `AllOf` (AND-ed keys) | narrow-only keys added (one more AND-ed predicate restricts) | intersect |
+  | `NoAnyOf` (exclude, OR-ed keys) | narrow-only keys dropped | union; an empty set is a wildcard ("no such link at all") — the strongest exclusion, it wins |
+  | `NoAllOf` (exclude, AND-ed keys) | narrow-only keys added | union, wildcard wins |
+
+  Main-only keys always survive — a narrow must never drop a configured restriction.
+- Range fields (`DataTimeRange` — twin `createdAt`, comment `createdAt`/`updatedAt`; `IntegerRange` — twin class `twinCounterRange`; `LongRange` — twin class field `orderRange`): intersection (latest `from` / earliest `to` via `DateUtils.narrowDataTimeRange` / `RangeUtils.narrowIntegerRange` / `narrowLongRange`; disjoint ranges keep main, the same soft-conflict convention as `narrowSet`).
+- `TwinFieldFilter` fields (twin `fieldsFilter`): narrow clauses are appended — CNF, AND over OR-clauses, so appending is a pure restriction.
+- Anything the scan cannot express: override `narrowSearchSpecific(mainSearch, narrowSearch)` in the config service (e.g. `UserSearchConfigService` narrows `childTwinSearches` there). Twin needs no hook — all its filter fields are annotated.
+
+Adopted values are always **copied**, never taken by reference: the narrow object is reused downstream (main + head + concat children of the twin executor pipeline) and mutable filters pass through mutators (e.g. `detectSystemClassSearchCheck` adds exclude entries in place) — adoption by reference would let one branch pollute the shared narrow.
+
+The twin executor pipeline narrows through the same scan: `TwinSearchConfigService.narrowTwinSearch` calls the base `narrowSearchFields` hook directly, because it also serves head searches, whose type is `TwinSearch` rather than `BasicSearch`.
+
+Fields of unsupported types (hierarchy objects, composite lists like `spaceRoleUsersList`) are skipped with a scan-time **WARN** — a narrowing skip resurfaces as an FE-visible "filter ignored" bug, so it must stay loud. A `Map` whose value type resolves to neither `Set` nor `Boolean` (or cannot be resolved at all) **fails the scan** — the legacy silent fallback to Boolean semantics resurfaced as a `ClassCastException` mid-request. Both checks run once per class at first use; a broken field fails every configured search of that entity until fixed.
 
 ## REST API pattern
 
@@ -187,7 +202,7 @@ Checklist per entity `<X>` (existing free-search service `<X>SearchService exten
    - insert the UNLIMITED row (`domain_id = null`), register its UUID in `SystemIds`.
 2. **DAO**: `<X>SearchEntity` (implements `ConfiguredSearch` — two delegate getters for the sorter columns), `<X>SearchPredicateEntity` (implements `ConfiguredSearchPredicate`; SpecOnly back-reference, `@FieldNameConstants`), two `CrudRepository` interfaces with `findBy<X>SearchId`.
 3. **Featurers**: thin subclasses `<X>Finder extends SearchFinder<<X>Search>` and `<X>Sorter extends SearchSorter<<X>Entity>` with the `@FeaturerType` annotation, plus at least one stub implementation each.
-4. **Domain search**: add `<X>SearchEntity configuredSearch` and `boolean emptySearch` fields to `<X>Search`, `implements ConfiguredSearchHolder<<X>SearchEntity>`, and annotate every narrowable filter field with `@SearchFilter`.
+4. **Domain search**: add `<X>SearchEntity configuredSearch` and `boolean emptySearch` fields to `<X>Search`, `implements ConfiguredSearchHolder<<X>SearchEntity>`, and annotate every narrowable filter field with `@SearchFilter` — with `exclude = true` for NOT-semantics fields (exclusion lists/maps, `NotLike`, `NoAnyOf`/`NoAllOf` link maps), so they narrow by union instead of intersection.
 5. **Config service**: `<X>SearchConfigService extends ConfiguredSearchService<<X>SearchEntity, <X>SearchPredicateEntity, <X>Search, <X>Entity, <X>SortField, <X>GroupField>>` — the whole flow comes from the base (`findConfigured` + default `runConfiguredSearch`); implement the hooks: the 4 `EntitySecureFindServiceImpl` overrides (`isEntityReadDenied` = domain check), `unlimitedSearchId()`, `entitySearchService()` (return the `<X>SearchService` — mandatory; the base takes `newSearch()`, `createFilterSpecification()`, `createSortSpecification()` and the default sort fallback from it), `loadPredicates()`, `finderClass()`, `sorterClass()`, `searchExecutor()` (the entity repository). `runFreeSearch()` defaults to `<X>SearchService.search` and `runConfiguredSearch()` to filter spec + sorter + page fetch — override either only for a non-standard execution shape; entity-specific filter extras (subqueries, cross-entity conditions) belong in `<X>SearchService.createFilterSpecification` instead (see how `UserSearchService` weaves childTwinSearches there), and `narrowSearchSpecific()` only for narrowing the generic `@SearchFilter` scan cannot express. `authService`/`featurerService` are inherited from the base.
 6. **Search service**: untouched — no configured-search code there.
 7. **DTO + mapper**: `<X>SearchConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 { narrow }` (`params` comes from the shared base); reuse the existing free-search DTO for `narrow` and its reverse mapper.

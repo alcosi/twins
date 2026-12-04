@@ -22,7 +22,7 @@ public class TwinClassSearch extends EntitySearch<TwinClassEntity> implements Co
     @SearchFilter
     private Set<UUID> twinClassIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> twinClassIdExcludeList;
 
     @SearchFilter
@@ -31,49 +31,49 @@ public class TwinClassSearch extends EntitySearch<TwinClassEntity> implements Co
     @SearchFilter
     private Set<String> nameI18nLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> nameI18nNotLikeList;
 
     @SearchFilter
     private Set<String> descriptionI18nLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> descriptionI18nNotLikeList;
 
     @SearchFilter
     private Set<String> externalIdLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> externalIdNotLikeList;
 
     @SearchFilter
     private Set<OwnerType> ownerTypeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<OwnerType> ownerTypeExcludeList;
 
     @SearchFilter
     private Set<UUID> markerDatalistIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> markerDatalistIdExcludeList;
 
     @SearchFilter
     private Set<UUID> flavorDatalistIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> flavorDatalistIdExcludeList;
 
     @SearchFilter
     private Set<UUID> tagDatalistIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> tagDatalistIdExcludeList;
 
     @SearchFilter
     private Set<UUID> freezeIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> freezeIdExcludeList;
 
     @SearchFilter
@@ -106,13 +106,13 @@ public class TwinClassSearch extends EntitySearch<TwinClassEntity> implements Co
     @SearchFilter
     private Set<UUID> viewPermissionIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> viewPermissionIdExcludeList;
 
     @SearchFilter
     private Set<UUID> createPermissionIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> createPermissionIdExcludeList;
 
     @SearchFilter
@@ -127,13 +127,13 @@ public class TwinClassSearch extends EntitySearch<TwinClassEntity> implements Co
     @SearchFilter
     private Set<UUID> breadCrumbsFaceIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> breadCrumbsFaceIdExcludeList;
 
     @SearchFilter
     private Set<UUID> pageFaceIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> pageFaceIdExcludeList;
 
     private HierarchySearch headHierarchyChildsForTwinClassSearch;

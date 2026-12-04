@@ -21,67 +21,67 @@ public class TwinClassFieldSearch extends EntitySearch<TwinClassFieldEntity> imp
     @SearchFilter
     private Set<UUID> idList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> idExcludeList;
 
     @SearchFilter
     private Map<UUID, Boolean> twinClassIdMap;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Map<UUID, Boolean> twinClassIdExcludeMap;
 
     @SearchFilter
     private Set<String> keyLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> keyNotLikeList;
 
     @SearchFilter
     private Set<String> nameI18nLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> nameI18nNotLikeList;
 
     @SearchFilter
     private Set<String> descriptionI18nLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> descriptionI18nNotLikeList;
 
     @SearchFilter
     private Set<String> externalIdLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> externalIdNotLikeList;
 
     @SearchFilter
     private Set<Integer> fieldTyperIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<Integer> fieldTyperIdExcludeList;
 
     @SearchFilter
     private Set<Integer> fieldInitiatorIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<Integer> fieldInitiatorIdExcludeList;
 
     @SearchFilter
     private Set<Integer> twinSorterIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<Integer> twinSorterIdExcludeList;
 
     @SearchFilter
     private Set<UUID> viewPermissionIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> viewPermissionIdExcludeList;
 
     @SearchFilter
     private Set<UUID> editPermissionIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> editPermissionIdExcludeList;
 
     @SearchFilter
@@ -105,6 +105,7 @@ public class TwinClassFieldSearch extends EntitySearch<TwinClassFieldEntity> imp
     @SearchFilter
     private Ternary hasProjectionFields;
 
+    @SearchFilter
     private LongRange orderRange;
     private boolean excludeSystemFields = true;
     private boolean emptySearch = false;
