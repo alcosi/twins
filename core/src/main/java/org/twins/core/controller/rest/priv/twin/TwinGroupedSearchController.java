@@ -59,7 +59,7 @@ public class TwinGroupedSearchController extends ApiController {
         try {
             TwinGroupedSearchResult result = twinGroupedSearchService.search(twinGroupedSearchDTOReverseMapper.convert(request));
             rs
-                    .setGroups(twinGroupedSearchGroupRestDTOMapper.convertCollection(result.getGroups(), mapperContext))
+                    .setGroups(twinGroupedSearchGroupRestDTOMapper.convertCollection(result.getSortedGroups(), mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);

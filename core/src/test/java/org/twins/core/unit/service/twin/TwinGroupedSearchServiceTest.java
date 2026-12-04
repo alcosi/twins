@@ -306,6 +306,249 @@ class TwinGroupedSearchServiceTest {
         verify(twinService, never()).findEntitiesSafe(any());
     }
 
+    // --- tree assembly tests (the former TwinTreeAssemblerTest — the algorithm now lives inline in the service) ---
+
+    private static final UUID STATUS = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+    private static final UUID OTHER_STATUS = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+    private static final UUID UNTRANSLATED_STATUS = UUID.fromString("00000000-0000-0000-0000-0000000000a3");
+    private static final UUID ANN = UUID.fromString("00000000-0000-0000-0000-0000000000b1");
+    private static final UUID BOB = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
+    private static final UUID LINK_FIELD_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
+    private static final UUID DST_1 = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
+    private static final UUID DST_2 = UUID.fromString("00000000-0000-0000-0000-0000000000d2");
+    private static final UUID STATUS_FIELD_ID = UUID.randomUUID();
+    private static final UUID ASSIGNEE_FIELD_ID = UUID.randomUUID();
+
+    @Test
+    void nestsStatusAssigneeAndLinkAndCountsALeafOnceInTheParents() throws Exception {
+        TwinEntity task = withLinks(task(1, STATUS, ANN), DST_1, DST_2);
+        TwinEntity other = task(2, OTHER_STATUS, BOB);
+        stubLevelFieldLoad();
+        stubTreeFieldValues(Map.of(STATUS, "aaa", OTHER_STATUS, "bbb"), Map.of(), Map.of());
+        stubLocale();
+        stubTranslations();
+        stubSortFetch(List.of(task, other));
+
+        TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(STATUS_FIELD_ID), level(ASSIGNEE_FIELD_ID), level(LINK_FIELD_ID))));
+
+        List<TwinGroup> roots = result.getSortedGroups();
+        assertEquals(List.of(STATUS, OTHER_STATUS), keys(roots));
+        assertEquals(1, roots.get(0).getCount());
+        // the task rides in two link branches at the third level: each parent counts it once
+        assertEquals(2, roots.get(0).getGroups().stream().flatMap(group -> group.getGroups().stream()).mapToInt(TwinGroup::getCount).sum());
+        assertEquals(List.of(task.getId(), task.getId()), roots.get(0).getGroups().get(0).getGroups().stream()
+                .flatMap(group -> group.getTwins().stream()).map(TwinEntity::getId).toList());
+        assertNull(roots.get(1).getGroups().get(0).getGroups().get(0).getKey());
+    }
+
+    @Test
+    void oneCriterionPutsTwinsOnTheRoot() throws Exception {
+        TwinEntity ann = task(1, STATUS, ANN);
+        TwinEntity unassigned = task(2, STATUS, null);
+        stubLevelFieldLoad();
+        stubTreeFieldValues(Map.of(), Map.of(), Map.of(ANN, "Ann"));
+        stubLocale();
+        stubTranslations();
+        stubSortFetch(List.of(ann, unassigned));
+
+        TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(ASSIGNEE_FIELD_ID))));
+
+        List<TwinGroup> roots = result.getGroups();
+        assertEquals(Arrays.asList(ANN, null), keys(roots));
+        assertEquals(List.of(ann.getId()), roots.get(0).getTwins().stream().map(TwinEntity::getId).toList());
+        assertNull(roots.get(0).getGroups());
+        assertEquals(1, roots.get(1).getCount());
+    }
+
+    @Test
+    void rootLinkCountsTheSameLeafInEachRoot() throws Exception {
+        TwinEntity task = withLinks(task(1, STATUS, ANN), DST_1, DST_2);
+        stubLevelFieldLoad();
+        stubTreeFieldValues(Map.of(), Map.of(), Map.of());
+        stubLocale();
+        stubTranslations();
+        stubSortFetch(List.of(task));
+
+        TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(LINK_FIELD_ID))));
+
+        List<TwinGroup> roots = result.getGroups();
+        assertEquals(2, roots.size());
+        assertEquals(1, roots.get(0).getCount());
+        assertEquals(1, roots.get(1).getCount());
+        assertEquals(2, roots.stream().mapToInt(TwinGroup::getCount).sum());
+    }
+
+    @Test
+    void duplicateLeavesAreKeptOnceAndPreserveMemberOrder() throws Exception {
+        TwinEntity first = task(1, STATUS, BOB);
+        TwinEntity second = task(2, STATUS, ANN);
+        TwinEntity third = task(3, STATUS, BOB);
+        stubLevelFieldLoad();
+        stubTreeFieldValues(Map.of(), Map.of(), Map.of(ANN, "Ann", BOB, "Bob"));
+        stubLocale();
+        stubTranslations();
+        // the fetch order is the member order; the duplicated first twin must not land twice
+        stubSortFetch(List.of(first, second, first, third));
+
+        TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(ASSIGNEE_FIELD_ID))));
+
+        List<TwinGroup> roots = result.getGroups();
+        assertEquals(List.of(ANN, BOB), keys(roots));
+        assertEquals(List.of(second.getId()),
+                roots.get(0).getTwins().stream().map(TwinEntity::getId).toList());
+        assertEquals(List.of(first.getId(), third.getId()),
+                roots.get(1).getTwins().stream().map(TwinEntity::getId).toList());
+        assertEquals(2, roots.get(1).getCount());
+    }
+
+    @Test
+    void nullKeyIsLastForValueSortInBothDirections() throws Exception {
+        TwinEntity unassigned = task(1, STATUS, null);
+        TwinEntity ann = task(2, STATUS, ANN);
+        TwinEntity bob = task(3, STATUS, BOB);
+        stubLevelFieldLoad();
+        stubTreeFieldValues(Map.of(), Map.of(), Map.of(ANN, "Ann", BOB, "Bob"));
+        stubLocale();
+        stubTranslations();
+        stubSortFetch(List.of(unassigned, ann, bob));
+
+        TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(ASSIGNEE_FIELD_ID))));
+        assertEquals(Arrays.asList(ANN, BOB, null), keys(result.getGroups()));
+
+        result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(ASSIGNEE_FIELD_ID).setDirection(SortDirection.DESC))));
+        assertEquals(Arrays.asList(BOB, ANN, null), keys(result.getGroups()));
+
+        // equal values fall back to the key, so the order stays deterministic
+        stubTreeFieldValues(Map.of(), Map.of(), Map.of(ANN, "Ann", BOB, "Ann"));
+        result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(ASSIGNEE_FIELD_ID).setDirection(SortDirection.DESC))));
+        assertEquals(Arrays.asList(ANN, BOB, null), keys(result.getGroups()));
+    }
+
+    @Test
+    void valueSortComparesTheLocalizedStatusNameWithTheBusinessKeyFallback() throws Exception {
+        UUID doneI18n = UUID.fromString("00000000-0000-0000-0000-0000000000e1");
+        UUID pendingI18n = UUID.fromString("00000000-0000-0000-0000-0000000000e2");
+        // statuses have no name column: the display name is the translation, the key is the fallback
+        stubLevelFieldLoad();
+        stubTreeFieldValues(
+                Map.of(STATUS, "zzz", OTHER_STATUS, "aaa", UNTRANSLATED_STATUS, "mmm"),
+                Map.of(STATUS, doneI18n, OTHER_STATUS, pendingI18n), Map.of());
+        stubLocale();
+        when(i18nService.translateToLocale(anySet(), any(Locale.class)))
+                .thenReturn(Map.of(doneI18n, "Done", pendingI18n, "Pending"));
+        stubSortFetch(List.of(task(1, STATUS, ANN), task(2, OTHER_STATUS, ANN), task(3, UNTRANSLATED_STATUS, ANN)));
+
+        TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(STATUS_FIELD_ID))));
+
+        // "Done" < "Pending" < "mmm" (no translation falls back to the business key), while the raw
+        // business keys would order aaa, mmm, zzz
+        assertEquals(List.of(STATUS, OTHER_STATUS, UNTRANSLATED_STATUS), keys(result.getGroups()));
+    }
+
+    @Test
+    void countSortUsesSizeThenKeyAndKeepsALargerEmptyGroupFirst() throws Exception {
+        TwinEntity unassigned1 = task(1, STATUS, null);
+        TwinEntity unassigned2 = task(4, STATUS, null);
+        TwinEntity ann = task(2, STATUS, ANN);
+        stubLevelFieldLoad();
+        stubTreeFieldValues(Map.of(), Map.of(), Map.of(ANN, "Ann", BOB, "Bob"));
+        stubLocale();
+        stubTranslations();
+        stubSortFetch(List.of(unassigned1, ann, unassigned2));
+
+        TwinGroupedSearchResult result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(ASSIGNEE_FIELD_ID).setSort(GroupSort.COUNT).setDirection(SortDirection.DESC))));
+        assertEquals(Arrays.asList(null, ANN), keys(result.getGroups()));
+
+        TwinEntity bob = task(3, STATUS, BOB);
+        stubSortFetch(List.of(ann, bob));
+        result = service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(ASSIGNEE_FIELD_ID).setSort(GroupSort.COUNT).setDirection(SortDirection.DESC))));
+        assertEquals(List.of(ANN, BOB), keys(result.getGroups()));
+    }
+
+    private static TwinGroupLevel level(UUID fieldId) {
+        return new TwinGroupLevel()
+                .setTwinClassFieldId(fieldId)
+                .setSort(GroupSort.VALUE)
+                .setDirection(SortDirection.ASC);
+    }
+
+    private static TwinEntity task(int suffix, UUID statusId, UUID assignerUserId) {
+        return new TwinEntity()
+                .setId(UUID.fromString("00000000-0000-0000-0000-00000000000" + suffix))
+                .setTwinStatusId(statusId)
+                .setAssignerUserId(assignerUserId);
+    }
+
+    private static TwinEntity withLinks(TwinEntity twin, UUID... dstIds) {
+        List<TwinEntity> items = new ArrayList<>();
+        for (UUID dstId : dstIds) {
+            items.add(new TwinEntity().setId(dstId));
+        }
+        twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
+        twin.getFieldValuesKit().add(new FieldValueLink(new TwinClassFieldEntity().setId(LINK_FIELD_ID))
+                .setForwardLink(true)
+                .setItems(items));
+        return twin;
+    }
+
+    private static List<UUID> keys(List<TwinGroup> groups) {
+        return groups.stream().map(group -> (UUID) group.getKey()).toList();
+    }
+
+    /** The fetch stub: no member order to assert, the twins come back exactly as given. */
+    private void stubSortFetch(List<TwinEntity> twins) throws Exception {
+        when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
+        when(twinSearchService.findAllUnpaged(any(), any(), anyLong())).thenReturn(twins);
+    }
+
+    /**
+     * The three-field reader behind the tree-shape tests: the status column becomes a status value
+     * with a business key (and an i18n id when the test localizes it), the assignee column a user
+     * value with a name, the link field reads the kit.
+     */
+    private void stubTreeFieldValues(Map<UUID, String> statusKeys, Map<UUID, UUID> statusI18nIds, Map<UUID, String> userNames) throws Exception {
+        when(twinFieldService.getFieldValue(any(TwinEntity.class), any(TwinClassFieldEntity.class))).thenAnswer(invocation -> {
+            TwinEntity twin = invocation.getArgument(0);
+            TwinClassFieldEntity field = invocation.getArgument(1);
+            if (STATUS_FIELD_ID.equals(field.getId())) {
+                return twin.getTwinStatusId() == null
+                        ? new FieldValueStatus(field)
+                        : new FieldValueStatus(field).setValue(new TwinStatusEntity()
+                        .setId(twin.getTwinStatusId())
+                        .setKey(statusKeys.get(twin.getTwinStatusId()))
+                        .setNameI18nId(statusI18nIds.get(twin.getTwinStatusId())));
+            }
+            if (ASSIGNEE_FIELD_ID.equals(field.getId())) {
+                return twin.getAssignerUserId() == null
+                        ? new FieldValueUserSingle(field)
+                        : new FieldValueUserSingle(field).setValue(
+                        new UserEntity().setId(twin.getAssignerUserId()).setName(userNames.get(twin.getAssignerUserId())));
+            }
+            FieldValue kitValue = twin.getFieldValuesKit() == null ? null : twin.getFieldValuesKit().get(field.getId());
+            return kitValue != null ? kitValue : new FieldValueLink(field);
+        });
+    }
+
     /**
      * Base and dynamic level fields alike are regular twin_class_field rows; TwinClassFieldService.load
      * is mocked, so the level-to-field fill is simulated here: a bare row per requested id (kit-backed
