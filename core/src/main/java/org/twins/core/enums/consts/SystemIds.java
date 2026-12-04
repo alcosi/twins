@@ -511,6 +511,14 @@ public final class SystemIds {
             public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0062-000000000005");
         }
 
+        public static final class Storage {
+            /** Guards the standalone storage create/update/search endpoints. No DELETE yet — add together with the delete endpoint. */
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0063-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0063-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0063-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0063-000000000004");
+        }
+
         public static final class DomainBusinessAccount {
             public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0036-000000000001");
             public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0036-000000000002");

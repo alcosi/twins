@@ -1,4 +1,4 @@
-package org.twins.core.mappers.rest.resource;
+package org.twins.core.mappers.rest.storage;
 
 import lombok.RequiredArgsConstructor;
 import org.cambium.featurer.FeaturerService;
@@ -28,19 +28,19 @@ public class StorageRestDTOMapper extends RestSimpleDTOMapper<StorageEntity, Sto
             case SHORT -> dst
                     .setId(src.getId())
                     .setDescription(src.getDescription())
-                    .setStorageFeaturerId(src.getStorageFeaturerId());
+                    .setStoragerFeaturerId(src.getStoragerFeaturerId());
             case DETAILED -> dst
                     .setId(src.getId())
                     .setDescription(src.getDescription())
-                    .setStorageFeaturerId(src.getStorageFeaturerId())
+                    .setStoragerFeaturerId(src.getStoragerFeaturerId())
                     // encrypted params (credentials) are never exposed
-                    .setStoragerParams(featurerService.filterEncryptedParams(src.getStorageFeaturerId(), src.getStoragerParams()))
+                    .setStoragerParams(featurerService.filterEncryptedParams(src.getStoragerFeaturerId(), src.getStoragerParams()))
                     .setCreatedAt(src.getCreatedAt() != null ? src.getCreatedAt().toLocalDateTime() : null)
                     .setUpdatedAt(src.getUpdatedAt() != null ? src.getUpdatedAt().toLocalDateTime() : null);
         }
         if (mapperContext.hasModeButNot(FeaturerMode.Storage2FeaturerMode.HIDE)) {
-            dst.setStorageFeaturerId(src.getStorageFeaturerId());
-            featurerParametrizedRestDTOMapper.postpone(src.getStorageFeaturerId(), src.getStoragerParams(),
+            dst.setStoragerFeaturerId(src.getStoragerFeaturerId());
+            featurerParametrizedRestDTOMapper.postpone(src.getStoragerFeaturerId(), src.getStoragerParams(),
                     mapperContext.forkOnPoint(FeaturerMode.Storage2FeaturerMode.SHORT));
         }
     }

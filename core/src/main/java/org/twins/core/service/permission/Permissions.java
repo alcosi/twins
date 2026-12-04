@@ -130,6 +130,12 @@ public enum Permissions {
     RESOURCE_UPDATE(SystemIds.Permission.Resource.UPDATE),
     RESOURCE_DELETE(SystemIds.Permission.Resource.DELETE),
 
+    // STORAGE permissions (standalone storage create/update/search)
+    STORAGE_MANAGE(SystemIds.Permission.Storage.MANAGE),
+    STORAGE_CREATE(SystemIds.Permission.Storage.CREATE),
+    STORAGE_VIEW(SystemIds.Permission.Storage.VIEW),
+    STORAGE_UPDATE(SystemIds.Permission.Storage.UPDATE),
+
     // USER permissions
     USER_MANAGE(SystemIds.Permission.User.MANAGE),
     USER_CREATE(SystemIds.Permission.User.CREATE),
