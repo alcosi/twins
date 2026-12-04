@@ -40,8 +40,9 @@ import static org.mockito.Mockito.*;
  * base and dynamic fields); getFieldValue is the single read point: a base field delegates to the
  * typer's deserializeValue over the wrapped TwinField (the typer loads the twin relation on demand —
  * a no-op when the caller bulk-preloaded it) and caches the value on the twin, dynamic fields come
- * from twin.fieldValuesKit, and an absent value comes back as an undefined value of the field's
- * type, never null.
+ * from twin.fieldValuesKit when the canonical store is loaded and otherwise from the typer's
+ * deserializeValue over the storage slice bulk-filled by TwinService.loadFields, and an absent value
+ * comes back as an undefined value of the field's type, never null.
  */
 class TwinFieldServiceTest extends BaseUnitTest {
 
@@ -195,13 +196,30 @@ class TwinFieldServiceTest extends BaseUnitTest {
     }
 
     @Test
-    void absentDynamicValueComesBackAsTypedEmpty() throws Exception {
+    void absentDynamicValueComesBackAsTypedEmptyWhenTheKitIsLoaded() throws Exception {
         TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
         when(twinService.createFieldValue(any(TwinClassFieldEntity.class))).thenReturn(new FieldValueText(field));
 
         FieldValueText value = assertInstanceOf(FieldValueText.class,
-                twinFieldService.getFieldValue(new TwinEntity().setId(UUID.randomUUID()), field));
+                twinFieldService.getFieldValue(twin, field));
         assertNull(value.getScalarValue());
+    }
+
+    @Test
+    void dynamicFieldDeserializesThroughTheTyperWhenNoFieldValuesKit() throws Exception {
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID()).setFieldTyperFeaturerId(1310);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        FieldValueText text = new FieldValueText(field).setValue("some value");
+        FieldTyper typer = mock(FieldTyper.class);
+        // TwinService.loadFields filled only the field's own storage slice: the typer's
+        // deserializeValue hands the value straight from it (its isLoaded guard stays quiet)
+        when(twinService.wrapField(twin, field)).thenReturn(new TwinField(twin, field));
+        when(featurerService.getFeaturer(1310, FieldTyper.class)).thenReturn(typer);
+        when(typer.deserializeValue(any(TwinField.class))).thenReturn(text);
+
+        assertSame(text, twinFieldService.getFieldValue(twin, field));
     }
 
     /** A base column field row whose typer resolves to TwinFieldStorageTwin (the metadata path). */

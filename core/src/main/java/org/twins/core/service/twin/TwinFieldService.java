@@ -45,15 +45,18 @@ public class TwinFieldService {
 
     /**
      * The current value of one field on one twin — the single read point for twin grouping
-     * (TwinGroupLevel.extractKeys). A dynamic field reads twin.fieldValuesKit (filled by
-     * TwinService.loadFieldsValues); an absent value comes back as an undefined value of the field's
-     * type, never null, so the group key type survives even without a value. A base field delegates
-     * to its field typer's deserializeValue over a wrapped TwinField: a kit-backed one (tags, markers)
-     * deserializes from the (bulk-preloaded) twin kit into a FieldValueSelect, so it groups exactly
-     * like a dynamic select field; a column-backed one reads the twin relation (ownerUser, twinStatus,
-     * twinClass, assignerUser, createdByUser, headTwin, flavorDataListOption), loading it on demand —
-     * a no-op when the caller bulk-preloaded the relation (TwinGroupedSearchService). Every base-field value is
-     * computed once and cached in twin.baseFieldValuesKit, so repeated reads return the same instance.
+     * (TwinGroupLevel.extractKeys). A dynamic field reads twin.fieldValuesKit when the canonical
+     * store is loaded (TwinService.loadFieldsValues), and otherwise delegates to the typer's
+     * deserializeValue, which reads the field's own storage slice — bulk-filled for the whole batch
+     * by TwinService.loadFields (TwinGroupedSearchService), so no N+1; an absent value comes back as
+     * an undefined value of the field's type, never null, so the group key type survives even without
+     * a value. A base field delegates to its field typer's deserializeValue over a wrapped TwinField:
+     * a kit-backed one (tags, markers) deserializes from the (bulk-preloaded) twin kit into a
+     * FieldValueSelect, so it groups exactly like a dynamic select field; a column-backed one reads
+     * the twin relation (ownerUser, twinStatus, twinClass, assignerUser, createdByUser, headTwin,
+     * flavorDataListOption), loading it on demand — a no-op when the caller bulk-preloaded the relation.
+     * Every base-field value is computed once and cached in twin.baseFieldValuesKit, so repeated
+     * reads return the same instance.
      */
     public FieldValue getFieldValue(TwinEntity twin, TwinClassFieldEntity field) throws ServiceException {
         if (field.isBaseField()) {
@@ -77,8 +80,16 @@ public class TwinFieldService {
             return value;
 
         } else {
-            FieldValue value = twin.getFieldValuesKit() == null ? null : twin.getFieldValuesKit().get(field.getId());
-            return value != null ? value : twinService.createFieldValue(field);
+            // the canonical store wins when it is loaded (TwinService.loadFieldsValues);
+            // otherwise the value comes from the typer's deserializeValue over the field's own
+            // storage slice (TwinService.loadFields bulk-fills it for the whole batch — the
+            // per-twin lazy storage.load fallback lives in FieldTyper.deserializeValue)
+            if (twin.getFieldValuesKit() != null) {
+                FieldValue value = twin.getFieldValuesKit().get(field.getId());
+                return value != null ? value : twinService.createFieldValue(field);
+            }
+            FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
+            return fieldTyper.deserializeValue(twinService.wrapField(twin, field));
         }
     }
 }

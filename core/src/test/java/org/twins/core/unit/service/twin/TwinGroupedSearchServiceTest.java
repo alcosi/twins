@@ -5,6 +5,7 @@ import org.cambium.common.kit.Kit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.twins.core.dao.datalist.DataListOptionEntity;
@@ -29,6 +30,8 @@ import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -67,7 +70,7 @@ class TwinGroupedSearchServiceTest {
 
     @Test
     void twoClassesAreAccepted() throws Exception {
-        stubBaseFields();
+        stubLevelFieldLoad();
         stubLocale();
         stubTranslations();
         when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
@@ -82,7 +85,7 @@ class TwinGroupedSearchServiceTest {
 
     @Test
     void assigneeGroupsKeepTheEmptyKeyLast() throws Exception {
-        stubBaseFields();
+        stubLevelFieldLoad();
         stubGetFieldValue();
         UUID ann = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
         TwinEntity task = new TwinEntity().setId(UUID.randomUUID()).setAssignerUserId(ann);
@@ -105,7 +108,7 @@ class TwinGroupedSearchServiceTest {
 
     @Test
     void baseFieldRelationsAreBulkPreloadedForTheRequestedLevelsOnly() throws Exception {
-        stubBaseFields();
+        stubLevelFieldLoad();
         stubGetFieldValue();
         stubLocale();
         stubTranslations();
@@ -117,14 +120,17 @@ class TwinGroupedSearchServiceTest {
                 .setSearch(classes(UUID.randomUUID()))
                 .setLevels(List.of(assignee())));
 
-        // the demand-driven preload gets exactly the level field ids; the per-storage dispatch is
-        // TwinService.loadFields' contract
-        verify(twinService).loadFields(List.of(twin), Set.of(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID));
+        // the demand-driven preload gets exactly the level fields (base and dynamic alike); the
+        // per-storage dispatch is TwinService.loadFields' contract
+        ArgumentCaptor<Set<TwinClassFieldEntity>> levelFields = ArgumentCaptor.forClass(Set.class);
+        verify(twinService).loadFields(eq(List.of(twin)), levelFields.capture());
+        assertEquals(1, levelFields.getValue().size());
+        assertEquals(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID, levelFields.getValue().iterator().next().getId());
     }
 
     @Test
     void statusGroupsSortByTheLocalizedI18nName() throws Exception {
-        stubBaseFields();
+        stubLevelFieldLoad();
         stubLocale();
         UUID done = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
         UUID pending = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
@@ -160,7 +166,7 @@ class TwinGroupedSearchServiceTest {
         UUID tagOption2 = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
         TwinEntity tagged = new TwinEntity().setId(UUID.randomUUID());
         TwinEntity untagged = new TwinEntity().setId(UUID.randomUUID());
-        stubBaseFields();
+        stubLevelFieldLoad();
         // TwinService.loadFields delegates to the tag field's storage (TwinFieldStorageTag.load),
         // which bulk-fills twin.twinTagKit — simulated here at the loadFields seam
         doAnswer(invocation -> {
@@ -191,12 +197,15 @@ class TwinGroupedSearchServiceTest {
         // one twin lands in every branch of its options, the untagged one under the empty key
         assertEquals(Arrays.asList(tagOption1, tagOption2, null),
                 result.getGroups().stream().map(TwinGroup::getKey).toList());
-        verify(twinService).loadFields(List.of(tagged, untagged), Set.of(SystemIds.TwinClassField.Base.TAGS));
+        ArgumentCaptor<Set<TwinClassFieldEntity>> levelFields = ArgumentCaptor.forClass(Set.class);
+        verify(twinService).loadFields(eq(List.of(tagged, untagged)), levelFields.capture());
+        assertEquals(1, levelFields.getValue().size());
+        assertEquals(SystemIds.TwinClassField.Base.TAGS, levelFields.getValue().iterator().next().getId());
     }
 
     @Test
     void invalidMemberSortIsRejectedBeforeTheFetch() throws Exception {
-        stubBaseFields();
+        stubLevelFieldLoad();
         stubLocale();
 
         ServiceException exception = assertThrows(ServiceException.class, () -> service.search(new TwinGroupedSearch()
@@ -211,10 +220,8 @@ class TwinGroupedSearchServiceTest {
     void fieldOfAnotherClassGroupsUnderTheEmptyKey() throws Exception {
         stubGetFieldValue();
         UUID fieldId = UUID.randomUUID();
-        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(fieldId);
+        stubLevelFieldLoad();
         TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
-        when(twinClassFieldService.findEntitiesSafe(any())).thenReturn(
-                new Kit<>(List.of(field), TwinClassFieldEntity::getId));
         stubLocale();
         stubTranslations();
         when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
@@ -231,7 +238,7 @@ class TwinGroupedSearchServiceTest {
 
     @Test
     void unsupportedBasicMemberSortIsRejectedBeforeTheFetch() throws Exception {
-        stubBaseFields();
+        stubLevelFieldLoad();
         stubLocale();
 
         ServiceException exception = assertThrows(ServiceException.class, () -> service.search(new TwinGroupedSearch()
@@ -248,15 +255,8 @@ class TwinGroupedSearchServiceTest {
     void linkFieldWithoutAValueGroupsUnderTheEmptyKey() throws Exception {
         stubGetFieldValue();
         UUID fieldId = UUID.randomUUID();
-        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(fieldId);
+        stubLevelFieldLoad();
         TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
-        when(twinClassFieldService.findEntitiesSafe(any())).thenReturn(
-                new Kit<>(List.of(field), TwinClassFieldEntity::getId));
-        // canonical load filled the kit, but this twin has no value for the level field
-        doAnswer(invocation -> {
-            twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
-            return null;
-        }).when(twinService).loadFieldsValues(anyCollection());
         stubLocale();
         stubTranslations();
         when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
@@ -276,17 +276,20 @@ class TwinGroupedSearchServiceTest {
         stubGetFieldValue();
         UUID fieldId = UUID.randomUUID();
         UUID dstId = UUID.randomUUID();
-        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(fieldId);
+        stubLevelFieldLoad();
         TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
         TwinEntity farTwin = new TwinEntity().setId(dstId);
-        when(twinClassFieldService.findEntitiesSafe(any())).thenReturn(
-                new Kit<>(List.of(field), TwinClassFieldEntity::getId));
-        // the canonical load fills twin.fieldValuesKit; the FieldValueLink carries the far twins
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(fieldId);
+        // the two seams of the dynamic flow, both stubbed here: TwinService.loadFields (its real
+        // per-storage dispatch — TwinFieldStorageLink.load fills twin.twinLinks — is
+        // TwinServiceLoadFieldsTest's contract) and TwinFieldService.getFieldValue (its real
+        // typer-deserialize read is TwinFieldServiceTest's contract); the link value rides the kit
+        // the way the stubbed reader hands it out
         doAnswer(invocation -> {
             twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
             twin.getFieldValuesKit().add(new FieldValueLink(field).setForwardLink(true).setItems(List.of(farTwin)));
             return null;
-        }).when(twinService).loadFieldsValues(anyCollection());
+        }).when(twinService).loadFields(anyCollection(), anySet());
         stubLocale();
         stubTranslations();
         when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
@@ -304,24 +307,26 @@ class TwinGroupedSearchServiceTest {
     }
 
     /**
-     * Base fields are regular twin_class_field rows of the global ancestor class; the test fabricates
-     * a bare row per requested id (kit-backed rows carry their typer id for the storage kit load).
+     * Base and dynamic level fields alike are regular twin_class_field rows; TwinClassFieldService.load
+     * is mocked, so the level-to-field fill is simulated here: a bare row per requested id (kit-backed
+     * rows carry their typer id, mirroring the real storage dispatch).
      */
-    private void stubBaseFields() throws Exception {
-        when(twinClassFieldService.findEntitiesSafe(any())).thenAnswer(invocation -> {
-            Collection<UUID> ids = invocation.getArgument(0);
-            List<TwinClassFieldEntity> fields = new ArrayList<>();
-            for (UUID id : ids) {
-                TwinClassFieldEntity field = new TwinClassFieldEntity().setId(id);
-                if (SystemIds.TwinClassField.Base.TAGS.equals(id)) {
+    private void stubLevelFieldLoad() throws Exception {
+        doAnswer(invocation -> {
+            Collection<TwinGroupLevel> levels = invocation.getArgument(0);
+            Function<TwinGroupLevel, UUID> idGetter = invocation.getArgument(1);
+            BiConsumer<TwinGroupLevel, TwinClassFieldEntity> setter = invocation.getArgument(3);
+            for (TwinGroupLevel level : levels) {
+                TwinClassFieldEntity field = new TwinClassFieldEntity().setId(idGetter.apply(level));
+                if (SystemIds.TwinClassField.Base.TAGS.equals(field.getId())) {
                     field.setFieldTyperFeaturerId(1330);
-                } else if (SystemIds.TwinClassField.Base.MARKERS.equals(id)) {
+                } else if (SystemIds.TwinClassField.Base.MARKERS.equals(field.getId())) {
                     field.setFieldTyperFeaturerId(1331);
                 }
-                fields.add(field);
+                setter.accept(level, field);
             }
-            return new Kit<>(fields, TwinClassFieldEntity::getId);
-        });
+            return null;
+        }).when(twinClassFieldService).load(anyCollection(), any(Function.class), any(Function.class), any(BiConsumer.class));
     }
 
     /**
