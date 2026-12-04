@@ -21,4 +21,18 @@ public class TwinFieldFilter {
     public boolean isEmpty() {
         return clauses == null || clauses.isEmpty();
     }
+
+    /**
+     * Configured-search narrowing: the narrow clauses are appended to the main filter (CNF —
+     * AND over OR-clauses, so appending is a pure restriction). Null-safe on both sides.
+     */
+    public static TwinFieldFilter narrow(TwinFieldFilter mainFilter, TwinFieldFilter narrowFilter) {
+        if (narrowFilter == null || narrowFilter.isEmpty())
+            return mainFilter;
+        if (mainFilter == null)
+            return narrowFilter;
+        for (TwinFieldClause clause : narrowFilter.getClauses())
+            mainFilter.addClause(clause);
+        return mainFilter;
+    }
 }

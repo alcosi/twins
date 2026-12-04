@@ -3,7 +3,7 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.cambium.common.math.LongRange;
-import org.twins.core.domain.DataTimeRange;
+import org.cambium.common.util.DataTimeRange;
 
 import java.util.Set;
 import java.util.UUID;

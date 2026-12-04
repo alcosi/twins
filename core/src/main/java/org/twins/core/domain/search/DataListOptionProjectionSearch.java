@@ -3,9 +3,9 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.cambium.common.util.DataTimeRange;
 import org.cambium.common.util.SetUtils;
 import org.twins.core.dao.datalist.DataListOptionProjectionEntity;
-import org.twins.core.domain.DataTimeRange;
 
 import java.util.Set;
 import java.util.UUID;

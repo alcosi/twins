@@ -1,12 +1,11 @@
 package org.twins.core.service;
 
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.math.IntegerRange;
+import org.cambium.common.math.LongRange;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
-import org.cambium.common.util.MapUtils;
-import org.cambium.common.util.PaginationUtils;
-import org.cambium.common.util.Ternary;
-import org.cambium.common.util.TernaryUtils;
+import org.cambium.common.util.*;
 import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySecureFindServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +16,7 @@ import org.twins.core.dao.annotation.ConfiguredSearch;
 import org.twins.core.dao.annotation.ConfiguredSearchPredicate;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.GroupResult;
+import org.twins.core.domain.TwinFieldFilter;
 import org.twins.core.domain.search.ConfiguredSearchHolder;
 import org.twins.core.domain.search.EntitySearch;
 import org.twins.core.domain.search.SearchFilter;
@@ -28,6 +28,8 @@ import org.twins.core.service.auth.AuthService;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -228,10 +230,19 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
         if (narrowSearch == null) {
             return;
         }
+        narrowSearchFields(mainSearch, narrowSearch);
+        narrowSearchSpecific(mainSearch, narrowSearch);
+    }
+
+    /**
+     * Narrows every {@link SearchFilter}-annotated field of the given search object (the scan is
+     * cached per concrete class). Exposed for subclasses that also narrow sub-searches typed
+     * narrower than {@code R} (twin narrows head searches, whose type is {@code TwinSearch}).
+     */
+    protected final void narrowSearchFields(Object mainSearch, Object narrowSearch) {
         for (FieldNarrowing fieldNarrowing : NARROWING_CACHE.computeIfAbsent(mainSearch.getClass(), ConfiguredSearchService::scanNarrowableFields)) {
             fieldNarrowing.narrow(mainSearch, narrowSearch);
         }
-        narrowSearchSpecific(mainSearch, narrowSearch);
     }
 
     /** Hook for narrowing that the generic {@link SearchFilter} scan cannot express. */
@@ -270,10 +281,12 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
         return entitySearchService().count(search);
     }
 
-    // Generic narrowing over @SearchFilter fields. Narrowed types: Set, Ternary, Map<UUID,Boolean>
-    // (map entries carry a Boolean flag, narrowed with Boolean.TRUE semantics). Fields of any other
-    // type (ranges, hierarchy objects) are skipped — the annotation marks them as filter fields,
-    // but narrowing for them is not implemented yet.
+    // Generic narrowing over @SearchFilter fields. Narrowed types: Set, Ternary,
+    // Map<UUID, Boolean> (map entries carry a Boolean flag, narrowed with Boolean.TRUE semantics),
+    // Map<UUID, Set<UUID>> (key-wise intersect, main-only keys survive), range types (intersection:
+    // DataTimeRange, IntegerRange, LongRange), TwinFieldFilter (CNF clause append). Fields of any
+    // other type (hierarchy objects, composite lists) are skipped — the annotation marks them as
+    // filter fields, but narrowing for them is not implemented yet.
 
     private static final Map<Class<?>, List<FieldNarrowing>> NARROWING_CACHE = new ConcurrentHashMap<>();
 
@@ -301,7 +314,39 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
         if (Ternary.class.isAssignableFrom(type))
             return (main, narrow) -> writeField(field, main, TernaryUtils.narrow((Ternary) readField(field, main), (Ternary) readField(field, narrow)));
         if (Map.class.isAssignableFrom(type))
-            return (main, narrow) -> writeField(field, main, MapUtils.narrowMapOfBooleans((Map<UUID, Boolean>) readField(field, main), (Map<UUID, Boolean>) readField(field, narrow), Boolean.TRUE));
+            return mapNarrowingFor(field);
+        if (DataTimeRange.class.isAssignableFrom(type))
+            return (main, narrow) -> writeField(field, main, DateUtils.narrowDataTimeRange((DataTimeRange) readField(field, main), (DataTimeRange) readField(field, narrow)));
+        if (IntegerRange.class.isAssignableFrom(type))
+            return (main, narrow) -> writeField(field, main, RangeUtils.narrowIntegerRange((IntegerRange) readField(field, main), (IntegerRange) readField(field, narrow)));
+        if (LongRange.class.isAssignableFrom(type))
+            return (main, narrow) -> writeField(field, main, RangeUtils.narrowLongRange((LongRange) readField(field, main), (LongRange) readField(field, narrow)));
+        if (TwinFieldFilter.class.isAssignableFrom(type))
+            return (main, narrow) -> writeField(field, main, TwinFieldFilter.narrow((TwinFieldFilter) readField(field, main), (TwinFieldFilter) readField(field, narrow)));
+        return null;
+    }
+
+    /**
+     * Map narrowing depends on the value type: {@code Map<UUID, Boolean>} narrows flag-wise,
+     * {@code Map<UUID, Set<UUID>>} narrows key-wise with set intersection. An unresolvable value
+     * type keeps the legacy default — Boolean semantics.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static FieldNarrowing mapNarrowingFor(Field field) {
+        Class<?> valueClass = mapValueClass(field);
+        if (valueClass != null && Set.class.isAssignableFrom(valueClass))
+            return (main, narrow) -> writeField(field, main, MapUtils.narrowMapOfSets((Map<UUID, Set<UUID>>) readField(field, main), (Map<UUID, Set<UUID>>) readField(field, narrow)));
+        return (main, narrow) -> writeField(field, main, MapUtils.narrowMapOfBooleans((Map<UUID, Boolean>) readField(field, main), (Map<UUID, Boolean>) readField(field, narrow), Boolean.TRUE));
+    }
+
+    private static Class<?> mapValueClass(Field field) {
+        if (!(field.getGenericType() instanceof ParameterizedType parameterized) || parameterized.getActualTypeArguments().length < 2)
+            return null;
+        Type valueType = parameterized.getActualTypeArguments()[1];
+        if (valueType instanceof Class<?> valueClass)
+            return valueClass;
+        if (valueType instanceof ParameterizedType valueParameterized && valueParameterized.getRawType() instanceof Class<?> valueClass)
+            return valueClass; // e.g. Map<UUID, Set<UUID>> — the raw Set class
         return null;
     }
 

@@ -4,7 +4,6 @@ import io.github.breninsul.logging.aspect.JavaLoggingLevel;
 import io.github.breninsul.logging.aspect.annotation.LogExecutionTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.tuple.Pair;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
@@ -39,11 +38,7 @@ import org.twins.core.service.search.TwinSearchSortService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.util.*;
-import java.util.function.BiConsumer;
 import java.util.function.Function;
-
-import static org.cambium.common.util.MapUtils.narrowMapOfSets;
-import static org.cambium.common.util.SetUtils.narrowSet;
 
 /**
  * Configured-search service for saved twin searches (see docs/configured_search_architecture.md).
@@ -134,19 +129,6 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
     @Override
     protected TwinSearchService entitySearchService() {
         return twinSearchService;
-    }
-
-    /**
-     * Set-typed fields are narrowed by the generic SearchFilter scan (see {@link TwinSearch});
-     * link maps are Map&lt;UUID, Set&lt;UUID&gt;&gt;, which the scan does not cover (its Map branch
-     * is Map&lt;UUID, Boolean&gt; only), so they are narrowed here.
-     */
-    @Override
-    protected void narrowSearchSpecific(BasicSearch mainSearch, BasicSearch narrowSearch) {
-        mainSearch.setDstLinksAnyOfList(MapUtils.narrowMapOfSets(mainSearch.getDstLinksAnyOfList(), narrowSearch.getDstLinksAnyOfList()));
-        mainSearch.setDstLinksNoAnyOfList(MapUtils.narrowMapOfSets(mainSearch.getDstLinksNoAnyOfList(), narrowSearch.getDstLinksNoAnyOfList()));
-        mainSearch.setSrcLinksAnyOfList(MapUtils.narrowMapOfSets(mainSearch.getSrcLinksAnyOfList(), narrowSearch.getSrcLinksAnyOfList()));
-        mainSearch.setSrcLinksNoAnyOfList(MapUtils.narrowMapOfSets(mainSearch.getSrcLinksNoAnyOfList(), narrowSearch.getSrcLinksNoAnyOfList()));
     }
 
     /**
@@ -319,24 +301,15 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
     }
 
     /**
-     * Executor-pipeline narrowing (predicate expansion): narrows the explicit
-     * {@link TwinSearch#FUNCTIONS} pairs, twinNameLikeList and the link maps. Kept separate from
-     * the inherited scan-based {@code narrowSearch(BasicSearch, BasicSearch)} — it also serves
-     * head searches, whose type is {@link TwinSearch}, not {@link BasicSearch}.
+     * Executor-pipeline narrowing (predicate expansion): the same generic {@code @SearchFilter}
+     * scan the base pipeline runs via the inherited {@code narrowSearch} — every annotated field
+     * is covered (id/string sets, link maps, fieldsFilter, createdAt). Kept separate only because
+     * it also serves head searches, whose type is {@link TwinSearch}, not {@link BasicSearch}.
      */
+    // todo narrow distinct, hierarchyChildrenSearch, spaceRoleUsersList
     private void narrowTwinSearch(TwinSearch mainSearch, TwinSearch narrowSearch) {
         if (narrowSearch == null)
             return;
-        for (Pair<Function<TwinSearch, Set<UUID>>, BiConsumer<TwinSearch, Set<UUID>>> functionPair : TwinSearch.FUNCTIONS) {
-            Set<UUID> mainSet = functionPair.getKey().apply(mainSearch);
-            Set<UUID> narrowSet = functionPair.getKey().apply(narrowSearch);
-            functionPair.getValue().accept(mainSearch, narrowSet(mainSet, narrowSet));
-        }
-        mainSearch.setTwinNameLikeList(narrowSet(mainSearch.getTwinNameLikeList(), narrowSearch.getTwinNameLikeList()));
-        mainSearch.setDstLinksAnyOfList(narrowMapOfSets(mainSearch.getDstLinksAnyOfList(), narrowSearch.getDstLinksAnyOfList()));
-        mainSearch.setDstLinksNoAnyOfList(narrowMapOfSets(mainSearch.getDstLinksNoAnyOfList(), narrowSearch.getDstLinksNoAnyOfList()));
-        mainSearch.setSrcLinksAnyOfList(narrowMapOfSets(mainSearch.getSrcLinksAnyOfList(), narrowSearch.getSrcLinksAnyOfList()));
-        mainSearch.setSrcLinksNoAnyOfList(narrowMapOfSets(mainSearch.getSrcLinksNoAnyOfList(), narrowSearch.getSrcLinksNoAnyOfList()));
-        // todo add distinct and hierarchyChildrenSearch
+        narrowSearchFields(mainSearch, narrowSearch);
     }
 }

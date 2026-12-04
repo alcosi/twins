@@ -18,17 +18,18 @@ public class MapUtils extends org.apache.commons.collections.MapUtils {
         return ret;
     }
 
+    /**
+     * Narrows a link-filter style map: restriction only, never extension. Main-only keys are kept
+     * (the main restriction still applies), narrow-only keys are added, colliding keys are
+     * intersected value-wise via {@link SetUtils#narrowSet}. Null-safe on both sides.
+     */
     public static <K, V> Map<K, Set<V>> narrowMapOfSets(Map<K, Set<V>> mainMap, Map<K, Set<V>> narrowMap) {
-        if (narrowMap == null) return mainMap;
-        Map<K, Set<V>> resultMap = new HashMap<>();
+        if (isEmpty(narrowMap)) return mainMap;
+        if (isEmpty(mainMap)) return narrowMap;
+        Map<K, Set<V>> resultMap = new HashMap<>(mainMap);
         for (Map.Entry<K, Set<V>> entry : narrowMap.entrySet()) {
             K key = entry.getKey();
-            Set<V> values = entry.getValue();
-            if (mainMap.containsKey(key)) {
-                resultMap.put(key, narrowSet(mainMap.get(key), values));
-            } else {
-                resultMap.put(key, values);
-            }
+            resultMap.put(key, mainMap.containsKey(key) ? narrowSet(mainMap.get(key), entry.getValue()) : entry.getValue());
         }
         return resultMap;
     }

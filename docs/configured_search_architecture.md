@@ -113,13 +113,16 @@ Twin adds one level of indirection: the header selects a `TwinSearchExecutor` fe
 
 Narrowing is a **restriction, never an extension** — the client can only shrink the configured search's result set. The base `ConfiguredSearchService.narrowSearch(mainSearch, narrowSearch)` (null-safe) narrows every field annotated with **`@SearchFilter`** — fields are scanned once per search class (walk the class hierarchy) and cached in a static map inside the base service:
 
-- `Set` fields: `SetUtils.narrowSet` — intersect (empty main = take narrow, i.e. main was "no restriction").
+- `Set` fields: `SetUtils.narrowSet` — intersect (empty main = take narrow, i.e. main was "no restriction"; an empty intersection keeps main — a narrowing conflict never produces an empty result).
 - `Ternary` fields: `TernaryUtils.narrow`.
-- `Map<UUID,Boolean>` fields: `MapUtils.narrowMapOfBooleans(..., Boolean.TRUE)`.
-- Anything the scan cannot express: override `narrowSearchSpecific(mainSearch, narrowSearch)` in the config service (e.g. `UserSearchConfigService` narrows `childTwinSearches` there).
-- twin also narrows `Map<UUID,Set<UUID>>` link filters.
+- `Map` fields: the scan inspects the declared value type — `Map<UUID,Boolean>` narrows flag-wise via `MapUtils.narrowMapOfBooleans(..., Boolean.TRUE)`, `Map<UUID,Set<UUID>>` (twin link filters) narrows key-wise via `MapUtils.narrowMapOfSets` (main-only keys survive — a narrow must never drop a configured restriction).
+- Range fields (`DataTimeRange` — twin `createdAt`, comment `createdAt`/`updatedAt`; `IntegerRange` — twin class `twinCounterRange`; `LongRange` — twin class field `orderRange`): intersection (latest `from` / earliest `to` via `DateUtils.narrowDataTimeRange` / `RangeUtils.narrowIntegerRange` / `narrowLongRange`; disjoint ranges keep main, the same soft-conflict convention as `narrowSet`).
+- `TwinFieldFilter` fields (twin `fieldsFilter`): narrow clauses are appended — CNF, AND over OR-clauses, so appending is a pure restriction.
+- Anything the scan cannot express: override `narrowSearchSpecific(mainSearch, narrowSearch)` in the config service (e.g. `UserSearchConfigService` narrows `childTwinSearches` there). Twin needs no hook — all its filter fields are annotated.
 
-Fields of unsupported types (`IntegerRange`, `LongRange`, `DataTimeRange`, hierarchy objects) are silently skipped by the scan — the annotation still marks them as filter fields, but narrowing is not implemented for them yet (e.g. `TwinClassSearch.twinCounterRange`). Since every filter field is annotated, "forgot to list the field" bugs (e.g. a `freezeIdList` that silently was not narrowed) are impossible by construction.
+The twin executor pipeline narrows through the same scan: `TwinSearchConfigService.narrowTwinSearch` calls the base `narrowSearchFields` hook directly, because it also serves head searches, whose type is `TwinSearch` rather than `BasicSearch`.
+
+Fields of unsupported types (hierarchy objects, composite lists like `spaceRoleUsersList`) are silently skipped by the scan. Since every filter field is annotated, "forgot to list the field" bugs (e.g. a `freezeIdList` that silently was not narrowed) are impossible by construction.
 
 ## REST API pattern
 

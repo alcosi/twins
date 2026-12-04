@@ -5,11 +5,11 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.util.CollectionUtils;
+import org.cambium.common.util.DataTimeRange;
 import org.springframework.data.jpa.domain.Specification;
 import org.twins.core.dao.history.HistoryEntity;
 import org.twins.core.dao.specifications.CommonSpecification;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.DataTimeRange;
 import org.twins.core.enums.history.HistoryType;
 
 import java.util.Collection;

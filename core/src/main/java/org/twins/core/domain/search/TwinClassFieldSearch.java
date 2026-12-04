@@ -105,6 +105,7 @@ public class TwinClassFieldSearch extends EntitySearch<TwinClassFieldEntity> imp
     @SearchFilter
     private Ternary hasProjectionFields;
 
+    @SearchFilter
     private LongRange orderRange;
     private boolean excludeSystemFields = true;
     private boolean emptySearch = false;

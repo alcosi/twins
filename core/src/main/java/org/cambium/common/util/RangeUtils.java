@@ -2,6 +2,7 @@ package org.cambium.common.util;
 
 
 import org.cambium.common.math.IntegerRange;
+import org.cambium.common.math.LongRange;
 
 public class RangeUtils {
 
@@ -10,4 +11,44 @@ public class RangeUtils {
         return range.getFrom() == null && range.getTo() == null;
     }
 
+    /**
+     * Range intersection for configured-search narrowing: the latest {@code from} and the earliest
+     * {@code to} win. Disjoint ranges keep the main range — the same soft-conflict convention as
+     * {@link SetUtils#narrowSet} (a narrowing conflict resolves to the main range, never to an
+     * empty one).
+     */
+    public static IntegerRange narrowIntegerRange(IntegerRange mainRange, IntegerRange narrowRange) {
+        if (narrowRange == null)
+            return mainRange;
+        if (mainRange == null)
+            return narrowRange;
+        Integer from = mainRange.getFrom();
+        if (narrowRange.getFrom() != null && (from == null || narrowRange.getFrom() > from))
+            from = narrowRange.getFrom();
+        Integer to = mainRange.getTo();
+        if (narrowRange.getTo() != null && (to == null || narrowRange.getTo() < to))
+            to = narrowRange.getTo();
+        if (from != null && to != null && from > to)
+            return mainRange;
+        return new IntegerRange().setFrom(from).setTo(to);
+    }
+
+    /**
+     * Long variant of {@link #narrowIntegerRange}.
+     */
+    public static LongRange narrowLongRange(LongRange mainRange, LongRange narrowRange) {
+        if (narrowRange == null)
+            return mainRange;
+        if (mainRange == null)
+            return narrowRange;
+        Long from = mainRange.getFrom();
+        if (narrowRange.getFrom() != null && (from == null || narrowRange.getFrom() > from))
+            from = narrowRange.getFrom();
+        Long to = mainRange.getTo();
+        if (narrowRange.getTo() != null && (to == null || narrowRange.getTo() < to))
+            to = narrowRange.getTo();
+        if (from != null && to != null && from > to)
+            return mainRange;
+        return new LongRange().setFrom(from).setTo(to);
+    }
 }

@@ -3,9 +3,9 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.cambium.common.util.DataTimeRange;
 import org.twins.core.dao.comment.TwinCommentEntity;
 import org.twins.core.dao.comment.TwinCommentSearchEntity;
-import org.twins.core.domain.DataTimeRange;
 
 import java.util.Set;
 import java.util.UUID;
@@ -38,7 +38,9 @@ public class CommentSearch extends EntitySearch<TwinCommentEntity> implements Co
     @SearchFilter
     private Set<String> textNotLikeList;
 
+    @SearchFilter
     private DataTimeRange createdAt;
+    @SearchFilter
     private DataTimeRange updatedAt;
     private TwinCommentSearchEntity configuredSearch;
     private boolean emptySearch = false;
