@@ -210,7 +210,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         //Not just link, have to add file to storage
         loadStorage(attachmentEntity);
         StorageEntity storage = attachmentEntity.getStorage();
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         AddedFileKey addedFileKey;
         if (attachmentEntity.getAttachmentFile() != null) {
             addedFileKey = fileService.addFile(uuid, attachmentEntity.getAttachmentFile().content(), storage.getStoragerParams());
@@ -667,7 +667,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         var attachment = findEntitySafe(attachmentId);
         loadStorage(attachment);
         StorageEntity storage = attachment.getStorage();
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         var stream = fileService.getFileAsStream(attachment.getStorageFileKey(), storage.getStoragerParams());
         return stream;
     }
@@ -684,8 +684,8 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         StorageEntity oldStorage = attachement.getStorage();
         StorageEntity newStorage = storageService.findEntitySafe(newStorageId);
 
-        Storager oldStorager = featurerService.getFeaturer(oldStorage.getStorageFeaturerId(), Storager.class);
-        Storager newStorager = featurerService.getFeaturer(newStorage.getStorageFeaturerId(), Storager.class);
+        Storager oldStorager = featurerService.getFeaturer(oldStorage.getStoragerFeaturerId(), Storager.class);
+        Storager newStorager = featurerService.getFeaturer(newStorage.getStoragerFeaturerId(), Storager.class);
         InputStream fileStream = oldStorager.getFileAsStream(attachement.getStorageFileKey(), oldStorage.getStoragerParams()).getContentStream();
         AddedFileKey addedFileKey = newStorager.addFile(newAttachementId, fileStream, newStorage.getStoragerParams());
         TwinAttachmentEntity newAttachement = attachement.clone();
@@ -703,7 +703,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
     public String getAttachmentUri(TwinAttachmentEntity attachment) throws ServiceException {
         if (attachment != null) {
             loadStorage(attachment);
-            var featurer = featurerService.getFeaturer(attachment.getStorage().getStorageFeaturerId(), Storager.class);
+            var featurer = featurerService.getFeaturer(attachment.getStorage().getStoragerFeaturerId(), Storager.class);
             return featurer.getFileUri(attachment.getId(), attachment.getStorageFileKey(), attachment.getStorage().getStoragerParams()).toString();
         }
         return null;
@@ -712,7 +712,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
     protected void deleteFile(TwinAttachmentEntity attachment) throws ServiceException {
         loadStorage(Collections.singletonList(attachment));
         StorageEntity storage = attachment.getStorage();
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         fileService.tryDeleteFile(attachment.getStorageFileKey(), storage.getStoragerParams());
     }
 

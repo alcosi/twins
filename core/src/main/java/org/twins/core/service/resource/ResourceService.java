@@ -71,7 +71,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
     public InputStreamResponse getResourceFile(ResourceEntity resource) throws ServiceException {
         loadStorage(resource);
         StorageEntity storage = resource.getStorage();
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         var stream = fileService.getFileAsStream(resource.getStorageFileKey(), storage.getStoragerParams());
         return stream;
     }
@@ -95,7 +95,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
         UUID resourceId = UuidUtils.generate();
         ApiUser apiUser = authService.getApiUser();
         StorageEntity storage = storageService.findEntitySafe(apiUser.getDomain().getResourcesStorageId());
-        Storager storager = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager storager = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         AddedFileKey addedFileKey = storager.addExternalUrlFile(resourceId, externalResourceUri, storage.getStoragerParams());
         try {
             return resourceRepository.save(createResource(storage, originalFileName, resourceId, addedFileKey, isPublic));
@@ -142,7 +142,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
         UUID resourceId = UuidUtils.generate();
         ApiUser apiUser = authService.getApiUser();
         StorageEntity storage = storageService.findEntitySafe(apiUser.getDomain().getResourcesStorageId());
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         AddedFileKey addedFileKey = fileService.addFile(resourceId, inputStream, storage.getStoragerParams());
         try {
             return resourceRepository.save(createResource(storage, originalFileName, resourceId, addedFileKey, isPublic));
@@ -168,7 +168,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
             throw new ServiceException(ErrorCodeTwins.RESOURCE_CREATE_REQUEST_EMPTY, "resource create request has no files");
         ApiUser apiUser = authService.getApiUser();
         StorageEntity storage = storageService.findEntitySafe(apiUser.getDomain().getResourcesStorageId());
-        Storager storager = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager storager = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         List<ResourceEntity> result = new ArrayList<>(createList.size());
         List<AddedFileKey> storedFiles = new ArrayList<>(createList.size());
         try {
@@ -227,7 +227,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
         var resource = findEntitySafe(resourceId);
         loadStorage(resource);
         StorageEntity storage = resource.getStorage();
-        Storager storager = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager storager = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         entitySmartService.deleteAndLog(resource.getId(), resourceRepository);
         // the storage file is deleted last and never fails the tx: an orphan file is cheaper
         // than a row pointing at a deleted file
@@ -279,7 +279,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
         // an orphan file is cheaper than a row pointing at a deleted file
         for (ReplacedFile replacedFile : replacedFiles)
             tryDeleteFileSilently(
-                    featurerService.getFeaturer(replacedFile.entity().getStorage().getStorageFeaturerId(), Storager.class),
+                    featurerService.getFeaturer(replacedFile.entity().getStorage().getStoragerFeaturerId(), Storager.class),
                     replacedFile.oldFileKey(),
                     replacedFile.entity().getStorage().getStoragerParams());
         return allEntities;
@@ -291,7 +291,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
      */
     protected String replaceResourceFile(ResourceEntity entity, ResourceUpdate update, ChangesHelper changesHelper) throws ServiceException {
         StorageEntity storage = entity.getStorage();
-        Storager storager = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager storager = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         AddedFileKey addedFileKey;
         String newFileName;
         if (update.getFile() != null) {
@@ -325,7 +325,7 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
     public String getResourceUri(ResourceEntity resourceEntity) throws ServiceException {
         if (resourceEntity != null) {
             loadStorage(resourceEntity);
-            var featurer = featurerService.getFeaturer(resourceEntity.getStorage().getStorageFeaturerId(), Storager.class);
+            var featurer = featurerService.getFeaturer(resourceEntity.getStorage().getStoragerFeaturerId(), Storager.class);
             return featurer.getFileUri(resourceEntity.getId(), resourceEntity.getStorageFileKey(), resourceEntity.getStorage().getStoragerParams()).toString();
         }
         return null;

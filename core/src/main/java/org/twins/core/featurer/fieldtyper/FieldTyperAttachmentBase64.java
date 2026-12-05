@@ -96,7 +96,7 @@ public class FieldTyperAttachmentBase64 extends FieldTyperAttachment<FieldValueA
             return fieldValue;
         try {
             StorageEntity storage = getStorage(properties);
-            Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+            Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
             var bytes = fileService.getFileBytes(attachment.getStorageFileKey(), storage.getStoragerParams());
             fieldValue.setName(attachment.getTitle());
             fieldValue.setBase64Content("data:" + tika.detect(bytes) + ";base64," + Base64.encodeBase64String(bytes));
