@@ -460,6 +460,13 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
         setFunction.accept(dbEntity, (R) updateValue);
     }
 
+    /**
+     * Updates a featurer field (id + params) of an entity. Null/0 featurer id keeps the current
+     * featurer (params-only update); a null or empty params map is a no-op. checkValid runs only
+     * when the featurer id changes. On params-only updates, declared-encrypted params absent from
+     * newFeaturerParams are retained from the stored params (the read path strips them, so clients
+     * cannot echo them back) — see FeaturerService.retainAbsentEncryptedParams.
+     */
     protected <T> void updateEntityFeaturerField(
             T dbEntity,
             Integer newFeaturerId,
@@ -485,6 +492,9 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
         if (changesHelper.isChanged(featurerIdField, currentFeaturerId, newFeaturerId)) {
             featurerService.checkValid(newFeaturerId, newFeaturerParams, expectedClass);
             setFeaturerId.accept(dbEntity, newFeaturerId);
+        } else {
+            // same featurer: retain absent declared-encrypted keys instead of wiping stored secrets
+            newFeaturerParams = featurerService.retainAbsentEncryptedParams(currentFeaturerId, currentParams, newFeaturerParams);
         }
 
         featurerService.prepareForStore(newFeaturerId, newFeaturerParams);

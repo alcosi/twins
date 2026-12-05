@@ -12,7 +12,8 @@ import java.util.Map;
 @Accessors(chain = true)
 @Schema(name = "StorageCreateV1")
 public class StorageCreateDTOv1 {
-    @Schema(description = "description")
+    @NotNull
+    @Schema(description = "description", requiredMode = Schema.RequiredMode.REQUIRED)
     public String description;
 
     @NotNull

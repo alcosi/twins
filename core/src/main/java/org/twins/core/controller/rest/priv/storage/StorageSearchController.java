@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
@@ -62,7 +63,7 @@ public class StorageSearchController extends ApiController {
             @MapperContextBinding(roots = StorageRestDTOMapper.class, response = StorageSearchRsDTOv1.class)
             @Schema(hidden = true) MapperContext mapperContext,
             @SimplePaginationParams SimplePagination pagination,
-            @RequestBody StorageSearchRqDTOv1 request) {
+            @RequestBody @Valid StorageSearchRqDTOv1 request) {
         StorageSearchRsDTOv1 rs = new StorageSearchRsDTOv1();
         try {
             PaginationResult<StorageEntity> storagesList = storageSearchService

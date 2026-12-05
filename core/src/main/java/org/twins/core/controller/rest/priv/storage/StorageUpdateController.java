@@ -46,9 +46,11 @@ public class StorageUpdateController extends ApiController {
 
     @ParametersApiUserHeaders
     @Operation(operationId = "storageUpdateV1", summary = "Storage batch update",
-            description = "Updates editable storage attributes: description and storager params "
-                    + "(a non-empty params map replaces the whole params map). Null or empty fields keep "
-                    + "the current values. The storager featurer is immutable — a featurer change means a new storage.")
+            description = "Updates editable storage attributes: description and storager params. "
+                    + "Null or empty fields keep the current values. A non-empty params map replaces all "
+                    + "non-secret params; secret (encrypted) params absent from the map keep their current "
+                    + "values, and the merged params are validated (400 on missing required params). "
+                    + "The storager featurer is immutable — a featurer change means a new storage.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Updated storages", content = {
                     @Content(mediaType = "application/json", schema =

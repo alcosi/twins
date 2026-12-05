@@ -109,6 +109,9 @@ public class StorageService extends EntitySecureFindServiceImpl<StorageEntity> {
     /**
      * Batch update of editable storage attributes: description and storager params.
      * Null fields keep the current values; a null or empty params map keeps the current params.
+     * A non-empty params map replaces all non-secret params; absent encrypted (secret) keys
+     * retain their current stored values (updateEntityFeaturerField retention), and the merged
+     * map is validated against the current featurer — 400 on missing required params.
      * The storager featurer is immutable — params are featurer-specific, so a featurer change
      * means a new storage. Params updates go through {@link #updateEntityFeaturerField} against
      * the entity's current featurer, so secret params are prepared for store before saving.
@@ -134,8 +137,16 @@ public class StorageService extends EntitySecureFindServiceImpl<StorageEntity> {
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByValueIfNotNull(update.getDescription(), entity,
                     StorageEntity::getDescription, StorageEntity::setDescription, StorageEntity.Fields.description, changesHelper);
+            HashMap<String, String> storagerParams = update.getStoragerParams();
+            if (storagerParams != null && !storagerParams.isEmpty()) {
+                // validate the same merged map that updateEntityFeaturerField will store: encrypted
+                // params absent from the request are retained from the current entity; a map missing
+                // required params fails here with 400 instead of killing the storage at runtime
+                storagerParams = featurerService.retainAbsentEncryptedParams(entity.getStoragerFeaturerId(), entity.getStoragerParams(), storagerParams);
+                featurerService.checkValid(entity.getStoragerFeaturerId(), storagerParams, Storager.class);
+            }
             // null featurer id keeps the current one: immutable featurer, params-only update
-            updateEntityFeaturerField(entity, null, update.getStoragerParams(),
+            updateEntityFeaturerField(entity, null, storagerParams,
                     StorageEntity::getStoragerFeaturerId, StorageEntity::setStoragerFeaturerId,
                     StorageEntity::getStoragerParams, StorageEntity::setStoragerParams,
                     StorageEntity.Fields.storagerFeaturerId, StorageEntity.Fields.storagerParams,

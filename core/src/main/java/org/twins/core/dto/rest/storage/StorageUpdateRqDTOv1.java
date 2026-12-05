@@ -2,6 +2,7 @@ package org.twins.core.dto.rest.storage;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -15,6 +16,7 @@ import java.util.List;
 @Schema(name = "StorageUpdateRqV1")
 public class StorageUpdateRqDTOv1 extends Request {
     @Valid
+    @Size(max = 50)
     @Schema(description = "storages update list")
     public List<StorageUpdateDTOv1> storages;
 }
