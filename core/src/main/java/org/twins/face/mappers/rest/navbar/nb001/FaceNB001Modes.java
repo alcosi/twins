@@ -21,6 +21,15 @@ public class FaceNB001Modes {
     @Getter
     @AllArgsConstructor
     @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum FaceNB001BreadcrumbsCollectionMode implements MapperMode {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHOW(1);
+        final int priority;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
     public enum FaceNB001BreadcrumbsItem2TwinPointerMode implements MapperModePointer<TwinPointerMode> {
         @FieldNameConstants.Include HIDE(0),
         @FieldNameConstants.Include SHORT(1),

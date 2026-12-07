@@ -8,6 +8,14 @@
 -- (active_face_nb001_menu_item_id) - an intra-component FK, so face components stay isolated.
 -- twin/twin_class bread_crumbs_face_id columns are renamed to navbar_face_id (same fallback
 -- chain: twin -> twin_class -> inherited -> domain.navbar_face_id).
+-- face_nb001 itself is restructured to the common variant layout (own id PK + face_id FK +
+-- twin_pointer_validator_rule_id), so the navbar config is resolved through the same variant
+-- machinery as PG001/PG002/TC001. Existing rows keep their data and get generated ids.
+-- Menu items follow the breadcrumbs: face_nb001_menu_item.face_id becomes face_nb001_id
+-- pointing at the concrete variant row, so each navbar variant owns its own menu tree.
+-- Also fixes a long-standing gap: moving a twin_class subtree to another extends-parent left
+-- inherited_*_face_id pointing at the old chain - the after-update wrapper now recalculates
+-- inherited page/navbar faces for the moved subtree (recalculate_inherited_faces_for_subtree).
 -- plpgsql bodies are NOT rewritten by column renames, so all dependent functions are
 -- recreated below with the new column names (bodies taken from their latest migrations).
 
@@ -15,17 +23,57 @@
 drop table if exists face_bc001_item;
 drop table if exists face_bc001;
 
--- 2. NB001 breadcrumbs config tables (DDL mirrors the dropped ones, plus the active menu item pointer)
+-- 2. face_nb001 variant restructure: own id PK + twin_pointer_validator_rule_id, like every
+-- other face config table (face_pg001, face_pg002, face_tc001, ...). The legacy PK on face_id
+-- is swapped for a plain indexed FK; existing rows get generated ids and keep their data.
+-- Must run before the breadcrumbs tables below: their FK points at face_nb001(id).
+alter table face_nb001 add column if not exists id uuid;
+alter table face_nb001 add column if not exists twin_pointer_validator_rule_id uuid references twin_pointer_validator_rule on update cascade on delete restrict;
+
+update face_nb001 set id = uuid_generate_v4() where id is null;
+
+alter table face_nb001 alter column id set not null;
+
+do $$
+declare
+    pk record;
+    face_id_attnum int;
+    id_attnum int;
+begin
+    select attnum into face_id_attnum from pg_attribute where attrelid = 'face_nb001'::regclass and attname = 'face_id' and not attisdropped;
+    select attnum into id_attnum from pg_attribute where attrelid = 'face_nb001'::regclass and attname = 'id' and not attisdropped;
+    -- drop the legacy PK on face_id (whatever its name survived previous renames)
+    for pk in select conname, conkey from pg_constraint where conrelid = 'face_nb001'::regclass and contype = 'p' loop
+        if face_id_attnum = any(pk.conkey) and id_attnum != any(pk.conkey) then
+            execute format('alter table face_nb001 drop constraint %I', pk.conname);
+        end if;
+    end loop;
+    -- add the new PK on id if it is not there yet (name it conventionally)
+    if not exists (select from pg_constraint where conrelid = 'face_nb001'::regclass and contype = 'p' and id_attnum = any(conkey)) then
+        alter table face_nb001 add primary key (id);
+    end if;
+end $$;
+
+create index if not exists face_nb001_face_id_idx
+    on face_nb001 (face_id);
+
+create index if not exists face_nb001_twin_pointer_validator_rule_id_idx
+    on face_nb001 (twin_pointer_validator_rule_id);
+
+
+-- 3. NB001 breadcrumbs config tables: children of the concrete face_nb001 variant row
+-- (face_nb001_id), not of the generic face. A breadcrumbs variant points at the navbar menu
+-- item it belongs to (active_face_nb001_menu_item_id) - an intra-component FK.
 create table if not exists face_nb001_breadcrumbs(
     id                              uuid not null primary key,
-    face_id                         uuid not null references face on update cascade on delete cascade,
+    face_nb001_id                   uuid not null references face_nb001 on update cascade on delete cascade,
     twin_pointer_validator_rule_id  uuid references twin_pointer_validator_rule on update cascade on delete restrict,
     name                            varchar,
     active_face_nb001_menu_item_id  uuid references face_nb001_menu_item on update cascade on delete restrict
 );
 
-create index if not exists face_nb001_breadcrumbs_face_id_idx
-    on face_nb001_breadcrumbs (face_id);
+create index if not exists face_nb001_breadcrumbs_face_nb001_id_idx
+    on face_nb001_breadcrumbs (face_nb001_id);
 
 create index if not exists face_nb001_breadcrumbs_twin_pointer_validator_rule_id_idx
     on face_nb001_breadcrumbs (twin_pointer_validator_rule_id);
@@ -56,7 +104,73 @@ create index if not exists face_nb001_breadcrumbs_item_label_id_idx
     on face_nb001_breadcrumbs_item (label_id);
 
 
--- 3. twin/twin_class columns and their indexes/constraints (guarded renames, idempotent)
+-- 4. face_nb001_menu_item: also a child of the concrete variant row. The legacy face_id column
+-- (FK -> face) is renamed and re-pointed at face_nb001(id), like the breadcrumbs above. Until
+-- this migration face_nb001 was 1:1 with the face (PK on face_id, dropped in section 2 within
+-- the same transaction), so at this point every face has exactly one config row and the
+-- backfill below is deterministic. Items whose face has no face_nb001 row are dead config
+-- (never rendered) - they are deleted before the FK is enforced.
+do $$
+declare
+    fk record;
+    face_id_attnum int;
+begin
+    if exists (select from information_schema.columns cl
+               where cl.table_schema = current_schema() and cl.table_name = 'face_nb001_menu_item' and cl.column_name = 'face_id')
+       and not exists (select from information_schema.columns cl
+               where cl.table_schema = current_schema() and cl.table_name = 'face_nb001_menu_item' and cl.column_name = 'face_nb001_id') then
+        select attnum into face_id_attnum from pg_attribute
+         where attrelid = 'face_nb001_menu_item'::regclass and attname = 'face_id' and not attisdropped;
+        -- drop the legacy FK to face(id) (whatever its name survived previous renames)
+        for fk in select conname from pg_constraint
+                  where conrelid = 'face_nb001_menu_item'::regclass and contype = 'f' and face_id_attnum = any(conkey) loop
+            execute format('alter table face_nb001_menu_item drop constraint %I', fk.conname);
+        end loop;
+        execute 'alter table face_nb001_menu_item rename column face_id to face_nb001_id';
+    end if;
+end $$;
+
+-- backfill: the renamed column still holds face ids, map them onto the owning variant row
+update face_nb001_menu_item mi
+set face_nb001_id = n.id
+from face_nb001 n
+where n.face_id = mi.face_nb001_id;
+
+delete from face_nb001_menu_item mi
+where not exists (select 1 from face_nb001 n where n.id = mi.face_nb001_id);
+
+alter table face_nb001_menu_item alter column face_nb001_id set not null;
+
+do $$
+begin
+    if not exists (select 1 from pg_constraint c
+                   where c.conrelid = 'face_nb001_menu_item'::regclass and c.contype = 'f'
+                     and c.confrelid = 'face_nb001'::regclass) then
+        alter table face_nb001_menu_item
+            add constraint face_nb001_menu_item_face_nb001_id_fk
+            foreign key (face_nb001_id) references face_nb001 on update cascade on delete cascade;
+    end if;
+end $$;
+
+-- FK index: whatever index covered the column under its legacy name followed the column rename;
+-- drop it and recreate under the canonical name (name-agnostic: names differ across environments)
+do $$
+declare
+    idx record;
+begin
+    for idx in select indexname, indexdef from pg_indexes
+               where schemaname = current_schema() and tablename = 'face_nb001_menu_item' loop
+        if idx.indexdef ilike '%(face_nb001_id)%' and idx.indexname <> 'face_nb001_menu_item_face_nb001_id_idx' then
+            execute format('drop index %I', idx.indexname);
+        end if;
+    end loop;
+end $$;
+
+create index if not exists face_nb001_menu_item_face_nb001_id_idx
+    on face_nb001_menu_item (face_nb001_id);
+
+
+-- 5. twin/twin_class columns and their indexes/constraints (guarded renames, idempotent)
 do $$
 declare
     m record;
@@ -87,7 +201,7 @@ begin
     end loop;
 end $$;
 
--- 4. inherited-navbar propagation (was twin_class_update_inherited_bread_crumbs_face_id, V1.3.383.03)
+-- 6. inherited-navbar propagation (was twin_class_update_inherited_bread_crumbs_face_id, V1.3.383.03)
 create or replace function twin_class_update_inherited_navbar_face_id(
     old twin_class,
     new twin_class
@@ -122,7 +236,7 @@ begin
 end;
 $$;
 
--- 5. inherited fields on insert (V1.4.346.01 body with renamed columns)
+-- 7. inherited fields on insert (V1.4.346.01 body with renamed columns)
 create or replace function twin_class_set_inherited_fields_on_insert(new twin_class) returns twin_class
     language plpgsql
 as
@@ -225,7 +339,7 @@ begin
 end;
 $$;
 
--- 6. after-update wrapper (V1.4.346.01 body with renamed columns/function)
+-- 8. after-update wrapper (V1.4.346.01 body with renamed columns/function)
 create or replace function twin_class_after_update_wrapper() returns trigger
     language plpgsql
 as
@@ -236,11 +350,15 @@ BEGIN
         UPDATE twin t SET view_permission_id = NEW.view_permission_id FROM twin_class tc WHERE not t.view_permission_custom and t.twin_class_id = NEW.id;
     END IF;
 
-    -- Update tree if extends_twin_class_id changed
-    IF NEW.extends_twin_class_id IS DISTINCT FROM OLD.extends_twin_class_id
+    -- Update tree if extends_twin_class_id changed, then recompute the inherited faces of the
+    -- whole moved subtree (the old chain is no longer the ancestry: inherited page/navbar would
+    -- keep pointing at the previous hierarchy without this)
+    IF NEW.extends_twin_class_id IS DISTINCT FROM OLD.extends_twin_class_id THEN
         -- we need to update tree only in case if extends_twin_class_id was updated and tree wasn't
-        AND NEW.extends_hierarchy_tree IS NOT DISTINCT FROM OLD.extends_hierarchy_tree THEN
-        PERFORM hierarchy_twin_class_extends_process_tree_update(old, new, TG_OP);
+        IF NEW.extends_hierarchy_tree IS NOT DISTINCT FROM OLD.extends_hierarchy_tree THEN
+            PERFORM hierarchy_twin_class_extends_process_tree_update(old, new, TG_OP);
+        END IF;
+        PERFORM recalculate_inherited_faces_for_subtree(new.id);
     END IF;
 
     -- Update tree and has_segments if head_twin_class_id changed
@@ -322,7 +440,7 @@ BEGIN
 END;
 $$;
 
--- 7. extends-hierarchy insert helper (live DB body with renamed columns)
+-- 9. extends-hierarchy insert helper (live DB body with renamed columns)
 create or replace function twin_class_update_extends_hierarchy_tree(old twin_class, new twin_class)
     returns twin_class
     language plpgsql
@@ -358,7 +476,7 @@ begin
 end;
 $$;
 
--- 8. recalculate helper (live DB body with renamed columns; the temp face switches to NB001,
+-- 10. recalculate helper (live DB body with renamed columns; the temp face switches to NB001,
 -- BC001 is gone from face_component)
 create or replace function recalculate_inherited_fields(selected_domain_id uuid)
     returns void
@@ -438,13 +556,76 @@ begin
 end;
 $$;
 
--- 9. dead leftovers of the pre-wrapper trigger era (not referenced by any trigger anymore)
+-- 10b. move-aware recompute of the inherited page/navbar faces for a twin_class subtree.
+-- Called by twin_class_after_update_wrapper when extends_twin_class_id changes: the whole
+-- subtree changes its ancestry, so every inherited_* pair is re-derived directly from the
+-- invariant (nearest extends-ancestor with its own face set; null when there is none).
+-- Plain UPDATEs, no trigger dance: the wrapper does not react to inherited_* changes, so
+-- this cannot recurse.
+create or replace function recalculate_inherited_faces_for_subtree(selected_twin_class_id uuid)
+    returns void
+    language plpgsql
+as
+$$
+declare
+    selected_tree ltree;
+begin
+    select extends_hierarchy_tree into selected_tree from twin_class where id = selected_twin_class_id;
+    if selected_tree is null then
+        return;
+    end if;
+
+    update twin_class t
+    set inherited_page_twin_class_id = src.parent_id,
+        inherited_page_face_id       = src.parent_face_id
+    from (
+        select c.id as child_id, p.id as parent_id, p.page_face_id as parent_face_id
+        from twin_class c
+                 left join lateral (
+                     select pp.id, pp.page_face_id
+                     from twin_class pp
+                     where c.extends_hierarchy_tree <@ pp.extends_hierarchy_tree
+                       and pp.id != c.id
+                       and pp.page_face_id is not null
+                     order by nlevel(pp.extends_hierarchy_tree) desc
+                     limit 1
+                 ) p on true
+        where c.extends_hierarchy_tree <@ selected_tree
+    ) src
+    where t.id = src.child_id
+      and (t.inherited_page_twin_class_id is distinct from src.parent_id
+           or t.inherited_page_face_id is distinct from src.parent_face_id);
+
+    update twin_class t
+    set inherited_navbar_twin_class_id = src.parent_id,
+        inherited_navbar_face_id       = src.parent_face_id
+    from (
+        select c.id as child_id, p.id as parent_id, p.navbar_face_id as parent_face_id
+        from twin_class c
+                 left join lateral (
+                     select pp.id, pp.navbar_face_id
+                     from twin_class pp
+                     where c.extends_hierarchy_tree <@ pp.extends_hierarchy_tree
+                       and pp.id != c.id
+                       and pp.navbar_face_id is not null
+                     order by nlevel(pp.extends_hierarchy_tree) desc
+                     limit 1
+                 ) p on true
+        where c.extends_hierarchy_tree <@ selected_tree
+    ) src
+    where t.id = src.child_id
+      and (t.inherited_navbar_twin_class_id is distinct from src.parent_id
+           or t.inherited_navbar_face_id is distinct from src.parent_face_id);
+end;
+$$;
+
+-- 11. dead leftovers of the pre-wrapper trigger era (not referenced by any trigger anymore)
 drop function if exists twin_class_update_inherited_bread_crumbs_face_id();
 drop function if exists twin_class_update_inherited_bread_crumbs_face_id(twin_class, twin_class);
 drop function if exists twin_class_set_inherited_face_on_insert();
 drop function if exists twin_class_set_inherited_face_on_insert(twin_class, twin_class);
 
--- 10. component registry cleanup: BC001 is merged into NB001. Guarded, so a dump that still
+-- 12. component registry cleanup: BC001 is merged into NB001. Guarded, so a dump that still
 -- carries BC001 faces keeps the rows instead of failing the migration.
 delete from face_component
 where id = 'BC001'

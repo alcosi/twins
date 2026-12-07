@@ -10,5 +10,5 @@ import java.util.UUID;
 
 @Repository
 public interface FaceNB001BreadcrumbsItemRepository extends CrudRepository<FaceNB001BreadcrumbsItemEntity, UUID>, JpaSpecificationExecutor<FaceNB001BreadcrumbsItemEntity> {
-    Collection<FaceNB001BreadcrumbsItemEntity> findAllByFaceNB001BreadcrumbsIdIn(Set<UUID> faceNB001BreadcrumbsIds);
+    Collection<FaceNB001BreadcrumbsItemEntity> findAllByFaceNB001BreadcrumbsIdInOrderByOrderAsc(Set<UUID> faceNB001BreadcrumbsIds);
 }

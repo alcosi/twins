@@ -15,6 +15,7 @@ import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001DTOv1;
+import org.twins.face.service.navbar.FaceNB001BreadcrumbsService;
 import org.twins.face.service.navbar.FaceNB001MenuItemService;
 import org.twins.face.service.navbar.FaceNB001Service;
 
@@ -24,12 +25,18 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
-@MapperModeBinding(modes = {FaceNB001Modes.FaceNB001MenuItemCollectionMode.class})
+@MapperModeBinding(modes = {
+        FaceNB001Modes.FaceNB001MenuItemCollectionMode.class,
+        FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.class
+})
 public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity, FaceNB001DTOv1> {
     protected final FaceRestDTOMapper faceRestDTOMapper;
     protected final FaceNB001MenuItemRestDTOMapper faceNB001MenuItemRestDTOMapper;
+    protected final FaceNB001BreadcrumbsRestDTOMapper faceNB001BreadcrumbsRestDTOMapper;
+    protected final FaceNB001BreadcrumbsItemRestDTOMapper faceNB001BreadcrumbsItemRestDTOMapper;
     protected final FaceNB001Service faceNB001Service;
     protected final FaceNB001MenuItemService faceNB001MenuItemService;
+    protected final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
@@ -57,10 +64,22 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
                 resourceRestDTOMapper.postpone(src.getAdminAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
                 resourceRestDTOMapper.postpone(src.getUserAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
             }
+            faceNB001Service.loadBreadcrumbsVariants(src);
+            dst.setBreadcrumbsVariants(faceNB001BreadcrumbsRestDTOMapper.convertCollection(src.getBreadcrumbsVariants().getCollection(), mapperContext));
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
             faceNB001Service.loadMenuItems(src);
             dst.setUserAreaMenuItems(faceNB001MenuItemRestDTOMapper.convertCollection(sortedMenuItems(src.getMenuItems()), mapperContext));
+        }
+        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.HIDE)) {
+            // resolves the variant for the current twin (null when the request has no twin context
+            // or no variant applies) and maps the resolved trail
+            faceNB001Service.loadBreadcrumbs(src);
+            if (src.getBreadcrumbs() != null) {
+                dst
+                        .setBreadcrumbs(faceNB001BreadcrumbsItemRestDTOMapper.convertCollection(faceNB001BreadcrumbsService.getItemToTwinPairs(src.getBreadcrumbs()), mapperContext))
+                        .setActiveMenuItemId(src.getBreadcrumbs().getActiveFaceNB001MenuItemId());
+            }
         }
     }
 
@@ -72,8 +91,14 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
         if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             faceNB001Service.loadIconResources(srcCollection);
         }
+        if (faceMode == FaceMode.MANAGED) {
+            faceNB001Service.loadBreadcrumbsVariants(srcCollection);
+        }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
             faceNB001Service.loadMenuItems(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.HIDE)) {
+            faceNB001Service.loadBreadcrumbs(srcCollection);
         }
     }
 

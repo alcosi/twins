@@ -3,30 +3,28 @@ package org.twins.face.service.navbar;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.service.EntitySecureFindServiceImpl;
+import org.cambium.common.kit.Kit;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceService;
+import org.twins.core.service.face.FaceVariantsService;
 import org.twins.core.service.resource.ResourceService;
-import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
-import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
-import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemRepository;
-import org.twins.face.dao.navbar.nb001.FaceNB001Repository;
+import org.twins.face.dao.navbar.nb001.*;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceNB001Service extends EntitySecureFindServiceImpl<FaceNB001Entity> {
+public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
     private final FaceNB001Repository faceNB001Repository;
     private final FaceNB001MenuItemRepository faceNB001MenuItemRepository;
+    private final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
     private final FaceService faceService;
     private final ResourceService resourceService;
 
@@ -37,23 +35,24 @@ public class FaceNB001Service extends EntitySecureFindServiceImpl<FaceNB001Entit
 
     @Override
     public Function<FaceNB001Entity, UUID> entityGetIdFunction() {
-        return FaceNB001Entity::getFaceId;
+        return FaceNB001Entity::getId;
     }
 
     @Override
     public boolean isEntityReadDenied(FaceNB001Entity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
         if (entity.getFace() == null)
-            // resolve without read check: the denial verdict is the return value of this method, not an exception
-            entity.setFace(faceService.findEntity(entity.getFaceId(),
-                    EntitySmartService.FindMode.ifEmptyThrows,
-                    EntitySmartService.ReadPermissionCheckMode.none,
-                    EntitySmartService.EntityValidateMode.none));
+            entity.setFace(findFaceForReadCheck(entity.getFaceId()));
         return faceService.isEntityReadDenied(entity.getFace(), readPermissionCheckMode);
     }
 
     @Override
     public boolean validateEntity(FaceNB001Entity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         return true;
+    }
+
+    @Override
+    public List<FaceNB001Entity> getVariants(UUID of) {
+        return faceNB001Repository.findByFaceId(of);
     }
 
     public void loadFaces(FaceNB001Entity src) throws ServiceException {
@@ -83,12 +82,54 @@ public class FaceNB001Service extends EntitySecureFindServiceImpl<FaceNB001Entit
 
     public void loadMenuItems(Collection<FaceNB001Entity> srcList) {
         loadKit(srcList,
-                FaceNB001Entity::getFaceId,
+                FaceNB001Entity::getId,
                 FaceNB001Entity::getMenuItems,
                 FaceNB001Entity::setMenuItems,
-                faceNB001MenuItemRepository::findByFaceIdInAndParentFaceMenuItemIdIsNullOrderByOrderAscKeyAsc,
+                faceNB001MenuItemRepository::findByFaceNB001IdInAndParentFaceMenuItemIdIsNullOrderByOrderAscKeyAsc,
                 FaceNB001MenuItemEntity::getId,
-                FaceNB001MenuItemEntity::getFaceId,
+                FaceNB001MenuItemEntity::getFaceNB001Id,
                 FaceNB001MenuItemEntity::setFaceNB001);
+    }
+
+    /**
+     * Resolves the breadcrumbs variant applicable to the current twin into the transient field
+     * (null when no variant applies). Without a twin context (menu-only request) there is nothing
+     * to resolve: validator rules and trail twin pointers are twin-relative by definition.
+     */
+    public void loadBreadcrumbs(FaceNB001Entity src) throws ServiceException {
+        loadBreadcrumbs(Collections.singletonList(src));
+    }
+
+    public void loadBreadcrumbs(Collection<FaceNB001Entity> srcList) throws ServiceException {
+        if (faceService.getRequestFacePointers().getCurrentTwin() == null)
+            return;
+        for (FaceNB001Entity src : srcList) {
+            if (src.getBreadcrumbs() == null)
+                src.setBreadcrumbs(faceNB001BreadcrumbsService.findSingleVariantSafe(src.getId()));
+        }
+    }
+
+    /**
+     * Bulk-loads all breadcrumbs config variants of each navbar (shipped in MANAGED face mode).
+     */
+    public void loadBreadcrumbsVariants(FaceNB001Entity src) {
+        loadBreadcrumbsVariants(Collections.singletonList(src));
+    }
+
+    public void loadBreadcrumbsVariants(Collection<FaceNB001Entity> srcList) {
+        ArrayList<UUID> faceNB001Ids = new ArrayList<>();
+        for (FaceNB001Entity src : srcList) {
+            if (src.getBreadcrumbsVariants() == null && src.getId() != null)
+                faceNB001Ids.add(src.getId());
+        }
+        if (faceNB001Ids.isEmpty())
+            return;
+        Map<UUID, List<FaceNB001BreadcrumbsEntity>> variantsByFaceNB001Id = faceNB001BreadcrumbsService.findByFaceNB001Ids(faceNB001Ids).stream()
+                .collect(Collectors.groupingBy(FaceNB001BreadcrumbsEntity::getFaceNB001Id));
+        for (FaceNB001Entity src : srcList) {
+            if (src.getBreadcrumbsVariants() == null)
+                src.setBreadcrumbsVariants(new Kit<>(variantsByFaceNB001Id.getOrDefault(src.getId(), Collections.emptyList()),
+                        FaceNB001BreadcrumbsEntity::getId));
+        }
     }
 }

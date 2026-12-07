@@ -34,7 +34,7 @@ hardcodes face ids (except deliberate hardcoding escapes, see SMIC) — it recei
 ## 3. Config tables: variants and pointed configs
 
 Each component stores its config in dedicated tables under `org.twins.face.dao.<family>.<component>/`
-(e.g. `face_wt001`, `face_pg002_tab`, `face_navbar_nb001_menu_item`). Two interfaces define the semantics
+(e.g. `face_wt001`, `face_pg002_tab`, `face_nb001_menu_item`). Two interfaces define the semantics
 (`core/src/main/java/org/twins/core/dao/face/`):
 
 ```java
@@ -116,16 +116,21 @@ All face config endpoints live under `/private/face/{component}/{faceId}/v{n}` a
 ```
 GET /private/face/pg001/{faceId}/v1?twinId=...   → FacePG001ViewRsDTOv1   { page,    relatedObjects }
 GET /private/face/pg002/{faceId}/v1?twinId=...   → FacePG002ViewRsDTOv1   { page,    relatedObjects }
-GET /private/face/nb001/{faceId}/v1[?twinId=...&includeMenu=...] → FaceNB001ViewRsDTOv1 { navbar, breadcrumbs, activeMenuItemId, relatedObjects }
+GET /private/face/nb001/{faceId}/v1[?twinId=...] → FaceNB001ViewRsDTOv1   { navbar{...menu, breadcrumbs, activeMenuItemId, breadcrumbsVariants(MANAGED)}, relatedObjects }
 GET /private/face/tc001/{faceId}/v1?twinId=...   → FaceTC001ViewRsDTOv1   { faceTwinCreate, relatedObjects }
 GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { widget,  relatedObjects }
 ```
 
 - `twinId` (query param) = the *current* twin, required by every endpoint that resolves variants/pointers
   (pages, widgets, twin-create). For NB001 it is optional: without it the endpoint serves the domain-level
-  menu only; with it the response also carries the resolved `breadcrumbs` and `activeMenuItemId` for that twin
-  (null when no breadcrumbs variant applies). `includeMenu=false` skips the menu itself for cheap
-  breadcrumbs-only reloads when the FE navigates twin → twin inside the same section.
+  menu only (a single null-rule navbar variant is expected); with it the variant is selected by validator
+  rule and the navbar DTO also carries the resolved `breadcrumbs` + `activeMenuItemId` for that twin
+  (null when no breadcrumbs variant applies).
+- Response shape is controlled by the standard show-mode params, never by dedicated request flags:
+  `showFaceNB001MenuItemCollectionMode=HIDE` skips the menu (cheap breadcrumbs-only reload when the FE
+  navigates twin → twin inside the same section), `showFaceNB001BreadcrumbsCollectionMode=SHOW` maps the
+  breadcrumbs trail, `showFace=MANAGED` additionally ships all breadcrumbs config variants
+  (`breadcrumbsVariants`, items without twin resolution).
 - Widget DTOs extend `FaceWidgetDTOv1` (abstract) → `FaceDTOv1`:
   `id` (the face id), `component` (component id, e.g. `WT001`), `name`, `description`, `createdAt`,
   `createdByUserId`, plus `pointedTwinId` — the resolved target twin (see §3).
@@ -142,7 +147,7 @@ Current registry (`face_component` rows + code under `org.twins.face`):
 
 | Component | Type | Purpose | Config table(s) |
 |---|---|---|---|
-| `NB001` | NAVBAR | Domain navigation bar (user/admin area menus, hierarchical items) + per-twin breadcrumb trail; a breadcrumbs variant can point at its menu item via `active_face_nb001_menu_item_id` (intra-component FK, so face isolation is preserved) | `face_nb001`, `face_nb001_menu_item`, `face_nb001_breadcrumbs`, `face_nb001_breadcrumbs_item` |
+| `NB001` | NAVBAR | Domain navigation bar (user/admin area menus, hierarchical items) + per-twin breadcrumb trail; the config itself is a variant row like in every other component (own `id` PK + `twin_pointer_validator_rule_id`), its child tables (`face_nb001_menu_item`, `face_nb001_breadcrumbs`) reference the concrete variant row via `face_nb001_id`, so each variant owns its own menu tree and breadcrumbs; a breadcrumbs variant can point at its menu item via `active_face_nb001_menu_item_id` (intra-component FK, so face isolation is preserved) | `face_nb001`, `face_nb001_menu_item`, `face_nb001_breadcrumbs`, `face_nb001_breadcrumbs_item` |
 | `PG001` | PAGE | Single-column page: widget slots in declaration order | `face_pg001`, `face_pg001_widget` |
 | `PG002` | PAGE | Multi-tab page: tabs → widget slots | `face_pg002`, `face_pg002_tab`, `face_pg002_widget` |
 | `TC001` | TWIN_CREATE | Twin create form/modal | `face_tc001`, `face_tc001_option` |

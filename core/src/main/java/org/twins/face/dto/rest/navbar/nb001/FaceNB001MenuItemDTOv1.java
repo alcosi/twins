@@ -58,8 +58,8 @@ public class FaceNB001MenuItemDTOv1 {
     @Schema(description = "display order among siblings, smaller values are shown first")
     public Integer order;
 
-    @Schema(description = "parent navbar face id (mapped only in MANAGED face mode)")
-    public UUID faceId;
+    @Schema(description = "owning navbar config variant row id (mapped only in MANAGED face mode)")
+    public UUID faceNB001Id;
 
     @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")

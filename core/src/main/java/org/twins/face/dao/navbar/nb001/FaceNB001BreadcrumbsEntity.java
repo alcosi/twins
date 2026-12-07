@@ -23,8 +23,8 @@ public class FaceNB001BreadcrumbsEntity implements FaceVariantEntity {
     @Column(name = "id")
     private UUID id;
 
-    @Column(name = "face_id")
-    private UUID faceId;
+    @Column(name = "face_nb001_id", nullable = false)
+    private UUID faceNB001Id;
 
     @Column(name = "twin_pointer_validator_rule_id")
     private UUID twinPointerValidatorRuleId;
@@ -50,12 +50,16 @@ public class FaceNB001BreadcrumbsEntity implements FaceVariantEntity {
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "face_id", insertable = false, updatable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "face_nb001_id", nullable = false, insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceEntity faceSpecOnly;
+    private FaceNB001Entity faceNB001SpecOnly;
 
+    /**
+     * The face of the owning navbar variant row ({@code face_nb001.face_id}); cached for the
+     * read-denial check, breadcrumbs themselves reference the variant row, not the face.
+     */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
@@ -85,7 +89,7 @@ public class FaceNB001BreadcrumbsEntity implements FaceVariantEntity {
             case SHORT:
                 return "faceNB001Breadcrumbs[" + id + "]";
             default:
-                return "faceNB001Breadcrumbs[id:" + id + (face != null ? ", name:" + face.getName() : "") + "]";
+                return "faceNB001Breadcrumbs[id:" + id + ", name:" + name + "]";
         }
     }
 }

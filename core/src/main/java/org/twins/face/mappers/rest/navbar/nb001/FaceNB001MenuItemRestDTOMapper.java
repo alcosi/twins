@@ -60,7 +60,7 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
         }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
-                    .setFaceId(src.getFaceId())
+                    .setFaceNB001Id(src.getFaceNB001Id())
                     .setIconResourceId(src.getIconResourceId());
             if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
                 // icon resources are already loaded above (icon url is mapped in every mode)

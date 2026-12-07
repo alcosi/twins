@@ -31,6 +31,17 @@ public class FaceNB001DTOv1 extends FaceDTOv1 {
     @Schema(description = "menu items list")
     public List<FaceNB001MenuItemDTOv1> userAreaMenuItems;
 
+    @Schema(description = "breadcrumbs items for the current twin (mapped when showFaceNB001BreadcrumbsCollectionMode=SHOW " +
+            "and the twinId request param is given); null when no breadcrumbs variant applies to the twin")
+    public List<FaceNB001BreadcrumbsItemDTOv1> breadcrumbs;
+
+    @Schema(description = "menu item to highlight for the current twin (mapped together with breadcrumbs); " +
+            "when null the FE falls back to matching menu item targetTwinId against breadcrumbs twinIds")
+    public UUID activeMenuItemId;
+
+    @Schema(description = "all breadcrumbs config variants (mapped only in MANAGED face mode)")
+    public List<FaceNB001BreadcrumbsDTOv1> breadcrumbsVariants;
+
     @Schema(description = "admin area icon resource id (mapped only in MANAGED face mode)")
     @RelatedObject(type = ResourceDTOv1.class, name = "adminAreaIconResource")
     public UUID adminAreaIconResourceId;

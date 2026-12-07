@@ -15,8 +15,10 @@ import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.twin.TwinSearchConfigService;
+import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemRepository;
+import org.twins.face.dao.navbar.nb001.FaceNB001Repository;
 
 import java.util.*;
 import java.util.function.Function;
@@ -27,6 +29,7 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB001MenuItemEntity> {
     private final FaceNB001MenuItemRepository repository;
+    private final FaceNB001Repository faceNB001Repository;
     private final FaceService faceService;
     private final I18nService i18nService;
     private final PermissionService permissionService;
@@ -40,7 +43,7 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
     @Override
     public Function<FaceNB001MenuItemEntity, UUID> entityGetIdFunction() {
-        return FaceNB001MenuItemEntity::getFaceId;
+        return FaceNB001MenuItemEntity::getId;
     }
 
     @Override
@@ -50,8 +53,8 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
     @Override
     public boolean validateEntity(FaceNB001MenuItemEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
-        if (entity.getFaceId() == null)
-            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceId");
+        if (entity.getFaceNB001Id() == null)
+            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceNB001Id");
         if (entity.getKey() == null)
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty key");
         if (entity.getLabelI18nId() == null)
@@ -59,7 +62,11 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
         switch (entityValidateMode) {
             case beforeSave:
-                faceService.findEntitySafe(entity.getFaceId());
+                // the item belongs to a concrete navbar variant row; the face check goes through it
+                FaceNB001Entity ownerVariant = faceNB001Repository.findById(entity.getFaceNB001Id()).orElse(null);
+                if (ownerVariant == null)
+                    return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " owner faceNB001[" + entity.getFaceNB001Id() + "] not found");
+                faceService.findEntitySafe(ownerVariant.getFaceId());
                 i18nService.findEntitySafe(entity.getLabelI18nId());
                 if (entity.getDescriptionI18nId() != null)
                     i18nService.findEntitySafe(entity.getDescriptionI18nId());

@@ -29,6 +29,7 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
 
     private final FaceNB001BreadcrumbsRepository faceNB001BreadcrumbsRepository;
     private final FaceNB001BreadcrumbsItemRepository faceNB001BreadcrumbsItemRepository;
+    private final FaceNB001Repository faceNB001Repository;
     private final FaceNB001MenuItemService faceNB001MenuItemService;
     private final FaceTwinPointerService faceTwinPointerService;
     private final FaceService faceService;
@@ -47,14 +48,21 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
 
     @Override
     public boolean isEntityReadDenied(FaceNB001BreadcrumbsEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
+        if (entity.getFace() == null) {
+            // breadcrumbs belong to a concrete face_nb001 variant row; the face (and thus the
+            // permission verdict) is taken from that row, not referenced directly
+            FaceNB001Entity ownerVariant = faceNB001Repository.findById(entity.getFaceNB001Id()).orElse(null);
+            if (ownerVariant != null)
+                entity.setFace(findFaceForReadCheck(ownerVariant.getFaceId()));
+        }
         if (entity.getFace() == null)
-            entity.setFace(findFaceForReadCheck(entity.getFaceId()));
+            return true; // the owning navbar variant row is gone - nothing to inherit the permission from
         return faceService.isEntityReadDenied(entity.getFace(), readPermissionCheckMode);
     }
 
     @Override
-    public List<FaceNB001BreadcrumbsEntity> getVariants(UUID faceId) {
-        return faceNB001BreadcrumbsRepository.findByFaceId(faceId);
+    public List<FaceNB001BreadcrumbsEntity> getVariants(UUID faceNB001Id) {
+        return faceNB001BreadcrumbsRepository.findByFaceNB001Id(faceNB001Id);
     }
 
     /**
@@ -62,26 +70,47 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
      * (the navbar is still served, just without breadcrumbs). An ambiguous config
      * (more than one suitable variant) still throws FACE_CONFIG_IS_NOT_UNIQ.
      */
-    public FaceNB001BreadcrumbsEntity findSingleVariantSafe(UUID faceId, UUID currentTwinId) throws ServiceException {
+    public FaceNB001BreadcrumbsEntity findSingleVariantSafe(UUID faceNB001Id, UUID currentTwinId) throws ServiceException {
         faceService.getRequestFacePointers().setCurrentTwinId(currentTwinId);
-        List<FaceNB001BreadcrumbsEntity> variants = filterVariants(getVariants(faceId));
-        if (variants.isEmpty())
+        return findSingleVariantSafe(faceNB001Id);
+    }
+
+    /**
+     * Same resolution against the twin already set in the request context (see
+     * {@link org.twins.core.service.face.RequestTwinPointers}); must not be called after the
+     * pointer is already initialized with another twin. Without a twin context only null-rule
+     * variants are considered — validator rules are twin-relative by definition.
+     */
+    public FaceNB001BreadcrumbsEntity findSingleVariantSafe(UUID faceNB001Id) throws ServiceException {
+        List<FaceNB001BreadcrumbsEntity> variants = getVariants(faceNB001Id);
+        List<FaceNB001BreadcrumbsEntity> suitable = faceService.getRequestFacePointers().getCurrentTwin() == null
+                ? variants.stream().filter(v -> v.getTwinPointerValidatorRuleId() == null).toList()
+                : filterVariants(variants);
+        if (suitable.isEmpty())
             return null;
-        if (variants.size() > 1)
-            throw new ServiceException(ErrorCodeTwins.FACE_CONFIG_IS_NOT_UNIQ, "too many suitable breadcrumbs config variants were found for face[" + faceId + "]");
-        return variants.getFirst();
+        if (suitable.size() > 1)
+            throw new ServiceException(ErrorCodeTwins.FACE_CONFIG_IS_NOT_UNIQ, "too many suitable breadcrumbs config variants were found for faceNB001[" + faceNB001Id + "]");
+        return suitable.getFirst();
+    }
+
+    public List<FaceNB001BreadcrumbsEntity> findByFaceNB001Ids(Collection<UUID> faceNB001Ids) {
+        return faceNB001BreadcrumbsRepository.findByFaceNB001IdIn(faceNB001Ids);
     }
 
     @Override
     public boolean validateEntity(FaceNB001BreadcrumbsEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
-        if (entity.getFaceId() == null)
-            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceId");
+        if (entity.getFaceNB001Id() == null)
+            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceNB001Id");
         switch (entityValidateMode) {
             case beforeSave:
+                FaceNB001Entity ownerVariant = faceNB001Repository.findById(entity.getFaceNB001Id()).orElse(null);
+                if (ownerVariant == null)
+                    return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " owner faceNB001[" + entity.getFaceNB001Id() + "] not found");
                 if (entity.getActiveFaceNB001MenuItemId() != null) {
+                    // menu items belong to the same variant row the breadcrumbs belong to
                     FaceNB001MenuItemEntity menuItem = faceNB001MenuItemService.findEntitySafe(entity.getActiveFaceNB001MenuItemId());
-                    if (!entity.getFaceId().equals(menuItem.getFaceId()))
-                        return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " activeFaceNB001MenuItemId[" + entity.getActiveFaceNB001MenuItemId() + "] belongs to another face");
+                    if (!ownerVariant.getId().equals(menuItem.getFaceNB001Id()))
+                        return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " activeFaceNB001MenuItemId[" + entity.getActiveFaceNB001MenuItemId() + "] belongs to another faceNB001 variant");
                 }
         }
         return true;
@@ -96,21 +125,10 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
                 FaceNB001BreadcrumbsEntity::getId,
                 FaceNB001BreadcrumbsEntity::getItems,
                 FaceNB001BreadcrumbsEntity::setItems,
-                faceNB001BreadcrumbsItemRepository::findAllByFaceNB001BreadcrumbsIdIn,
+                faceNB001BreadcrumbsItemRepository::findAllByFaceNB001BreadcrumbsIdInOrderByOrderAsc,
                 FaceNB001BreadcrumbsItemEntity::getId,
                 FaceNB001BreadcrumbsItemEntity::getFaceNB001BreadcrumbsId,
                 FaceNB001BreadcrumbsItemEntity::setFaceNB001Breadcrumbs);
-    }
-
-    public void loadFace(FaceNB001BreadcrumbsEntity src) throws ServiceException {
-        loadFace(Collections.singletonList(src));
-    }
-
-    public void loadFace(Collection<FaceNB001BreadcrumbsEntity> srcCollection) throws ServiceException {
-        faceService.load(srcCollection,
-                FaceNB001BreadcrumbsEntity::getFaceId,
-                FaceNB001BreadcrumbsEntity::getFace,
-                FaceNB001BreadcrumbsEntity::setFace);
     }
 
     public void loadIconResources(FaceNB001BreadcrumbsItemEntity src) throws ServiceException {
