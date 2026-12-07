@@ -1,5 +1,6 @@
 package org.twins.core.unit.mappers.rest.twin;
 
+import org.cambium.common.exception.ServiceException;
 import org.junit.jupiter.api.Test;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
@@ -8,10 +9,8 @@ import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.twin.TwinGroup;
 import org.twins.core.dto.rest.twin.TwinGroupedSearchGroupDTOv1;
 import org.twins.core.enums.twin.TwinGroupKeyType;
-import org.twins.core.featurer.fieldtyper.value.FieldValueLinkSingle;
-import org.twins.core.featurer.fieldtyper.value.FieldValueStatus;
-import org.twins.core.featurer.fieldtyper.value.FieldValueText;
-import org.twins.core.featurer.fieldtyper.value.FieldValueUserSingle;
+import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.mappers.rest.datalist.DataListOptionRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.StatusMode;
@@ -28,8 +27,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -146,6 +144,18 @@ public class TwinGroupedSearchGroupRestDTOMapperTest {
         assertEquals(1, dtos.get(0).getGroups().size());
         assertEquals(statusId, dtos.get(0).getGroups().get(0).getKey().getValue());
         assertNull(dtos.get(0).getTwinIdList());
+    }
+
+    @Test
+    public void unsupportedKeyValueTypeFailsWithServiceException() {
+        // a FieldValueSingle subtype with no keyTypeOf mapping: a typed 400, not a bare 500
+        TwinGroup group = new TwinGroup()
+                .setKeyValue(mock(FieldValueSingle.class))
+                .setCount(1);
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> mapper.convert(group, relatedContext(UserMode.TwinGroupKey2UserMode.SHORT)));
+        assertEquals(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT.getCode(), exception.getErrorCode());
     }
 
     @Test

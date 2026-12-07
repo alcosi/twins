@@ -1,6 +1,7 @@
 package org.twins.core.mappers.rest.twin;
 
 import lombok.RequiredArgsConstructor;
+import org.cambium.common.exception.ServiceException;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.dao.twin.TwinEntity;
@@ -8,6 +9,7 @@ import org.twins.core.domain.twin.TwinGroup;
 import org.twins.core.dto.rest.twin.TwinGroupKeyDTOv1;
 import org.twins.core.dto.rest.twin.TwinGroupedSearchGroupDTOv1;
 import org.twins.core.enums.twin.TwinGroupKeyType;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.datalist.DataListOptionRestDTOMapper;
@@ -165,13 +167,13 @@ public class TwinGroupedSearchGroupRestDTOMapper extends RestSimpleDTOMapper<Twi
         return unique;
     }
 
-    private static TwinGroupKeyDTOv1 key(TwinGroup group) {
+    private static TwinGroupKeyDTOv1 key(TwinGroup group) throws ServiceException {
         return new TwinGroupKeyDTOv1()
                 .setType(keyTypeOf(group.getKeyValue()))
                 .setValue(group.getKey());
     }
 
-    private static TwinGroupKeyType keyTypeOf(FieldValueSingle keyValue) {
+    private static TwinGroupKeyType keyTypeOf(FieldValueSingle keyValue) throws ServiceException {
         if (keyValue instanceof FieldValueUserSingle) {
             return TwinGroupKeyType.USER;
         }
@@ -197,6 +199,9 @@ public class TwinGroupedSearchGroupRestDTOMapper extends RestSimpleDTOMapper<Twi
             // FieldValueText; a decimal field value is also its formatted text
             return TwinGroupKeyType.TEXT;
         }
-        throw new IllegalStateException("Unsupported group key value " + keyValue);
+        // a new FieldValueSingle subtype without a mapping is a server-side gap, but the client
+        // still gets a typed 400 instead of a bare 500
+        throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT,
+                "Unsupported group key value " + keyValue);
     }
 }

@@ -1,6 +1,7 @@
 package org.twins.core.service.twin;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -8,21 +9,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.search.TwinSort;
-import org.twins.core.domain.twin.TwinGroup;
-import org.twins.core.domain.twin.TwinGroupLevel;
-import org.twins.core.domain.twin.TwinGroupedSearch;
-import org.twins.core.domain.twin.TwinGroupedSearchResult;
-import org.twins.core.domain.twin.TwinMemberSort;
+import org.twins.core.domain.twin.*;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.exception.ErrorCodeTwins;
-import org.twins.core.featurer.fieldtyper.value.FieldValueLinkSingle;
-import org.twins.core.featurer.fieldtyper.value.FieldValueSelectSingle;
-import org.twins.core.featurer.fieldtyper.value.FieldValueSingle;
-import org.twins.core.featurer.fieldtyper.value.FieldValueStatus;
-import org.twins.core.featurer.fieldtyper.value.FieldValueTwinClassSingle;
-import org.twins.core.featurer.fieldtyper.value.FieldValueUserSingle;
+import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
@@ -31,10 +23,17 @@ import java.util.*;
 
 import static org.twins.core.dao.specifications.CommonSpecification.toSortSpecification;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TwinGroupedSearchService {
     public static final int MAX_TWINS = 5_000;
+    /**
+     * Hard cap on the total leaf placements of one grouped search: multi-value levels (link m:n,
+     * tags, markers) place one twin into several nodes, so k1 x k2 x k3 placements can explode far
+     * beyond MAX_TWINS. The assembly fails with 400 GROUP_COUNT_LIMIT_EXCEEDED past the cap.
+     */
+    public static final int MAX_PLACEMENTS = 100_000;
 
     private final TwinSearchService twinSearchService;
     private final TwinClassFieldService twinClassFieldService;
@@ -55,10 +54,12 @@ public class TwinGroupedSearchService {
         // built before findAllUnpaged: an invalid member sort must fail before the fetch
         Specification<TwinEntity> leavesOrder = memberOrder(groupedSearch.getMemberSorts(), apiUser.getLocale());
         // findAllUnpaged runs the prepareSearch hook itself (the DBU system-class guard applies)
+        long fetchStart = System.nanoTime();
         List<TwinEntity> twins = twinSearchService.findAllUnpaged(groupedSearch.getSearch(), leavesOrder, MAX_TWINS);
+        long fetchMs = (System.nanoTime() - fetchStart) / 1_000_000;
 
         twinService.loadFields(twins, groupedSearch.getAllLevelFields());
-        TwinGroupedSearchResult result = assemble(groupedSearch, twins);
+        TwinGroupedSearchResult result = assemble(groupedSearch, twins, fetchMs);
         // VALUE sorts compare the localized names of the i18n-backed keys (statuses, classes,
         // datalist options) — one bulk translate before the sort, so no N+1
         Map<UUID, String> localizedNames = i18nService.translateToLocale(localizedKeyIds(result.getAllGroups()), apiUser.getLocale());
@@ -104,9 +105,14 @@ public class TwinGroupedSearchService {
                 .setDirection(SortDirection.DESC))
                 : memberSorts;
         Specification<TwinEntity> spec = (root, query, cb) -> cb.conjunction();
+        Set<UUID> seen = new HashSet<>();
         for (TwinMemberSort sort : effective) {
             if (sort.getFieldId() == null) {
                 throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "memberSorts field is required");
+            }
+            if (!seen.add(sort.getFieldId())) {
+                throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT,
+                        "member sort field " + sort.getFieldId() + " is duplicated");
             }
             // fail fast before the fetch (createSortSpecification repeats the same guard, but it is
             // the fetch-time path — a bad member sort must not cost a search)
@@ -115,7 +121,9 @@ public class TwinGroupedSearchService {
                 throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT,
                         "member sort field " + sort.getFieldId() + " is not sortable");
             }
-            spec = spec.and(twinSearchService.createSortSpecification(new TwinSort().setTwinClassFieldId(sort.getFieldId()), sort.getDirection(), locale));
+            // an omitted direction is ASC — stated here, not delegated to the sorter's null handling
+            SortDirection direction = sort.getDirection() == null ? SortDirection.ASC : sort.getDirection();
+            spec = spec.and(twinSearchService.createSortSpecification(new TwinSort().setTwinClassFieldId(sort.getFieldId()), direction, locale));
         }
         return spec.and(toSortSpecification(true, TwinEntity.Fields.id));
     }
@@ -131,40 +139,54 @@ public class TwinGroupedSearchService {
     /**
      * Walks every twin down the levels, finding or creating a node per key, and places the twin into
      * the leaf node. A level with several keys (datalist, link) puts the twin into every matching
-     * branch. The result carries the root groups plus every group of every level as a flat list
-     * (allGroups — for batch key-entity loading and i18n id collection without a second tree walk).
+     * branch, so the leaf placements total is capped by {@link #MAX_PLACEMENTS}. The result carries
+     * the root groups plus every group of every level as a flat list (allGroups — for batch
+     * key-entity loading and i18n id collection without a second tree walk).
      */
-    private TwinGroupedSearchResult assemble(TwinGroupedSearch groupedSearch, List<TwinEntity> twins) throws ServiceException {
+    private TwinGroupedSearchResult assemble(TwinGroupedSearch groupedSearch, List<TwinEntity> twins, long fetchMs) throws ServiceException {
         Bucket root = new Bucket();
         Set<UUID> seen = new HashSet<>();
         List<TwinGroupLevel> levels = groupedSearch.getLevels();
+        int placements = 0;
         for (TwinEntity twin : twins) {
             if (twin == null || twin.getId() == null || !seen.add(twin.getId())) {
                 continue;
             }
-            place(root, twin, levels, 0);
+            placements += place(root, twin, levels, 0);
+            if (placements > MAX_PLACEMENTS) {
+                throw new ServiceException(ErrorCodeTwins.GROUP_COUNT_LIMIT_EXCEEDED,
+                        "grouped search tree exceeds the placements hard cap (" + MAX_PLACEMENTS + ")");
+            }
         }
         TwinGroupedSearchResult result = new TwinGroupedSearchResult();
         result.setGroups(toGroups(root.children.values(), 0, levels, result.getAllGroups()));
+        log.info("Grouped search stats: twinsFetched={}, groups={}, leafPlacements={}, fetchMs={}",
+                twins.size(), result.getAllGroups().size(), placements, fetchMs);
         return result;
     }
 
-    private void place(Bucket node, TwinEntity twin, List<TwinGroupLevel> levels, int levelIndex) throws ServiceException {
+    /**
+     * Places one twin down the levels and returns the number of leaf placements it added (1 for
+     * single-key levels on every level, several when a level has several keys).
+     */
+    private int place(Bucket node, TwinEntity twin, List<TwinGroupLevel> levels, int levelIndex) throws ServiceException {
         // a twin visits each node at most once (the input is distinct, and the keys of a level are
         // distinct), so the visit itself is the count increment
         node.count++;
         if (levelIndex == levels.size()) {
             node.twins.add(twin);
-            return;
+            return 1;
         }
         TwinGroupLevel level = levels.get(levelIndex);
+        int placed = 0;
         for (FieldValueSingle keyValue : level.extractKeys(twinFieldService.getFieldValue(twin, level.getTwinClassField()))) {
             Bucket child = node.children.computeIfAbsent(keyValue.getScalarValue(), key -> new Bucket());
             if (child.keyValue == null) {
                 child.keyValue = keyValue;
             }
-            place(child, twin, levels, levelIndex + 1);
+            placed += place(child, twin, levels, levelIndex + 1);
         }
+        return placed;
     }
 
     private static List<TwinGroup> toGroups(Iterable<Bucket> buckets, int levelIndex, List<TwinGroupLevel> levels, List<TwinGroup> all) {

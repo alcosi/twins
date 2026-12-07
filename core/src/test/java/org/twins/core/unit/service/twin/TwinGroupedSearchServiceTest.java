@@ -217,6 +217,39 @@ class TwinGroupedSearchServiceTest {
     }
 
     @Test
+    void duplicateMemberSortFieldIsRejectedBeforeTheFetch() throws Exception {
+        stubLevelFieldLoad();
+        stubLocale();
+        when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
+
+        ServiceException exception = assertThrows(ServiceException.class, () -> service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(assignee()))
+                .setMemberSorts(List.of(
+                        new TwinMemberSort().setFieldId(SystemIds.TwinClassField.Base.CREATED_AT).setDirection(SortDirection.ASC),
+                        new TwinMemberSort().setFieldId(SystemIds.TwinClassField.Base.CREATED_AT).setDirection(SortDirection.DESC)))));
+        assertEquals(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT.getCode(), exception.getErrorCode());
+        verify(twinSearchService, never()).findAllUnpaged(any(), any(), anyLong());
+    }
+
+    @Test
+    void memberSortWithoutDirectionDefaultsToAsc() throws Exception {
+        stubLevelFieldLoad();
+        stubLocale();
+        stubTranslations();
+        when(twinSearchService.createSortSpecification(any(), any(), any())).thenReturn((root, query, cb) -> null);
+        when(twinSearchService.findAllUnpaged(any(), any(), anyLong())).thenReturn(List.of());
+
+        service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(assignee()))
+                .setMemberSorts(List.of(new TwinMemberSort().setFieldId(SystemIds.TwinClassField.Base.CREATED_AT))));
+
+        // an omitted direction reaches the sorter as an explicit ASC
+        verify(twinSearchService).createSortSpecification(any(), eq(SortDirection.ASC), any());
+    }
+
+    @Test
     void fieldOfAnotherClassGroupsUnderTheEmptyKey() throws Exception {
         stubGetFieldValue();
         UUID fieldId = UUID.randomUUID();
@@ -483,6 +516,29 @@ class TwinGroupedSearchServiceTest {
                 .setSearch(classes(UUID.randomUUID()))
                 .setLevels(List.of(level(ASSIGNEE_FIELD_ID).setSort(GroupSort.COUNT).setDirection(SortDirection.DESC))));
         assertEquals(List.of(ANN, BOB), keys(result.getGroups()));
+    }
+
+    @Test
+    void placementsBeyondTheHardCapFailTheSearch() throws Exception {
+        // each twin lands in 21 link branches: 5000 twins x 21 placements > MAX_PLACEMENTS
+        UUID[] dst = new UUID[21];
+        for (int i = 0; i < dst.length; i++) {
+            dst[i] = UUID.randomUUID();
+        }
+        List<TwinEntity> twins = new ArrayList<>();
+        for (int i = 0; i < TwinGroupedSearchService.MAX_TWINS; i++) {
+            twins.add(withLinks(new TwinEntity().setId(UUID.randomUUID()), dst));
+        }
+        stubLevelFieldLoad();
+        stubTreeFieldValues(Map.of(), Map.of(), Map.of());
+        stubLocale();
+        stubSortFetch(twins);
+        // no stubTranslations: the assembly throws before the bulk translate
+
+        ServiceException exception = assertThrows(ServiceException.class, () -> service.search(new TwinGroupedSearch()
+                .setSearch(classes(UUID.randomUUID()))
+                .setLevels(List.of(level(LINK_FIELD_ID)))));
+        assertEquals(ErrorCodeTwins.GROUP_COUNT_LIMIT_EXCEEDED.getCode(), exception.getErrorCode());
     }
 
     private static TwinGroupLevel level(UUID fieldId) {

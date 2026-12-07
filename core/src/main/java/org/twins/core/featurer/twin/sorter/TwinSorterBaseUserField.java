@@ -35,7 +35,12 @@ public class TwinSorterBaseUserField extends TwinSorter {
     public Function<Specification<TwinEntity>, Specification<TwinEntity>> createSort(Properties properties, TwinClassFieldEntity twinClassFieldEntity, SortDirection direction) throws ServiceException {
         boolean ascending = direction != SortDirection.DESCENDING;
         TwinEntity.BasicField basicField = TwinEntity.BasicField.convertOrNull(twinClassFieldEntity.getId());
-        String userRelation = switch (basicField == null ? TwinEntity.BasicField.OWNER_USER_ID : basicField) {
+        if (basicField == null) {
+            // no silent OWNER fallback: a miswired sorter must fail loudly, not sort by the wrong field
+            throw new ServiceException(ErrorCodeTwins.TWIN_CLASS_FIELD_SORTER_IS_INCOMPATIBLE,
+                    "Field " + twinClassFieldEntity.getId() + " is not a base user field");
+        }
+        String userRelation = switch (basicField) {
             case OWNER_USER_ID -> TwinEntity.Fields.ownerUser;
             case ASSIGNEE_USER_ID -> TwinEntity.Fields.assignerUserSpecOnly;
             case CREATOR_USER_ID -> TwinEntity.Fields.createdByUserSpecOnly;

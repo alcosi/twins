@@ -65,8 +65,9 @@ public class TwinFieldStorageMarker extends TwinFieldStorage {
     @Override
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
         // counts the static twin_marker rows only: dynamic markers live in the class config and never
-        // appear in twin_marker, so they are not part of this SQL dimension
-        return countGroupByColumn(field.getId(), TwinEntity.Fields.markersSpecOnly, TwinMarkerEntity.Fields.markerDataListOptionId, true);
+        // appear in twin_marker, so they are not part of this SQL dimension;
+        // twin_marker rows have no twinClassFieldId, so the collection joins without the ON filter
+        return countGroupByCollection(TwinEntity.Fields.markersSpecOnly, TwinMarkerEntity.Fields.markerDataListOptionId, true);
     }
 
     @Override

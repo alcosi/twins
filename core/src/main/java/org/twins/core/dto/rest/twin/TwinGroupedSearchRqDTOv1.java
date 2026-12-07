@@ -18,7 +18,7 @@ import java.util.List;
 public class TwinGroupedSearchRqDTOv1 extends Request {
     @NotNull
     @Valid
-    @Schema(description = "Twin filter of exactly one class. Sort does not belong here")
+    @Schema(description = "Twin filter (any mix of classes is allowed). Sort does not belong here")
     public TwinSearchDTOv1 search;
 
     @NotNull
@@ -29,6 +29,6 @@ public class TwinGroupedSearchRqDTOv1 extends Request {
 
     @Valid
     @Size(max = 2)
-    @Schema(description = "Order of twins inside the last level. Empty means createdAt DESC, then id ASC. Any sortable field")
+    @Schema(description = "Order of twins inside the last level. Any sortable field; a missing direction is ASC; duplicate fields are rejected. Empty means createdAt DESC, then id ASC")
     public List<@NotNull TwinSortDTOv1> memberSorts;
 }

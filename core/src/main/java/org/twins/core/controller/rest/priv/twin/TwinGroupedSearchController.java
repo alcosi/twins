@@ -44,7 +44,7 @@ public class TwinGroupedSearchController extends ApiController {
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "twinGroupedSearchV1", summary = "Search twins of one class and fold them into a tree of up to 3 levels")
+    @Operation(operationId = "twinGroupedSearchV1", summary = "Search twins (any mix of classes) and fold them into a tree of up to 3 levels")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Grouped twins", content = {
                     @Content(mediaType = "application/json", schema =

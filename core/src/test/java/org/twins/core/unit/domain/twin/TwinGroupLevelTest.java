@@ -1,19 +1,18 @@
 package org.twins.core.unit.domain.twin;
 
-import org.cambium.common.exception.ServiceException;
 import org.junit.jupiter.api.Test;
 import org.twins.core.dao.datalist.DataListOptionEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.twin.TwinGroupLevel;
-import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.value.*;
 
 import java.time.LocalDateTime;
 import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 class TwinGroupLevelTest {
     @Test
@@ -80,11 +79,25 @@ class TwinGroupLevelTest {
     }
 
     @Test
-    void collectionWithoutAScalarKeyIsRejected() {
+    void userValueUsesEachUserOnceAndAnEmptyValueIsTheTypedNullKey() throws Exception {
         TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
-        ServiceException exception = assertThrows(ServiceException.class,
-                () -> level(field).extractKeys(new FieldValueUser(field).setItems(List.of(new UserEntity().setId(UUID.randomUUID())))));
-        assertEquals(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT.getCode(), exception.getErrorCode());
+        TwinGroupLevel level = level(field);
+        UUID user = UUID.randomUUID();
+        UUID otherUser = UUID.randomUUID();
+
+        Collection<FieldValueSingle> keys = level.extractKeys(new FieldValueUser(field).setItems(List.of(
+                new UserEntity().setId(user),
+                new UserEntity().setId(user),
+                new UserEntity().setId(otherUser))));
+        assertEquals(List.of(user, otherUser), scalars(keys));
+        // the user rides in the key value: no second load is needed downstream
+        FieldValueUserSingle keyValue = assertInstanceOf(FieldValueUserSingle.class, keys.iterator().next());
+        assertEquals(user, keyValue.getValue().getId());
+
+        // an empty user value groups under the typed empty key
+        Collection<FieldValueSingle> empty = level.extractKeys(new FieldValueUser(field));
+        assertEquals(Collections.singletonList(null), scalars(empty));
+        assertInstanceOf(FieldValueUserSingle.class, single(empty));
     }
 
     private static TwinGroupLevel level(TwinClassFieldEntity field) {

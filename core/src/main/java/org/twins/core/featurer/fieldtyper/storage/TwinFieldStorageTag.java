@@ -63,8 +63,9 @@ public class TwinFieldStorageTag extends TwinFieldStorage {
 
     @Override
     public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
-        // a twin carries one row per chosen option, so count it once inside each option group
-        return countGroupByColumn(field.getId(), TwinEntity.Fields.tagsSpecOnly, TwinTagEntity.Fields.tagDataListOptionId, true);
+        // a twin carries one row per chosen option, so count it once inside each option group;
+        // twin_tag rows have no twinClassFieldId, so the collection joins without the ON filter
+        return countGroupByCollection(TwinEntity.Fields.tagsSpecOnly, TwinTagEntity.Fields.tagDataListOptionId, true);
     }
 
     @Override

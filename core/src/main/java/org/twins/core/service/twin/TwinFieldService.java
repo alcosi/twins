@@ -33,7 +33,9 @@ public class TwinFieldService {
      * the field typer's storage must provide a group expression
      * ({@link TwinFieldStorage#countGroup} != null). Base fields are backed by the metadata of
      * TwinFieldStorageTwin / TwinFieldStorageTag / TwinFieldStorageMarker; dynamic fields by their
-     * own storages (link, datalist, simple, decimal, boolean, timestamp).
+     * own storages (link, datalist, simple, decimal, boolean, timestamp). Multi-value fields
+     * (link, datalist, user) split into single keys in
+     * {@link org.twins.core.domain.twin.TwinGroupLevel#extractKeys}, so they stay groupable.
      */
     public void checkGroupable(TwinClassFieldEntity field) throws ServiceException {
         FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);

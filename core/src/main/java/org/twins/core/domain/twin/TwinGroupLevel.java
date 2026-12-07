@@ -8,6 +8,7 @@ import org.cambium.common.exception.ServiceException;
 import org.twins.core.dao.datalist.DataListOptionEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.search.TwinGroupField;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.sort.GroupSort;
@@ -44,7 +45,7 @@ public class TwinGroupLevel extends TwinGroupField {
      * The group keys of one twin at this level, read from the level field's current value
      * (TwinFieldService.getFieldValue — base and dynamic fields alike): a single value (the scalar
      * keys, the typed empty value = the empty group), or several single-key values for multi-value
-     * fields (datalist, link) — then the twin lands in every branch.
+     * fields (datalist, link, user) — then the twin lands in every branch.
      */
     public Collection<FieldValueSingle> extractKeys(FieldValue value) throws ServiceException {
         if (value instanceof FieldValueLink link) {
@@ -66,6 +67,16 @@ public class TwinGroupLevel extends TwinGroupField {
                 }
             }
             return keys.isEmpty() ? List.of(new FieldValueSelectSingle(getTwinClassField())) : List.copyOf(keys.values());
+        }
+        if (value instanceof FieldValueUser user) {
+            // multi-user splits exactly like datalist and link: every user is a key of its own
+            Map<UUID, FieldValueSingle> keys = new LinkedHashMap<>();
+            for (UserEntity u : user.getItems()) {
+                if (u != null && u.getId() != null && !keys.containsKey(u.getId())) {
+                    keys.put(u.getId(), new FieldValueUserSingle(getTwinClassField()).setValue(u));
+                }
+            }
+            return keys.isEmpty() ? List.of(new FieldValueUserSingle(getTwinClassField())) : List.copyOf(keys.values());
         }
         if (value instanceof FieldValueSingle scalar) {
             // simple values and dates; an undefined value is the empty key of its type (null scalar);

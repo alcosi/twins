@@ -1,25 +1,26 @@
 package org.twins.core.featurer.twin.sorter;
 
 import org.cambium.common.exception.ServiceException;
+import org.hibernate.query.SortDirection;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
+import org.springframework.data.jpa.domain.Specification;
 import org.twins.core.base.BaseUnitTest;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageBoolean;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTwin;
-import org.twins.core.enums.consts.SystemIds;
-import org.hibernate.query.SortDirection;
-import org.springframework.data.jpa.domain.Specification;
+import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTwinUser;
 
 import java.util.Properties;
 import java.util.UUID;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 class TwinSorterTwinFieldTest extends BaseUnitTest {
 
@@ -101,14 +102,13 @@ class TwinSorterTwinFieldTest extends BaseUnitTest {
         }
 
         @Test
-        void createSort_withKnownHeadField_returnsNonNullFunction() throws ServiceException {
+        void createSort_withNonSortableHeadField_throws() {
             var fieldEntity = new TwinClassFieldEntity();
             fieldEntity.setId(SystemIds.TwinClassField.Base.HEAD_ID);
 
-            Function<Specification<TwinEntity>, Specification<TwinEntity>> sortFn =
-                    sorter.createSort(new Properties(), fieldEntity, SortDirection.ASCENDING);
-
-            assertNotNull(sortFn);
+            // head is groupable but not sortable (BasicField metadata)
+            assertThrows(ServiceException.class,
+                    () -> sorter.createSort(new Properties(), fieldEntity, SortDirection.ASCENDING));
         }
 
         @Test
@@ -134,14 +134,14 @@ class TwinSorterTwinFieldTest extends BaseUnitTest {
         }
 
         @Test
-        void createSort_withKnownIdField_returnsNonNullFunction() throws ServiceException {
+        void createSort_withNonSortableIdField_throws() {
             var fieldEntity = new TwinClassFieldEntity();
             fieldEntity.setId(SystemIds.TwinClassField.Base.ID);
 
-            Function<Specification<TwinEntity>, Specification<TwinEntity>> sortFn =
-                    sorter.createSort(new Properties(), fieldEntity, SortDirection.ASCENDING);
-
-            assertNotNull(sortFn);
+            // id is a plain column but not a client-sortable field (BasicField metadata);
+            // the id ASC tie breaker is built directly, without the sorter delegation
+            assertThrows(ServiceException.class,
+                    () -> sorter.createSort(new Properties(), fieldEntity, SortDirection.ASCENDING));
         }
 
         @Test
@@ -173,6 +173,15 @@ class TwinSorterTwinFieldTest extends BaseUnitTest {
         @Test
         void checkCompatibleSorter_twinStorage_returnsTrue() throws ServiceException {
             when(fieldTyperTwin.getStorageType()).thenReturn(TwinFieldStorageTwin.class);
+
+            assertTrue(sorter.checkCompatibleSorter(fieldTyperTwin));
+        }
+
+        @Test
+        void checkCompatibleSorter_twinSubclassStorage_returnsTrue() throws ServiceException {
+            // pre-migration base rows pair this sorter with typers whose storage is a subclass
+            // (TwinFieldStorageTwinUser/Head/Flavor) — they must stay compatible
+            when(fieldTyperTwin.getStorageType()).thenReturn((Class) TwinFieldStorageTwinUser.class);
 
             assertTrue(sorter.checkCompatibleSorter(fieldTyperTwin));
         }

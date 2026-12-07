@@ -47,7 +47,9 @@ public class TwinSorterTwinField extends TwinSorter {
 
     @Override
     public boolean checkCompatibleSorter(FieldTyper fieldTyper) throws ServiceException {
-        return fieldTyper.getStorageType().equals(TwinFieldStorageTwin.class);
+        // subclass storages (TwinFieldStorageTwinUser/Head/Flavor) also sort by a direct twin
+        // column, so exact-class matching would wrongly reject them (e.g. pre-migration rows)
+        return TwinFieldStorageTwin.class.isAssignableFrom(fieldTyper.getStorageType());
     }
 
     private String getTwinEntityField(UUID fieldId) throws ServiceException {
