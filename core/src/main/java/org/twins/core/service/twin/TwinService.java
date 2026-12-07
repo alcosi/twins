@@ -2361,6 +2361,24 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setFlavorDataListOption);
     }
 
+    public void loadFields(Collection<TwinEntity> twins, Set<TwinClassFieldEntity> twinClassFieldIds) throws ServiceException {
+        if (twins == null || twins.isEmpty() || twinClassFieldIds == null || twinClassFieldIds.isEmpty()) {
+            return;
+        }
+        Set<TwinFieldStorage> storages = new LinkedHashSet<>();
+        for (TwinClassFieldEntity field : twinClassFieldIds) {
+            FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
+            storages.add(fieldTyper.getStorage(field));
+        }
+        if (storages.isEmpty()) {
+            return;
+        }
+        Kit<TwinEntity, UUID> twinsKit = new Kit<>(twins, TwinEntity::getId);
+        for (TwinFieldStorage storage : storages) {
+            storage.load(twinsKit);
+        }
+    }
+
     @Data
     @Accessors(chain = true)
     public static class TwinCreateResult {

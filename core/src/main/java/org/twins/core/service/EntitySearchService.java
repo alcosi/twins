@@ -108,10 +108,10 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     }
 
     /**
-     * Pre-query mutation hook, invoked once per paged {@link #search} before the filter
-     * specification is built (e.g. twin runs the upfront DBU system-class check there). Default
-     * no-op. Only the paged pipeline calls it — count, searchIds and the unpaged list keep their
-     * legacy semantics without it.
+     * Pre-query mutation hook, invoked once per paged {@link #search} and once per unpaged
+     * {@link #findAllUnpaged} before the filter specification is built (e.g. twin runs the upfront
+     * DBU system-class check there). Default no-op. count and searchIds keep their legacy semantics
+     * without it.
      */
     protected void prepareSearch(S search) throws ServiceException {
     }
@@ -171,6 +171,28 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
         if (search == null)
             search = newSearch();
         return jpaSpecificationExecutor().findBy(createFilterSpecification(search), q -> q.as(projection).all());
+    }
+
+    /**
+     * Unpaginated fetch for callers that need the whole selection in memory, without a count query:
+     * reads at most maxResult + 1 rows and rejects the overflow. Runs the {@link #prepareSearch}
+     * hook first (same pre-query guards as the paged pipeline); the sort spec is applied to the
+     * fetch only.
+     */
+    public List<E> findAllUnpaged(S search, Specification<E> sort, long maxResult) throws ServiceException {
+        if (search == null) {
+            search = newSearch();
+        }
+        prepareSearch(search);
+        Specification<E> filter = createFilterSpecification(search);
+        Specification<E> fetchSpec = sort == null ? filter : filter.and(sort);
+        // one row over the limit is the overflow marker, so no separate count query is needed
+        List<E> result = jpaSpecificationExecutor().findBy(fetchSpec, query -> query.limit(Math.toIntExact(maxResult + 1)).all());
+        if (result.size() > maxResult) {
+            throw new ServiceException(ErrorCodeTwins.SEARCH_RESULT_LIMIT_EXCEEDED,
+                    "search result exceeds limit " + maxResult);
+        }
+        return result;
     }
 
     /**

@@ -82,4 +82,22 @@ public abstract class TwinFieldStorage {
             }
         };
     }
+
+    /**
+     * GROUP BY expression over a kit-backed collection (tags, markers): those rows carry no
+     * twinClassFieldId discriminator, so the collection joins without the per-field ON filter.
+     */
+    protected final GroupExpressionProvider<TwinEntity> countGroupByCollection(String collection, String attribute, boolean distinct) {
+        return new GroupExpressionProvider<>() {
+            @Override
+            public Expression<?> apply(Root<TwinEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+                return TwinSpecification.getOrCreateCollectionJoin(root, collection, JoinType.LEFT).get(attribute);
+            }
+
+            @Override
+            public boolean isDistinctGroup() {
+                return distinct;
+            }
+        };
+    }
 }
