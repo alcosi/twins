@@ -1,7 +1,6 @@
 package org.twins.core.integration.service.twinstatus;
 
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.file.FileData;
 import org.cambium.common.util.UuidUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +12,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.twins.core.base.BaseIntegrationTest;
 import org.twins.core.dao.domain.DomainEntity;
 import org.twins.core.dao.domain.DomainRepository;
-import org.twins.core.dao.i18n.I18nEntity;
 import org.twins.core.dao.idp.IdentityProviderEntity;
 import org.twins.core.dao.idp.IdentityProviderRepository;
 import org.twins.core.dao.permission.PermissionSchemaEntity;
@@ -28,6 +26,7 @@ import org.twins.core.dao.twinflow.TwinflowSchemaRepository;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.dao.user.UserRepository;
 import org.twins.core.domain.ApiUser;
+import org.twins.core.domain.twinstatus.TwinStatusSave;
 import org.twins.core.enums.domain.DomainStatus;
 import org.twins.core.enums.domain.DomainType;
 import org.twins.core.enums.twinclass.OwnerType;
@@ -169,12 +168,7 @@ public class TwinStatusBatchAtomicityIntegrationTest extends BaseIntegrationTest
         TwinStatusEntity valid = status("st_a");
         TwinStatusEntity invalid = status(null); // null key -> TWIN_STATUS_KEY_INCORRECT inside the service
         ServiceException se = assertThrows(ServiceException.class, () ->
-                twinStatusService.createStatuses(
-                        List.of(valid, invalid),
-                        List.of((I18nEntity) null, null),
-                        List.of((I18nEntity) null, null),
-                        List.of((FileData) null, null),
-                        List.of((FileData) null, null)));
+                twinStatusService.createStatuses(List.of(save(valid), save(invalid))));
         assertEquals(ErrorCodeTwins.TWIN_STATUS_KEY_INCORRECT.getCode(), se.getErrorCode());
         // the first element must NOT survive: the batch is all-or-nothing
         assertEquals(0, countStatuses(), "valid first element must be rolled back with the failed batch");
@@ -183,11 +177,7 @@ public class TwinStatusBatchAtomicityIntegrationTest extends BaseIntegrationTest
     @Test
     public void validBatchPersistsAllElements() throws ServiceException {
         List<TwinStatusEntity> created = twinStatusService.createStatuses(
-                List.of(status("st_a"), status("st_b")),
-                List.of((I18nEntity) null, null),
-                List.of((I18nEntity) null, null),
-                List.of((FileData) null, null),
-                List.of((FileData) null, null));
+                List.of(save(status("st_a")), save(status("st_b"))));
         assertEquals(2, created.size());
         assertEquals(2, countStatuses());
         for (TwinStatusEntity status : created) {
@@ -200,6 +190,10 @@ public class TwinStatusBatchAtomicityIntegrationTest extends BaseIntegrationTest
                 .setId(UuidUtils.generate())
                 .setTwinClassId(twinClassId)
                 .setKey(key);
+    }
+
+    private TwinStatusSave save(TwinStatusEntity status) {
+        return new TwinStatusSave().setTwinStatus(status);
     }
 
     private void stubApiUser() throws ServiceException {

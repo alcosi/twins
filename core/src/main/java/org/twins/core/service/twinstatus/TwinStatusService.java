@@ -17,13 +17,13 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.twins.core.dao.i18n.I18nEntity;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twin.TwinStatusRepository;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassRepository;
+import org.twins.core.domain.twinstatus.TwinStatusSave;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.i18n.I18nType;
 import org.twins.core.enums.status.StatusType;
@@ -154,27 +154,27 @@ public class TwinStatusService extends EntitySecureFindServiceImpl<TwinStatusEnt
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public TwinStatusEntity createStatus(TwinStatusEntity twinStatusEntity, I18nEntity nameI18n, I18nEntity descriptionsI18n, FileData lightIcon, FileData darkIcon) throws ServiceException {
+    public TwinStatusEntity createStatus(TwinStatusSave statusSave) throws ServiceException {
+        TwinStatusEntity twinStatusEntity = statusSave.getTwinStatus();
         TwinClassEntity twinClassEntity = twinClassService.findEntitySafe(twinStatusEntity.getTwinClassId());
         twinStatusEntity
                 .setKey(KeyUtils.lowerCaseNullSafe(twinStatusEntity.getKey(), ErrorCodeTwins.TWIN_STATUS_KEY_INCORRECT))
-                .setNameI18nId(i18nService.createI18nAndTranslations(I18nType.TWIN_STATUS_NAME, nameI18n).getId())
-                .setDescriptionI18nId(i18nService.createI18nAndTranslations(I18nType.TWIN_STATUS_DESCRIPTION, descriptionsI18n).getId());
+                .setNameI18nId(i18nService.createI18nAndTranslations(I18nType.TWIN_STATUS_NAME, statusSave.getNameI18n()).getId())
+                .setDescriptionI18nId(i18nService.createI18nAndTranslations(I18nType.TWIN_STATUS_DESCRIPTION, statusSave.getDescriptionI18n()).getId());
         if (twinStatusEntity.getInheritable() == null) {
             twinStatusEntity.setInheritable(true);
         }
         validateEntityAndThrow(twinStatusEntity, EntitySmartService.EntityValidateMode.beforeSave);
         TwinStatusEntity savedStatus = entitySmartService.save(twinStatusEntity, twinStatusRepository, EntitySmartService.SaveMode.saveAndThrowOnException);
         evictClassesCache(twinClassEntity);
-        return processIcons(savedStatus, lightIcon, darkIcon);
+        return processIcons(savedStatus, statusSave.getIconLight(), statusSave.getIconDark());
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public List<TwinStatusEntity> createStatuses(List<TwinStatusEntity> twinStatusEntities, List<I18nEntity> namesI18n, List<I18nEntity> descriptionsI18n, List<FileData> lightIcons, List<FileData> darkIcons) throws ServiceException {
-        List<TwinStatusEntity> created = new ArrayList<>(twinStatusEntities.size());
-        for (int i = 0; i < twinStatusEntities.size(); i++)
-            created.add(createStatus(twinStatusEntities.get(i), namesI18n.get(i), descriptionsI18n.get(i),
-                    lightIcons.get(i), darkIcons.get(i)));
+    public List<TwinStatusEntity> createStatuses(List<TwinStatusSave> statusSaves) throws ServiceException {
+        List<TwinStatusEntity> created = new ArrayList<>(statusSaves.size());
+        for (TwinStatusSave statusSave : statusSaves)
+            created.add(createStatus(statusSave));
         return created;
     }
 
@@ -189,7 +189,8 @@ public class TwinStatusService extends EntitySecureFindServiceImpl<TwinStatusEnt
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public TwinStatusEntity updateStatus(TwinStatusEntity updateEntity, I18nEntity nameI18n, I18nEntity descriptionI18n, FileData lightIcon, FileData darkIcon) throws ServiceException {
+    public TwinStatusEntity updateStatus(TwinStatusSave statusSave) throws ServiceException {
+        TwinStatusEntity updateEntity = statusSave.getTwinStatus();
         TwinStatusEntity dbEntity = findEntitySafe(updateEntity.getId());
         ChangesHelper changesHelper = new ChangesHelper();
         if (changesHelper.isChanged(TwinStatusEntity.Fields.key, dbEntity.getKey(), updateEntity.getKey()))
@@ -198,9 +199,9 @@ public class TwinStatusService extends EntitySecureFindServiceImpl<TwinStatusEnt
             dbEntity.setBackgroundColor(updateEntity.getBackgroundColor());
         if (changesHelper.isChanged(TwinStatusEntity.Fields.fontColor, dbEntity.getFontColor(), updateEntity.getFontColor()))
             dbEntity.setFontColor(updateEntity.getFontColor());
-        i18nService.updateI18nFieldForEntity(nameI18n, I18nType.TWIN_STATUS_NAME, dbEntity, TwinStatusEntity::getNameI18nId, TwinStatusEntity::setNameI18nId, TwinStatusEntity.Fields.nameI18nId, changesHelper);
-        i18nService.updateI18nFieldForEntity(descriptionI18n, I18nType.TWIN_STATUS_DESCRIPTION, dbEntity, TwinStatusEntity::getDescriptionI18nId, TwinStatusEntity::setDescriptionI18nId, TwinStatusEntity.Fields.descriptionI18nId, changesHelper);
-        updateTwinStatusIcons(dbEntity, lightIcon, darkIcon, changesHelper);
+        i18nService.updateI18nFieldForEntity(statusSave.getNameI18n(), I18nType.TWIN_STATUS_NAME, dbEntity, TwinStatusEntity::getNameI18nId, TwinStatusEntity::setNameI18nId, TwinStatusEntity.Fields.nameI18nId, changesHelper);
+        i18nService.updateI18nFieldForEntity(statusSave.getDescriptionI18n(), I18nType.TWIN_STATUS_DESCRIPTION, dbEntity, TwinStatusEntity::getDescriptionI18nId, TwinStatusEntity::setDescriptionI18nId, TwinStatusEntity.Fields.descriptionI18nId, changesHelper);
+        updateTwinStatusIcons(dbEntity, statusSave.getIconLight(), statusSave.getIconDark(), changesHelper);
         dbEntity = updateSafe(dbEntity, changesHelper);
         if (changesHelper.hasChanges()) {
             evictClassesCache(dbEntity.getTwinClass());
@@ -209,10 +210,10 @@ public class TwinStatusService extends EntitySecureFindServiceImpl<TwinStatusEnt
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public List<TwinStatusEntity> updateStatuses(List<TwinStatusEntity> updateEntities, List<I18nEntity> namesI18n, List<I18nEntity> descriptionsI18n, List<FileData> lightIcons, List<FileData> darkIcons) throws ServiceException {
-        List<TwinStatusEntity> updated = new ArrayList<>(updateEntities.size());
-        for (int i = 0; i < updateEntities.size(); i++)
-            updated.add(updateStatus(updateEntities.get(i), namesI18n.get(i), descriptionsI18n.get(i), lightIcons.get(i), darkIcons.get(i)));
+    public List<TwinStatusEntity> updateStatuses(List<TwinStatusSave> statusSaves) throws ServiceException {
+        List<TwinStatusEntity> updated = new ArrayList<>(statusSaves.size());
+        for (TwinStatusSave statusSave : statusSaves)
+            updated.add(updateStatus(statusSave));
         return updated;
     }
 

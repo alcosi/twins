@@ -95,4 +95,10 @@ public class TwinClassUpdateDTOv1 {
 
     @Schema(description = "[optional] should be filled on change extends twins class id")
     public BasicUpdateOperationDTOv1 headTwinClassUpdate;
+
+    @Schema(description = "[optional] light icon multipart link. Use multipart://<part_name> to reference a file from the same multipart request")
+    public String iconLightLink;
+
+    @Schema(description = "[optional] dark icon multipart link. Use multipart://<part_name> to reference a file from the same multipart request")
+    public String iconDarkLink;
 }
