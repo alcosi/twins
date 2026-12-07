@@ -3,27 +3,32 @@ package org.twins.face.service.navbar;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.kit.Kit;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
+import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceVariantsService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.*;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @Lazy
 @RequiredArgsConstructor
 public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
+    private static final String BREADCRUMBS_CACHE_PREFIX = "breadcrumbs:";
+
     private final FaceNB001Repository faceNB001Repository;
     private final FaceNB001MenuItemRepository faceNB001MenuItemRepository;
+    private final FaceNB001BreadcrumbsRepository faceNB001BreadcrumbsRepository;
     private final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
     private final FaceService faceService;
     private final ResourceService resourceService;
@@ -92,46 +97,36 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
     }
 
     /**
-     * Resolves the breadcrumbs variant applicable to the current twin into the transient field
-     * (null when no variant applies). Without a twin context (menu-only request) there is nothing
-     * to resolve: validator rules and trail twin pointers are twin-relative by definition.
+     * Resolves the breadcrumbs variant applicable to the current twin, or null when no variant
+     * applies (the navbar is still served, just without breadcrumbs). Without a twin context
+     * (menu-only request) there is nothing to resolve: validator rules and trail twin pointers
+     * are twin-relative by definition. The result is REQUEST-scoped - the same navbar resolves
+     * differently in another request - so it is memoized in the typed side cache
+     * ({@link EntityRequestCacheHolder}), never in a transient entity field.
      */
-    public void loadBreadcrumbs(FaceNB001Entity src) throws ServiceException {
+    public FaceNB001BreadcrumbsEntity getBreadcrumbs(FaceNB001Entity src) throws ServiceException {
+        if (faceService.getRequestFacePointers().getCurrentTwin() == null)
+            return null;
+        FaceNB001BreadcrumbsEntity breadcrumbs = EntityRequestCacheHolder.get(FaceNB001Entity.class, BREADCRUMBS_CACHE_PREFIX + src.getId());
+        if (breadcrumbs == null) {
+            breadcrumbs = faceNB001BreadcrumbsService.findSingleVariantOrNull(src.getId());
+            EntityRequestCacheHolder.put(FaceNB001Entity.class, BREADCRUMBS_CACHE_PREFIX + src.getId(), breadcrumbs);
+        }
+        return breadcrumbs;
+    }
+
+    public void loadBreadcrumbs(FaceNB001Entity src) {
         loadBreadcrumbs(Collections.singletonList(src));
     }
 
-    public void loadBreadcrumbs(Collection<FaceNB001Entity> srcList) throws ServiceException {
-        if (faceService.getRequestFacePointers().getCurrentTwin() == null)
-            return;
-        for (FaceNB001Entity src : srcList) {
-            if (src.getBreadcrumbs() == null)
-                src.setBreadcrumbs(faceNB001BreadcrumbsService.findSingleVariantSafe(src.getId()));
-        }
-    }
-
-    /**
-     * Bulk-loads all breadcrumbs config variants of each navbar. Admin-side helper for the
-     * future FaceNB001Breadcrumbs search API - the rendered navbar DTO carries only the variant
-     * resolved for the current twin (see {@link #loadBreadcrumbs}), never this listing.
-     */
-    public void loadBreadcrumbsVariants(FaceNB001Entity src) {
-        loadBreadcrumbsVariants(Collections.singletonList(src));
-    }
-
-    public void loadBreadcrumbsVariants(Collection<FaceNB001Entity> srcList) {
-        ArrayList<UUID> faceNB001Ids = new ArrayList<>();
-        for (FaceNB001Entity src : srcList) {
-            if (src.getBreadcrumbsVariants() == null && src.getId() != null)
-                faceNB001Ids.add(src.getId());
-        }
-        if (faceNB001Ids.isEmpty())
-            return;
-        Map<UUID, List<FaceNB001BreadcrumbsEntity>> variantsByFaceNB001Id = faceNB001BreadcrumbsService.findByFaceNB001Ids(faceNB001Ids).stream()
-                .collect(Collectors.groupingBy(FaceNB001BreadcrumbsEntity::getFaceNB001Id));
-        for (FaceNB001Entity src : srcList) {
-            if (src.getBreadcrumbsVariants() == null)
-                src.setBreadcrumbsVariants(new Kit<>(variantsByFaceNB001Id.getOrDefault(src.getId(), Collections.emptyList()),
-                        FaceNB001BreadcrumbsEntity::getId));
-        }
+    public void loadBreadcrumbs(Collection<FaceNB001Entity> srcList) {
+        loadKit(srcList,
+                FaceNB001Entity::getId,
+                FaceNB001Entity::getBreadcrumbsVariants,
+                FaceNB001Entity::setBreadcrumbsVariants,
+                faceNB001BreadcrumbsRepository::findByFaceNB001IdIn,
+                FaceNB001BreadcrumbsEntity::getId,
+                FaceNB001BreadcrumbsEntity::getFaceNB001Id,
+                FaceNB001BreadcrumbsEntity::setFaceNB001);
     }
 }

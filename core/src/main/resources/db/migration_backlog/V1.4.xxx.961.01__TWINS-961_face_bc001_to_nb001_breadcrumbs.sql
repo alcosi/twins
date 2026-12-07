@@ -169,6 +169,14 @@ end $$;
 create index if not exists face_nb001_menu_item_face_nb001_id_idx
     on face_nb001_menu_item (face_nb001_id);
 
+-- menu items become first-class variant entities (per-item visibility inside the resolved navbar
+-- variant), mirroring face_nb001_breadcrumbs
+alter table face_nb001_menu_item
+    add column if not exists twin_pointer_validator_rule_id uuid references twin_pointer_validator_rule on update cascade on delete restrict;
+
+create index if not exists face_nb001_menu_item_twin_pointer_validator_rule_id_idx
+    on face_nb001_menu_item (twin_pointer_validator_rule_id);
+
 
 -- 5. twin/twin_class columns and their indexes/constraints (guarded renames, idempotent)
 do $$

@@ -56,6 +56,11 @@ public class FaceNB001BreadcrumbsEntity implements FaceVariantEntity {
     @ToString.Exclude
     private FaceNB001Entity faceNB001SpecOnly;
 
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceNB001Entity faceNB001;
+
     /**
      * The face of the owning navbar variant row ({@code face_nb001.face_id}); cached for the
      * read-denial check, breadcrumbs themselves reference the variant row, not the face.

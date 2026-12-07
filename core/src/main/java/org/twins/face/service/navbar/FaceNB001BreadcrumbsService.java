@@ -10,7 +10,6 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.face.FaceVariantsService;
@@ -63,39 +62,6 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
     @Override
     public List<FaceNB001BreadcrumbsEntity> getVariants(UUID faceNB001Id) {
         return faceNB001BreadcrumbsRepository.findByFaceNB001Id(faceNB001Id);
-    }
-
-    /**
-     * Resolves the breadcrumbs variant for the given twin, or null when no variant applies
-     * (the navbar is still served, just without breadcrumbs). An ambiguous config
-     * (more than one suitable variant) still throws FACE_CONFIG_IS_NOT_UNIQ.
-     */
-    public FaceNB001BreadcrumbsEntity findSingleVariantSafe(UUID faceNB001Id, UUID currentTwinId) throws ServiceException {
-        faceService.getRequestFacePointers().setCurrentTwinId(currentTwinId);
-        return findSingleVariantSafe(faceNB001Id);
-    }
-
-    /**
-     * Same resolution against the twin already set in the request context (see
-     * {@link org.twins.core.service.face.RequestTwinPointers}); must not be called after the
-     * pointer is already initialized with another twin. Without a twin context only null-rule
-     * variants are considered — validator rules are twin-relative by definition.
-     */
-    public FaceNB001BreadcrumbsEntity findSingleVariantSafe(UUID faceNB001Id) throws ServiceException {
-        List<FaceNB001BreadcrumbsEntity> variants = getVariants(faceNB001Id);
-        List<FaceNB001BreadcrumbsEntity> suitable = faceService.getRequestFacePointers().getCurrentTwin() == null
-                ? variants.stream().filter(v -> v.getTwinPointerValidatorRuleId() == null).toList()
-                : filterVariants(variants);
-        if (suitable.isEmpty())
-            return null;
-        if (suitable.size() > 1)
-            throw new ServiceException(ErrorCodeTwins.FACE_CONFIG_IS_NOT_UNIQ, "too many suitable breadcrumbs config variants were found for faceNB001[" + faceNB001Id + "]");
-        return suitable.getFirst();
-    }
-
-    /** Admin-side bulk lookup for the future FaceNB001Breadcrumbs search API. */
-    public List<FaceNB001BreadcrumbsEntity> findByFaceNB001Ids(Collection<UUID> faceNB001Ids) {
-        return faceNB001BreadcrumbsRepository.findByFaceNB001IdIn(faceNB001Ids);
     }
 
     @Override

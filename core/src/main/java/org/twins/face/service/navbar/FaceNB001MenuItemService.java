@@ -4,13 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.service.face.FaceService;
+import org.twins.core.service.face.FaceVariantsService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.resource.ResourceService;
@@ -27,7 +27,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB001MenuItemEntity> {
+public class FaceNB001MenuItemService extends FaceVariantsService<FaceNB001MenuItemEntity> {
     private final FaceNB001MenuItemRepository repository;
     private final FaceNB001Repository faceNB001Repository;
     private final FaceService faceService;
@@ -44,6 +44,15 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
     @Override
     public Function<FaceNB001MenuItemEntity, UUID> entityGetIdFunction() {
         return FaceNB001MenuItemEntity::getId;
+    }
+
+    /**
+     * All menu items of the given navbar variant row (face_nb001.id), ordered - the variant
+     * semantics of {@link org.twins.core.service.face.FaceVariantsService} for this nested config.
+     */
+    @Override
+    public List<FaceNB001MenuItemEntity> getVariants(UUID of) {
+        return repository.findByFaceNB001IdOrderByOrderAscKeyAsc(of);
     }
 
     @Override

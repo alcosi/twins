@@ -30,26 +30,36 @@ public abstract class FaceVariantsService<T extends FaceVariantEntity> extends E
     @Autowired
     private TwinPointerValidatorRuleService twinPointerValidatorRuleService;
 
+    /**
+     * Resolves the single variant applicable to the current twin context. Keyed by the face id -
+     * use it for configs hanging directly off the face (face_nb001, face_pg001, ...): the face is
+     * looked up (and read-checked) first. Absence is a misconfiguration: throws
+     * FACE_NO_CONFIG_IS_SUITABLE when nothing applies and FACE_CONFIG_IS_NOT_UNIQ on ambiguity.
+     */
     public T findSingleVariant(UUID faceId) throws ServiceException {
         FaceEntity face = faceService.findEntitySafe(faceId);
-        List<T> variants = getVariants(faceId);
-        if (variants.size() == 1 && variants.getFirst().getTwinPointerValidatorRuleId() == null) {
-            return variants.getFirst();
-        }
-        T ret = null;
-        for (var variant : variants) {
-            if (variant.getTwinPointerValidatorRuleId() == null || faceTwinPointerValidatorRuleService.isValid(variant.getTwinPointerValidatorRuleId())) {
-                if (ret == null) {
-                    ret = variant;
-                } else {
-                    throw new ServiceException(ErrorCodeTwins.FACE_CONFIG_IS_NOT_UNIQ, "to many suitable configs variant were found for " + face.logNormal());
-                }
-            }
-        }
-        if (ret == null) {
+        T variant = findSingleVariantOrNull(faceId);
+        if (variant == null) {
             throw new ServiceException(ErrorCodeTwins.FACE_NO_CONFIG_IS_SUITABLE, "not suitable config variant was found for " + face.logNormal());
         }
-        return ret;
+        return variant;
+    }
+
+    /**
+     * Null-tolerant counterpart of {@link #findSingleVariant(UUID)}: same resolution, but absence
+     * is a normal state (a navbar without breadcrumbs) and returns null instead of throwing
+     * FACE_NO_CONFIG_IS_SUITABLE. Keyed by whatever {@link #getVariants(UUID)} means for this
+     * service - for configs hanging directly off the face that is the face id, for nested configs
+     * (menu items, breadcrumbs) the parent config variant id (face_nb001.id), so no face lookup
+     * happens here. Ambiguity still fails with FACE_CONFIG_IS_NOT_UNIQ. Requires a twin context:
+     * validator rules are twin-relative, callers guard with getCurrentTwin() != null.
+     */
+    public T findSingleVariantOrNull(UUID ownerKey) throws ServiceException {
+        List<T> suitable = filterVariants(ownerKey);
+        if (suitable.size() > 1) {
+            throw new ServiceException(ErrorCodeTwins.FACE_CONFIG_IS_NOT_UNIQ, "too many suitable config variants were found for key[" + ownerKey + "]");
+        }
+        return suitable.isEmpty() ? null : suitable.getFirst();
     }
 
     public T findSingleVariant(UUID faceId, UUID currentTwinId) throws ServiceException {

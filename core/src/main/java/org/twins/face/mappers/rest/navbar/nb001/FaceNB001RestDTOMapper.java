@@ -12,6 +12,7 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
+import org.twins.face.dao.navbar.nb001.FaceNB001BreadcrumbsEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001DTOv1;
@@ -72,12 +73,12 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.HIDE)) {
             // resolves the variant for the current twin (null when the request has no twin context
-            // or no variant applies) and maps the resolved trail
-            faceNB001Service.loadBreadcrumbs(src);
-            if (src.getBreadcrumbs() != null) {
+            // or no variant applies) and maps the resolved trail; request-scoped, see FaceNB001Service.getBreadcrumbs
+            FaceNB001BreadcrumbsEntity breadcrumbs = faceNB001Service.getBreadcrumbs(src);
+            if (breadcrumbs != null) {
                 dst
-                        .setBreadcrumbs(faceNB001BreadcrumbsItemRestDTOMapper.convertCollection(faceNB001BreadcrumbsService.getItemToTwinPairs(src.getBreadcrumbs()), mapperContext))
-                        .setActiveMenuItemId(src.getBreadcrumbs().getActiveFaceNB001MenuItemId());
+                        .setBreadcrumbs(faceNB001BreadcrumbsItemRestDTOMapper.convertCollection(faceNB001BreadcrumbsService.getItemToTwinPairs(breadcrumbs), mapperContext))
+                        .setActiveMenuItemId(breadcrumbs.getActiveFaceNB001MenuItemId());
             }
         }
     }
@@ -92,9 +93,6 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
             faceNB001Service.loadMenuItems(srcCollection);
-        }
-        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.HIDE)) {
-            faceNB001Service.loadBreadcrumbs(srcCollection);
         }
     }
 
