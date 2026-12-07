@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.file.FileData;
 import org.cambium.common.util.MultipartFileUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -98,8 +97,7 @@ public class TwinClassUpdateController extends ApiController {
     }
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "twinClassUpdateV2Multipart", summary = "Update twin classes batch with icons. Each item can reference its own files via iconLightLink/iconDarkLink (multipart://<part_name>); " +
-            "iconLight/iconDark parts without an item link are applied to all classes in the batch")
+    @Operation(operationId = "twinClassUpdateV2Multipart", summary = "Update twin classes batch with icons. Each item can reference its own files via iconLightLink/iconDarkLink (multipart://<part_name>)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Twin classes updated successfully", content = {
                     @Content(mediaType = "application/json", schema =
@@ -119,15 +117,12 @@ public class TwinClassUpdateController extends ApiController {
     protected ResponseEntity<? extends Response> processUpdateBatch(TwinClassUpdateRqDTOv2 request, Map<String, MultipartFile> filesMap) {
         Response rs = new Response();
         try {
-            FileData sharedIconLight = MultipartFileUtils.convert(filesMap.get("iconLight"));
-            FileData sharedIconDark = MultipartFileUtils.convert(filesMap.get("iconDark"));
             List<TwinClassUpdate> twinClassUpdates = twinClassUpdateRestDTOReverseMapperV2.convertCollection(request.getTwinClassUpdates());
             for (int i = 0; i < twinClassUpdates.size(); i++) {
                 TwinClassUpdateDTOv1 twinClassUpdateDTO = request.getTwinClassUpdates().get(i);
-                FileData iconLight = MultipartFileUtils.resolveMultipartFile(twinClassUpdateDTO.getIconLightLink(), filesMap);
-                twinClassUpdates.get(i).setIconLight(iconLight != null ? iconLight : sharedIconLight);
-                FileData iconDark = MultipartFileUtils.resolveMultipartFile(twinClassUpdateDTO.getIconDarkLink(), filesMap);
-                twinClassUpdates.get(i).setIconDark(iconDark != null ? iconDark : sharedIconDark);
+                twinClassUpdates.get(i)
+                        .setIconLight(MultipartFileUtils.resolveMultipartFile(twinClassUpdateDTO.getIconLightLink(), filesMap))
+                        .setIconDark(MultipartFileUtils.resolveMultipartFile(twinClassUpdateDTO.getIconDarkLink(), filesMap));
             }
             twinClassService.updateTwinClasses(twinClassUpdates);
         } catch (ServiceException se) {

@@ -925,6 +925,11 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
     }
 
 
+    /**
+     * Saves the icon as a new (public) resource. Creating a resource here is a deliberate side effect of the
+     * TWIN_CLASS_CREATE/UPDATE permission, without a separate RESOURCE_CREATE check: class icons must be
+     * publicly readable so clients can render them as plain {@code <img>} tags.
+     */
     private ResourceEntity saveIconResourceIfExist(FileData icon) throws ServiceException {
         if (icon != null) {
             return resourceService.addResource(icon.originalFileName(), icon.content());

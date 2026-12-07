@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.file.FileData;
 import org.cambium.common.util.MultipartFileUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -92,8 +91,7 @@ public class TwinClassCreateController extends ApiController {
     }
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "twinClassCreateV2Multipart", summary = "Create twin classes batch with icons. Each item can reference its own files via iconLightLink/iconDarkLink (multipart://<part_name>); " +
-            "iconLight/iconDark parts without an item link are applied to all classes in the batch")
+    @Operation(operationId = "twinClassCreateV2Multipart", summary = "Create twin classes batch with icons. Each item can reference its own files via iconLightLink/iconDarkLink (multipart://<part_name>)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Twin classes created successfully", content = {
                     @Content(mediaType = "application/json", schema =
@@ -115,15 +113,12 @@ public class TwinClassCreateController extends ApiController {
     protected ResponseEntity<? extends Response> processBatch(TwinClassCreateRqDTOv2 request, MapperContext mapperContext, Map<String, MultipartFile> filesMap) {
         TwinClassCreateRsDTOv2 rs = new TwinClassCreateRsDTOv2();
         try {
-            FileData sharedIconLight = MultipartFileUtils.convert(filesMap.get("iconLight"));
-            FileData sharedIconDark = MultipartFileUtils.convert(filesMap.get("iconDark"));
             List<TwinClassCreate> twinClassCreates = twinClassCreateRestDTOReverseMapperV2.convertCollection(request.getTwinClassCreates());
             for (int i = 0; i < twinClassCreates.size(); i++) {
                 TwinClassCreateDTOv1 twinClassCreateDTO = request.getTwinClassCreates().get(i);
-                FileData iconLight = MultipartFileUtils.resolveMultipartFile(twinClassCreateDTO.getIconLightLink(), filesMap);
-                twinClassCreates.get(i).setIconLight(iconLight != null ? iconLight : sharedIconLight);
-                FileData iconDark = MultipartFileUtils.resolveMultipartFile(twinClassCreateDTO.getIconDarkLink(), filesMap);
-                twinClassCreates.get(i).setIconDark(iconDark != null ? iconDark : sharedIconDark);
+                twinClassCreates.get(i)
+                        .setIconLight(MultipartFileUtils.resolveMultipartFile(twinClassCreateDTO.getIconLightLink(), filesMap))
+                        .setIconDark(MultipartFileUtils.resolveMultipartFile(twinClassCreateDTO.getIconDarkLink(), filesMap));
             }
             List<TwinClassEntity> twinClassEntityList = twinClassService.createInDomainClass(twinClassCreates);
             rs
