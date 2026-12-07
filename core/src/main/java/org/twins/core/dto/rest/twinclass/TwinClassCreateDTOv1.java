@@ -103,4 +103,10 @@ public class TwinClassCreateDTOv1 {
 
     @Schema(description = "[optional] if true - twinflow and status will be created and assign to class")
     public Boolean autoCreateTwinflow = true;
+
+    @Schema(description = "[optional] light icon multipart link. Use multipart://<part_name> to reference a file from the same multipart request")
+    public String iconLightLink;
+
+    @Schema(description = "[optional] dark icon multipart link. Use multipart://<part_name> to reference a file from the same multipart request")
+    public String iconDarkLink;
 }

@@ -287,12 +287,12 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public TwinClassEntity createInDomainClass(TwinClassCreate twinClassCreate, FileData iconLight, FileData iconDark) throws ServiceException {
-        return createInDomainClass((List.of(twinClassCreate)), iconLight, iconDark).getFirst();
+    public TwinClassEntity createInDomainClass(TwinClassCreate twinClassCreate) throws ServiceException {
+        return createInDomainClass(List.of(twinClassCreate)).getFirst();
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public List<TwinClassEntity> createInDomainClass(List<TwinClassCreate> twinClassCreates, FileData iconLight, FileData iconDark) throws ServiceException {
+    public List<TwinClassEntity> createInDomainClass(List<TwinClassCreate> twinClassCreates) throws ServiceException {
         if (CollectionUtils.isEmpty(twinClassCreates)) {
             return Collections.emptyList();
         }
@@ -371,7 +371,7 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                     .setTwinCounter(0);
 
             validateEntityAndThrow(twinClass, EntitySmartService.EntityValidateMode.beforeSave);
-            processIcons(twinClass, iconLight, iconDark);
+            processIcons(twinClass, create.getIconLight(), create.getIconDark());
             classesToSave.add(twinClass);
         }
 
@@ -445,12 +445,12 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public TwinClassEntity updateTwinClasses(TwinClassUpdate twinClassUpdate, FileData iconLight, FileData iconDark) throws ServiceException {
-        return updateTwinClasses(List.of(twinClassUpdate), iconLight, iconDark).getFirst();
+    public TwinClassEntity updateTwinClasses(TwinClassUpdate twinClassUpdate) throws ServiceException {
+        return updateTwinClasses(List.of(twinClassUpdate)).getFirst();
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public List<TwinClassEntity> updateTwinClasses(List<TwinClassUpdate> twinClassUpdates, FileData iconLight, FileData iconDark) throws ServiceException {
+    public List<TwinClassEntity> updateTwinClasses(List<TwinClassUpdate> twinClassUpdates) throws ServiceException {
         if (CollectionUtils.isEmpty(twinClassUpdates)) {
             return Collections.emptyList();
         }
@@ -496,7 +496,7 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
             updateTwinClassMarkerDataList(dbTwinClassEntity, twinClassUpdate.getMarkerDataListUpdate(), changesHelper);
             updateTwinClassTagDataList(dbTwinClassEntity, twinClassUpdate.getTagDataListUpdate(), changesHelper);
             updateTwinClassFlavorDataList(dbTwinClassEntity, twinClassUpdate.getFlavorDataListUpdate(), changesHelper);
-            updateTwinClassIcons(dbTwinClassEntity, iconLight, iconDark, changesHelper);
+            updateTwinClassIcons(dbTwinClassEntity, twinClassUpdate.getIconLight(), twinClassUpdate.getIconDark(), changesHelper);
 
             if (changesHelper.hasChanges()) {
                 changes.add(dbTwinClassEntity, changesHelper);
@@ -528,8 +528,8 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
             ResourceEntity newValue = saveIconResourceIfExist(iconDark);
             if (changesHelper.isChanged(TwinClassEntity.Fields.iconDarkResourceId, dbTwinClassEntity.getIconDarkResourceId(), newValue.getId())) {
                 dbTwinClassEntity
-                        .setIconLightResourceId(newValue.getId())
-                        .setIconLightResource(newValue);
+                        .setIconDarkResourceId(newValue.getId())
+                        .setIconDarkResource(newValue);
             }
         }
     }
@@ -925,6 +925,11 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
     }
 
 
+    /**
+     * Saves the icon as a new (public) resource. Creating a resource here is a deliberate side effect of the
+     * TWIN_CLASS_CREATE/UPDATE permission, without a separate RESOURCE_CREATE check: class icons must be
+     * publicly readable so clients can render them as plain {@code <img>} tags.
+     */
     private ResourceEntity saveIconResourceIfExist(FileData icon) throws ServiceException {
         if (icon != null) {
             return resourceService.addResource(icon.originalFileName(), icon.content());
