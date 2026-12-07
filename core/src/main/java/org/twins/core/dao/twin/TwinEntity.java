@@ -178,8 +178,8 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @Column(name = "page_face_id")
     private UUID pageFaceId;
 
-    @Column(name = "bread_crumbs_face_id")
-    private UUID breadCrumbsFaceId;
+    @Column(name = "navbar_face_id")
+    private UUID navbarFaceId;
 
     @Column(name = "head_hierarchy_counter_direct_children", insertable = false, updatable = false)
     private Integer headHierarchyCounterDirectChildren;
@@ -198,7 +198,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceEntity breadCrumbsFace;
+    private FaceEntity navbarFace;
 
     @Transient
     @EqualsAndHashCode.Exclude
@@ -763,7 +763,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
 
     public TwinEntity resetTransientState() {
         pageFace = null;
-        breadCrumbsFace = null;
+        navbarFace = null;
 
         markersLoadState = LoadState.NOT_LOADED;
 

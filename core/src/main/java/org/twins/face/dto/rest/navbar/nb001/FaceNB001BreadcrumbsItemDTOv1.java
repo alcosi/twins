@@ -1,4 +1,4 @@
-package org.twins.face.dto.rest.bc;
+package org.twins.face.dto.rest.navbar.nb001;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -11,8 +11,8 @@ import java.util.UUID;
 
 @Data
 @Accessors(chain = true)
-@Schema(name = "FaceBC001ItemV1", description = "BC001 item config")
-public class FaceBC001ItemDTOv1 {
+@Schema(name = "FaceNB001BreadcrumbsItemV1", description = "NB001 breadcrumbs item config")
+public class FaceNB001BreadcrumbsItemDTOv1 {
 
     @Schema(description = "id")
     private UUID id;
@@ -30,7 +30,7 @@ public class FaceBC001ItemDTOv1 {
     private String iconUrl;
 
     @Schema(description = "parent config id (mapped only in MANAGED face mode)")
-    private UUID faceBC001Id;
+    private UUID faceNB001BreadcrumbsId;
 
     @Schema(description = "twin pointer id (mapped only in MANAGED face mode)")
     @RelatedObject(type = TwinPointerDTOv1.class, name = "twinPointer")

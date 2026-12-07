@@ -73,8 +73,8 @@ public class TwinBaseDTOv1 {
     @Schema(description = "page id")
     public UUID pageFaceId;
 
-    @Schema(description = "breadcrumbs face id")
-    public UUID breadCrumbsFaceId;
+    @Schema(description = "navbar face id")
+    public UUID navbarFaceId;
 
     @Schema(description = "freeze")
     public Boolean freeze;

@@ -895,9 +895,9 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                         TwinClassEntity::getPageFace,
                         TwinClassEntity::setPageFace),
                 new LoadedField<>(
-                        TwinClassEntity::getBreadCrumbsFaceId,
-                        TwinClassEntity::getBreadCrumbsFace,
-                        TwinClassEntity::setBreadCrumbsFace)
+                        TwinClassEntity::getNavbarFaceId,
+                        TwinClassEntity::getNavbarFace,
+                        TwinClassEntity::setNavbarFace)
         );
     }
 

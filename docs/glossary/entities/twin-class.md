@@ -56,7 +56,7 @@ Classes can extend each other via `extendsTwinClassId` (inheritance): a child cl
 - `headHunterFeaturerId` / `headHunterParams` — featurer driving head-twin resolution + params (hstore)
 - `assigneeRequired` — boolean; instances must have `assignerUserId` set
 - `hasDynamicMarkers` — boolean; class uses dynamic markers
-- `pageFaceId` / `breadCrumbsFaceId` — FK to Face, UI layouts
+- `pageFaceId` / `navbarFaceId` — FK to Face, UI layouts (page view / navbar with breadcrumbs)
 - `generalAttachmentRestrictionId` / `commentAttachmentRestrictionId` — FK to restriction entities
 - `externalId` — identifier from external system
 - `headHierarchyCounterDirectChildren` / `extendsHierarchyCounterDirectChildren` — materialized counts

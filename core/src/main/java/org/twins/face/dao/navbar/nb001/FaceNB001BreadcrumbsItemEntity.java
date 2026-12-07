@@ -1,4 +1,4 @@
-package org.twins.face.dao.bc;
+package org.twins.face.dao.navbar.nb001;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -16,8 +16,8 @@ import java.util.UUID;
 @Accessors(chain = true)
 @FieldNameConstants
 @Entity
-@Table(name = "face_bc001_item")
-public class FaceBC001ItemEntity implements EasyLoggable, Identifiable<UUID> {
+@Table(name = "face_nb001_breadcrumbs_item")
+public class FaceNB001BreadcrumbsItemEntity implements EasyLoggable, Identifiable<UUID> {
 
     @Id
     @Column(name = "id")
@@ -30,8 +30,8 @@ public class FaceBC001ItemEntity implements EasyLoggable, Identifiable<UUID> {
     @Column(name = "twin_pointer_id")
     private UUID twinPointerId;
 
-    @Column(name = "face_bc001_id")
-    private UUID faceBC001Id;
+    @Column(name = "face_nb001_breadcrumbs_id")
+    private UUID faceNB001BreadcrumbsId;
 
     @Column(name = "icon_resource_id")
     private UUID iconResourceId;
@@ -55,10 +55,10 @@ public class FaceBC001ItemEntity implements EasyLoggable, Identifiable<UUID> {
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "face_bc001_id", insertable = false, updatable = false)
+    @JoinColumn(name = "face_nb001_breadcrumbs_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceBC001Entity faceBC001SpecOnly;
+    private FaceNB001BreadcrumbsEntity faceNB001BreadcrumbsSpecOnly;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
@@ -76,15 +76,15 @@ public class FaceBC001ItemEntity implements EasyLoggable, Identifiable<UUID> {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceBC001Entity faceBC001;
+    private FaceNB001BreadcrumbsEntity faceNB001Breadcrumbs;
 
     @Override
     public String easyLog(Level level) {
         switch (level) {
             case SHORT:
-                return "faceBC001Item[" + id + "]";
+                return "faceNB001BreadcrumbsItem[" + id + "]";
             default:
-                return "faceBC001Item[id:" + id + ", faceBC001Id:" + faceBC001Id + ", order:" + order + "]";
+                return "faceNB001BreadcrumbsItem[id:" + id + ", faceNB001BreadcrumbsId:" + faceNB001BreadcrumbsId + ", order:" + order + "]";
         }
     }
 }

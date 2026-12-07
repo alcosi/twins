@@ -19,7 +19,7 @@ public enum TwinClassGroupField {
     assigneeRequired,
     uniqueName,
     hasDynamicMarkers,
-    breadCrumbsFaceId,
+    navbarFaceId,
     pageFaceId,
     createdByUserId
 }
