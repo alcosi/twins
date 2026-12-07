@@ -103,6 +103,10 @@ public class FaceNB001Entity implements FaceVariantEntity {
     @ToString.Exclude
     private FaceNB001BreadcrumbsEntity breadcrumbs;
 
+    /**
+     * All breadcrumbs config variants (admin listing for the future FaceNB001Breadcrumbs search
+     * API); the rendered navbar DTO uses only {@link #breadcrumbs} resolved for the current twin.
+     */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude

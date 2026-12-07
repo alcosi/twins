@@ -93,6 +93,7 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
         return suitable.getFirst();
     }
 
+    /** Admin-side bulk lookup for the future FaceNB001Breadcrumbs search API. */
     public List<FaceNB001BreadcrumbsEntity> findByFaceNB001Ids(Collection<UUID> faceNB001Ids) {
         return faceNB001BreadcrumbsRepository.findByFaceNB001IdIn(faceNB001Ids);
     }

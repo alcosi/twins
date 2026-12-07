@@ -116,7 +116,7 @@ All face config endpoints live under `/private/face/{component}/{faceId}/v{n}` a
 ```
 GET /private/face/pg001/{faceId}/v1?twinId=...   → FacePG001ViewRsDTOv1   { page,    relatedObjects }
 GET /private/face/pg002/{faceId}/v1?twinId=...   → FacePG002ViewRsDTOv1   { page,    relatedObjects }
-GET /private/face/nb001/{faceId}/v1[?twinId=...] → FaceNB001ViewRsDTOv1   { navbar{...menu, breadcrumbs, activeMenuItemId, breadcrumbsVariants(MANAGED)}, relatedObjects }
+GET /private/face/nb001/{faceId}/v1[?twinId=...] → FaceNB001ViewRsDTOv1   { navbar{...menu, breadcrumbs, activeMenuItemId}, relatedObjects }
 GET /private/face/tc001/{faceId}/v1?twinId=...   → FaceTC001ViewRsDTOv1   { faceTwinCreate, relatedObjects }
 GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { widget,  relatedObjects }
 ```
@@ -129,8 +129,14 @@ GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { wi
 - Response shape is controlled by the standard show-mode params, never by dedicated request flags:
   `showFaceNB001MenuItemCollectionMode=HIDE` skips the menu (cheap breadcrumbs-only reload when the FE
   navigates twin → twin inside the same section), `showFaceNB001BreadcrumbsCollectionMode=SHOW` maps the
-  breadcrumbs trail, `showFace=MANAGED` additionally ships all breadcrumbs config variants
-  (`breadcrumbsVariants`, items without twin resolution).
+  breadcrumbs trail.
+- DTO nesting rule: unlike core DTOs (flat ids + `@RelatedObject`/postpone, child entities of an aggregate
+  are not reachable from the parent DTO), face component DTOs DO embed their child config — but only the
+  config resolved for the request context (variant picked by the validator rule for the current twin,
+  permissions applied), which the FE renders directly. Such fields are marked with `@RenderedConfig`
+  (`org.twins.core.dto.rest.face`). Config-management listings (all variants, raw admin config) are never
+  embedded, even under `showFace=MANAGED` — they belong to dedicated search APIs of the child entity, as
+  everywhere in core (a FaceNB001Breadcrumbs search API is planned for breadcrumbs variants).
 - Widget DTOs extend `FaceWidgetDTOv1` (abstract) → `FaceDTOv1`:
   `id` (the face id), `component` (component id, e.g. `WT001`), `name`, `description`, `createdAt`,
   `createdByUserId`, plus `pointedTwinId` — the resolved target twin (see §3).

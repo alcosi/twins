@@ -11,7 +11,7 @@ import java.util.UUID;
 
 @Data
 @Accessors(chain = true)
-@Schema(name = "FaceNB001BreadcrumbsV1", description = "NB001 breadcrumbs config variant (mapped only in MANAGED face mode)")
+@Schema(name = "FaceNB001BreadcrumbsV1", description = "NB001 breadcrumbs config variant (admin config listing; NOT embedded into the rendered navbar DTO - a dedicated search API serves it)")
 public class FaceNB001BreadcrumbsDTOv1 {
 
     @Schema(description = "id")

@@ -3,6 +3,7 @@ package org.twins.face.dto.rest.page.pg002;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
@@ -28,6 +29,7 @@ public class FacePG002TabDTOv1 {
     public Set<String> styleClasses;
 
     @Schema(description = "tab widgets list")
+    @RenderedConfig
     public List<FacePG002WidgetDTOv1> widgets;
 
     @Schema(name = "order")

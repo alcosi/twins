@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.DTOExamples;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.permission.PermissionDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
@@ -41,6 +42,7 @@ public class FaceNB001MenuItemDTOv1 {
     public UUID parentFaceMenuItemId;
 
     @Schema(description = "children")
+    @RenderedConfig
     public List<FaceNB001MenuItemDTOv1> children;
 
     @Schema(description = "target twin id")

@@ -32,7 +32,6 @@ import java.util.List;
 public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity, FaceNB001DTOv1> {
     protected final FaceRestDTOMapper faceRestDTOMapper;
     protected final FaceNB001MenuItemRestDTOMapper faceNB001MenuItemRestDTOMapper;
-    protected final FaceNB001BreadcrumbsRestDTOMapper faceNB001BreadcrumbsRestDTOMapper;
     protected final FaceNB001BreadcrumbsItemRestDTOMapper faceNB001BreadcrumbsItemRestDTOMapper;
     protected final FaceNB001Service faceNB001Service;
     protected final FaceNB001MenuItemService faceNB001MenuItemService;
@@ -64,8 +63,8 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
                 resourceRestDTOMapper.postpone(src.getAdminAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
                 resourceRestDTOMapper.postpone(src.getUserAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
             }
-            faceNB001Service.loadBreadcrumbsVariants(src);
-            dst.setBreadcrumbsVariants(faceNB001BreadcrumbsRestDTOMapper.convertCollection(src.getBreadcrumbsVariants().getCollection(), mapperContext));
+            // NOTE: breadcrumbs config variants (admin listing) intentionally NOT embedded here -
+            // they will be served by a dedicated FaceNB001Breadcrumbs search API, as everywhere in core
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
             faceNB001Service.loadMenuItems(src);
@@ -90,9 +89,6 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
         FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
         if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             faceNB001Service.loadIconResources(srcCollection);
-        }
-        if (faceMode == FaceMode.MANAGED) {
-            faceNB001Service.loadBreadcrumbsVariants(srcCollection);
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
             faceNB001Service.loadMenuItems(srcCollection);

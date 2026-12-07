@@ -110,7 +110,9 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
     }
 
     /**
-     * Bulk-loads all breadcrumbs config variants of each navbar (shipped in MANAGED face mode).
+     * Bulk-loads all breadcrumbs config variants of each navbar. Admin-side helper for the
+     * future FaceNB001Breadcrumbs search API - the rendered navbar DTO carries only the variant
+     * resolved for the current twin (see {@link #loadBreadcrumbs}), never this listing.
      */
     public void loadBreadcrumbsVariants(FaceNB001Entity src) {
         loadBreadcrumbsVariants(Collections.singletonList(src));

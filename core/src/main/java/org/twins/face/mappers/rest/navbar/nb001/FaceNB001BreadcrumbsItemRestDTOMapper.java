@@ -38,8 +38,8 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<P
         dst
                 .setId(item.getId())
                 .setOrder(item.getOrder())
-                // twin is null when the items are mapped as a plain config (breadcrumbsVariants in MANAGED
-                // face mode): twin pointers resolve against the current twin and there may be none
+                // twin is null when the items are mapped as a plain config without twin resolution:
+                // twin pointers resolve against the current twin and there may be none
                 .setTwinId(twin != null ? twin.getId() : null)
                 .setLabel(I18nCacheHolder.addId(item.getLabelId()))
                 .setIconUrl(resourceService.getResourceUri(item.getIconResource()));
