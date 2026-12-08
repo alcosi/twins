@@ -7,7 +7,6 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceVariantsService;
 import org.twins.core.service.resource.ResourceService;
@@ -24,12 +23,10 @@ import java.util.function.Function;
 @Lazy
 @RequiredArgsConstructor
 public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
-    private static final String BREADCRUMBS_CACHE_PREFIX = "breadcrumbs:";
 
     private final FaceNB001Repository faceNB001Repository;
     private final FaceNB001MenuItemRepository faceNB001MenuItemRepository;
     private final FaceNB001BreadcrumbsRepository faceNB001BreadcrumbsRepository;
-    private final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
     private final FaceService faceService;
     private final ResourceService resourceService;
 
@@ -94,25 +91,6 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getFaceNB001Id,
                 FaceNB001MenuItemEntity::setFaceNB001);
-    }
-
-    /**
-     * Resolves the breadcrumbs variant applicable to the current twin, or null when no variant
-     * applies (the navbar is still served, just without breadcrumbs). Without a twin context
-     * (menu-only request) there is nothing to resolve: validator rules and trail twin pointers
-     * are twin-relative by definition. The result is REQUEST-scoped - the same navbar resolves
-     * differently in another request - so it is memoized in the typed side cache
-     * ({@link EntityRequestCacheHolder}), never in a transient entity field.
-     */
-    public FaceNB001BreadcrumbsEntity getBreadcrumbs(FaceNB001Entity src) throws ServiceException {
-        if (faceService.getRequestFacePointers().getCurrentTwin() == null)
-            return null;
-        FaceNB001BreadcrumbsEntity breadcrumbs = EntityRequestCacheHolder.get(FaceNB001Entity.class, BREADCRUMBS_CACHE_PREFIX + src.getId());
-        if (breadcrumbs == null) {
-            breadcrumbs = faceNB001BreadcrumbsService.findSingleVariantOrNull(src.getId());
-            EntityRequestCacheHolder.put(FaceNB001Entity.class, BREADCRUMBS_CACHE_PREFIX + src.getId(), breadcrumbs);
-        }
-        return breadcrumbs;
     }
 
     public void loadBreadcrumbs(FaceNB001Entity src) {

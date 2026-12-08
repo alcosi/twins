@@ -14,14 +14,13 @@ import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001BreadcrumbsEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
-import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001DTOv1;
+import org.twins.face.service.navbar.FaceNB001BreadcrumbsItemService;
 import org.twins.face.service.navbar.FaceNB001BreadcrumbsService;
 import org.twins.face.service.navbar.FaceNB001MenuItemService;
 import org.twins.face.service.navbar.FaceNB001Service;
 
 import java.util.Collection;
-import java.util.List;
 
 
 @Component
@@ -37,6 +36,7 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
     protected final FaceNB001Service faceNB001Service;
     protected final FaceNB001MenuItemService faceNB001MenuItemService;
     protected final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
+    protected final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
@@ -69,13 +69,14 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
             faceNB001Service.loadMenuItems(src);
-            dst.setUserAreaMenuItems(faceNB001MenuItemRestDTOMapper.convertCollection(sortedMenuItems(src.getMenuItems()), mapperContext));
+            var menuItems = faceNB001MenuItemService.filterVariantsSorted(src.getMenuItems());
+            dst.setUserAreaMenuItems(faceNB001MenuItemRestDTOMapper.convertCollection(menuItems, mapperContext));
         }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.HIDE)) {
-            // resolves the variant for the current twin (null when the request has no twin context
-            // or no variant applies) and maps the resolved trail; request-scoped, see FaceNB001Service.getBreadcrumbs
-            FaceNB001BreadcrumbsEntity breadcrumbs = faceNB001Service.getBreadcrumbs(src);
+            FaceNB001BreadcrumbsEntity breadcrumbs = faceNB001BreadcrumbsService.findSingleVariantOrNull(src.getId());
             if (breadcrumbs != null) {
+                faceNB001BreadcrumbsService.loadBreadcrumbsItems(breadcrumbs);
+                var breadCrumbs = faceNB001BreadcrumbsItemService.filterVariantsSorted(breadcrumbs.getItems());
                 dst
                         .setBreadcrumbs(faceNB001BreadcrumbsItemRestDTOMapper.convertCollection(faceNB001BreadcrumbsService.getItemToTwinPairs(breadcrumbs), mapperContext))
                         .setActiveMenuItemId(breadcrumbs.getActiveFaceNB001MenuItemId());
@@ -94,11 +95,5 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
             faceNB001Service.loadMenuItems(srcCollection);
         }
-    }
-
-    private List<FaceNB001MenuItemEntity> sortedMenuItems(Iterable<FaceNB001MenuItemEntity> items) {
-        if (items == null)
-            return null;
-        return faceNB001MenuItemService.sorted(items);
     }
 }

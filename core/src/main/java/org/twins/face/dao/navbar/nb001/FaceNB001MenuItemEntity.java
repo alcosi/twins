@@ -5,7 +5,7 @@ import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
-import org.twins.core.dao.face.FaceVariantEntity;
+import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.search.TwinSearchEntity;
@@ -20,7 +20,7 @@ import java.util.UUID;
 @Accessors(chain = true)
 @FieldNameConstants
 @Table(name = "face_nb001_menu_item")
-public class FaceNB001MenuItemEntity implements FaceVariantEntity {
+public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity {
     @Id
     @Column(name = "id")
     private UUID id;
@@ -144,7 +144,7 @@ public class FaceNB001MenuItemEntity implements FaceVariantEntity {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<FaceNB001MenuItemEntity, UUID> childs;
+    private Kit<FaceNB001MenuItemEntity, UUID> children;
 
     @Transient
     @EqualsAndHashCode.Exclude

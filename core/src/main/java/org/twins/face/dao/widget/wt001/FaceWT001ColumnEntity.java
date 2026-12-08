@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.twins.core.dao.face.FaceVariantEntity;
+import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 
@@ -16,7 +16,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_wt001_column")
-public class FaceWT001ColumnEntity implements FaceVariantEntity {
+public class FaceWT001ColumnEntity implements FaceMultiVariantEntity {
     @Id
     @Column(name = "id")
     private UUID id;

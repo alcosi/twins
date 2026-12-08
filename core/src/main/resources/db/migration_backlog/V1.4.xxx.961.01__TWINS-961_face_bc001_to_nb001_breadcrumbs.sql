@@ -83,13 +83,20 @@ create index if not exists face_nb001_breadcrumbs_active_face_nb001_menu_item_id
 
 
 create table if not exists face_nb001_breadcrumbs_item(
-    id                          uuid not null primary key,
-    face_nb001_breadcrumbs_id   uuid not null references face_nb001_breadcrumbs on update cascade on delete cascade,
-    "order"                     integer not null,
-    twin_pointer_id             uuid not null references twin_pointer on update cascade on delete restrict,
-    icon_resource_id            uuid references resource on update cascade on delete restrict,
-    label_id                    uuid references i18n on update cascade on delete restrict
+    id                              uuid not null primary key,
+    face_nb001_breadcrumbs_id       uuid not null references face_nb001_breadcrumbs on update cascade on delete cascade,
+    twin_pointer_validator_rule_id  uuid references twin_pointer_validator_rule on update cascade on delete restrict,
+    "order"                         integer not null,
+    twin_pointer_id                 uuid not null references twin_pointer on update cascade on delete restrict,
+    icon_resource_id                uuid references resource on update cascade on delete restrict,
+    label_id                        uuid references i18n on update cascade on delete restrict
 );
+
+alter table face_nb001_breadcrumbs_item
+    add column if not exists twin_pointer_validator_rule_id uuid references twin_pointer_validator_rule on update cascade on delete restrict;
+
+create index if not exists face_nb001_breadcrumbs_item_twin_pointer_validator_rule_id_idx
+    on face_nb001_breadcrumbs_item (twin_pointer_validator_rule_id);
 
 create index if not exists face_nb001_breadcrumbs_item_face_nb001_breadcrumbs_id_idx
     on face_nb001_breadcrumbs_item (face_nb001_breadcrumbs_id);

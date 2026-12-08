@@ -4,10 +4,10 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.cambium.common.EasyLoggable;
+import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
-import org.twins.core.domain.Identifiable;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
 import java.util.UUID;
 
@@ -17,7 +17,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_nb001_breadcrumbs_item")
-public class FaceNB001BreadcrumbsItemEntity implements EasyLoggable, Identifiable<UUID> {
+public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity {
 
     @Id
     @Column(name = "id")
@@ -32,6 +32,9 @@ public class FaceNB001BreadcrumbsItemEntity implements EasyLoggable, Identifiabl
 
     @Column(name = "face_nb001_breadcrumbs_id")
     private UUID faceNB001BreadcrumbsId;
+
+    @Column(name = "twin_pointer_validator_rule_id")
+    private UUID twinPointerValidatorRuleId;
 
     @Column(name = "icon_resource_id")
     private UUID iconResourceId;
@@ -63,6 +66,14 @@ public class FaceNB001BreadcrumbsItemEntity implements EasyLoggable, Identifiabl
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_pointer_validator_rule_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinPointerValidatorRuleEntity twinPointerValidatorRuleSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "icon_resource_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
@@ -77,6 +88,11 @@ public class FaceNB001BreadcrumbsItemEntity implements EasyLoggable, Identifiabl
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private FaceNB001BreadcrumbsEntity faceNB001Breadcrumbs;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinPointerValidatorRuleEntity twinPointerValidatorRule;
 
     @Override
     public String easyLog(Level level) {

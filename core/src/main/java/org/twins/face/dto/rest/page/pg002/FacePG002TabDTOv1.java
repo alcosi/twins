@@ -33,7 +33,7 @@ public class FacePG002TabDTOv1 {
     public List<FacePG002WidgetDTOv1> widgets;
 
     @Schema(name = "order")
-    public Short order;
+    public Integer order;
 
     @Schema(description = "parent page config id (mapped only in MANAGED face mode)")
     public UUID facePG002Id;

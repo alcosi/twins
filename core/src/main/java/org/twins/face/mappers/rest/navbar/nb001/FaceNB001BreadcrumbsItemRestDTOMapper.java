@@ -15,7 +15,7 @@ import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001BreadcrumbsItemEntity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001BreadcrumbsItemDTOv1;
-import org.twins.face.service.navbar.FaceNB001BreadcrumbsService;
+import org.twins.face.service.navbar.FaceNB001BreadcrumbsItemService;
 
 import java.util.Collection;
 
@@ -23,7 +23,7 @@ import java.util.Collection;
 @RequiredArgsConstructor
 public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<Pair<FaceNB001BreadcrumbsItemEntity, TwinEntity>, FaceNB001BreadcrumbsItemDTOv1> {
     private final ResourceService resourceService;
-    private final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
+    private final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
     @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.class)
     private final TwinPointerRestDTOMapper twinPointerRestDTOMapper;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
@@ -33,7 +33,7 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<P
     public void map(Pair<FaceNB001BreadcrumbsItemEntity, TwinEntity> src, FaceNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
         TwinEntity twin = src.getSecond();
         FaceNB001BreadcrumbsItemEntity item = src.getFirst();
-        faceNB001BreadcrumbsService.loadIconResources(item);
+        faceNB001BreadcrumbsItemService.loadIconResources(item);
 
         dst
                 .setId(item.getId())
@@ -49,7 +49,7 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<P
                     .setTwinPointerId(item.getTwinPointerId())
                     .setIconResourceId(item.getIconResourceId());
             if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.HIDE)) {
-                faceNB001BreadcrumbsService.loadItemTwinPointers(item);
+                faceNB001BreadcrumbsItemService.loadTwinPointers(item);
                 twinPointerRestDTOMapper.postpone(item.getTwinPointer(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.SHORT));
             }
             if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
@@ -62,9 +62,9 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<P
     @Override
     public void beforeCollectionConversion(Collection<Pair<FaceNB001BreadcrumbsItemEntity, TwinEntity>> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceNB001BreadcrumbsService.loadIconResources(srcCollection.stream().map(Pair::getFirst).toList());
+        faceNB001BreadcrumbsItemService.loadIconResources(srcCollection.stream().map(Pair::getFirst).toList());
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
                 && mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.HIDE))
-            faceNB001BreadcrumbsService.loadItemTwinPointers(srcCollection.stream().map(Pair::getFirst).toList());
+            faceNB001BreadcrumbsItemService.loadTwinPointers(srcCollection.stream().map(Pair::getFirst).toList());
     }
 }

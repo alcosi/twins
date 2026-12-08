@@ -32,11 +32,12 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
 
     @Override
     public void map(FaceNB001MenuItemEntity src, FaceNB001MenuItemDTOv1 dst, MapperContext mapperContext) throws Exception {
-        faceNB001MenuItemService.loadChilds(src);
+        faceNB001MenuItemService.loadChildren(src);
         faceNB001MenuItemService.loadIconResources(src);
         faceNB001MenuItemService.loadCounters(src);
         //endless looping is impossible: parent cycles are rejected by face_nb001_menu_item_compute_tree_trigger (V1.4.397.05)
-        List<FaceNB001MenuItemDTOv1> children = convertCollection(src.getChilds() == null ? null : faceNB001MenuItemService.sorted(src.getChilds()));
+        List<FaceNB001MenuItemDTOv1> children = src.getChildren() == null ? null
+                : convertCollection(faceNB001MenuItemService.filterVariantsSorted(src.getChildren()));
         faceNB001MenuItemService.aggregateCounter(src); // after children counters are filled
         dst
                 .setId(src.getId())
@@ -72,7 +73,7 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
     @Override
     public void beforeCollectionConversion(Collection<FaceNB001MenuItemEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceNB001MenuItemService.loadChilds(srcCollection);
+        faceNB001MenuItemService.loadChildren(srcCollection);
         faceNB001MenuItemService.loadIconResources(srcCollection);
         faceNB001MenuItemService.loadCounters(srcCollection);
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2PermissionMode.HIDE)) {

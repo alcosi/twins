@@ -15,7 +15,6 @@ import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.twinpointer.TwinPointerValidatorRuleService;
 
 import java.util.*;
-import java.util.function.ToIntFunction;
 
 @Slf4j
 @Service
@@ -73,12 +72,6 @@ public abstract class FaceVariantsService<T extends FaceVariantEntity> extends E
 
     public List<T> filterVariants(Kit<T, UUID> variants) throws ServiceException {
         return filterVariants(variants.getCollection());
-    }
-
-    public List<T> filterVariants(Kit<T, UUID> variants, ToIntFunction<? super T> getOrderFunction) throws ServiceException {
-        return filterVariants(variants.getCollection()).stream()
-                .sorted(Comparator.comparingInt(getOrderFunction))
-                .toList();
     }
 
     public List<T> filterVariants(Collection<T> variants) throws ServiceException {

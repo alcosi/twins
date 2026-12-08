@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.enums.consts.SystemIds;
+import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.face.FaceService;
-import org.twins.core.service.face.FaceVariantsService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.resource.ResourceService;
@@ -27,7 +27,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceNB001MenuItemService extends FaceVariantsService<FaceNB001MenuItemEntity> {
+public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001MenuItemEntity> {
     private final FaceNB001MenuItemRepository repository;
     private final FaceNB001Repository faceNB001Repository;
     private final FaceService faceService;
@@ -87,24 +87,25 @@ public class FaceNB001MenuItemService extends FaceVariantsService<FaceNB001MenuI
         return true;
     }
 
-    public void loadChilds(FaceNB001MenuItemEntity src) {
-        loadChilds(Collections.singletonList(src));
-    }
-
-    public List<FaceNB001MenuItemEntity> sorted(Iterable<FaceNB001MenuItemEntity> items) {
-        List<FaceNB001MenuItemEntity> list = new ArrayList<>();
-        items.forEach(list::add);
+    /** Menu items additionally tie-break on the business key when orders collide or are null. */
+    @Override
+    public List<FaceNB001MenuItemEntity> sort(Collection<FaceNB001MenuItemEntity> items) {
+        List<FaceNB001MenuItemEntity> list = new ArrayList<>(items);
         list.sort(Comparator
                 .comparing(FaceNB001MenuItemEntity::getOrder, Comparator.nullsLast(Integer::compareTo))
                 .thenComparing(FaceNB001MenuItemEntity::getKey, Comparator.nullsLast(String::compareTo)));
         return list;
     }
 
-    public void loadChilds(Collection<FaceNB001MenuItemEntity> srcList) {
+    public void loadChildren(FaceNB001MenuItemEntity src) {
+        loadChildren(Collections.singletonList(src));
+    }
+
+    public void loadChildren(Collection<FaceNB001MenuItemEntity> srcList) {
         loadKit(srcList,
                 FaceNB001MenuItemEntity::getId,
-                FaceNB001MenuItemEntity::getChilds,
-                FaceNB001MenuItemEntity::setChilds,
+                FaceNB001MenuItemEntity::getChildren,
+                FaceNB001MenuItemEntity::setChildren,
                 repository::findByParentFaceMenuItemIdInOrderByOrderAscKeyAsc,
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getParentFaceMenuItemId,
@@ -178,11 +179,11 @@ public class FaceNB001MenuItemService extends FaceVariantsService<FaceNB001MenuI
         if (src.getCounter() != null
                 || src.getCounterTwinSearchId() != null
                 || !Boolean.TRUE.equals(src.getCounterAggregate())
-                || src.getChilds() == null)
+                || src.getChildren() == null)
             return;
         long sum = 0;
         boolean any = false;
-        for (FaceNB001MenuItemEntity child : src.getChilds()) {
+        for (FaceNB001MenuItemEntity child : src.getChildren()) {
             if (child.getCounter() != null) {
                 sum += child.getCounter();
                 any = true;
