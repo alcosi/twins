@@ -2289,6 +2289,31 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         }
     }
 
+    /**
+     * Write-path gate for field-scoped operations that bypass field serialization
+     * (e.g. attachment CUD on FieldTyperAttachmentInvisible). Does not short-circuit
+     * on {@code notSerializable} — otherwise invisible attachment fields would always deny.
+     */
+    public void checkFieldActionAllowed(TwinEntity twin, TwinClassFieldEntity twinClassField, TwinClassFieldAction action) throws ServiceException {
+        if (twinClassField == null) {
+            return;
+        }
+        UUID permissionId = twinClassField.getEditPermissionId();
+        if (permissionId != null && !permissionService.hasPermission(twin, permissionId)) {
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
+        }
+        twinClassFieldService.loadTwinClassFieldActionValidationRules(Collections.singletonList(twinClassField));
+        List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(twinClassField, action);
+        if (activeRules.isEmpty()) {
+            return;
+        }
+        Map<UUID, ValidationResult> results = twinValidatorSetService.isValid(Collections.singletonList(twin), activeRules);
+        ValidationResult result = results.get(twin.getId());
+        if (result == null || !result.isValid()) {
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
+        }
+    }
+
     public boolean isFieldMutable(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
         return !isFieldImmutable(twin, twinClassField);
     }

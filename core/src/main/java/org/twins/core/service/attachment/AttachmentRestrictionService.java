@@ -27,6 +27,7 @@ import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.EntityCUD;
 import org.twins.core.domain.attachment.AttachmentQuotas;
 import org.twins.core.enums.action.TwinAction;
+import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.FieldTyperAttachment;
@@ -153,9 +154,27 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
             validateCommentAttachments(twin, twinClass, commentCud, result);
         }
         if (!fieldCudMap.isEmpty()) {
+            if (twin != null) {
+                checkFieldAttachmentActionAllowed(twin, fieldCudMap);
+            }
             validateFieldAttachmentsBatch(twin, fieldCudMap, result);
         }
         return result;
+    }
+
+    private void checkFieldAttachmentActionAllowed(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap) throws ServiceException {
+        TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
+        Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldCudMap.keySet());
+        for (var entry : fieldCudMap.entrySet()) {
+            EntityCUD<TwinAttachmentEntity> fieldCud = entry.getValue();
+            boolean hasWrite = CollectionUtils.isNotEmpty(fieldCud.getCreateList())
+                    || CollectionUtils.isNotEmpty(fieldCud.getUpdateList());
+            if (!hasWrite) {
+                continue;
+            }
+            TwinClassFieldEntity field = fieldsKit.get(entry.getKey());
+            twinService.checkFieldActionAllowed(twin, field, action);
+        }
     }
 
     public Map<UUID, TwinAttachmentRestrictionEntity> getRestrictionsFromFieldTyper(Set<UUID> fieldIds) throws ServiceException {

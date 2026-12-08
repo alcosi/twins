@@ -31,7 +31,9 @@ import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.*;
 import org.twins.core.domain.twinoperation.TwinOperation;
 import org.twins.core.domain.twinoperation.TwinUpdate;
+import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.enums.action.TwinAction;
+import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.enums.attachment.TwinAttachmentAction;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.storager.AddedFileKey;
@@ -138,6 +140,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
                     .distinct()
                     .toList();
             twinActionService.checkAllowed(twins, TwinAction.ATTACHMENT_ADD);
+            checkFieldAttachmentActionAllowed(attachments);
 
             try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
                 // todo somehow rewrite thread-local logic for api user to use scoped values
@@ -502,6 +505,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         for (TwinAttachmentEntity attachmentEntity : attachmentEntityList) {
             dbAttachmentEntity = dbAttachmentKit.get(attachmentEntity.getId());
             attachmentActionService.checkAllowed(dbAttachmentEntity, TwinAttachmentAction.EDIT);
+            checkFieldAttachmentActionAllowed(dbAttachmentEntity);
             HistoryItem<HistoryContextAttachmentChange> historyItem = historyService.attachmentUpdate(attachmentEntity);
 
             if (twinChangesCollector.collectIfChanged(dbAttachmentEntity, TwinAttachmentEntity.Fields.twinId, dbAttachmentEntity.getTwinId(), attachmentEntity.getTwinId())) {
@@ -716,5 +720,28 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         fileService.tryDeleteFile(attachment.getStorageFileKey(), storage.getStoragerParams());
     }
 
+    private void checkFieldAttachmentActionAllowed(List<TwinAttachmentEntity> attachments) throws ServiceException {
+        for (TwinAttachmentEntity attachment : attachments) {
+            checkFieldAttachmentActionAllowed(attachment);
+        }
+    }
+
+    private void checkFieldAttachmentActionAllowed(TwinAttachmentEntity attachment) throws ServiceException {
+        if (attachment.getTwinClassFieldId() == null) {
+            return;
+        }
+        TwinEntity twin = attachment.getTwin();
+        TwinClassFieldEntity twinClassField = attachment.getTwinClassField();
+        if (twinClassField == null) {
+            loadTwinClassField(attachment);
+            twinClassField = attachment.getTwinClassField();
+        }
+        if (twin == null) {
+            loadTwin(Collections.singletonList(attachment));
+            twin = attachment.getTwin();
+        }
+        TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
+        twinService.checkFieldActionAllowed(twin, twinClassField, action);
+    }
 
 }
