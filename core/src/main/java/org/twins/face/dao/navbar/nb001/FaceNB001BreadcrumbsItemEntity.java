@@ -1,14 +1,18 @@
 package org.twins.face.dao.navbar.nb001;
 
+import io.hypersistence.utils.hibernate.type.basic.PostgreSQLHStoreType;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.cambium.featurer.dao.FeaturerEntity;
+import org.hibernate.annotations.Type;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
+import java.util.HashMap;
 import java.util.UUID;
 
 @Getter
@@ -39,8 +43,15 @@ public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity {
     @Column(name = "icon_resource_id")
     private UUID iconResourceId;
 
-    @Column(name = "label_id")
-    private UUID labelId;
+    @Column(name = "label_i18n_id")
+    private UUID labelI18nId;
+
+    @Column(name = "stringifier_featurer_id")
+    private Integer stringifierFeaturerId;
+
+    @Type(PostgreSQLHStoreType.class)
+    @Column(name = "stringifier_params", columnDefinition = "hstore")
+    private HashMap<String, String> stringifierParams;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
@@ -78,6 +89,14 @@ public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private ResourceEntity iconResourceSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "stringifier_featurer_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FeaturerEntity stringifierFeaturerSpecOnly;
 
     @Transient
     @EqualsAndHashCode.Exclude

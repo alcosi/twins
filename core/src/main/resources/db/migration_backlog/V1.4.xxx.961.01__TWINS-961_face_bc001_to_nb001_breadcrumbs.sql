@@ -6,6 +6,10 @@
 --   face_bc001_item -> face_nb001_breadcrumbs_item   (breadcrumb trail items)
 -- A breadcrumbs variant can now point at the navbar menu item it belongs to
 -- (active_face_nb001_menu_item_id) - an intra-component FK, so face components stay isolated.
+-- face_nb001_breadcrumbs_item.label_id is renamed to label_i18n_id (i18n reference naming, in
+-- line with the other face config tables) and gains stringifier_featurer_id/stringifier_params -
+-- an optional featurer (TYPE_63) that derives the item label from the target twin, with the i18n
+-- label as fallback.
 -- twin/twin_class bread_crumbs_face_id columns are renamed to navbar_face_id (same fallback
 -- chain: twin -> twin_class -> inherited -> domain.navbar_face_id).
 -- face_nb001 itself is restructured to the common variant layout (own id PK + face_id FK +
@@ -24,11 +28,17 @@
 -- holds BC001 rows (the rollback of a drop is a restore, not a migration)
 do $$
 begin
-    if to_regclass('face_bc001') is not null and exists (select 1 from face_bc001) then
-        raise exception 'TWINS-961: face_bc001 is not empty - migrate or clean the BC001 config data before dropping';
+    -- nested ifs, not a single compound condition: plpgsql would plan the inner select
+    -- (and fail on the missing relation) even when the outer to_regclass check is false
+    if to_regclass('face_bc001') is not null then
+        if exists (select 1 from face_bc001) then
+            raise exception 'TWINS-961: face_bc001 is not empty - migrate or clean the BC001 config data before dropping';
+        end if;
     end if;
-    if to_regclass('face_bc001_item') is not null and exists (select 1 from face_bc001_item) then
-        raise exception 'TWINS-961: face_bc001_item is not empty - migrate or clean the BC001 config data before dropping';
+    if to_regclass('face_bc001_item') is not null then
+        if exists (select 1 from face_bc001_item) then
+            raise exception 'TWINS-961: face_bc001_item is not empty - migrate or clean the BC001 config data before dropping';
+        end if;
     end if;
 end $$;
 drop table if exists face_bc001_item;
@@ -100,31 +110,11 @@ create table if not exists face_nb001_breadcrumbs_item(
     "order"                         integer not null,
     target_twin_pointer_id          uuid not null references twin_pointer on update cascade on delete restrict,
     icon_resource_id                uuid references resource on update cascade on delete restrict,
-    label_id                        uuid references i18n on update cascade on delete restrict
+    label_i18n_id                   uuid references i18n on update cascade on delete restrict,
+    stringifier_featurer_id         integer references featurer on update cascade on delete restrict,
+    stringifier_params              hstore
 );
 
-alter table face_nb001_breadcrumbs_item
-    add column if not exists twin_pointer_validator_rule_id uuid references twin_pointer_validator_rule on update cascade on delete restrict;
-
--- for databases where an earlier revision of this backlog migration already created the
--- navigation pointer column under its old name: it is the twin the user navigates to on
--- click, hence the target_twin_pointer_id naming (in line with the face widget family)
-do $$ begin
-    if exists (select 1 from information_schema.columns
-               where table_name = 'face_nb001_breadcrumbs_item' and column_name = 'twin_pointer_id')
-       and not exists (select 1 from information_schema.columns
-               where table_name = 'face_nb001_breadcrumbs_item' and column_name = 'target_twin_pointer_id') then
-        alter table face_nb001_breadcrumbs_item rename column twin_pointer_id to target_twin_pointer_id;
-        alter index if exists face_nb001_breadcrumbs_item_twin_pointer_id_idx
-            rename to face_nb001_breadcrumbs_item_target_twin_pointer_id_idx;
-        if exists (select 1 from pg_constraint where conrelid = 'face_nb001_breadcrumbs_item'::regclass
-                   and conname = 'face_nb001_breadcrumbs_item_twin_pointer_id_fkey') then
-            alter table face_nb001_breadcrumbs_item
-                rename constraint face_nb001_breadcrumbs_item_twin_pointer_id_fkey
-                to face_nb001_breadcrumbs_item_target_twin_pointer_id_fkey;
-        end if;
-    end if;
-end $$;
 
 create index if not exists face_nb001_breadcrumbs_item_twin_pointer_validator_rule_id_idx
     on face_nb001_breadcrumbs_item (twin_pointer_validator_rule_id);
@@ -138,8 +128,11 @@ create index if not exists face_nb001_breadcrumbs_item_target_twin_pointer_id_id
 create index if not exists face_nb001_breadcrumbs_item_icon_resource_id_idx
     on face_nb001_breadcrumbs_item (icon_resource_id);
 
-create index if not exists face_nb001_breadcrumbs_item_label_id_idx
-    on face_nb001_breadcrumbs_item (label_id);
+create index if not exists face_nb001_breadcrumbs_item_label_i18n_id_idx
+    on face_nb001_breadcrumbs_item (label_i18n_id);
+
+create index if not exists face_nb001_breadcrumbs_item_stringifier_featurer_id_idx
+    on face_nb001_breadcrumbs_item (stringifier_featurer_id);
 
 
 -- 4. face_nb001_menu_item: also a child of the concrete variant row. The legacy face_id column

@@ -87,8 +87,8 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
                 faceService.findEntitySafe(ownerVariant.getFaceId());
                 if (entity.getTargetTwinPointer() == null || !entity.getTargetTwinPointer().getId().equals(entity.getTargetTwinPointerId()))
                     entity.setTargetTwinPointer(twinPointerService.findEntitySafe(entity.getTargetTwinPointerId()));
-                if (entity.getLabelId() != null)
-                    i18nService.findEntitySafe(entity.getLabelId());
+                if (entity.getLabelI18nId() != null)
+                    i18nService.findEntitySafe(entity.getLabelI18nId());
         }
         return true;
     }
