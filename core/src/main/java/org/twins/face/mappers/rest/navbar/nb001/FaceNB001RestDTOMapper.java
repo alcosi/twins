@@ -66,10 +66,8 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
                 resourceRestDTOMapper.postpone(src.getAdminAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
                 resourceRestDTOMapper.postpone(src.getUserAreaIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
             }
-            // NOTE: breadcrumbs config variants (admin listing) intentionally NOT embedded here -
-            // they will be served by a dedicated FaceNB001Breadcrumbs search API, as everywhere in core
         }
-        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) {
+        if (true || mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItemCollectionMode.HIDE)) { //todo delete true after FE mode support
             faceNB001Service.loadMenuItems(src);
             var menuItems = faceNB001MenuItemService.filterVariantsSorted(src.getMenuItems());
             dst.setUserAreaMenuItems(faceNB001MenuItemRestDTOMapper.convertCollection(menuItems, mapperContext));
