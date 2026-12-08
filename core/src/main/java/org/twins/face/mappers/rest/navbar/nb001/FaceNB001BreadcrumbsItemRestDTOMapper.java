@@ -37,7 +37,7 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
         faceNB001BreadcrumbsItemService.loadIconResources(src);
         TwinEntity twin = faceService.getRequestFacePointers().getCurrentTwin() == null
                 ? null
-                : faceTwinPointerService.getPointer(src.getTwinPointerId());
+                : faceTwinPointerService.getPointer(src.getTargetTwinPointerId());
 
         dst
                 .setId(src.getId())
@@ -48,11 +48,11 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceNB001BreadcrumbsId(src.getFaceNB001BreadcrumbsId())
-                    .setTwinPointerId(src.getTwinPointerId())
+                    .setTargetTwinPointerId(src.getTargetTwinPointerId())
                     .setIconResourceId(src.getIconResourceId());
             if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.HIDE)) {
-                faceNB001BreadcrumbsItemService.loadTwinPointers(src);
-                twinPointerRestDTOMapper.postpone(src.getTwinPointer(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.SHORT));
+                faceNB001BreadcrumbsItemService.loadTargetTwinPointers(src);
+                twinPointerRestDTOMapper.postpone(src.getTargetTwinPointer(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.SHORT));
             }
             if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
                 // icon resources are already loaded above (icon url is mapped in every mode)
@@ -67,6 +67,6 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
         faceNB001BreadcrumbsItemService.loadIconResources(srcCollection);
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
                 && mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.HIDE))
-            faceNB001BreadcrumbsItemService.loadTwinPointers(srcCollection);
+            faceNB001BreadcrumbsItemService.loadTargetTwinPointers(srcCollection);
     }
 }

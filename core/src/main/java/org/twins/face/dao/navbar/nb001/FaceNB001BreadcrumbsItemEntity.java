@@ -27,8 +27,8 @@ public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity {
     @Basic
     private Integer order;
 
-    @Column(name = "twin_pointer_id")
-    private UUID twinPointerId;
+    @Column(name = "target_twin_pointer_id")
+    private UUID targetTwinPointerId;
 
     @Column(name = "face_nb001_breadcrumbs_id")
     private UUID faceNB001BreadcrumbsId;
@@ -45,15 +45,15 @@ public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity {
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "twin_pointer_id", insertable = false, updatable = false)
+    @JoinColumn(name = "target_twin_pointer_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private TwinPointerEntity twinPointerSpecOnly;
+    private TwinPointerEntity targetTwinPointerSpecOnly;
 
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private TwinPointerEntity twinPointer;
+    private TwinPointerEntity targetTwinPointer;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

@@ -32,9 +32,9 @@ public class FaceNB001BreadcrumbsItemDTOv1 {
     @Schema(description = "parent config id (mapped only in MANAGED face mode)")
     private UUID faceNB001BreadcrumbsId;
 
-    @Schema(description = "twin pointer id (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerDTOv1.class, name = "twinPointer")
-    private UUID twinPointerId;
+    @Schema(description = "target twin pointer id - the twin the user navigates to on click (mapped only in MANAGED face mode)")
+    @RelatedObject(type = TwinPointerDTOv1.class, name = "targetTwinPointer")
+    private UUID targetTwinPointerId;
 
     @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")

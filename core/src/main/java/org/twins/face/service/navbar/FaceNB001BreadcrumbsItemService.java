@@ -24,7 +24,8 @@ import java.util.function.Function;
 /**
  * Breadcrumbs trail item ({@code face_nb001_breadcrumbs_item}): an ordered rule-variant of the
  * breadcrumbs config (visibility per current twin via the variant rule, position via {@code order});
- * the twin each item points at is resolved at render time through its twin pointer. The items kit
+ * the twin the user navigates to on click is resolved at render time through the item's target
+ * twin pointer. The items kit
  * of a breadcrumbs config is loaded by the parent's
  * {@link FaceNB001BreadcrumbsService#loadBreadcrumbsItems}.
  */
@@ -73,8 +74,8 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceNB001BreadcrumbsId");
         if (entity.getOrder() == null)
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty order");
-        if (entity.getTwinPointerId() == null)
-            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty twinPointerId");
+        if (entity.getTargetTwinPointerId() == null)
+            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty targetTwinPointerId");
         switch (entityValidateMode) {
             case beforeSave:
                 FaceNB001BreadcrumbsEntity ownerBreadcrumbs = faceNB001BreadcrumbsRepository.findById(entity.getFaceNB001BreadcrumbsId()).orElse(null);
@@ -84,8 +85,8 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
                 if (ownerVariant == null)
                     return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " owner faceNB001[" + ownerBreadcrumbs.getFaceNB001Id() + "] not found");
                 faceService.findEntitySafe(ownerVariant.getFaceId());
-                if (entity.getTwinPointer() == null || !entity.getTwinPointer().getId().equals(entity.getTwinPointerId()))
-                    entity.setTwinPointer(twinPointerService.findEntitySafe(entity.getTwinPointerId()));
+                if (entity.getTargetTwinPointer() == null || !entity.getTargetTwinPointer().getId().equals(entity.getTargetTwinPointerId()))
+                    entity.setTargetTwinPointer(twinPointerService.findEntitySafe(entity.getTargetTwinPointerId()));
                 if (entity.getLabelId() != null)
                     i18nService.findEntitySafe(entity.getLabelId());
         }
@@ -108,14 +109,14 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
                 FaceNB001BreadcrumbsItemEntity::setIconResource);
     }
 
-    public void loadTwinPointers(FaceNB001BreadcrumbsItemEntity src) throws ServiceException {
-        loadTwinPointers(Collections.singletonList(src));
+    public void loadTargetTwinPointers(FaceNB001BreadcrumbsItemEntity src) throws ServiceException {
+        loadTargetTwinPointers(Collections.singletonList(src));
     }
 
-    public void loadTwinPointers(Collection<FaceNB001BreadcrumbsItemEntity> srcCollection) throws ServiceException {
+    public void loadTargetTwinPointers(Collection<FaceNB001BreadcrumbsItemEntity> srcCollection) throws ServiceException {
         twinPointerService.load(srcCollection,
-                FaceNB001BreadcrumbsItemEntity::getTwinPointerId,
-                FaceNB001BreadcrumbsItemEntity::getTwinPointer,
-                FaceNB001BreadcrumbsItemEntity::setTwinPointer);
+                FaceNB001BreadcrumbsItemEntity::getTargetTwinPointerId,
+                FaceNB001BreadcrumbsItemEntity::getTargetTwinPointer,
+                FaceNB001BreadcrumbsItemEntity::setTargetTwinPointer);
     }
 }
