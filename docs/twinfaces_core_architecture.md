@@ -85,7 +85,7 @@ Key services (`core/src/main/java/org/twins/core/service/face/`):
 
 | Class | Role |
 |---|---|
-| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/breadcrumbs faces; `loadTwin(pointedFaces)` bulk-loads target twins. |
+| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/navbar faces; `loadTwin(pointedFaces)` bulk-loads target twins. |
 | `FaceVariantsService<T>` | `findSingleVariant` / `filterVariants` — validator-rule driven variant selection. |
 | `FacePointedService<T>` | Extends variants service with target-twin resolution → `PointedFace`. |
 | `FaceTwinPointerService` | Resolves `TwinPointerEntity` against the current twin; caches per request. |

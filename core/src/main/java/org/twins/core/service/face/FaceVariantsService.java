@@ -50,13 +50,26 @@ public abstract class FaceVariantsService<T extends FaceVariantEntity> extends E
      * FACE_NO_CONFIG_IS_SUITABLE. Keyed by whatever {@link #getVariants(UUID)} means for this
      * service - for configs hanging directly off the face that is the face id, for nested configs
      * (menu items, breadcrumbs) the parent config variant id (face_nb001.id), so no face lookup
-     * happens here. Ambiguity still fails with FACE_CONFIG_IS_NOT_UNIQ. Requires a twin context:
-     * validator rules are twin-relative, callers guard with getCurrentTwin() != null.
+     * happens here. Ambiguity still fails with FACE_CONFIG_IS_NOT_UNIQ. Validator rules are
+     * twin-relative: without a twin context, rule-based variants are treated as unsuitable
+     * (fail-closed), so only rule-less variants can resolve.
      */
     public T findSingleVariantOrNull(UUID ownerKey) throws ServiceException {
         List<T> suitable = filterVariants(ownerKey);
         if (suitable.size() > 1) {
             throw new ServiceException(ErrorCodeTwins.FACE_CONFIG_IS_NOT_UNIQ, "too many suitable config variants were found for key[" + ownerKey + "]");
+        }
+        return suitable.isEmpty() ? null : suitable.getFirst();
+    }
+
+    /**
+     * Same resolution as {@link #findSingleVariantOrNull(UUID)}, but over a pre-loaded variant
+     * set (bulk-loaded for collections in beforeCollectionConversion to avoid per-item queries).
+     */
+    public T findSingleVariantOrNull(Collection<T> variants) throws ServiceException {
+        List<T> suitable = filterVariants(variants);
+        if (suitable.size() > 1) {
+            throw new ServiceException(ErrorCodeTwins.FACE_CONFIG_IS_NOT_UNIQ, "too many suitable config variants were found");
         }
         return suitable.isEmpty() ? null : suitable.getFirst();
     }

@@ -100,8 +100,8 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
     public void loadBreadcrumbs(Collection<FaceNB001Entity> srcList) {
         loadKit(srcList,
                 FaceNB001Entity::getId,
-                FaceNB001Entity::getBreadcrumbsVariants,
-                FaceNB001Entity::setBreadcrumbsVariants,
+                FaceNB001Entity::getBreadcrumbs,
+                FaceNB001Entity::setBreadcrumbs,
                 faceNB001BreadcrumbsRepository::findByFaceNB001IdIn,
                 FaceNB001BreadcrumbsEntity::getId,
                 FaceNB001BreadcrumbsEntity::getFaceNB001Id,

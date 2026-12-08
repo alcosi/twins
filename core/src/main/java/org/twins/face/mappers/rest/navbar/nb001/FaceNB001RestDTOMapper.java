@@ -11,6 +11,7 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
+import org.twins.core.service.face.FaceService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001BreadcrumbsEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
@@ -37,6 +38,7 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
     protected final FaceNB001MenuItemService faceNB001MenuItemService;
     protected final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
     protected final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
+    protected final FaceService faceService;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
@@ -72,8 +74,13 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
             var menuItems = faceNB001MenuItemService.filterVariantsSorted(src.getMenuItems());
             dst.setUserAreaMenuItems(faceNB001MenuItemRestDTOMapper.convertCollection(menuItems, mapperContext));
         }
-        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.HIDE)) {
-            FaceNB001BreadcrumbsEntity breadcrumbs = faceNB001BreadcrumbsService.findSingleVariantOrNull(src.getId());
+        // breadcrumbs resolve only with a twin context (see FaceNB001DTOv1): without twinId no
+        // breadcrumbs block is mapped at all, and rule-based variants are treated as unsuitable
+        // (fail-closed, see FaceTwinPointerValidatorRuleService.isValid)
+        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsCollectionMode.HIDE)
+                && faceService.getRequestFacePointers().getCurrentTwin() != null) {
+            faceNB001Service.loadBreadcrumbs(src);
+            FaceNB001BreadcrumbsEntity breadcrumbs = faceNB001BreadcrumbsService.findSingleVariantOrNull(src.getBreadcrumbs().getCollection());
             if (breadcrumbs != null) {
                 faceNB001BreadcrumbsService.loadBreadcrumbsItems(breadcrumbs);
                 var breadCrumbsItems = faceNB001BreadcrumbsItemService.filterVariantsSorted(breadcrumbs.getItems());

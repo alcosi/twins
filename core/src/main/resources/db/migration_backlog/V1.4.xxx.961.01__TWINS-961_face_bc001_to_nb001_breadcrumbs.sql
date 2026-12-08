@@ -20,6 +20,17 @@
 -- recreated below with the new column names (bodies taken from their latest migrations).
 
 -- 1. old BC001 config tables (empty everywhere, no data to preserve; child table first)
+-- safety guard: fail loudly instead of silently dropping config data if any environment still
+-- holds BC001 rows (the rollback of a drop is a restore, not a migration)
+do $$
+begin
+    if to_regclass('face_bc001') is not null and exists (select 1 from face_bc001) then
+        raise exception 'TWINS-961: face_bc001 is not empty - migrate or clean the BC001 config data before dropping';
+    end if;
+    if to_regclass('face_bc001_item') is not null and exists (select 1 from face_bc001_item) then
+        raise exception 'TWINS-961: face_bc001_item is not empty - migrate or clean the BC001 config data before dropping';
+    end if;
+end $$;
 drop table if exists face_bc001_item;
 drop table if exists face_bc001;
 

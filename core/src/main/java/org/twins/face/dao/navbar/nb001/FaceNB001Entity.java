@@ -98,16 +98,10 @@ public class FaceNB001Entity implements FaceVariantEntity {
     @ToString.Exclude
     private Kit<FaceNB001MenuItemEntity, UUID> menuItems;
 
-    /**
-     * All breadcrumbs config variants (admin listing for the future FaceNB001Breadcrumbs search
-     * API). The variant resolved for the current twin is deliberately NOT a transient field:
-     * it is request-scoped and lives in {@link org.twins.core.holder.EntityRequestCacheHolder}
-     * (see FaceNB001Service.getBreadcrumbs).
-     */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<FaceNB001BreadcrumbsEntity, UUID> breadcrumbsVariants;
+    private Kit<FaceNB001BreadcrumbsEntity, UUID> breadcrumbs;
 
     @Override
     public String easyLog(Level level) {
