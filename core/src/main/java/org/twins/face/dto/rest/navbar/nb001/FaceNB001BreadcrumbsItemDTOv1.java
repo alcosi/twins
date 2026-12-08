@@ -21,8 +21,8 @@ public class FaceNB001BreadcrumbsItemDTOv1 {
     @Schema(description = "order")
     private Integer order;
 
-    @Schema(description = "twin id")
-    private UUID twinId;
+    @Schema(description = "link target twin id")
+    private UUID targetTwinId;
 
     @Schema(description = "label")
     private String label;

@@ -53,7 +53,7 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
         dst
                 .setId(src.getId())
                 .setOrder(src.getOrder())
-                .setTwinId(twin != null ? twin.getId() : null)
+                .setTargetTwinId(twin != null ? twin.getId() : null)
                 .setLabel(stringifiedLabel != null ? stringifiedLabel : I18nCacheHolder.addId(src.getLabelI18nId()))
                 .setIconUrl(resourceService.getResourceUri(src.getIconResource()));
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
