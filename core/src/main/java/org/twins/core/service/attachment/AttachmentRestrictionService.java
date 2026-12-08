@@ -154,27 +154,9 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
             validateCommentAttachments(twin, twinClass, commentCud, result);
         }
         if (!fieldCudMap.isEmpty()) {
-            if (twin != null) {
-                checkFieldAttachmentActionAllowed(twin, fieldCudMap);
-            }
             validateFieldAttachmentsBatch(twin, fieldCudMap, result);
         }
         return result;
-    }
-
-    private void checkFieldAttachmentActionAllowed(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap) throws ServiceException {
-        TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
-        Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldCudMap.keySet());
-        for (var entry : fieldCudMap.entrySet()) {
-            EntityCUD<TwinAttachmentEntity> fieldCud = entry.getValue();
-            boolean hasWrite = CollectionUtils.isNotEmpty(fieldCud.getCreateList())
-                    || CollectionUtils.isNotEmpty(fieldCud.getUpdateList());
-            if (!hasWrite) {
-                continue;
-            }
-            TwinClassFieldEntity field = fieldsKit.get(entry.getKey());
-            twinService.checkFieldActionAllowed(twin, field, action);
-        }
     }
 
     public Map<UUID, TwinAttachmentRestrictionEntity> getRestrictionsFromFieldTyper(Set<UUID> fieldIds) throws ServiceException {
@@ -354,6 +336,25 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
             return;
 
         Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldIds);
+
+        if (twin != null) {
+            TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
+            List<TwinClassFieldEntity> writableFields = new ArrayList<>();
+            for (var entry : fieldCudMap.entrySet()) {
+                EntityCUD<TwinAttachmentEntity> fieldCud = entry.getValue();
+                boolean hasWrite = CollectionUtils.isNotEmpty(fieldCud.getCreateList())
+                        || CollectionUtils.isNotEmpty(fieldCud.getUpdateList());
+                if (!hasWrite) {
+                    continue;
+                }
+                TwinClassFieldEntity field = fieldsKit.get(entry.getKey());
+                if (field != null) {
+                    writableFields.add(field);
+                }
+            }
+            twinService.checkFieldActionAllowed(twin, writableFields, action);
+        }
+
         Map<UUID, Integer> currentCounts = attachmentService.countByTwinAndFields(twin, fieldIds);
 
         Map<UUID, UUID> fieldToRestrictionMap = new HashMap<>();

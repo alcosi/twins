@@ -21,6 +21,7 @@ import org.twins.core.service.twin.TwinActionService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
@@ -80,7 +82,7 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
                 () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
 
         assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
-        verify(twinService, never()).checkFieldActionAllowed(any(), any(), any());
+        verify(twinService, never()).checkFieldActionAllowed(any(), anyCollection(), any());
     }
 
     @Test
@@ -93,13 +95,15 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
                 .setTwinClassField(field);
 
         doThrow(new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "immutable"))
-                .when(twinService).checkFieldActionAllowed(eq(twin), eq(field), eq(TwinClassFieldAction.EDIT));
+                .when(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
+                        fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.EDIT));
 
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
 
         assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
-        verify(twinService).checkFieldActionAllowed(twin, field, TwinClassFieldAction.EDIT);
+        verify(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
+                fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.EDIT));
     }
 
     @Test
@@ -113,12 +117,14 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
                 .setTwinClassField(field);
 
         doThrow(new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "immutable"))
-                .when(twinService).checkFieldActionAllowed(eq(twin), eq(field), eq(TwinClassFieldAction.CREATE));
+                .when(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
+                        fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.CREATE));
 
         assertThrows(ServiceException.class,
                 () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
 
-        verify(twinService).checkFieldActionAllowed(twin, field, TwinClassFieldAction.CREATE);
-        verify(twinService, never()).checkFieldActionAllowed(eq(twin), eq(field), eq(TwinClassFieldAction.EDIT));
+        verify(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
+                fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.CREATE));
+        verify(twinService, never()).checkFieldActionAllowed(eq(twin), anyCollection(), eq(TwinClassFieldAction.EDIT));
     }
 }

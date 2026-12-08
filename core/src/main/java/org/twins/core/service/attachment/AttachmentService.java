@@ -501,11 +501,11 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         storageService.detectStorage(attachmentEntityList);
         Kit<TwinAttachmentEntity, UUID> newAttachmentKit = new Kit<>(attachmentEntityList, TwinAttachmentEntity::getId);
         Kit<TwinAttachmentEntity, UUID> dbAttachmentKit = new Kit<>(twinAttachmentRepository.findByIdIn(newAttachmentKit.getIdSet()), TwinAttachmentEntity::getId);
+        checkFieldAttachmentActionAllowed(dbAttachmentKit.getCollection());
         TwinAttachmentEntity dbAttachmentEntity;
         for (TwinAttachmentEntity attachmentEntity : attachmentEntityList) {
             dbAttachmentEntity = dbAttachmentKit.get(attachmentEntity.getId());
             attachmentActionService.checkAllowed(dbAttachmentEntity, TwinAttachmentAction.EDIT);
-            checkFieldAttachmentActionAllowed(dbAttachmentEntity);
             HistoryItem<HistoryContextAttachmentChange> historyItem = historyService.attachmentUpdate(attachmentEntity);
 
             if (twinChangesCollector.collectIfChanged(dbAttachmentEntity, TwinAttachmentEntity.Fields.twinId, dbAttachmentEntity.getTwinId(), attachmentEntity.getTwinId())) {
@@ -720,28 +720,34 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         fileService.tryDeleteFile(attachment.getStorageFileKey(), storage.getStoragerParams());
     }
 
-    private void checkFieldAttachmentActionAllowed(List<TwinAttachmentEntity> attachments) throws ServiceException {
-        for (TwinAttachmentEntity attachment : attachments) {
-            checkFieldAttachmentActionAllowed(attachment);
-        }
-    }
-
-    private void checkFieldAttachmentActionAllowed(TwinAttachmentEntity attachment) throws ServiceException {
-        if (attachment.getTwinClassFieldId() == null) {
+    private void checkFieldAttachmentActionAllowed(Collection<TwinAttachmentEntity> attachments) throws ServiceException {
+        if (CollectionUtils.isEmpty(attachments)) {
             return;
         }
-        TwinEntity twin = attachment.getTwin();
-        TwinClassFieldEntity twinClassField = attachment.getTwinClassField();
-        if (twinClassField == null) {
-            loadTwinClassField(attachment);
-            twinClassField = attachment.getTwinClassField();
+        List<TwinAttachmentEntity> fieldScoped = attachments.stream()
+                .filter(attachment -> attachment.getTwinClassFieldId() != null)
+                .toList();
+        if (fieldScoped.isEmpty()) {
+            return;
         }
-        if (twin == null) {
-            loadTwin(Collections.singletonList(attachment));
-            twin = attachment.getTwin();
+        loadTwin(fieldScoped);
+        loadTwinClassField(fieldScoped);
+
+        Map<TwinEntity, List<TwinClassFieldEntity>> fieldsByTwin = new LinkedHashMap<>();
+        for (TwinAttachmentEntity attachment : fieldScoped) {
+            TwinEntity twin = attachment.getTwin();
+            TwinClassFieldEntity field = attachment.getTwinClassField();
+            if (twin == null || field == null) {
+                continue;
+            }
+            fieldsByTwin.computeIfAbsent(twin, ignored -> new ArrayList<>()).add(field);
         }
-        TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
-        twinService.checkFieldActionAllowed(twin, twinClassField, action);
+        for (var entry : fieldsByTwin.entrySet()) {
+            TwinEntity twin = entry.getKey();
+            TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
+            List<TwinClassFieldEntity> fields = entry.getValue().stream().distinct().toList();
+            twinService.checkFieldActionAllowed(twin, fields, action);
+        }
     }
 
 }

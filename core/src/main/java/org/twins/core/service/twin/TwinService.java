@@ -2298,19 +2298,37 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         if (twinClassField == null) {
             return;
         }
-        UUID permissionId = twinClassField.getEditPermissionId();
-        if (permissionId != null && !permissionService.hasPermission(twin, permissionId)) {
-            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
-        }
-        twinClassFieldService.loadTwinClassFieldActionValidationRules(Collections.singletonList(twinClassField));
-        List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(twinClassField, action);
-        if (activeRules.isEmpty()) {
+        checkFieldActionAllowed(twin, List.of(twinClassField), action);
+    }
+
+    public void checkFieldActionAllowed(TwinEntity twin, Collection<TwinClassFieldEntity> twinClassFields, TwinClassFieldAction action) throws ServiceException {
+        if (CollectionUtils.isEmpty(twinClassFields)) {
             return;
         }
-        Map<UUID, ValidationResult> results = twinValidatorSetService.isValid(Collections.singletonList(twin), activeRules);
-        ValidationResult result = results.get(twin.getId());
-        if (result == null || !result.isValid()) {
-            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
+        List<TwinClassFieldEntity> fields = twinClassFields.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (fields.isEmpty()) {
+            return;
+        }
+        for (TwinClassFieldEntity twinClassField : fields) {
+            UUID permissionId = twinClassField.getEditPermissionId();
+            if (permissionId != null && !permissionService.hasPermission(twin, permissionId)) {
+                throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
+            }
+        }
+        twinClassFieldService.loadTwinClassFieldActionValidationRules(fields);
+        for (TwinClassFieldEntity twinClassField : fields) {
+            List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(twinClassField, action);
+            if (activeRules.isEmpty()) {
+                continue;
+            }
+            Map<UUID, ValidationResult> results = twinValidatorSetService.isValid(Collections.singletonList(twin), activeRules);
+            ValidationResult result = results.get(twin.getId());
+            if (result == null || !result.isValid()) {
+                throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
+            }
         }
     }
 

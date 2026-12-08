@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
@@ -56,7 +57,13 @@ class TwinServiceCheckFieldActionAllowedTest extends BaseUnitTest {
 
     @Test
     void nullField_doesNotThrow() throws Exception {
-        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, null, TwinClassFieldAction.EDIT));
+        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, (TwinClassFieldEntity) null, TwinClassFieldAction.EDIT));
+        verify(twinClassFieldService, never()).loadTwinClassFieldActionValidationRules(anyCollection());
+    }
+
+    @Test
+    void emptyFields_doesNotThrow() throws Exception {
+        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, List.of(), TwinClassFieldAction.EDIT));
         verify(twinClassFieldService, never()).loadTwinClassFieldActionValidationRules(anyCollection());
     }
 
@@ -69,7 +76,7 @@ class TwinServiceCheckFieldActionAllowedTest extends BaseUnitTest {
                 TwinClassFieldActionValidatorRuleEntity::getTwinClassFieldAction
         ));
 
-        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, field, TwinClassFieldAction.EDIT));
+        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, List.of(field), TwinClassFieldAction.EDIT));
         verify(twinValidatorSetService, never()).isValid(anyCollection(), anyCollection());
     }
 
@@ -80,7 +87,7 @@ class TwinServiceCheckFieldActionAllowedTest extends BaseUnitTest {
         when(permissionService.hasPermission(twin, permissionId)).thenReturn(false);
 
         ServiceException ex = assertThrows(ServiceException.class,
-                () -> twinService.checkFieldActionAllowed(twin, field, TwinClassFieldAction.EDIT));
+                () -> twinService.checkFieldActionAllowed(twin, List.of(field), TwinClassFieldAction.EDIT));
 
         assertEquals(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE.getCode(), ex.getErrorCode());
         verify(twinClassFieldService, never()).loadTwinClassFieldActionValidationRules(anyCollection());
@@ -99,7 +106,7 @@ class TwinServiceCheckFieldActionAllowedTest extends BaseUnitTest {
                 .thenReturn(Map.of(twin.getId(), new ValidationResult().setValid(false)));
 
         ServiceException ex = assertThrows(ServiceException.class,
-                () -> twinService.checkFieldActionAllowed(twin, field, TwinClassFieldAction.EDIT));
+                () -> twinService.checkFieldActionAllowed(twin, List.of(field), TwinClassFieldAction.EDIT));
 
         assertEquals(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE.getCode(), ex.getErrorCode());
     }
@@ -116,7 +123,7 @@ class TwinServiceCheckFieldActionAllowedTest extends BaseUnitTest {
         when(twinValidatorSetService.isValid(anyCollection(), anyCollection()))
                 .thenReturn(Map.of(twin.getId(), new ValidationResult().setValid(true)));
 
-        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, field, TwinClassFieldAction.EDIT));
+        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, List.of(field), TwinClassFieldAction.EDIT));
     }
 
     @Test
@@ -132,7 +139,7 @@ class TwinServiceCheckFieldActionAllowedTest extends BaseUnitTest {
         when(twinValidatorSetService.isValid(anyCollection(), anyCollection()))
                 .thenReturn(Map.of(twin.getId(), new ValidationResult().setValid(true)));
 
-        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, field, TwinClassFieldAction.CREATE));
+        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, List.of(field), TwinClassFieldAction.CREATE));
 
         verify(twinValidatorSetService).isValid(anyCollection(), eq(List.of(createRule)));
     }
@@ -147,8 +154,29 @@ class TwinServiceCheckFieldActionAllowedTest extends BaseUnitTest {
         ));
         doAnswer(invocation -> null).when(twinClassFieldService).loadTwinClassFieldActionValidationRules(anyCollection());
 
-        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, field, TwinClassFieldAction.EDIT));
+        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, List.of(field), TwinClassFieldAction.EDIT));
         verify(twinValidatorSetService, never()).isValid(anyCollection(), anyCollection());
+    }
+
+    @Test
+    void multipleFields_loadsRulesOnce() throws Exception {
+        TwinClassFieldEntity second = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        field.setTwinClassFieldActionValidationRules(new KitGrouped<>(
+                List.of(),
+                TwinClassFieldActionValidatorRuleEntity::getId,
+                TwinClassFieldActionValidatorRuleEntity::getTwinClassFieldAction
+        ));
+        second.setTwinClassFieldActionValidationRules(new KitGrouped<>(
+                List.of(),
+                TwinClassFieldActionValidatorRuleEntity::getId,
+                TwinClassFieldActionValidatorRuleEntity::getTwinClassFieldAction
+        ));
+        doAnswer(invocation -> null).when(twinClassFieldService).loadTwinClassFieldActionValidationRules(anyCollection());
+
+        assertDoesNotThrow(() -> twinService.checkFieldActionAllowed(twin, List.of(field, second), TwinClassFieldAction.EDIT));
+
+        verify(twinClassFieldService).loadTwinClassFieldActionValidationRules(argThat(fields ->
+                fields != null && fields.size() == 2));
     }
 
     private static TwinClassFieldActionValidatorRuleEntity activeRule(TwinClassFieldAction action) {
