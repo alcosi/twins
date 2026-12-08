@@ -3,6 +3,7 @@ package org.twins.face.dto.rest.widget.wt005;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
@@ -25,5 +26,6 @@ public class FaceWT005DTOv1 extends FaceWidgetDTOv1 {
     public UUID i18nTwinClassFieldId;
 
     @Schema(description = "")
+    @RenderedConfig
     public List<FaceWT005AccordionItemDTOv1> accordionItems;
 }

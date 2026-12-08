@@ -12,13 +12,11 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.face.dao.page.pg002.FacePG002Entity;
-import org.twins.face.dao.page.pg002.FacePG002TabEntity;
 import org.twins.face.dto.rest.page.pg002.FacePG002DTOv1;
 import org.twins.face.service.page.FacePG002Service;
 import org.twins.face.service.page.FacePG002TabService;
 
 import java.util.Collection;
-import java.util.List;
 
 
 @Component
@@ -52,8 +50,8 @@ public class FacePG002RestDTOMapper extends RestSimpleDTOMapper<FacePG002Entity,
         }
         if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002TabCollectionMode.HIDE)) {
             facePG002TabService.loadTabs(src);
-            List<FacePG002TabEntity> sortedList = facePG002TabService.filterVariants(src.getTabs(), tab -> tab.getOrder() == null ? 0 : tab.getOrder());
-            dst.setTabs(facePG002TabRestDTOMapper.convertCollection(sortedList, mapperContext));
+            var tabs = facePG002TabService.filterVariantsSorted(src.getTabs());
+            dst.setTabs(facePG002TabRestDTOMapper.convertCollection(tabs, mapperContext));
         }
     }
 

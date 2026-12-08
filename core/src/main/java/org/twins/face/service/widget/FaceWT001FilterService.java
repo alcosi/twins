@@ -7,7 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.service.face.FaceVariantsService;
+import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterEntity;
@@ -23,7 +23,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT001FilterService extends FaceVariantsService<FaceWT001FilterEntity> {
+public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001FilterEntity> {
     private final FaceWT001FilterRepository faceWT001FilterRepository;
     private final TwinClassFieldService twinClassFieldService;
 

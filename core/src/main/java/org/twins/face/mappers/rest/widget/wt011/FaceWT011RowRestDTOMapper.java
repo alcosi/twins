@@ -9,7 +9,6 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
-import org.twins.face.dao.widget.wt011.FaceWT011FieldEntity;
 import org.twins.face.dao.widget.wt011.FaceWT011RowEntity;
 import org.twins.face.dto.rest.widget.wt011.FaceWT011RowDTOv1;
 import org.twins.face.service.widget.FaceWT011FieldService;
@@ -37,7 +36,7 @@ public class FaceWT011RowRestDTOMapper extends RestSimpleDTOMapper<FaceWT011RowE
                 .setAllowWrap(src.getAllowWrap())
                 .setStyleClasses(StringUtils.splitToSet(src.getStyleClasses(), " "))
                 .setFields(faceWT011FieldRestDTOMapper.convertCollection(
-                        faceWT011FieldService.filterVariants(src.getFields(), FaceWT011FieldEntity::getOrder), mapperContext));
+                        faceWT011FieldService.filterVariantsSorted(src.getFields()), mapperContext));
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceWT011SectionId(src.getFaceWT011SectionId())

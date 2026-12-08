@@ -72,8 +72,8 @@ public class TwinClassGroupDTOv1 extends GroupDTOv1 {
     @Schema(description = "has dynamic markers")
     public Boolean hasDynamicMarkers;
 
-    @Schema(description = "bread crumbs face id", example = DTOExamples.UUID_ID)
-    public UUID breadCrumbsFaceId;
+    @Schema(description = "navbar face id", example = DTOExamples.UUID_ID)
+    public UUID navbarFaceId;
 
     @Schema(description = "page face id", example = DTOExamples.UUID_ID)
     public UUID pageFaceId;

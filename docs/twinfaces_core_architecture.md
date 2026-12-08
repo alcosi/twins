@@ -23,7 +23,7 @@ Three registry tables form the backbone (`core/src/main/java/org/twins/core/dao/
 
 | Table | Entity | Purpose |
 |---|---|---|
-| `face_component_type` | `FaceComponentTypeEntity` | Coarse families: `NAVBAR`, `PAGE`, `WIDGET`, `BREADCRUMBS`, `TWIN_CREATE` (plus deprecated `TWIDGET`, merged into `WIDGET` by TWINS-943). |
+| `face_component_type` | `FaceComponentTypeEntity` | Coarse families: `NAVBAR`, `PAGE`, `WIDGET`, `TWIN_CREATE` (plus removed `BREADCRUMBS`, merged into `NAVBAR` by TWINS-961, and deprecated `TWIDGET`, merged into `WIDGET` by TWINS-943). |
 | `face_component` | `FaceComponentEntity` | Concrete FE component id (varchar(5)), e.g. `NB001`, `PG001`, `WT001`. Each id maps to a hardcoded FE component. This is the contract between BE config and FE code. |
 | `face` | `FaceEntity` | A **face instance**: `id`, `domain_id`, `face_component_id`, `name`, `description`, audit fields. All component configs reference a face. |
 
@@ -34,7 +34,7 @@ hardcodes face ids (except deliberate hardcoding escapes, see SMIC) — it recei
 ## 3. Config tables: variants and pointed configs
 
 Each component stores its config in dedicated tables under `org.twins.face.dao.<family>.<component>/`
-(e.g. `face_wt001`, `face_pg002_tab`, `face_navbar_nb001_menu_item`). Two interfaces define the semantics
+(e.g. `face_wt001`, `face_pg002_tab`, `face_nb001_menu_item`). Two interfaces define the semantics
 (`core/src/main/java/org/twins/core/dao/face/`):
 
 ```java
@@ -85,7 +85,7 @@ Key services (`core/src/main/java/org/twins/core/service/face/`):
 
 | Class | Role |
 |---|---|
-| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/breadcrumbs faces; `loadTwin(pointedFaces)` bulk-loads target twins. |
+| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/navbar faces; `loadTwin(pointedFaces)` bulk-loads target twins. |
 | `FaceVariantsService<T>` | `findSingleVariant` / `filterVariants` — validator-rule driven variant selection. |
 | `FacePointedService<T>` | Extends variants service with target-twin resolution → `PointedFace`. |
 | `FaceTwinPointerService` | Resolves `TwinPointerEntity` against the current twin; caches per request. |
@@ -102,11 +102,11 @@ called from mapper `beforeCollectionConversion` to avoid N+1).
 |---|---|
 | Domain navbar | `domain.navbar_face_id` → exposed as `DomainViewDTOv1.navbarFaceId` (related object `navbarFace`). |
 | Twin view page | `twin.page_face_id` → fallback `twin_class.page_face_id` → fallback `twin_class.inherited_page_face_id` (from the extends hierarchy). Exposed as `TwinBaseDTOv1.pageFaceId`. |
-| Twin breadcrumbs | same chain via `bread_crumbs_face_id` / `inherited_bread_crumbs_face_id` → `TwinBaseDTOv1.breadCrumbsFaceId`. |
+| Twin navbar (menu + breadcrumbs) | same chain via `navbar_face_id` / `inherited_navbar_face_id`, then fallback to `domain.navbar_face_id` → `TwinBaseDTOv1.navbarFaceId`. |
 | Page widgets / tabs | page config (PG001/PG002) lists `widget_face_id` per widget slot — each slot points to another face (usually a WT* widget face). |
 | Modal forms | WT001/WT002 configs carry `modal_face_id` (e.g. a TC001 twin-create face opened in a modal). |
 
-Resolution logic lives in `FaceService.resolvePageFaceId / resolveBreadCrumbsFaceId` (twin → class → inherited).
+Resolution logic lives in `FaceService.resolvePageFaceId / resolveNavbarFaceId` (twin → class → inherited; navbar additionally falls back to the domain navbar face).
 
 ## 6. REST API conventions
 
@@ -116,14 +116,27 @@ All face config endpoints live under `/private/face/{component}/{faceId}/v{n}` a
 ```
 GET /private/face/pg001/{faceId}/v1?twinId=...   → FacePG001ViewRsDTOv1   { page,    relatedObjects }
 GET /private/face/pg002/{faceId}/v1?twinId=...   → FacePG002ViewRsDTOv1   { page,    relatedObjects }
-GET /private/face/nb001/{faceId}/v1              → FaceNB001ViewRsDTOv1   { navbar,  relatedObjects }
-GET /private/face/bc001/{faceId}/v1?twinId=...   → FaceBC001ViewRsDTOv1   { breadCrumbs, relatedObjects }
+GET /private/face/nb001/{faceId}/v1[?twinId=...] → FaceNB001ViewRsDTOv1   { navbar{...menu, breadcrumbs, activeMenuItemId}, relatedObjects }
 GET /private/face/tc001/{faceId}/v1?twinId=...   → FaceTC001ViewRsDTOv1   { faceTwinCreate, relatedObjects }
 GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { widget,  relatedObjects }
 ```
 
 - `twinId` (query param) = the *current* twin, required by every endpoint that resolves variants/pointers
-  (pages, widgets, breadcrumbs, twin-create). Navbar is domain-level and does not need it.
+  (pages, widgets, twin-create). For NB001 it is optional: without it the endpoint serves the domain-level
+  menu only (a single null-rule navbar variant is expected); with it the variant is selected by validator
+  rule and the navbar DTO also carries the resolved `breadcrumbs` + `activeMenuItemId` for that twin
+  (null when no breadcrumbs variant applies).
+- Response shape is controlled by the standard show-mode params, never by dedicated request flags:
+  `showFaceNB001MenuItemCollectionMode=HIDE` skips the menu (cheap breadcrumbs-only reload when the FE
+  navigates twin → twin inside the same section), `showFaceNB001BreadcrumbsCollectionMode=SHOW` maps the
+  breadcrumbs trail.
+- DTO nesting rule: unlike core DTOs (flat ids + `@RelatedObject`/postpone, child entities of an aggregate
+  are not reachable from the parent DTO), face component DTOs DO embed their child config — but only the
+  config resolved for the request context (variant picked by the validator rule for the current twin,
+  permissions applied), which the FE renders directly. Such fields are marked with `@RenderedConfig`
+  (`org.twins.core.dto.rest.face`). Config-management listings (all variants, raw admin config) are never
+  embedded, even under `showFace=MANAGED` — they belong to dedicated search APIs of the child entity, as
+  everywhere in core (a FaceNB001Breadcrumbs search API is planned for breadcrumbs variants).
 - Widget DTOs extend `FaceWidgetDTOv1` (abstract) → `FaceDTOv1`:
   `id` (the face id), `component` (component id, e.g. `WT001`), `name`, `description`, `createdAt`,
   `createdByUserId`, plus `pointedTwinId` — the resolved target twin (see §3).
@@ -140,10 +153,9 @@ Current registry (`face_component` rows + code under `org.twins.face`):
 
 | Component | Type | Purpose | Config table(s) |
 |---|---|---|---|
-| `NB001` | NAVBAR | Domain navigation bar (user/admin area menus, hierarchical items) | `face_navbar_nb001`, `face_navbar_nb001_menu_item` |
+| `NB001` | NAVBAR | Domain navigation bar (user/admin area menus, hierarchical items) + per-twin breadcrumb trail; the config itself is a variant row like in every other component (own `id` PK + `twin_pointer_validator_rule_id`), its child tables (`face_nb001_menu_item`, `face_nb001_breadcrumbs`) reference the concrete variant row via `face_nb001_id`, so each variant owns its own menu tree and breadcrumbs; a breadcrumbs variant can point at its menu item via `active_face_nb001_menu_item_id` (intra-component FK, so face isolation is preserved) | `face_nb001`, `face_nb001_menu_item`, `face_nb001_breadcrumbs`, `face_nb001_breadcrumbs_item` |
 | `PG001` | PAGE | Single-column page: widget slots in declaration order | `face_pg001`, `face_pg001_widget` |
 | `PG002` | PAGE | Multi-tab page: tabs → widget slots | `face_pg002`, `face_pg002_tab`, `face_pg002_widget` |
-| `BC001` | BREADCRUMBS | Breadcrumb trail for a twin | `face_bc001`, `face_bc001_item` |
 | `TC001` | TWIN_CREATE | Twin create form/modal | `face_tc001`, `face_tc001_option` |
 | `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params.twinId = pointedTwinId` plus the config's `searchParams` merged into `params` | `face_wt001`, `face_wt001_column` |
 | `WT002` | WIDGET | Create-buttons panel (each button opens a modal face) | `face_wt002`, `face_wt002_button` |
@@ -243,7 +255,7 @@ Editorial conventions for these pages (established with Nikita):
 | NB001 | `2418802947` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2418802947) |
 | PG001 | `2417950956` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2417950956) |
 | PG002 | `2418409786` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2418409786) |
-| BC001 | `2418934016` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2418934016) |
+| BC001 (removed, merged into NB001 by TWINS-961) | `2418934016` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2418934016) |
 | TC001 | `2419425376` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2419425376) |
 | WT001 | `2419359932` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2419359932) |
 | WT002 | `2419327092` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2419327092) |

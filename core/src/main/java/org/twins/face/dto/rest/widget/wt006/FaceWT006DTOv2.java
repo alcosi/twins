@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.HashMap;
@@ -23,6 +24,7 @@ public class FaceWT006DTOv2 extends FaceWidgetDTOv1 {
     public String styleClasses;
 
     @Schema(description = "twin fields")
+    @RenderedConfig
     public List<FaceWT006FieldDTOv1> fields;
 
     @Schema(description = "twin class field search id, selecting the widget field set (mapped only in MANAGED face mode)")

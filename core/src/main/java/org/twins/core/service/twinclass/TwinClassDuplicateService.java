@@ -117,7 +117,7 @@ public class TwinClassDuplicateService extends EntityDuplicateService<TwinClassD
                 .setHeadHunterParams(original.getHeadHunterParams())
                 .setHasDynamicMarkers(false)
                 .setPageFaceId(original.getPageFaceId())
-                .setBreadCrumbsFaceId(original.getBreadCrumbsFaceId())
+                .setNavbarFaceId(original.getNavbarFaceId())
                 .setGeneralAttachmentRestrictionId(original.getGeneralAttachmentRestrictionId())
                 .setCommentAttachmentRestrictionId(original.getCommentAttachmentRestrictionId())
                 .setExternalId(original.getExternalId())

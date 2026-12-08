@@ -160,14 +160,14 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Column(name = "page_face_id")
     private UUID pageFaceId;
 
-    @Column(name = "bread_crumbs_face_id")
-    private UUID breadCrumbsFaceId;
+    @Column(name = "navbar_face_id")
+    private UUID navbarFaceId;
 
     @Column(name = "inherited_page_face_id", insertable = false, updatable = false)
     private UUID inheritedPageFaceId;
 
-    @Column(name = "inherited_bread_crumbs_face_id", insertable = false, updatable = false)
-    private UUID inheritedBreadCrumbsFaceId;
+    @Column(name = "inherited_navbar_face_id", insertable = false, updatable = false)
+    private UUID inheritedNavbarFaceId;
 
     @Column(name = "inherited_marker_data_list_id", insertable = false, updatable = false)
     private UUID inheritedMarkerDataListId;
@@ -289,8 +289,8 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "bread_crumbs_face_id", insertable = false, updatable = false)
-    private FaceEntity breadCrumbsFaceSpecOnly;
+    @JoinColumn(name = "navbar_face_id", insertable = false, updatable = false)
+    private FaceEntity navbarFaceSpecOnly;
 
     @Deprecated //for specification only
     @Getter(AccessLevel.NONE)
@@ -305,8 +305,8 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "inherited_bread_crumbs_face_id", insertable = false, updatable = false)
-    private FaceEntity inheritedBreadCrumbsFaceSpecOnly;
+    @JoinColumn(name = "inherited_navbar_face_id", insertable = false, updatable = false)
+    private FaceEntity inheritedNavbarFaceSpecOnly;
 
     @Deprecated //for specification only
     @Getter(AccessLevel.NONE)
@@ -559,7 +559,7 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceEntity breadCrumbsFace;
+    private FaceEntity navbarFace;
 
 
     @Transient

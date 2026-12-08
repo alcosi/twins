@@ -4,11 +4,11 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.cambium.common.EasyLoggable;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.face.FaceEntity;
+import org.twins.core.dao.face.FaceVariantEntity;
 import org.twins.core.dao.resource.ResourceEntity;
-import org.twins.core.domain.Identifiable;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
 import java.util.UUID;
 
@@ -18,10 +18,16 @@ import java.util.UUID;
 @Accessors(chain = true)
 @FieldNameConstants
 @Table(name = "face_nb001")
-public class FaceNB001Entity implements EasyLoggable, Identifiable<UUID> {
+public class FaceNB001Entity implements FaceVariantEntity {
     @Id
-    @Column(name = "face_id")
+    @Column(name = "id")
+    private UUID id;
+
+    @Column(name = "face_id", nullable = false)
     private UUID faceId;
+
+    @Column(name = "twin_pointer_validator_rule_id")
+    private UUID twinPointerValidatorRuleId;
 
     @Column(name = "admin_area_label_i18n_id")
     private UUID adminAreaLabelI18nId;
@@ -34,6 +40,14 @@ public class FaceNB001Entity implements EasyLoggable, Identifiable<UUID> {
 
     @Column(name = "user_area_icon_resource_id")
     private UUID userAreaIconResourceId;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_pointer_validator_rule_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinPointerValidatorRuleEntity twinPointerValidatorRuleSpecOnly;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
@@ -62,6 +76,11 @@ public class FaceNB001Entity implements EasyLoggable, Identifiable<UUID> {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
+    private TwinPointerValidatorRuleEntity twinPointerValidatorRule;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private FaceEntity face;
 
     @Transient
@@ -79,24 +98,18 @@ public class FaceNB001Entity implements EasyLoggable, Identifiable<UUID> {
     @ToString.Exclude
     private Kit<FaceNB001MenuItemEntity, UUID> menuItems;
 
-    @Override
-    public UUID getId() {
-        return faceId;
-    }
-
-    @Override
-    public FaceNB001Entity setId(UUID id) {
-        this.faceId = id;
-        return this;
-    }
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FaceNB001BreadcrumbsEntity, UUID> breadcrumbs;
 
     @Override
     public String easyLog(Level level) {
         switch (level) {
             case SHORT:
-                return "faceNB001[" + faceId + "]";
+                return "faceNB001[" + id + "]";
             default:
-                return "faceNB001[id:" + faceId + (face != null ? ", componentId:" + face.getFaceComponentId() : "") + "]";
+                return "faceNB001[id:" + id + ", faceId:" + faceId + (face != null ? ", componentId:" + face.getFaceComponentId() : "") + "]";
         }
     }
 }

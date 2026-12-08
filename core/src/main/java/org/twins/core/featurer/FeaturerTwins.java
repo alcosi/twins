@@ -4,9 +4,9 @@ import org.cambium.featurer.Featurer;
 
 public abstract class FeaturerTwins extends Featurer {
     public static final int TYPE_11 = 11;
-    public static final int TYPE_12 = 12;
+    public static final int TYPE_12 = 12; //free
     public static final int TYPE_13 = 13;
-    public static final int TYPE_14 = 14;
+    public static final int TYPE_14 = 14; //free
     public static final int TYPE_15 = 15;
     public static final int TYPE_16 = 16;
     public static final int TYPE_17 = 17;
@@ -55,6 +55,7 @@ public abstract class FeaturerTwins extends Featurer {
     public static final int TYPE_60 = 60;
     public static final int TYPE_61 = 61;
     public static final int TYPE_62 = 62;
+    public static final int TYPE_63 = 63;
 
     public static final int ID_1101 = 1101;
     public static final int ID_1301 = 1301;
@@ -116,10 +117,6 @@ public abstract class FeaturerTwins extends Featurer {
     public static final int ID_1357 = 1357;
     public static final int ID_1358 = 1358;
     public static final int ID_1359 = 1359;
-    public static final int ID_1401 = 1401;
-    public static final int ID_1402 = 1402;
-    public static final int ID_1403 = 1403;
-    public static final int ID_1404 = 1404;
     public static final int ID_1501 = 1501;
     public static final int ID_1502 = 1502;
     public static final int ID_1503 = 1503;
@@ -506,4 +503,7 @@ public abstract class FeaturerTwins extends Featurer {
     public static final int ID_6001 = 6001;
     public static final int ID_6101 = 6101;
     public static final int ID_6201 = 6201;
+    public static final int ID_6301 = 6301;
+    public static final int ID_6302 = 6302;
+    public static final int ID_6303 = 6303;
 }

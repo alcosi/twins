@@ -3,6 +3,7 @@ package org.twins.face.dto.rest.widget.wt011;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
@@ -30,6 +31,7 @@ public class FaceWT011ColumnDTOv1 {
     public Set<String> styleClasses;
 
     @Schema(description = "column sections, sorted by order")
+    @RenderedConfig
     public List<FaceWT011SectionDTOv1> sections;
 
     @Schema(description = "parent face config id (mapped only in MANAGED face mode)")

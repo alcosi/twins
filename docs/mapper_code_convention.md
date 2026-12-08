@@ -78,7 +78,7 @@ If no suitable one-line method exists, add it to the **service that owns the ent
 | Who holds the `@Transient` field | Who exposes the load method | Mapper calls |
 | -------------------------------- | --------------------------- | ------------ |
 | The mapped entity itself (`src.face`) | Its own service (`FacePG001Service`) | `facePG001Service.loadFace(src)` |
-| A child collection element (`FaceBC001ItemEntity.iconResource`) | The parent's service (`FaceBC001Service`) | `faceBC001Service.loadIconResources(items)` |
+| A child collection element (`FaceNB001BreadcrumbsItemEntity.iconResource`) | Its own service (`FaceNB001BreadcrumbsItemService`) | `faceNB001BreadcrumbsItemService.loadIconResources(items)` |
 | A generic wrapper (`PointedFace.config.face`, `PointedFace.targetTwin`) | The wrapper's service (`FaceService`) | `faceService.loadFace(src)` |
 
 ### 3.3 Null-FK safety

@@ -11,7 +11,6 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
-import org.twins.face.dao.widget.wt011.FaceWT011ColumnEntity;
 import org.twins.face.dao.widget.wt011.FaceWT011Entity;
 import org.twins.face.dto.rest.widget.wt011.FaceWT011DTOv1;
 import org.twins.face.service.widget.FaceWT011ColumnService;
@@ -47,7 +46,7 @@ public class FaceWT011RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setCancelLabel(I18nCacheHolder.addId(config.getCancelLabelI18nId()))
                         .setStyleClasses(StringUtils.splitToSet(config.getStyleClasses(), " "))
                         .setColumns(faceWT011ColumnRestDTOMapper.convertCollection(
-                                faceWT011ColumnService.filterVariants(config.getColumns(), FaceWT011ColumnEntity::getOrder), mapperContext));
+                                faceWT011ColumnService.filterVariantsSorted(config.getColumns()), mapperContext));
             }
         }
     }

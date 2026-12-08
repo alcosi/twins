@@ -125,10 +125,10 @@ public class TwinClassSearch extends EntitySearch<TwinClassEntity> implements Co
     private Ternary hasDynamicMarkers;
 
     @SearchFilter
-    private Set<UUID> breadCrumbsFaceIdList;
+    private Set<UUID> navbarFaceIdList;
 
     @SearchFilter(exclude = true)
-    private Set<UUID> breadCrumbsFaceIdExcludeList;
+    private Set<UUID> navbarFaceIdExcludeList;
 
     @SearchFilter
     private Set<UUID> pageFaceIdList;

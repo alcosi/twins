@@ -130,17 +130,17 @@ public class TwinClassDTOv1 {
     @Schema(description = "twin display page pointer")
     public UUID pageFaceId;
 
-    @RelatedObject(type = FaceDTOv1.class, name = "breadCrumbsFace")
-    @Schema(description = "breadcrumbs face id")
-    public UUID breadCrumbsFaceId;
+    @RelatedObject(type = FaceDTOv1.class, name = "navbarFace")
+    @Schema(description = "navbar face id")
+    public UUID navbarFaceId;
 
     @RelatedObject(type = FaceDTOv1.class, name = "inheritedPageFace")
     @Schema(description = "inherited page face id")
     public UUID inheritedPageFaceId;
 
-    @RelatedObject(type = FaceDTOv1.class, name = "inheritedBreadCrumbsFace")
-    @Schema(description = "inherited breadcrumbs face id")
-    public UUID inheritedBreadCrumbsFaceId;
+    @RelatedObject(type = FaceDTOv1.class, name = "inheritedNavbarFace")
+    @Schema(description = "inherited navbar face id")
+    public UUID inheritedNavbarFaceId;
 
     @Schema(description = "assignee required")
     public Boolean assigneeRequired;

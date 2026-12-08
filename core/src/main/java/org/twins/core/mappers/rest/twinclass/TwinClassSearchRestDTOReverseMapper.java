@@ -63,8 +63,8 @@ public class TwinClassSearchRestDTOReverseMapper extends RestSimpleDTOMapper<Twi
                 .setTwinCounterRange(integerRangeDTOReverseMapper.convert(src.getTwinCounterRange()))
                 .setHeadHunterFeaturerIdList(src.getHeadHunterFeaturerIdList())
                 .setHasDynamicMarkers(src.getHasDynamicMarkers())
-                .setBreadCrumbsFaceIdList(convertToSetSafe(src.getBreadCrumbsFaceIdList()))
-                .setBreadCrumbsFaceIdExcludeList(convertToSetSafe(src.getBreadCrumbsFaceIdExcludeList()))
+                .setNavbarFaceIdList(convertToSetSafe(src.getNavbarFaceIdList()))
+                .setNavbarFaceIdExcludeList(convertToSetSafe(src.getNavbarFaceIdExcludeList()))
                 .setPageFaceIdList(convertToSetSafe(src.getPageFaceIdList()))
                 .setPageFaceIdExcludeList(convertToSetSafe(src.getPageFaceIdExcludeList()))
         ;
