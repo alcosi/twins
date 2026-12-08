@@ -3,6 +3,7 @@ package org.twins.core.dao.specifications;
 import jakarta.persistence.criteria.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.Range;
+import org.cambium.common.date.DataDateRange;
 import org.cambium.common.date.DataTimeRange;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.math.IntegerRange;
@@ -25,6 +26,7 @@ import org.twins.core.service.SystemIdLookup;
 import org.twins.core.service.twinclass.TwinClassService;
 
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -426,6 +428,41 @@ public class CommonSpecification<T> extends AbstractSpecification<T> {
      */
     public static <T> Specification<T> checkFieldLocalDateTimeBetween(final Timestamp from,
                                                                       final Timestamp to, String... filedPath) {
+        return (root, query, cb) -> {
+            Predicate predicate = cb.conjunction();
+            if (from == null && to == null) return predicate;
+            if (from != null) {
+                Predicate tmpPredicate = predicate;
+                predicate = createPredicateWithJoins(root, cb, from, (property, criteriaBuilder, filedValue) -> criteriaBuilder.and(tmpPredicate, criteriaBuilder.greaterThanOrEqualTo(property, filedValue)), JoinType.INNER, filedPath);
+            }
+            if (to != null) {
+                Predicate tmpPredicate = predicate;
+                predicate = createPredicateWithJoins(root, cb, to, (property, criteriaBuilder, filedValue) -> criteriaBuilder.and(tmpPredicate, criteriaBuilder.lessThanOrEqualTo(property, filedValue)), JoinType.INNER, filedPath);
+            }
+            return predicate;
+        };
+    }
+
+    /**
+     * Creates a JPA specification to filter entities based on a LocalDate (date-only) field being
+     * between a specified range. Mirror of {@link #checkFieldLocalDateTimeBetween(DataTimeRange, String...)}
+     * for date columns.
+     *
+     * @param <T>       the type of the entity for which the specification is created
+     * @param range     an object containing the starting and ending LocalDate values defining
+     *                  the range; can be null to apply no constraints
+     * @param filedPath the hierarchical path representing the fields to navigate and join,
+     *                  ending with the target field
+     * @return a JPA {@code Specification} matching entities where the field is between the
+     * specified range, or an unconstrained {@code Specification} if {@code range} is null
+     */
+    public static <T> Specification<T> checkFieldLocalDateBetween(final DataDateRange range, String... filedPath) {
+        if (range == null) return (root, query, cb) -> cb.conjunction();
+        else return checkFieldLocalDateBetween(range.getFrom(), range.getTo(), filedPath);
+    }
+
+    public static <T> Specification<T> checkFieldLocalDateBetween(final LocalDate from,
+                                                                  final LocalDate to, String... filedPath) {
         return (root, query, cb) -> {
             Predicate predicate = cb.conjunction();
             if (from == null && to == null) return predicate;
