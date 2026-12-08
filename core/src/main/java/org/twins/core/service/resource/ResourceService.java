@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.resource.ResourceRepository;
 import org.twins.core.dao.resource.StorageEntity;
+import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.resource.ResourceCreate;
@@ -372,6 +373,22 @@ public class ResourceService extends EntitySecureFindServiceImpl<ResourceEntity>
                 TwinClassEntity::getIconDarkResourceId,
                 TwinClassEntity::getIconDarkResource,
                 TwinClassEntity::setIconDarkResource);
+    }
+
+    public void loadStatusIconResources(TwinStatusEntity twinStatus) throws ServiceException {
+        loadStatusIconResources(Collections.singletonList(twinStatus));
+    }
+
+    public void loadStatusIconResources(Collection<TwinStatusEntity> twinStatuses) throws ServiceException {
+        load(twinStatuses,
+                TwinStatusEntity::getIconLightResourceId,
+                TwinStatusEntity::getIconLightResource,
+                TwinStatusEntity::setIconLightResource);
+
+        load(twinStatuses,
+                TwinStatusEntity::getIconDarkResourceId,
+                TwinStatusEntity::getIconDarkResource,
+                TwinStatusEntity::setIconDarkResource);
     }
 
     public void loadUploadedByUser(ResourceEntity resource) throws ServiceException {

@@ -18,6 +18,7 @@ import org.twins.core.mappers.rest.link.LinkForwardRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.*;
 import org.twins.core.mappers.rest.permission.PermissionRestDTOMapper;
+import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.twinstatus.TwinStatusRestDTOMapper;
 import org.twins.core.service.datalist.DataListService;
 import org.twins.core.service.i18n.I18nService;
@@ -83,6 +84,9 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
     @MapperModePointerBinding(modes = TwinClassFreezeMode.TwinClass2TwinClassFreezeMode.class)
     private final TwinClassFreezeDTOMapper twinClassFreezeDTOMapper;
 
+    @MapperModePointerBinding(modes = ResourceMode.TwinClass2ResourceMode.class)
+    private final ResourceRestDTOMapper resourceRestDTOMapper;
+
     private final I18nService i18nService;
     private final ResourceService resourceService;
     private final TwinClassFieldService twinClassFieldService;
@@ -114,6 +118,8 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
                         .setDescription(I18nCacheHolder.addId(src.getDescriptionI18NId()))
                         .setIconDark(resourceService.getResourceUri(src.getIconDarkResource()))
                         .setIconLight(resourceService.getResourceUri(src.getIconLightResource()))
+                        .setIconLightResourceId(src.getIconLightResourceId())
+                        .setIconDarkResourceId(src.getIconDarkResourceId())
                         .setCreatedAt(src.getCreatedAt().toLocalDateTime())
                         .setHeadHunterFeaturerId(src.getHeadHunterFeaturerId())
                         .setHeadHunterParams(src.getHeadHunterParams())
@@ -140,6 +146,11 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
                         .setHeadHierarchyCounterDirectChildren(src.getHeadHierarchyCounterDirectChildren())
                         .setExtendsHierarchyCounterDirectChildren(src.getExtendsHierarchyCounterDirectChildren())
                         .setTwinCounter(src.getTwinCounter());
+                if (mapperContext.hasModeButNot(ResourceMode.TwinClass2ResourceMode.HIDE)) {
+                    // icon resources are already loaded above (icon urls are mapped in DETAILED/MANAGED)
+                    resourceRestDTOMapper.postpone(src.getIconLightResource(), mapperContext.forkOnPoint(ResourceMode.TwinClass2ResourceMode.SHORT));
+                    resourceRestDTOMapper.postpone(src.getIconDarkResource(), mapperContext.forkOnPoint(ResourceMode.TwinClass2ResourceMode.SHORT));
+                }
                 break;
             case DETAILED:
                 dst

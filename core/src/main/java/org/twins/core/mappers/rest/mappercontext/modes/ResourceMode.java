@@ -45,4 +45,50 @@ public enum ResourceMode implements MapperMode {
             };
         }
     }
+
+    /**
+     * Pointer for the twin class icon resource relations (iconLightResourceId, iconDarkResourceId).
+     */
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinClass2ResourceMode implements MapperModePointer<ResourceMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public ResourceMode point() {
+            return switch (this) {
+                case HIDE -> ResourceMode.HIDE;
+                case SHORT -> ResourceMode.SHORT;
+                case DETAILED -> ResourceMode.DETAILED;
+            };
+        }
+    }
+
+    /**
+     * Pointer for the twin status icon resource relations (iconLightResourceId, iconDarkResourceId).
+     */
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinStatus2ResourceMode implements MapperModePointer<ResourceMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public ResourceMode point() {
+            return switch (this) {
+                case HIDE -> ResourceMode.HIDE;
+                case SHORT -> ResourceMode.SHORT;
+                case DETAILED -> ResourceMode.DETAILED;
+            };
+        }
+    }
 }

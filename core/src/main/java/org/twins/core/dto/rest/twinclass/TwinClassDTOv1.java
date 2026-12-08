@@ -13,6 +13,7 @@ import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.link.LinkDTOv1;
 import org.twins.core.dto.rest.permission.PermissionDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.core.dto.rest.twinstatus.TwinStatusDTOv1;
 import org.twins.core.enums.twinclass.OwnerType;
 
@@ -50,6 +51,14 @@ public class TwinClassDTOv1 {
 
     @Schema(description = "iconLight", example = "http://twins.org/t/class/project.png")
     public String iconLight;
+
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconLightResource")
+    @Schema(description = "icon light resource id (MANAGED mode only)")
+    public UUID iconLightResourceId;
+
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconDarkResource")
+    @Schema(description = "icon dark resource id (MANAGED mode only)")
+    public UUID iconDarkResourceId;
 
     @Schema(description = "if class is abstract no twin of it can be created. Some child class must be used")
     public Boolean abstractClass;
