@@ -76,9 +76,9 @@ public class FaceNB001RestDTOMapper extends RestSimpleDTOMapper<FaceNB001Entity,
             FaceNB001BreadcrumbsEntity breadcrumbs = faceNB001BreadcrumbsService.findSingleVariantOrNull(src.getId());
             if (breadcrumbs != null) {
                 faceNB001BreadcrumbsService.loadBreadcrumbsItems(breadcrumbs);
-                var breadCrumbs = faceNB001BreadcrumbsItemService.filterVariantsSorted(breadcrumbs.getItems());
+                var breadCrumbsItems = faceNB001BreadcrumbsItemService.filterVariantsSorted(breadcrumbs.getItems());
                 dst
-                        .setBreadcrumbs(faceNB001BreadcrumbsItemRestDTOMapper.convertCollection(faceNB001BreadcrumbsService.getItemToTwinPairs(breadcrumbs), mapperContext))
+                        .setBreadcrumbs(faceNB001BreadcrumbsItemRestDTOMapper.convertCollection(breadCrumbsItems, mapperContext))
                         .setActiveMenuItemId(breadcrumbs.getActiveFaceNB001MenuItemId());
             }
         }

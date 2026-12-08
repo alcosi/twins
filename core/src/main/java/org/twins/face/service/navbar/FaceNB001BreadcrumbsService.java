@@ -7,15 +7,15 @@ import org.cambium.common.exception.ServiceException;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
-import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
-import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.service.face.FaceService;
-import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.face.FaceVariantsService;
 import org.twins.face.dao.navbar.nb001.*;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Slf4j
@@ -26,10 +26,8 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
 
     private final FaceNB001BreadcrumbsRepository faceNB001BreadcrumbsRepository;
     private final FaceNB001BreadcrumbsItemRepository faceNB001BreadcrumbsItemRepository;
-    private final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
     private final FaceNB001Repository faceNB001Repository;
     private final FaceNB001MenuItemService faceNB001MenuItemService;
-    private final FaceTwinPointerService faceTwinPointerService;
     private final FaceService faceService;
 
     @Override
@@ -93,22 +91,5 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
                 FaceNB001BreadcrumbsItemEntity::getId,
                 FaceNB001BreadcrumbsItemEntity::getFaceNB001BreadcrumbsId,
                 FaceNB001BreadcrumbsItemEntity::setFaceNB001Breadcrumbs);
-    }
-
-    /**
-     * The resolved trail for the current twin: breadcrumbs items applicable under their variant
-     * rules (sorted, see {@link FaceNB001BreadcrumbsItemService#filterVariantsSorted}) paired with
-     * the twins their twin pointers resolve to (null twin when a pointer yields nothing). Icon and
-     * twin-pointer loading of the items lives in {@link FaceNB001BreadcrumbsItemService}.
-     */
-    public List<Pair<FaceNB001BreadcrumbsItemEntity, TwinEntity>> getItemToTwinPairs(FaceNB001BreadcrumbsEntity entity) throws ServiceException {
-        loadBreadcrumbsItems(entity);
-
-        List<Pair<FaceNB001BreadcrumbsItemEntity, TwinEntity>> ret = new ArrayList<>();
-        for (var i : faceNB001BreadcrumbsItemService.filterVariantsSorted(entity.getItems())) {
-            ret.add(Pair.of(i, faceTwinPointerService.getPointer(i.getTwinPointerId())));
-        }
-
-        return ret;
     }
 }
