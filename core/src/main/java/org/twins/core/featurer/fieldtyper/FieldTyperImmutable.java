@@ -14,9 +14,9 @@ import java.util.Properties;
 
 /**
  * Immutable fields never reach the protected serializeValue: values are blocked at parse time
- * (canSerialize = false, see TwinClassFieldService.notSerializable), echoes are skipped by the
- * unchanged guard in FieldTyper.serializeValue, and real changes are rejected by validation
- * (updateRestricted -> isFieldImmutable returns true for base fields via notSerializable).
+ * (canSerialize = false), echoes are skipped by the unchanged guard in FieldTyper.serializeValue,
+ * and real changes are rejected by validation (updateRestricted -> isFieldImmutable, which treats
+ * read-only fields as immutable; FieldTyper.isReadOnly defaults to !canSerialize).
  */
 public abstract class FieldTyperImmutable<D extends FieldDescriptor, T extends FieldValue, S extends TwinFieldStorage, A extends TwinFieldValueSearch> extends FieldTyper<D, T, S, A> {
 

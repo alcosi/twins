@@ -27,7 +27,6 @@ import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.EntityCUD;
 import org.twins.core.domain.attachment.AttachmentQuotas;
 import org.twins.core.enums.action.TwinAction;
-import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.FieldTyperAttachment;
@@ -337,21 +336,30 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
 
         Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldIds);
 
-        TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
-        List<TwinClassFieldEntity> writableFields = new ArrayList<>();
-        for (var entry : fieldCudMap.entrySet()) {
-            EntityCUD<TwinAttachmentEntity> fieldCud = entry.getValue();
-            boolean hasWrite = CollectionUtils.isNotEmpty(fieldCud.getCreateList())
-                    || CollectionUtils.isNotEmpty(fieldCud.getUpdateList());
-            if (!hasWrite) {
-                continue;
+        // twin is null on the create-validate endpoint (no persisted twin to check rules against)
+        if (twin != null) {
+            List<TwinClassFieldEntity> writableFields = new ArrayList<>();
+            for (var entry : fieldCudMap.entrySet()) {
+                EntityCUD<TwinAttachmentEntity> fieldCud = entry.getValue();
+                boolean hasWrite = CollectionUtils.isNotEmpty(fieldCud.getCreateList())
+                        || CollectionUtils.isNotEmpty(fieldCud.getUpdateList());
+                if (!hasWrite) {
+                    continue;
+                }
+                TwinClassFieldEntity field = fieldsKit.get(entry.getKey());
+                if (field != null) {
+                    writableFields.add(field);
+                }
             }
-            TwinClassFieldEntity field = fieldsKit.get(entry.getKey());
-            if (field != null) {
-                writableFields.add(field);
+            if (!writableFields.isEmpty()) {
+                // one bulk load fills twinFieldEditability (permission + action rules, batched per field);
+                // the per-field check below then works from the in-memory map
+                twinService.loadFieldEditability(twin);
+                for (TwinClassFieldEntity field : writableFields) {
+                    twinService.checkFieldEditable(twin, field);
+                }
             }
         }
-        twinService.checkFieldActionAllowed(twin, writableFields, action);
 
         Map<UUID, Integer> currentCounts = attachmentService.countByTwinAndFields(twin, fieldIds);
 

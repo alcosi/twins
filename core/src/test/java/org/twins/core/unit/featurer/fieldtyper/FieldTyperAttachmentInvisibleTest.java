@@ -39,10 +39,24 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
 
         @Test
         void canSerialize_returnsFalse() throws ServiceException {
-            // Intended: the invisible attachment typer is read-only by design -> canSerialize is false.
+            // Intended: the fields api can not carry this value -> canSerialize is false
+            // (attachments are edited through the attachment api instead).
             var classField = new TwinClassFieldEntity();
 
             assertFalse(fieldTyper.canSerialize(classField));
+        }
+    }
+
+    @Nested
+    class IsReadOnly {
+
+        @Test
+        void isReadOnly_returnsFalse_despiteCanSerializeFalse() throws ServiceException {
+            // Intended: not read-only — editability must come from editPermissionId + action
+            // validation rules (loadFieldEditability), not from serializability.
+            var classField = new TwinClassFieldEntity();
+
+            assertFalse(fieldTyper.isReadOnly(classField));
         }
     }
 

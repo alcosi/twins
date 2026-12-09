@@ -3,6 +3,7 @@ package org.twins.core.unit.service.attachment;
 import org.cambium.common.exception.ServiceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.twins.core.base.BaseUnitTest;
@@ -12,7 +13,6 @@ import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.TwinChangesCollector;
-import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.attachment.AttachmentService;
 import org.twins.core.service.auth.AuthService;
@@ -27,16 +27,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
 
@@ -70,6 +62,8 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
         doAnswer(invocation -> null).when(storageService).detectStorage(anyCollection());
         doAnswer(invocation -> null).when(twinClassFieldService).load(anyCollection(), any(), any(), any());
         doAnswer(invocation -> null).when(twinService).load(anyCollection(), any(), any(), any());
+        // lenient: skipped entirely for non-field-scoped attachments
+        org.mockito.Mockito.lenient().doNothing().when(twinService).loadFieldEditability(anyCollection());
     }
 
     @Test
@@ -82,11 +76,12 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
                 () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
 
         assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
-        verify(twinService, never()).checkFieldActionAllowed(any(), anyCollection(), any());
+        verify(twinService, never()).loadFieldEditability(anyCollection());
+        verify(twinService, never()).checkFieldEditable(any(), any());
     }
 
     @Test
-    void fieldAttachment_deniedByFieldAction_fails() throws Exception {
+    void fieldAttachment_deniedByFieldEditability_fails() throws Exception {
         TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
         TwinAttachmentEntity attachment = new TwinAttachmentEntity()
                 .setTwinId(twin.getId())
@@ -95,20 +90,20 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
                 .setTwinClassField(field);
 
         doThrow(new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "immutable"))
-                .when(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
-                        fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.EDIT));
+                .when(twinService).checkFieldEditable(eq(twin), eq(field));
 
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
 
+        // addAttachments wraps any failure into ATTACHMENTS_NOT_VALID
         assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
-        verify(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
-                fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.EDIT));
+        verify(twinService).loadFieldEditability(ArgumentMatchers.<Collection<TwinEntity>>argThat(
+                twins -> twins.size() == 1 && twins.contains(twin)));
+        verify(twinService).checkFieldEditable(eq(twin), eq(field));
     }
 
     @Test
-    void fieldAttachment_onCreateTwin_usesCreateAction() throws Exception {
-        twin.setCreateElseUpdate(true);
+    void fieldAttachment_editable_passesGate() throws Exception {
         TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
         TwinAttachmentEntity attachment = new TwinAttachmentEntity()
                 .setTwinId(twin.getId())
@@ -116,15 +111,13 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
                 .setTwinClassFieldId(field.getId())
                 .setTwinClassField(field);
 
-        doThrow(new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "immutable"))
-                .when(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
-                        fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.CREATE));
-
-        assertThrows(ServiceException.class,
+        // checkFieldEditable does not throw -> the gate passes; save still fails later on storage
+        ServiceException ex = assertThrows(ServiceException.class,
                 () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
 
-        verify(twinService).checkFieldActionAllowed(eq(twin), argThat((Collection<TwinClassFieldEntity> fields) ->
-                fields != null && fields.size() == 1 && fields.contains(field)), eq(TwinClassFieldAction.CREATE));
-        verify(twinService, never()).checkFieldActionAllowed(eq(twin), anyCollection(), eq(TwinClassFieldAction.EDIT));
+        assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
+        verify(twinService).loadFieldEditability(ArgumentMatchers.<Collection<TwinEntity>>argThat(
+                twins -> twins.size() == 1 && twins.contains(twin)));
+        verify(twinService).checkFieldEditable(eq(twin), eq(field));
     }
 }

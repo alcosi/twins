@@ -31,9 +31,7 @@ import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.*;
 import org.twins.core.domain.twinoperation.TwinOperation;
 import org.twins.core.domain.twinoperation.TwinUpdate;
-import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.enums.action.TwinAction;
-import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.enums.attachment.TwinAttachmentAction;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.storager.AddedFileKey;
@@ -733,20 +731,19 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         loadTwin(fieldScoped);
         loadTwinClassField(fieldScoped);
 
-        Map<TwinEntity, List<TwinClassFieldEntity>> fieldsByTwin = new LinkedHashMap<>();
+        // one bulk load fills twinFieldEditability per twin (permission + action rules, batched
+        // per field); the per-attachment check below then works from the in-memory map
+        List<TwinEntity> twins = fieldScoped.stream()
+                .map(TwinAttachmentEntity::getTwin)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        twinService.loadFieldEditability(twins);
         for (TwinAttachmentEntity attachment : fieldScoped) {
-            TwinEntity twin = attachment.getTwin();
-            TwinClassFieldEntity field = attachment.getTwinClassField();
-            if (twin == null || field == null) {
+            if (attachment.getTwin() == null || attachment.getTwinClassField() == null) {
                 continue;
             }
-            fieldsByTwin.computeIfAbsent(twin, ignored -> new ArrayList<>()).add(field);
-        }
-        for (var entry : fieldsByTwin.entrySet()) {
-            TwinEntity twin = entry.getKey();
-            TwinClassFieldAction action = twin.isCreateElseUpdate() ? TwinClassFieldAction.CREATE : TwinClassFieldAction.EDIT;
-            List<TwinClassFieldEntity> fields = entry.getValue().stream().distinct().toList();
-            twinService.checkFieldActionAllowed(twin, fields, action);
+            twinService.checkFieldEditable(attachment.getTwin(), attachment.getTwinClassField());
         }
     }
 

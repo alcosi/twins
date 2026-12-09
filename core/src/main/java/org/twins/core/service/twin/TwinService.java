@@ -2161,7 +2161,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setTwinFieldEditability,
                 TwinClassFieldEntity::getEditPermissionId,
                 action,
-                true,   // checkNotSerializable — non-serializable fields cannot be edited via API
+                true,   // checkReadOnly — read-only fields cannot be edited
                 false); // skipBaseFields — base fields go through normal logic
     }
 
@@ -2176,7 +2176,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setTwinFieldViewability,
                 TwinClassFieldEntity::getViewPermissionId,
                 TwinClassFieldAction.VIEW,
-                false, // checkNotSerializable — view is about permission/visibility, not serialization
+                false, // checkReadOnly — view is about permission/visibility, not editability
                 true); // skipBaseFields — "never filter base" rule
     }
 
@@ -2185,7 +2185,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
      * For every twin in the collection populates the supplied map (key = fieldId, value = accessible?)
      * with the following rules:
      * - if {@code skipBaseFields}: base fields are always accessible (true)
-     * - if {@code checkNotSerializable}: non-serializable fields are never accessible (false)
+     * - if {@code checkReadOnly}: read-only fields are never accessible (false)
      * - fields without a permission requirement: subject to validation rules only
      * - fields with a permission requirement: user must have it (globally or for the twin),
      * otherwise marked false without rule check
@@ -2200,7 +2200,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                                         BiConsumer<TwinEntity, Map<UUID, Boolean>> mapSetter,
                                         Function<TwinClassFieldEntity, UUID> permissionIdGetter,
                                         TwinClassFieldAction action,
-                                        boolean checkNotSerializable,
+                                        boolean checkReadOnly,
                                         boolean skipBaseFields) throws ServiceException {
         var needLoad = new KitGroupedObj<>(TwinEntity::getId, TwinEntity::getTwinClassId, TwinEntity::getTwinClass);
         for (var twin : collection) {
@@ -2225,7 +2225,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                     fieldMap.put(field.getId(), true);
                     continue;
                 }
-                if (checkNotSerializable && twinClassFieldService.notSerializable(field)) {
+                if (checkReadOnly && twinClassFieldService.readOnly(field)) {
                     fieldMap.put(field.getId(), false);
                     continue;
                 }
@@ -2289,49 +2289,6 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         }
     }
 
-    /**
-     * Write-path gate for field-scoped operations that bypass field serialization
-     * (e.g. attachment CUD on FieldTyperAttachmentInvisible). Does not short-circuit
-     * on {@code notSerializable} — otherwise invisible attachment fields would always deny.
-     */
-    public void checkFieldActionAllowed(TwinEntity twin, TwinClassFieldEntity twinClassField, TwinClassFieldAction action) throws ServiceException {
-        if (twinClassField == null) {
-            return;
-        }
-        checkFieldActionAllowed(twin, List.of(twinClassField), action);
-    }
-
-    public void checkFieldActionAllowed(TwinEntity twin, Collection<TwinClassFieldEntity> twinClassFields, TwinClassFieldAction action) throws ServiceException {
-        if (CollectionUtils.isEmpty(twinClassFields)) {
-            return;
-        }
-        List<TwinClassFieldEntity> fields = twinClassFields.stream()
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        if (fields.isEmpty()) {
-            return;
-        }
-        for (TwinClassFieldEntity twinClassField : fields) {
-            UUID permissionId = twinClassField.getEditPermissionId();
-            if (permissionId != null && !permissionService.hasPermission(twin, permissionId)) {
-                throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
-            }
-        }
-        twinClassFieldService.loadTwinClassFieldActionValidationRules(fields);
-        for (TwinClassFieldEntity twinClassField : fields) {
-            List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(twinClassField, action);
-            if (activeRules.isEmpty()) {
-                continue;
-            }
-            Map<UUID, ValidationResult> results = twinValidatorSetService.isValid(Collections.singletonList(twin), activeRules);
-            ValidationResult result = results.get(twin.getId());
-            if (result == null || !result.isValid()) {
-                throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "{} can not be edited", twinClassField.logNormal());
-            }
-        }
-    }
-
     public boolean isFieldMutable(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
         return !isFieldImmutable(twin, twinClassField);
     }
@@ -2339,7 +2296,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     public boolean isFieldImmutable(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
         loadFieldEditability(twin);
         if (twinClassField.isBaseField()) { // base fields is not loaded
-            return twinClassFieldService.notSerializable(twinClassField);
+            return twinClassFieldService.readOnly(twinClassField);
         } else if (twin.getTwinFieldEditability().get(twinClassField.getId()) == null) {
             log.warn("undetected editability for field {}", twinClassField.logNormal());
             return true;

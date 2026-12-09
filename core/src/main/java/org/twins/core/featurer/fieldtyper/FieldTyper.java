@@ -148,6 +148,16 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
         return true;
     }
 
+    /**
+     * Read-only fields can not be edited through ANY api and are always reported immutable
+     * (see TwinService.loadFieldEditability / isFieldImmutable). Defaults to {@code !canSerialize}.
+     * Override when the value is edited through a dedicated side channel instead of the fields api
+     * (e.g. FieldTyperAttachmentInvisible is edited via the attachment api).
+     */
+    public boolean isReadOnly(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
+        return !canSerialize(twinClassFieldEntity);
+    }
+
     public final T deserializeValue(TwinField twinField) throws ServiceException {
         Properties properties = featurerService.extractProperties(this, twinField.getTwinClassField().getFieldTyperParams());
         var storage = getStorage(twinField.getTwinClassField());
