@@ -7,7 +7,7 @@ public enum TwinAction {
     MOVE,
     COMMENT,
     WATCH,
-    TIME_TRACK,
+    WORKLOG_ADD,
     ATTACHMENT_ADD,
     HISTORY_VIEW
 }

@@ -89,16 +89,16 @@ class WorklogServiceTest extends BaseUnitTest {
     class CreateWorklogs {
 
         @Test
-        void timeTrackDenied_propagates() throws ServiceException {
+        void worklogAddDenied_propagates() throws ServiceException {
             stubTwinLookup();
-            doThrow(new ServiceException(ErrorCodeTwins.NO_REQUIRED_PERMISSION, "TIME_TRACK denied on twin"))
-                    .when(twinActionService).checkAllowed(anyCollection(), eq(TwinAction.TIME_TRACK));
+            doThrow(new ServiceException(ErrorCodeTwins.NO_REQUIRED_PERMISSION, "WORKLOG_ADD denied on twin"))
+                    .when(twinActionService).checkAllowed(anyCollection(), eq(TwinAction.WORKLOG_ADD));
 
             WorklogEntity worklog = newWorklog(null);
             ServiceException ex = assertThrows(ServiceException.class,
                     () -> worklogService.createWorklogs(List.of(worklog)));
 
-            assertTrue(ex.getMessage().contains("TIME_TRACK"));
+            assertTrue(ex.getMessage().contains("WORKLOG_ADD"));
             verify(entitySmartService, never()).saveAllAndLog(any(), any());
         }
 

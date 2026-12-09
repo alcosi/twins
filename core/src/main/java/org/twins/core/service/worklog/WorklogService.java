@@ -50,7 +50,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
     private final PermissionService permissionService;
 
     /**
-     * Batch time logging. The TwinAction.TIME_TRACK action is checked on every target twin for the
+     * Batch time logging. The TwinAction.WORKLOG_ADD action is checked on every target twin for the
      * current (performing) user. authorUserId is always the current user; userId defaults to the
      * current user and may point at another user only with the WORKLOG_MANAGE permission.
      */
@@ -64,7 +64,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
 
         Set<UUID> twinIds = worklogs.stream().map(WorklogEntity::getTwinId).collect(Collectors.toSet());
         Kit<TwinEntity, UUID> twins = twinService.findEntitiesSafe(twinIds);
-        twinActionService.checkAllowed(twins.getList(), TwinAction.TIME_TRACK);
+        twinActionService.checkAllowed(twins.getList(), TwinAction.WORKLOG_ADD);
 
         checkAlienUsers(worklogs.stream().map(WorklogEntity::getUserId).filter(Objects::nonNull).collect(Collectors.toSet()), currentUserId);
 
