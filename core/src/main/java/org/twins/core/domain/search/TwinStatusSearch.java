@@ -7,6 +7,8 @@ import org.cambium.common.util.Ternary;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twin.TwinStatusSearchEntity;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -50,4 +52,29 @@ public class TwinStatusSearch extends EntitySearch<TwinStatusEntity> implements 
 
     private TwinStatusSearchEntity configuredSearch;
     private boolean emptySearch = false;
+
+    public TwinStatusSearch addTwinClassId(final UUID id, final boolean searchExtends, boolean exclude) {
+        if (exclude) {
+            if (twinClassIdExcludeMap == null) {
+                twinClassIdExcludeMap = new HashMap<>();
+            }
+            twinClassIdExcludeMap.put(id, searchExtends);
+        } else {
+            if (twinClassIdMap == null) {
+                twinClassIdMap = new HashMap<>();
+            }
+            twinClassIdMap.put(id, searchExtends);
+        }
+        return this;
+    }
+
+    public TwinStatusSearch addTwinClassId(final Collection<UUID> ids, final boolean searchExtends, boolean exclude) {
+        if (ids == null) {
+            return this;
+        }
+        for (UUID id : ids) {
+            addTwinClassId(id, searchExtends, exclude);
+        }
+        return this;
+    }
 }
