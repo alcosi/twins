@@ -711,6 +711,62 @@ public final class SystemIds {
             public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0058-000000000004");
             public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0058-000000000005");
         }
+
+        public static final class TwinSearchConfig {
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0064-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0064-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0064-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0064-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0064-000000000005");
+        }
+
+        public static final class TwinClassSearchConfig {
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0065-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0065-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0065-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0065-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0065-000000000005");
+        }
+
+        public static final class TwinClassFieldSearchConfig {
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0066-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0066-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0066-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0066-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0066-000000000005");
+        }
+
+        public static final class UserSearchConfig {
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0067-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0067-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0067-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0067-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0067-000000000005");
+        }
+
+        public static final class DataListOptionSearchConfig {
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0068-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0068-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0068-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0068-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0068-000000000005");
+        }
+
+        public static final class CommentSearchConfig {
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0069-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0069-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0069-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0069-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0069-000000000005");
+        }
+
+        public static final class TwinStatusSearchConfig {
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0070-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0070-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0070-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0070-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0070-000000000005");
+        }
     }
 
     public static final class Link {

@@ -4,6 +4,7 @@ import io.hypersistence.utils.hibernate.type.basic.PostgreSQLHStoreType;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.annotation.ConfiguredSearchPredicate;
@@ -14,6 +15,7 @@ import java.util.UUID;
 @Entity
 @Data
 @Accessors(chain = true)
+@FieldNameConstants
 @Table(name = "twin_class_field_search_predicate")
 public class TwinClassFieldSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate {
     @Id

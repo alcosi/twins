@@ -33,6 +33,11 @@ public class UserSearchPredicateEntity implements EasyLoggable, ConfiguredSearch
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @JoinColumn(name = "user_search_id", insertable = false, updatable = false, nullable = false)
+    private UserSearchEntity userSearchSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private UserSearchEntity userSearch;
 
     @Type(PostgreSQLHStoreType.class)

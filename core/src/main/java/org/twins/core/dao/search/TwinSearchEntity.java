@@ -6,10 +6,13 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.kit.Kit;
+import org.cambium.common.util.UuidUtils;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.annotation.ConfiguredSearch;
+import org.twins.core.domain.Identifiable;
 import org.twins.core.featurer.FeaturerTwins;
 
 import java.sql.Timestamp;
@@ -20,9 +23,15 @@ import java.util.UUID;
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_search")
-public class TwinSearchEntity implements EasyLoggable, ConfiguredSearch {
+@FieldNameConstants
+public class TwinSearchEntity implements EasyLoggable, ConfiguredSearch, Identifiable<UUID> {
     @Id
     private UUID id;
+
+    @PrePersist
+    protected void onCreate() {
+        id = UuidUtils.ifNullGenerate(id);
+    }
 
     @Column(name = "name")
     private String name;

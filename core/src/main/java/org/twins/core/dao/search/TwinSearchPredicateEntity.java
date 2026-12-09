@@ -27,8 +27,8 @@ public class TwinSearchPredicateEntity implements EasyLoggable, ConfiguredSearch
     @Column(name = "description")
     private String description;
 
-    @Column(name = "twin_finder_featurer_id", insertable = false, updatable = false)
-    private int twinFinderFeaturerId;
+    @Column(name = "twin_finder_featurer_id")
+    private Integer twinFinderFeaturerId;
 
     @Type(PostgreSQLHStoreType.class)
     @Column(name = "twin_finder_params", columnDefinition = "hstore")

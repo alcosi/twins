@@ -1,14 +1,15 @@
 package org.twins.core.dao.twinclass;
 
 import io.hypersistence.utils.hibernate.type.basic.PostgreSQLHStoreType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
+import org.cambium.common.kit.Kit;
+import org.cambium.common.util.UuidUtils;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.annotation.ConfiguredSearch;
 import org.twins.core.domain.Identifiable;
@@ -40,6 +41,17 @@ public class TwinClassFieldSearchEntity implements EasyLoggable, ConfiguredSearc
     @Type(PostgreSQLHStoreType.class)
     @Column(name = "field_sorter_params", columnDefinition = "hstore")
     private HashMap<String, String> fieldSorterParams;
+
+    /** Loaded on demand (batch) for the management API DTO mapping — never persisted. */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<TwinClassFieldSearchPredicateEntity, UUID> predicateKit;
+
+    @PrePersist
+    public void onCreate() {
+        id = UuidUtils.ifNullGenerate(id);
+    }
 
     @Override
     public Integer getSorterFeaturerId() {

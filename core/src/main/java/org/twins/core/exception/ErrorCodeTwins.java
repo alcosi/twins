@@ -217,7 +217,11 @@ public enum ErrorCodeTwins implements ErrorCode {
     RESOURCE_FILE_OR_LINK_REQUIRED(13803, "resource item must carry a file (multipart link) or an external uri"),
     RESOURCE_UPDATE_DUPLICATE_ID(13804, "duplicate resource id in update batch"),
     STORAGE_CREATE_REQUEST_EMPTY(13805, "storage create request has no items"),
-    STORAGE_UPDATE_DUPLICATE_ID(13806, "duplicate storage id in update batch");
+    STORAGE_UPDATE_DUPLICATE_ID(13806, "duplicate storage id in update batch"),
+    CONFIGURED_SEARCH_CREATE_REQUEST_EMPTY(13901, "configured search create request has no items"),
+    CONFIGURED_SEARCH_UPDATE_DUPLICATE_ID(13902, "duplicate or empty configured search id in update batch"),
+    CONFIGURED_SEARCH_SYSTEM_READ_ONLY(13903, "system configured search (domain_id is null) is read-only via api — duplicate it into your domain first"),
+    CONFIGURED_SEARCH_NAME_DUPLICATED(13904, "configured search name is duplicated in duplicate batch");
 
     private final int code;
     private final String message;

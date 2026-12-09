@@ -3,12 +3,16 @@ package org.twins.core.dao.datalist;
 import io.hypersistence.utils.hibernate.type.basic.PostgreSQLHStoreType;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.util.UuidUtils;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.annotation.ConfiguredSearch;
+import org.twins.core.domain.Identifiable;
 
 import java.util.HashMap;
 import java.util.UUID;
@@ -18,7 +22,7 @@ import java.util.UUID;
 @Accessors(chain = true)
 @Table(name = "data_list_option_search")
 @FieldNameConstants
-public class DataListOptionSearchEntity implements EasyLoggable, ConfiguredSearch {
+public class DataListOptionSearchEntity implements EasyLoggable, ConfiguredSearch, Identifiable<UUID> {
     @Id
     private UUID id;
 
@@ -42,6 +46,12 @@ public class DataListOptionSearchEntity implements EasyLoggable, ConfiguredSearc
     @Type(PostgreSQLHStoreType.class)
     @Column(name = "data_list_option_sorter_params", columnDefinition = "hstore")
     private HashMap<String, String> optionSorterParams;
+
+    /** Loaded on demand (batch) for the management API DTO mapping — never persisted. */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<DataListOptionSearchPredicateEntity, UUID> predicateKit;
 
     @Override
     public Integer getSorterFeaturerId() {

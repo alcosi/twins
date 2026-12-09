@@ -53,6 +53,11 @@ public class DataListOptionSearchPredicateEntity implements EasyLoggable, Config
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @JoinColumn(name = "data_list_option_search_id", insertable = false, updatable = false, nullable = false)
+    private DataListOptionSearchEntity dataListOptionSearchSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private DataListOptionSearchEntity dataListOptionSearch;
 
     @Override

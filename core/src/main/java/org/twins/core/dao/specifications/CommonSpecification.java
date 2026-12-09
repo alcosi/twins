@@ -558,6 +558,18 @@ public class CommonSpecification<T> extends AbstractSpecification<T> {
     }
 
     /**
+     * {@code field = value OR field IS NULL} — domain isolation for entities that allow global rows
+     * (e.g. configured searches, where {@code domain_id IS NULL} marks a platform-shipped system row
+     * readable from every domain).
+     */
+    public static <T> Specification<T> checkFieldUuidOrNull(final UUID fieldValue, final String... filedPath) {
+        return (root, query, cb) -> {
+            Path propertyPath = getFieldPath(root, JoinType.INNER, filedPath);
+            return cb.or(cb.isNull(propertyPath), cb.equal(propertyPath, fieldValue));
+        };
+    }
+
+    /**
      * Combined {@code twinClass.id IN (...)} + {@code twinClass.domain_id} filter in one pass.
      *
      * <p>Single INNER join to {@code twinClass} (vs. two separate specifications each creating

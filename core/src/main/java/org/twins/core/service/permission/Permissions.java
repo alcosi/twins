@@ -455,7 +455,56 @@ public enum Permissions {
     TWIN_POINTER_CREATE(SystemIds.Permission.TwinPointer.CREATE),
     TWIN_POINTER_VIEW(SystemIds.Permission.TwinPointer.VIEW),
     TWIN_POINTER_UPDATE(SystemIds.Permission.TwinPointer.UPDATE),
-    TWIN_POINTER_DELETE(SystemIds.Permission.TwinPointer.DELETE)
+    TWIN_POINTER_DELETE(SystemIds.Permission.TwinPointer.DELETE),
+
+    // TWIN SEARCH CONFIG permissions
+    TWIN_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinSearchConfig.MANAGE),
+    TWIN_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinSearchConfig.CREATE),
+    TWIN_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinSearchConfig.VIEW),
+    TWIN_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinSearchConfig.UPDATE),
+    TWIN_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinSearchConfig.DELETE),
+
+    // TWIN CLASS SEARCH CONFIG permissions
+    TWIN_CLASS_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinClassSearchConfig.MANAGE),
+    TWIN_CLASS_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinClassSearchConfig.CREATE),
+    TWIN_CLASS_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinClassSearchConfig.VIEW),
+    TWIN_CLASS_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinClassSearchConfig.UPDATE),
+    TWIN_CLASS_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinClassSearchConfig.DELETE),
+
+    // TWIN CLASS FIELD SEARCH CONFIG permissions
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinClassFieldSearchConfig.MANAGE),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinClassFieldSearchConfig.CREATE),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinClassFieldSearchConfig.VIEW),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinClassFieldSearchConfig.UPDATE),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinClassFieldSearchConfig.DELETE),
+
+    // USER SEARCH CONFIG permissions
+    USER_SEARCH_CONFIG_MANAGE(SystemIds.Permission.UserSearchConfig.MANAGE),
+    USER_SEARCH_CONFIG_CREATE(SystemIds.Permission.UserSearchConfig.CREATE),
+    USER_SEARCH_CONFIG_VIEW(SystemIds.Permission.UserSearchConfig.VIEW),
+    USER_SEARCH_CONFIG_UPDATE(SystemIds.Permission.UserSearchConfig.UPDATE),
+    USER_SEARCH_CONFIG_DELETE(SystemIds.Permission.UserSearchConfig.DELETE),
+
+    // DATA LIST OPTION SEARCH CONFIG permissions
+    DATA_LIST_OPTION_SEARCH_CONFIG_MANAGE(SystemIds.Permission.DataListOptionSearchConfig.MANAGE),
+    DATA_LIST_OPTION_SEARCH_CONFIG_CREATE(SystemIds.Permission.DataListOptionSearchConfig.CREATE),
+    DATA_LIST_OPTION_SEARCH_CONFIG_VIEW(SystemIds.Permission.DataListOptionSearchConfig.VIEW),
+    DATA_LIST_OPTION_SEARCH_CONFIG_UPDATE(SystemIds.Permission.DataListOptionSearchConfig.UPDATE),
+    DATA_LIST_OPTION_SEARCH_CONFIG_DELETE(SystemIds.Permission.DataListOptionSearchConfig.DELETE),
+
+    // COMMENT SEARCH CONFIG permissions
+    COMMENT_SEARCH_CONFIG_MANAGE(SystemIds.Permission.CommentSearchConfig.MANAGE),
+    COMMENT_SEARCH_CONFIG_CREATE(SystemIds.Permission.CommentSearchConfig.CREATE),
+    COMMENT_SEARCH_CONFIG_VIEW(SystemIds.Permission.CommentSearchConfig.VIEW),
+    COMMENT_SEARCH_CONFIG_UPDATE(SystemIds.Permission.CommentSearchConfig.UPDATE),
+    COMMENT_SEARCH_CONFIG_DELETE(SystemIds.Permission.CommentSearchConfig.DELETE),
+
+    // TWIN STATUS SEARCH CONFIG permissions
+    TWIN_STATUS_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinStatusSearchConfig.MANAGE),
+    TWIN_STATUS_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinStatusSearchConfig.CREATE),
+    TWIN_STATUS_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinStatusSearchConfig.VIEW),
+    TWIN_STATUS_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinStatusSearchConfig.UPDATE),
+    TWIN_STATUS_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinStatusSearchConfig.DELETE)
     ;
 
     private final UUID id;

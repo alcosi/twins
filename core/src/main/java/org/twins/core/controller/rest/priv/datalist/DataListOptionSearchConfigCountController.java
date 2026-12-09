@@ -1,0 +1,57 @@
+package org.twins.core.controller.rest.priv.datalist;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.cambium.common.exception.ServiceException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.twins.core.controller.rest.ApiController;
+import org.twins.core.controller.rest.ApiTag;
+import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
+import org.twins.core.controller.rest.annotation.ProtectedBy;
+import org.twins.core.dto.rest.datalist.DataListOptionSearchConfigCountRqDTOv1;
+import org.twins.core.dto.rest.datalist.DataListOptionSearchConfigCountRsDTOv1;
+import org.twins.core.mappers.rest.datalist.DataListOptionSearchConfigSearchDTOReverseMapper;
+import org.twins.core.service.datalist.DataListOptionSearchConfigSearchService;
+import org.twins.core.service.permission.Permissions;
+
+@Tag(name = ApiTag.DATA_LIST)
+@RestController
+@CrossOrigin(origins = "*", maxAge = 3600)
+@RequiredArgsConstructor
+@ProtectedBy({Permissions.DATA_LIST_OPTION_SEARCH_CONFIG_MANAGE, Permissions.DATA_LIST_OPTION_SEARCH_CONFIG_VIEW})
+public class DataListOptionSearchConfigCountController extends ApiController {
+    private final DataListOptionSearchConfigSearchService dataListOptionSearchConfigSearchService;
+    private final DataListOptionSearchConfigSearchDTOReverseMapper dataListOptionSearchConfigSearchDTOReverseMapper;
+
+    @ParametersApiUserHeaders
+    @Operation(operationId = "dataListOptionSearchConfigCountV1", summary = "Total configured searches count by search")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Configured searches count", content = {
+                    @Content(mediaType = "application/json", schema =
+                    @Schema(implementation = DataListOptionSearchConfigCountRsDTOv1.class))}),
+            @ApiResponse(responseCode = "401", description = "Access is denied")})
+    @PostMapping(value = "/private/data_list_option_search/count/v1")
+    public ResponseEntity<?> dataListOptionSearchConfigCountV1(
+            @RequestBody @Valid DataListOptionSearchConfigCountRqDTOv1 request) {
+        DataListOptionSearchConfigCountRsDTOv1 rs = new DataListOptionSearchConfigCountRsDTOv1();
+        try {
+            rs.setCount(dataListOptionSearchConfigSearchService.count(dataListOptionSearchConfigSearchDTOReverseMapper.convert(request.getSearch())));
+        } catch (ServiceException se) {
+            return createErrorRs(se, rs);
+        } catch (Exception e) {
+            return createErrorRs(e, rs);
+        }
+        return new ResponseEntity<>(rs, HttpStatus.OK);
+    }
+}

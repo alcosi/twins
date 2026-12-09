@@ -5,25 +5,27 @@ import io.github.breninsul.logging.aspect.annotation.LogExecutionTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
-import org.cambium.common.util.CollectionUtils;
-import org.cambium.common.util.KitUtils;
-import org.cambium.common.util.MapUtils;
-import org.cambium.common.util.PaginationUtils;
+import org.cambium.common.util.*;
 import org.cambium.service.EntitySmartService;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.twins.core.dao.search.*;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinRepository;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.domain.search.TwinGroupField;
 import org.twins.core.domain.search.TwinSearch;
 import org.twins.core.domain.search.TwinSort;
+import org.twins.core.domain.twin.TwinSearchConfigCreate;
+import org.twins.core.domain.twin.TwinSearchConfigUpdate;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
@@ -37,8 +39,10 @@ import org.twins.core.service.search.TwinSearchPredicateService;
 import org.twins.core.service.search.TwinSearchSortService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
+import java.sql.Timestamp;
 import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Configured-search service for saved twin searches (see docs/configured_search_architecture.md).
@@ -64,6 +68,7 @@ import java.util.function.Function;
 public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchEntity, TwinSearchPredicateEntity, BasicSearch, TwinEntity, TwinSort, TwinGroupField> {
     private final TwinSearchRepository twinSearchRepository;
     private final TwinSearchPredicateRepository twinSearchPredicateRepository;
+    private final TwinSearchSortRepository twinSearchSortRepository;
     private final TwinRepository twinRepository;
     private final TwinSearchService twinSearchService;
     private final TwinSearchSortService twinSearchSortService;
@@ -311,5 +316,173 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
         if (narrowSearch == null)
             return;
         narrowSearchFields(mainSearch, narrowSearch);
+    }
+
+    //***********************************************************************//
+    //           Management API (CRUD over twin_search headers)              //
+    //***********************************************************************//
+
+    /**
+     * Batch create of twin configured searches with their predicates and sort rows. New searches
+     * always land in the caller's domain — global (domain_id IS NULL) rows are managed via
+     * migrations only. A null executor featurer keeps the entity default (by-predicates executor).
+     */
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinSearchEntity> createSearchConfigs(List<TwinSearchConfigCreate> createList) throws ServiceException {
+        if (CollectionUtils.isEmpty(createList)) {
+            throw new ServiceException(ErrorCodeTwins.CONFIGURED_SEARCH_CREATE_REQUEST_EMPTY, "configured search create request has no items");
+        }
+        ApiUser apiUser = authService.getApiUser();
+        validateSortFieldIds(createList.stream().flatMap(c -> c.getSorts() != null ? c.getSorts().stream() : Stream.empty()).toList());
+        List<TwinSearchEntity> searches = new ArrayList<>(createList.size());
+        List<TwinSearchPredicateEntity> predicates = new ArrayList<>();
+        List<TwinSearchSortEntity> sorts = new ArrayList<>();
+        for (var create : createList) {
+            HashMap<String, String> executorParams = create.getExecutorParams() != null ? create.getExecutorParams() : new HashMap<>();
+            var search = new TwinSearchEntity()
+                    .setId(UuidUtils.generate())
+                    .setDomainId(apiUser.getDomainId())
+                    .setName(create.getName())
+                    .setDescription(create.getDescription())
+                    .setPermissionId(create.getPermissionId())
+                    .setTwinSearchAliasId(create.getTwinSearchAliasId())
+                    .setForceSorting(Boolean.TRUE.equals(create.getForceSorting()))
+                    .setHeadTwinSearchId(create.getHeadTwinSearchId())
+                    .setCreatedAt(new Timestamp(System.currentTimeMillis()))
+                    .setTwinSearchExecutorParams(executorParams);
+            if (create.getExecutorFeaturerId() != null) {
+                search.setTwinSearchExecutorFeaturerId(create.getExecutorFeaturerId()); // else the entity default (ID_5701) stays
+            }
+            validateAndPrepareFeaturer(search.getTwinSearchExecutorFeaturerId(), executorParams, TwinSearchExecutor.class);
+            validateEntityAndThrow(search, EntitySmartService.EntityValidateMode.beforeSave);
+            searches.add(search);
+            predicates.addAll(buildPredicates(search.getId(), create.getPredicates()));
+            sorts.addAll(buildSorts(search.getId(), create.getSorts()));
+        }
+        twinSearchRepository.saveAll(searches);
+        twinSearchPredicateRepository.saveAll(predicates);
+        twinSearchSortRepository.saveAll(sorts);
+        return searches;
+    }
+
+    /**
+     * Batch update with null-keeps-current semantics per field. A non-null {@code predicates} or
+     * {@code sorts} list fully replaces the search's rows (an empty list clears them); null leaves
+     * them untouched.
+     */
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinSearchEntity> updateSearchConfigs(List<TwinSearchConfigUpdate> updates) throws ServiceException {
+        if (CollectionUtils.isEmpty(updates)) {
+            return Collections.emptyList();
+        }
+        Set<UUID> ids = new HashSet<>(updates.size());
+        for (var update : updates) {
+            if (update.getId() == null || !ids.add(update.getId())) {
+                throw new ServiceException(ErrorCodeTwins.CONFIGURED_SEARCH_UPDATE_DUPLICATE_ID, "duplicate or empty search id in update batch: " + update.getId());
+            }
+        }
+        validateSortFieldIds(updates.stream().flatMap(u -> u.getSorts() != null ? u.getSorts().stream() : Stream.empty()).toList());
+        Kit<TwinSearchEntity, UUID> searchesKit = findEntitiesSafe(new ArrayList<>(ids));
+        ChangesHelperMulti<TwinSearchEntity> changes = new ChangesHelperMulti<>();
+        List<TwinSearchEntity> allEntities = new ArrayList<>(updates.size());
+        for (var update : updates) {
+            var entity = searchesKit.get(update.getId());
+            checkSystemReadOnly(entity);
+            allEntities.add(entity);
+            ChangesHelper changesHelper = new ChangesHelper();
+            updateEntityFieldByValueIfNotNull(update.getName(), entity,
+                    TwinSearchEntity::getName, TwinSearchEntity::setName, TwinSearchEntity.Fields.name, changesHelper);
+            updateEntityFieldByValueIfNotNull(update.getDescription(), entity,
+                    TwinSearchEntity::getDescription, TwinSearchEntity::setDescription, TwinSearchEntity.Fields.description, changesHelper);
+            updateEntityFieldByValueIfNotNull(update.getPermissionId(), entity,
+                    TwinSearchEntity::getPermissionId, TwinSearchEntity::setPermissionId, TwinSearchEntity.Fields.permissionId, changesHelper);
+            updateEntityFieldByValueIfNotNull(update.getTwinSearchAliasId(), entity,
+                    TwinSearchEntity::getTwinSearchAliasId, TwinSearchEntity::setTwinSearchAliasId, TwinSearchEntity.Fields.twinSearchAliasId, changesHelper);
+            updateEntityFieldByValueIfNotNull(update.getForceSorting(), entity,
+                    TwinSearchEntity::getForceSorting, TwinSearchEntity::setForceSorting, TwinSearchEntity.Fields.forceSorting, changesHelper);
+            updateEntityFieldByValueIfNotNull(update.getHeadTwinSearchId(), entity,
+                    TwinSearchEntity::getHeadTwinSearchId, TwinSearchEntity::setHeadTwinSearchId, TwinSearchEntity.Fields.headTwinSearchId, changesHelper);
+            updateEntityFeaturerField(entity, update.getExecutorFeaturerId(), update.getExecutorParams(),
+                    TwinSearchEntity::getTwinSearchExecutorFeaturerId, TwinSearchEntity::setTwinSearchExecutorFeaturerId,
+                    TwinSearchEntity::getTwinSearchExecutorParams, TwinSearchEntity::setTwinSearchExecutorParams,
+                    TwinSearchEntity.Fields.twinSearchExecutorFeaturerId, TwinSearchEntity.Fields.twinSearchExecutorParams,
+                    TwinSearchExecutor.class, changesHelper);
+            changes.add(entity, changesHelper);
+            if (update.getPredicates() != null) {
+                twinSearchPredicateRepository.deleteAll(loadPredicates(entity));
+                twinSearchPredicateRepository.saveAll(buildPredicates(entity.getId(), update.getPredicates()));
+            }
+            if (update.getSorts() != null) {
+                twinSearchSortService.loadSorts(entity);
+                if (KitUtils.isNotEmpty(entity.getSortKit())) {
+                    twinSearchSortRepository.deleteAll(entity.getSortKit().getList());
+                }
+                twinSearchSortRepository.saveAll(buildSorts(entity.getId(), update.getSorts()));
+            }
+        }
+        updateSafe(changes);
+        return allEntities;
+    }
+
+    /**
+     * Global rows (domain_id IS NULL) ship with the platform and are read-only via API — the caller
+     * is expected to duplicate one into their own domain and edit the copy.
+     */
+    protected void checkSystemReadOnly(TwinSearchEntity entity) throws ServiceException {
+        if (entity.getDomainId() == null) {
+            throw new ServiceException(ErrorCodeTwins.CONFIGURED_SEARCH_SYSTEM_READ_ONLY,
+                    entity.logNormal() + " is a system configured search — duplicate it into your domain first");
+        }
+    }
+
+    private List<TwinSearchPredicateEntity> buildPredicates(UUID searchId, List<TwinSearchConfigCreate.PredicateItem> items) throws ServiceException {
+        List<TwinSearchPredicateEntity> result = new ArrayList<>();
+        if (CollectionUtils.isEmpty(items)) {
+            return result;
+        }
+        for (var item : items) {
+            HashMap<String, String> finderParams = item.getFinderParams() != null ? item.getFinderParams() : new HashMap<>();
+            validateAndPrepareFeaturer(item.getFinderFeaturerId(), finderParams, TwinFinder.class);
+            result.add(new TwinSearchPredicateEntity()
+                    .setId(UuidUtils.generate())
+                    .setTwinSearchId(searchId)
+                    .setDescription(item.getDescription())
+                    .setTwinFinderFeaturerId(item.getFinderFeaturerId())
+                    .setTwinFinderParams(finderParams));
+        }
+        return result;
+    }
+
+    private List<TwinSearchSortEntity> buildSorts(UUID searchId, List<TwinSearchConfigCreate.SortItem> items) {
+        List<TwinSearchSortEntity> result = new ArrayList<>();
+        if (CollectionUtils.isEmpty(items)) {
+            return result;
+        }
+        int order = 0;
+        for (var item : items) {
+            result.add(new TwinSearchSortEntity()
+                    .setId(UuidUtils.generate())
+                    .setTwinSearchId(searchId)
+                    .setOrder(order++)
+                    .setTwinClassFieldId(item.getTwinClassFieldId())
+                    .setDirection(item.getDirection() == SortDirection.DESC
+                            ? org.hibernate.query.SortDirection.DESCENDING : org.hibernate.query.SortDirection.ASCENDING));
+        }
+        return result;
+    }
+
+    /**
+     * Batch existence check of the twin class fields referenced by sort rows (one query per batch).
+     */
+    private void validateSortFieldIds(List<TwinSearchConfigCreate.SortItem> allSorts) throws ServiceException {
+        Set<UUID> fieldIds = new HashSet<>();
+        for (var sort : allSorts) {
+            if (sort.getTwinClassFieldId() != null) {
+                fieldIds.add(sort.getTwinClassFieldId());
+            }
+        }
+        if (!fieldIds.isEmpty()) {
+            twinClassFieldService.findEntitiesSafe(new ArrayList<>(fieldIds));
+        }
     }
 }
