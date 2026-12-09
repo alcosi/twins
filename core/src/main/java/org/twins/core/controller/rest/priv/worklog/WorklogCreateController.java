@@ -44,7 +44,7 @@ public class WorklogCreateController extends ApiController {
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "worklogCreateV1", summary = "Log time on twins (batch). Requires WORKLOG_ADD action on each twin; logging for another user requires WORKLOG_MANAGE permission")
+    @Operation(operationId = "worklogCreateV1", summary = "Log time on twins (batch). Requires WORKLOG_ADD action on each twin; logging time for another user requires WORKLOG_MANAGE permission or the WORKLOG_ADD_ALIEN twin action explicitly allowed on that twin")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Created worklog entries", content = {
                     @Content(mediaType = "application/json", schema =

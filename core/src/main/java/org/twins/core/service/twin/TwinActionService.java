@@ -355,4 +355,32 @@ public class TwinActionService {
         loadActions(twinEntity); //todo refactor on smart load. no sense to load all actions
         return twinEntity.getActions().contains(action);
     }
+
+    /**
+     * Deny-by-default variant of {@link #checkAllowed(Collection, TwinAction)}: the action must be
+     * EXPLICITLY protected on the twin's class (a twin_action_permission or twin_action_validator_rule
+     * row, inherited class config counts) AND allowed for the current user. Standard twin action
+     * semantics are allow-by-default, which is unsafe for sensitive delegations (e.g. logging worklog
+     * time for another user via WORKLOG_ADD_ALIEN).
+     */
+    public void checkExplicitlyAllowed(Collection<TwinEntity> twinEntities, TwinAction action) throws ServiceException {
+        loadActions(twinEntities);
+        for (TwinEntity twinEntity : twinEntities)
+            if (!isExplicitlyAllowedAfterLoad(twinEntity, action))
+                throw new ServiceException(ErrorCodeTwins.TWIN_ACTION_NOT_AVAILABLE, "The action[" + action.name() + "] is not explicitly allowed for " + twinEntity.logShort());
+    }
+
+    public boolean isExplicitlyAllowed(TwinEntity twinEntity, TwinAction action) throws ServiceException {
+        loadActions(twinEntity);
+        return isExplicitlyAllowedAfterLoad(twinEntity, action);
+    }
+
+    private boolean isExplicitlyAllowedAfterLoad(TwinEntity twinEntity, TwinAction action) {
+        TwinClassEntity twinClassEntity = twinEntity.getTwinClass();
+        boolean configured = KitUtils.isNotEmpty(twinClassEntity.getActionsProtectedByPermission())
+                && twinClassEntity.getActionsProtectedByPermission().containsKey(action)
+                || KitUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules())
+                && CollectionUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules().getGrouped(action));
+        return configured && twinEntity.getActions().contains(action);
+    }
 }

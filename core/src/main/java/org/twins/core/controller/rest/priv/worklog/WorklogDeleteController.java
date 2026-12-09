@@ -33,7 +33,7 @@ public class WorklogDeleteController extends ApiController {
     private final WorklogService worklogService;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "worklogDeleteV1", summary = "Delete worklog entries (batch). Only the log author may delete own entries; deleting entries of another author requires WORKLOG_MANAGE permission")
+    @Operation(operationId = "worklogDeleteV1", summary = "Delete worklog entries (batch). DELETE is checked per entry: authors delete own entries unless restricted per twin class, alien deletes need the configured worklog_action permission/validator")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Worklog entries deleted", content = {
                     @Content(mediaType = "application/json", schema =

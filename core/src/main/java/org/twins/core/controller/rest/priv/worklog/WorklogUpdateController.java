@@ -44,7 +44,7 @@ public class WorklogUpdateController extends ApiController {
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "worklogUpdateV1", summary = "Update worklog entries (batch). Only the log author may edit own entries; editing entries of another author requires WORKLOG_MANAGE permission")
+    @Operation(operationId = "worklogUpdateV1", summary = "Update worklog entries (batch). EDIT is checked per entry: authors edit own entries unless restricted per twin class, alien edits need the configured worklog_action permission/validator. Reassigning to another user requires WORKLOG_MANAGE or the WORKLOG_ADD_ALIEN twin action")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Updated worklog entries", content = {
                     @Content(mediaType = "application/json", schema =

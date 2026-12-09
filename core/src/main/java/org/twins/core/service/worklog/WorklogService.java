@@ -21,7 +21,6 @@ import org.twins.core.dao.worklog.WorklogEntity;
 import org.twins.core.dao.worklog.WorklogRepository;
 import org.twins.core.enums.action.TwinAction;
 import org.twins.core.enums.worklog.WorklogAction;
-import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.permission.Permissions;
@@ -54,7 +53,8 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
     /**
      * Batch time logging. The TwinAction.WORKLOG_ADD action is checked on every target twin for the
      * current (performing) user. authorUserId is always the current user; userId defaults to the
-     * current user and may point at another user only with the WORKLOG_MANAGE permission.
+     * current user and may point at another user only via WORKLOG_MANAGE permission or the
+     * WORKLOG_ADD_ALIEN twin action (deny-by-default).
      */
     @Transactional(rollbackFor = Throwable.class)
     public List<WorklogEntity> createWorklogs(List<WorklogEntity> worklogs) throws ServiceException {
@@ -68,7 +68,10 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
         Kit<TwinEntity, UUID> twins = twinService.findEntitiesSafe(twinIds);
         twinActionService.checkAllowed(twins.getList(), TwinAction.WORKLOG_ADD);
 
-        checkAlienUsers(worklogs.stream().map(WorklogEntity::getUserId).filter(Objects::nonNull).collect(Collectors.toSet()), currentUserId);
+        List<WorklogEntity> alienLogs = worklogs.stream().filter(w -> w.getUserId() != null && !w.getUserId().equals(currentUserId)).toList();
+        checkAlienLoggingAllowed(
+                alienLogs.stream().map(WorklogEntity::getUserId).collect(Collectors.toSet()),
+                alienLogs.stream().map(w -> twins.get(w.getTwinId())).distinct().toList());
 
         LocalDate today = LocalDate.now();
         for (WorklogEntity worklog : worklogs) {
@@ -84,8 +87,8 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
     /**
      * Batch update. WorklogAction.EDIT is checked per entry (see {@link WorklogActionService}):
      * authors edit own entries unless restricted per twin class, alien edits need the configured
-     * permission/validator. Reassigning userId to another user requires WORKLOG_MANAGE.
-     * authorUserId is immutable.
+     * permission/validator. Reassigning userId to another user requires WORKLOG_MANAGE or the
+     * WORKLOG_ADD_ALIEN twin action on the entry's twin. authorUserId is immutable.
      */
     @Transactional(rollbackFor = Throwable.class)
     public List<WorklogEntity> updateWorklogs(List<WorklogEntity> updates) throws ServiceException {
@@ -95,7 +98,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
         Kit<WorklogEntity, UUID> currentKit = findEntitiesSafe(updates.stream().map(WorklogEntity::getId).collect(Collectors.toSet()));
         worklogActionService.checkAllowed(currentKit.getList(), WorklogAction.EDIT);
 
-        Set<UUID> newAlienUserIds = new HashSet<>();
+        List<WorklogEntity> alienReassigned = new ArrayList<>();
         List<WorklogEntity> toSave = new ArrayList<>();
         Timestamp now = Timestamp.from(Instant.now());
         for (WorklogEntity update : updates) {
@@ -110,14 +113,19 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
             if (update.getUserId() != null && changesHelper.isChanged(WorklogEntity.Fields.userId, entity.getUserId(), update.getUserId())) {
                 entity.setUserId(update.getUserId());
                 if (!update.getUserId().equals(currentUserId))
-                    newAlienUserIds.add(update.getUserId());
+                    alienReassigned.add(entity);
             }
             if (changesHelper.hasChanges()) {
                 entity.setChangedAt(now);
                 toSave.add(entity);
             }
         }
-        checkAlienUsers(newAlienUserIds, currentUserId);
+        if (CollectionUtils.isNotEmpty(alienReassigned)) {
+            loadTwin(alienReassigned);
+            checkAlienLoggingAllowed(
+                    alienReassigned.stream().map(WorklogEntity::getUserId).collect(Collectors.toSet()),
+                    alienReassigned.stream().map(WorklogEntity::getTwin).filter(Objects::nonNull).distinct().toList());
+        }
         if (CollectionUtils.isNotEmpty(toSave))
             saveSafe(toSave);
         return currentKit.getList();
@@ -137,14 +145,19 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
         deleteSafe(worklogIds);
     }
 
-    private void checkAlienUsers(Set<UUID> userIds, UUID currentUserId) throws ServiceException {
-        Set<UUID> alienUserIds = userIds.stream().filter(id -> !id.equals(currentUserId)).collect(Collectors.toSet());
+    /**
+     * Logging time for another user (or reassigning an entry to another user) requires either the
+     * WORKLOG_MANAGE permission (administration convention) or the WORKLOG_ADD_ALIEN twin action
+     * explicitly configured on the target twin's class — deny-by-default, see
+     * {@link TwinActionService#checkExplicitlyAllowed}. Target users are always validated for existence.
+     */
+    private void checkAlienLoggingAllowed(Set<UUID> alienUserIds, List<TwinEntity> alienTwins) throws ServiceException {
         if (alienUserIds.isEmpty())
             return;
-        if (!permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE))
-            throw new ServiceException(ErrorCodeTwins.NO_REQUIRED_PERMISSION,
-                    "Logging time for another user requires " + Permissions.WORKLOG_MANAGE.name() + " permission");
         userService.findEntitiesSafe(alienUserIds);
+        if (permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE))
+            return;
+        twinActionService.checkExplicitlyAllowed(alienTwins, TwinAction.WORKLOG_ADD_ALIEN);
     }
 
     public void loadTwin(WorklogEntity entity) throws ServiceException {

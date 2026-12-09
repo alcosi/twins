@@ -114,17 +114,40 @@ class WorklogServiceTest extends BaseUnitTest {
         }
 
         @Test
-        void alienUserId_withoutManage_throws() throws ServiceException {
+        void alienUserId_actionDenied_throws() throws ServiceException {
             stubTwinLookup();
+            UserEntity alien = new UserEntity();
+            alien.setId(alienUserId);
+            when(userService.findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any()))
+                    .thenReturn(new Kit<>(List.of(alien), UserEntity::getId));
             when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(false);
+            doThrow(new ServiceException(ErrorCodeTwins.TWIN_ACTION_NOT_AVAILABLE, "The action[WORKLOG_ADD_ALIEN] is not explicitly allowed"))
+                    .when(twinActionService).checkExplicitlyAllowed(anyList(), eq(TwinAction.WORKLOG_ADD_ALIEN));
 
             WorklogEntity worklog = newWorklog(null).setUserId(alienUserId);
             ServiceException ex = assertThrows(ServiceException.class,
                     () -> worklogService.createWorklogs(List.of(worklog)));
 
-            assertTrue(ex.getMessage().contains(Permissions.WORKLOG_MANAGE.name()));
-            verify(userService, never()).findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any());
+            assertTrue(ex.getMessage().contains(TwinAction.WORKLOG_ADD_ALIEN.name()));
             verify(entitySmartService, never()).saveAllAndLog(any(), any());
+        }
+
+        @Test
+        void alienUserId_actionGranted_saved() throws ServiceException {
+            stubTwinLookup();
+            UserEntity alien = new UserEntity();
+            alien.setId(alienUserId);
+            when(userService.findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any()))
+                    .thenReturn(new Kit<>(List.of(alien), UserEntity::getId));
+            when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(false);
+
+            WorklogEntity worklog = newWorklog(null).setUserId(alienUserId);
+            List<WorklogEntity> result = worklogService.createWorklogs(List.of(worklog));
+
+            assertEquals(1, result.size());
+            assertEquals(alienUserId, result.getFirst().getUserId());
+            verify(twinActionService).checkExplicitlyAllowed(anyList(), eq(TwinAction.WORKLOG_ADD_ALIEN));
+            verify(entitySmartService).saveAllAndLog(any(), eq(worklogRepository));
         }
 
         @Test
@@ -143,6 +166,7 @@ class WorklogServiceTest extends BaseUnitTest {
             assertEquals(currentUserId, result.getFirst().getAuthorUserId());
             assertEquals(alienUserId, result.getFirst().getUserId());
             assertNotNull(result.getFirst().getLoggedAt());
+            verify(twinActionService, never()).checkExplicitlyAllowed(anyList(), any());
             verify(entitySmartService).saveAllAndLog(any(), eq(worklogRepository));
         }
 
@@ -223,16 +247,42 @@ class WorklogServiceTest extends BaseUnitTest {
         }
 
         @Test
-        void reassignToAlienUser_withoutManage_throws() throws ServiceException {
+        void reassignToAlienUser_actionDenied_throws() throws ServiceException {
             stubFind(newWorklog(currentUserId));
+            UserEntity alien = new UserEntity();
+            alien.setId(alienUserId);
+            when(userService.findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any()))
+                    .thenReturn(new Kit<>(List.of(alien), UserEntity::getId));
             when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(false);
+            doThrow(new ServiceException(ErrorCodeTwins.TWIN_ACTION_NOT_AVAILABLE, "The action[WORKLOG_ADD_ALIEN] is not explicitly allowed"))
+                    .when(twinActionService).checkExplicitlyAllowed(anyList(), eq(TwinAction.WORKLOG_ADD_ALIEN));
 
             WorklogEntity update = new WorklogEntity().setId(worklogId).setUserId(alienUserId);
             ServiceException ex = assertThrows(ServiceException.class,
                     () -> worklogService.updateWorklogs(List.of(update)));
 
-            assertTrue(ex.getMessage().contains(Permissions.WORKLOG_MANAGE.name()));
+            assertTrue(ex.getMessage().contains(TwinAction.WORKLOG_ADD_ALIEN.name()));
             verify(entitySmartService, never()).saveAllAndLog(any(), any());
+        }
+
+        @Test
+        void reassignToAlienUser_withManage_saved() throws ServiceException {
+            WorklogEntity db = newWorklog(currentUserId);
+            stubFind(db);
+            UserEntity alien = new UserEntity();
+            alien.setId(alienUserId);
+            when(userService.findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any()))
+                    .thenReturn(new Kit<>(List.of(alien), UserEntity::getId));
+            when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(true);
+
+            WorklogEntity update = new WorklogEntity().setId(worklogId).setUserId(alienUserId);
+            List<WorklogEntity> result = worklogService.updateWorklogs(List.of(update));
+
+            assertEquals(alienUserId, db.getUserId());
+            assertNotNull(db.getChangedAt());
+            assertEquals(1, result.size());
+            verify(twinActionService, never()).checkExplicitlyAllowed(anyList(), any());
+            verify(entitySmartService).saveAllAndLog(any(), eq(worklogRepository));
         }
     }
 

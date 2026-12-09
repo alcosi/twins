@@ -8,6 +8,7 @@ public enum TwinAction {
     COMMENT,
     WATCH,
     WORKLOG_ADD,
+    WORKLOG_ADD_ALIEN,
     ATTACHMENT_ADD,
     HISTORY_VIEW
 }
