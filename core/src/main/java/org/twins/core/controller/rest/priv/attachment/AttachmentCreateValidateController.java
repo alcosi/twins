@@ -94,7 +94,7 @@ public class AttachmentCreateValidateController extends ApiController {
         try {
             attachmentCreateRestDTOReverseMapper.preProcessAttachments(request.getCreate(), filesMap);
             EntityCUD<TwinAttachmentEntity> convert = attachmentCreateValidateRestDTOReverseMapper.convert(request, mapperContext);
-            AttachmentCUDValidateResult result = attachmentRestrictionService.validateAttachments(null, request.getTwinClassId(), convert);
+            AttachmentCUDValidateResult result = attachmentRestrictionService.validateAttachmentsForClass(request.getTwinClassId(), convert);
             rs = attachmentCreateValidateRestDTOMapper.convert(result, mapperContext);
             rs
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
