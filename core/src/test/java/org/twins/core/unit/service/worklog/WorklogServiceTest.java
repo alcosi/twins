@@ -17,6 +17,7 @@ import org.twins.core.dao.worklog.WorklogEntity;
 import org.twins.core.dao.worklog.WorklogRepository;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.enums.action.TwinAction;
+import org.twins.core.enums.worklog.WorklogAction;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.permission.PermissionService;
@@ -24,6 +25,7 @@ import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.twin.TwinActionService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.user.UserService;
+import org.twins.core.service.worklog.WorklogActionService;
 import org.twins.core.service.worklog.WorklogService;
 
 import java.time.LocalDate;
@@ -44,6 +46,7 @@ class WorklogServiceTest extends BaseUnitTest {
     @Mock private TwinActionService twinActionService;
     @Mock private UserService userService;
     @Mock private PermissionService permissionService;
+    @Mock private WorklogActionService worklogActionService;
     @Mock private EntitySmartService entitySmartService;
     @Mock private ApiUser apiUser;
     @Spy @InjectMocks private WorklogService worklogService;
@@ -59,10 +62,13 @@ class WorklogServiceTest extends BaseUnitTest {
         alienUserId = UUID.randomUUID();
         twinId = UUID.randomUUID();
         worklogId = UUID.randomUUID();
-        when(authService.getApiUser()).thenReturn(apiUser);
-        when(apiUser.getUserId()).thenReturn(currentUserId);
         // Mockito does not field-inject superclass @Autowired fields into a @Spy, so set it directly
         worklogService.entitySmartService = entitySmartService;
+    }
+
+    private void stubAuth() throws ServiceException {
+        when(authService.getApiUser()).thenReturn(apiUser);
+        when(apiUser.getUserId()).thenReturn(currentUserId);
     }
 
     private WorklogEntity newWorklog(UUID authorId) {
@@ -87,6 +93,11 @@ class WorklogServiceTest extends BaseUnitTest {
 
     @Nested
     class CreateWorklogs {
+
+        @BeforeEach
+        void stubCurrentUser() throws ServiceException {
+            stubAuth();
+        }
 
         @Test
         void worklogAddDenied_propagates() throws ServiceException {
@@ -159,6 +170,11 @@ class WorklogServiceTest extends BaseUnitTest {
     @Nested
     class UpdateWorklogs {
 
+        @BeforeEach
+        void stubCurrentUser() throws ServiceException {
+            stubAuth();
+        }
+
         private void stubFind(WorklogEntity... dbEntities) throws ServiceException {
             doReturn(kitOf(dbEntities)).when(worklogService).findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any());
         }
@@ -175,7 +191,7 @@ class WorklogServiceTest extends BaseUnitTest {
             assertEquals("old", db.getDescription());
             assertNotNull(db.getChangedAt());
             assertEquals(1, result.size());
-            verify(permissionService, never()).currentUserHasPermission(any(Permissions.class));
+            verify(worklogActionService).checkAllowed(anyList(), eq(WorklogAction.EDIT));
             verify(entitySmartService).saveAllAndLog(any(), eq(worklogRepository));
         }
 
@@ -192,30 +208,18 @@ class WorklogServiceTest extends BaseUnitTest {
         }
 
         @Test
-        void alienAuthor_withoutManage_throws() throws ServiceException {
-            stubFind(newWorklog(alienUserId));
-            when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(false);
+        void editDenied_propagates() throws ServiceException {
+            WorklogEntity db = newWorklog(alienUserId);
+            stubFind(db);
+            doThrow(new ServiceException(ErrorCodeTwins.TWIN_ACTION_NOT_AVAILABLE, "The action[EDIT] not available"))
+                    .when(worklogActionService).checkAllowed(anyList(), eq(WorklogAction.EDIT));
 
             WorklogEntity update = new WorklogEntity().setId(worklogId).setMinutesSpent(60);
             ServiceException ex = assertThrows(ServiceException.class,
                     () -> worklogService.updateWorklogs(List.of(update)));
 
-            assertTrue(ex.getMessage().contains(Permissions.WORKLOG_MANAGE.name()));
+            assertTrue(ex.getMessage().contains("EDIT"));
             verify(entitySmartService, never()).saveAllAndLog(any(), any());
-        }
-
-        @Test
-        void alienAuthor_withManage_updated() throws ServiceException {
-            WorklogEntity db = newWorklog(alienUserId);
-            stubFind(db);
-            when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(true);
-
-            WorklogEntity update = new WorklogEntity().setId(worklogId).setDescription("new");
-            worklogService.updateWorklogs(List.of(update));
-
-            assertEquals("new", db.getDescription());
-            assertNotNull(db.getChangedAt());
-            verify(entitySmartService).saveAllAndLog(any(), eq(worklogRepository));
         }
 
         @Test
@@ -242,31 +246,22 @@ class WorklogServiceTest extends BaseUnitTest {
 
             assertDoesNotThrow(() -> worklogService.deleteWorklogs(Set.of(worklogId)));
 
+            verify(worklogActionService).checkAllowed(anyList(), eq(WorklogAction.DELETE));
             verify(entitySmartService).deleteAllAndLog(any(), eq(worklogRepository));
         }
 
         @Test
-        void alienAuthor_withoutManage_throws() throws ServiceException {
+        void deleteDenied_propagates() throws ServiceException {
             doReturn(kitOf(newWorklog(alienUserId))).when(worklogService)
                     .findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any());
-            when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(false);
+            doThrow(new ServiceException(ErrorCodeTwins.TWIN_ACTION_NOT_AVAILABLE, "The action[DELETE] not available"))
+                    .when(worklogActionService).checkAllowed(anyList(), eq(WorklogAction.DELETE));
 
             ServiceException ex = assertThrows(ServiceException.class,
                     () -> worklogService.deleteWorklogs(Set.of(worklogId)));
 
-            assertTrue(ex.getMessage().contains(Permissions.WORKLOG_MANAGE.name()));
+            assertTrue(ex.getMessage().contains("DELETE"));
             verify(entitySmartService, never()).deleteAllAndLog(any(), any());
-        }
-
-        @Test
-        void alienAuthor_withManage_deleted() throws ServiceException {
-            doReturn(kitOf(newWorklog(alienUserId))).when(worklogService)
-                    .findEntitiesSafe(ArgumentMatchers.<Collection<UUID>>any());
-            when(permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE)).thenReturn(true);
-
-            assertDoesNotThrow(() -> worklogService.deleteWorklogs(Set.of(worklogId)));
-
-            verify(entitySmartService).deleteAllAndLog(any(), eq(worklogRepository));
         }
     }
 }

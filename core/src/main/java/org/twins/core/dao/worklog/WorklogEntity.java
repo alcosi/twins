@@ -8,9 +8,11 @@ import org.cambium.common.util.UuidUtils;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.Identifiable;
+import org.twins.core.enums.worklog.WorklogAction;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -98,4 +100,10 @@ public class WorklogEntity implements Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private UserEntity authorUser;
+
+    /** Actions (EDIT/DELETE) available to the current user on this entry; filled by WorklogActionService. */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Set<WorklogAction> worklogActions;
 }

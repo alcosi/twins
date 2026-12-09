@@ -20,6 +20,7 @@ import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.worklog.WorklogEntity;
 import org.twins.core.dao.worklog.WorklogRepository;
 import org.twins.core.enums.action.TwinAction;
+import org.twins.core.enums.worklog.WorklogAction;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.permission.PermissionService;
@@ -48,6 +49,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
     private final TwinActionService twinActionService;
     private final UserService userService;
     private final PermissionService permissionService;
+    private final WorklogActionService worklogActionService;
 
     /**
      * Batch time logging. The TwinAction.WORKLOG_ADD action is checked on every target twin for the
@@ -80,8 +82,9 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
     }
 
     /**
-     * Batch update. Only the log author may edit their own entries; editing entries of another
-     * author requires WORKLOG_MANAGE. Reassigning userId to another user also requires WORKLOG_MANAGE.
+     * Batch update. WorklogAction.EDIT is checked per entry (see {@link WorklogActionService}):
+     * authors edit own entries unless restricted per twin class, alien edits need the configured
+     * permission/validator. Reassigning userId to another user requires WORKLOG_MANAGE.
      * authorUserId is immutable.
      */
     @Transactional(rollbackFor = Throwable.class)
@@ -90,7 +93,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
             return Collections.emptyList();
         UUID currentUserId = authService.getApiUser().getUserId();
         Kit<WorklogEntity, UUID> currentKit = findEntitiesSafe(updates.stream().map(WorklogEntity::getId).collect(Collectors.toSet()));
-        checkAuthorsAreCurrent(currentKit.getList(), currentUserId, "edit");
+        worklogActionService.checkAllowed(currentKit.getList(), WorklogAction.EDIT);
 
         Set<UUID> newAlienUserIds = new HashSet<>();
         List<WorklogEntity> toSave = new ArrayList<>();
@@ -121,23 +124,17 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
     }
 
     /**
-     * Batch delete. Only the log author may delete their own entries; deleting entries of another
-     * author requires WORKLOG_MANAGE.
+     * Batch delete. WorklogAction.DELETE is checked per entry (see {@link WorklogActionService}):
+     * authors delete own entries unless restricted per twin class, alien deletes need the configured
+     * permission/validator.
      */
     @Transactional(rollbackFor = Throwable.class)
     public void deleteWorklogs(Set<UUID> worklogIds) throws ServiceException {
         if (CollectionUtils.isEmpty(worklogIds))
             return;
         Kit<WorklogEntity, UUID> currentKit = findEntitiesSafe(worklogIds);
-        checkAuthorsAreCurrent(currentKit.getList(), authService.getApiUser().getUserId(), "delete");
+        worklogActionService.checkAllowed(currentKit.getList(), WorklogAction.DELETE);
         deleteSafe(worklogIds);
-    }
-
-    private void checkAuthorsAreCurrent(List<WorklogEntity> entities, UUID currentUserId, String operation) throws ServiceException {
-        boolean alien = entities.stream().anyMatch(w -> !w.getAuthorUserId().equals(currentUserId));
-        if (alien && !permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE))
-            throw new ServiceException(ErrorCodeTwins.NO_REQUIRED_PERMISSION,
-                    "Can not " + operation + " worklog entries of another author without " + Permissions.WORKLOG_MANAGE.name() + " permission");
     }
 
     private void checkAlienUsers(Set<UUID> userIds, UUID currentUserId) throws ServiceException {

@@ -9,9 +9,11 @@ import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twin.TwinDTOv2;
 import org.twins.core.dto.rest.user.UserDTOv1;
+import org.twins.core.enums.worklog.WorklogAction;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 
 @Data
@@ -46,4 +48,7 @@ public class WorklogDTOv1 {
     @JsonFormat(pattern = DTOConfig.DATE_FORMAT)
     @Schema(description = "server-managed timestamp of the last modification of this entry", example = DTOExamples.INSTANT)
     public LocalDateTime changedAt;
+
+    @Schema(description = "worklog actions available to the current user")
+    public Set<WorklogAction> worklogActions;
 }

@@ -29,15 +29,15 @@ import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinflow.TwinflowEntity;
 import org.twins.core.dao.twinflow.TwinflowTransitionEntity;
 import org.twins.core.dao.user.UserEntity;
-import org.twins.core.dao.validator.TwinActionValidatorRuleEntity;
-import org.twins.core.dao.validator.TwinAttachmentActionAlienValidatorRuleEntity;
-import org.twins.core.dao.validator.TwinAttachmentActionSelfValidatorRuleEntity;
-import org.twins.core.dao.validator.TwinCommentActionAlienValidatorRuleEntity;
+import org.twins.core.dao.validator.*;
+import org.twins.core.dao.worklog.WorklogActionAlienPermissionEntity;
+import org.twins.core.dao.worklog.WorklogActionSelfEntity;
 import org.twins.core.domain.Identifiable;
 import org.twins.core.enums.action.TwinAction;
 import org.twins.core.enums.attachment.TwinAttachmentAction;
 import org.twins.core.enums.comment.TwinCommentAction;
 import org.twins.core.enums.twinclass.OwnerType;
+import org.twins.core.enums.worklog.WorklogAction;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 
 import java.sql.Timestamp;
@@ -484,6 +484,21 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Kit<TwinCommentActionSelfEntity, TwinCommentAction> commentSelfActionsRestriction;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<WorklogActionAlienPermissionEntity, WorklogAction> worklogAlienActionsProtectedByPermission;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private KitGrouped<WorklogActionAlienValidatorRuleEntity, UUID, WorklogAction> worklogAlienActionsProtectedByValidatorRules;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<WorklogActionSelfEntity, WorklogAction> worklogSelfActionsRestriction;
 
     @Transient
     @EqualsAndHashCode.Exclude

@@ -12,9 +12,11 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinMode;
 import org.twins.core.mappers.rest.mappercontext.modes.UserMode;
+import org.twins.core.mappers.rest.mappercontext.modes.WorklogActionMode;
 import org.twins.core.mappers.rest.mappercontext.modes.WorklogMode;
 import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
 import org.twins.core.mappers.rest.user.UserRestDTOMapper;
+import org.twins.core.service.worklog.WorklogActionService;
 import org.twins.core.service.worklog.WorklogService;
 
 import java.util.Collection;
@@ -23,7 +25,7 @@ import static org.cambium.common.util.DateUtils.convertOrNull;
 
 @Component
 @RequiredArgsConstructor
-@MapperModeBinding(modes = {WorklogMode.class})
+@MapperModeBinding(modes = {WorklogMode.class, WorklogActionMode.class})
 public class WorklogRestDTOMapper extends RestSimpleDTOMapper<WorklogEntity, WorklogDTOv1> {
 
     @MapperModePointerBinding(modes = UserMode.Worklog2UserMode.class)
@@ -35,6 +37,7 @@ public class WorklogRestDTOMapper extends RestSimpleDTOMapper<WorklogEntity, Wor
     private TwinRestDTOMapperV2 twinRestDTOMapper;
 
     private final WorklogService worklogService;
+    private final WorklogActionService worklogActionService;
 
     @Override
     public void map(WorklogEntity src, WorklogDTOv1 dst, MapperContext mapperContext) throws Exception {
@@ -57,12 +60,16 @@ public class WorklogRestDTOMapper extends RestSimpleDTOMapper<WorklogEntity, Wor
                         .setDescription(src.getDescription())
                         .setChangedAt(convertOrNull(src.getChangedAt()));
         }
+        if (mapperContext.hasModeButNot(WorklogActionMode.HIDE)) {
+            worklogActionService.loadWorklogActions(src);
+            dst.setWorklogActions(src.getWorklogActions());
+        }
         if (mapperContext.hasModeButNot(UserMode.Worklog2UserMode.HIDE)) {
             worklogService.loadUsers(src);
             dst.setUserId(src.getUserId());
+            dst.setAuthorUserId(src.getAuthorUserId());
             userRestDTOMapper.postpone(src.getUser(),
                     mapperContext.forkOnPoint(mapperContext.getModeOrUse(UserMode.Worklog2UserMode.SHORT)));
-            dst.setAuthorUserId(src.getAuthorUserId());
             userRestDTOMapper.postpone(src.getAuthorUser(),
                     mapperContext.forkOnPoint(mapperContext.getModeOrUse(UserMode.Worklog2UserMode.SHORT)));
         }
@@ -77,6 +84,8 @@ public class WorklogRestDTOMapper extends RestSimpleDTOMapper<WorklogEntity, Wor
     @Override
     public void beforeCollectionConversion(Collection<WorklogEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
+        if (mapperContext.hasModeButNot(WorklogActionMode.HIDE))
+            worklogActionService.loadWorklogActions(srcCollection);
         if (mapperContext.hasModeButNot(UserMode.Worklog2UserMode.HIDE)) {
             worklogService.loadUsers(srcCollection);
         }
