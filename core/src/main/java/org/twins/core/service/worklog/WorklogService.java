@@ -147,9 +147,9 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
 
     /**
      * Logging time for another user (or reassigning an entry to another user) requires either the
-     * WORKLOG_MANAGE permission (administration convention) or the WORKLOG_ADD_ALIEN twin action
-     * explicitly configured on the target twin's class — deny-by-default, see
-     * {@link TwinActionService#checkExplicitlyAllowed}. Target users are always validated for existence.
+     * WORKLOG_MANAGE permission (administration convention) or the WORKLOG_ADD_ALIEN twin action —
+     * deny-by-default ({@link TwinAction#isDefaultAllow()} == false): granted only when explicitly
+     * configured on the target twin's class AND passed. Target users are always validated for existence.
      */
     private void checkAlienLoggingAllowed(Set<UUID> alienUserIds, List<TwinEntity> alienTwins) throws ServiceException {
         if (alienUserIds.isEmpty())
@@ -157,7 +157,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
         userService.findEntitiesSafe(alienUserIds);
         if (permissionService.currentUserHasPermission(Permissions.WORKLOG_MANAGE))
             return;
-        twinActionService.checkExplicitlyAllowed(alienTwins, TwinAction.WORKLOG_ADD_ALIEN);
+        twinActionService.checkAllowed(alienTwins, TwinAction.WORKLOG_ADD_ALIEN);
     }
 
     public void loadTwin(WorklogEntity entity) throws ServiceException {

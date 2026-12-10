@@ -1,9 +1,9 @@
 -- Worklog: new twin action WORKLOG_ADD_ALIEN — gates logging time FOR ANOTHER user on a twin
--- (own-time logging stays gated by WORKLOG_ADD). Enforced deny-by-default on the app side via
--- TwinActionService.checkExplicitlyAllowed: the action must be EXPLICITLY protected on the twin's
--- class (twin_action_permission / twin_action_validator_rule row, inherited counts) AND passed by
--- the current user; a global WORKLOG_MANAGE permission overrides (administration convention).
--- Plain twin-action semantics are allow-by-default, which is unsafe for alien time logging.
+-- (own-time logging stays gated by WORKLOG_ADD). The enum constant has defaultAllow=false, so the
+-- app enforces it deny-by-default inside TwinActionService.loadActions: the action is granted only
+-- when EXPLICITLY protected on the twin's class (twin_action_permission / twin_action_validator_rule
+-- row, inherited counts) AND passed by the current user; a global WORKLOG_MANAGE permission overrides
+-- (administration convention). Plain twin actions are allow-by-default, unsafe for alien time logging.
 
 -- i18n entry + English translation for the action label.
 -- UUID follows the twin.actions.* block (00000000-0000-0000-0012-0000000000XX). Slot 055: the block

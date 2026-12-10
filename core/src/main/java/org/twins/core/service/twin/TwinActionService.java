@@ -164,7 +164,9 @@ public class TwinActionService {
     /**
      * This method loads available actions for each `TwinEntity` object from the provided `twinEntityList`.
      * For each entity, it checks for permission-based and validator-based restrictions on actions.
-     * If no restrictions exist for an entity, it is assigned all possible actions.
+     * If no restrictions exist for an entity, it is assigned all possible actions — except actions with
+     * {@link TwinAction#isDefaultAllow()} == false, which are granted only when explicitly protected on
+     * the twin's class AND the check passes (deny-by-default, silently restricted without a reason).
      * Otherwise, only actions that are not restricted by either permissions or validators are assigned.
      * The processing is grouped by the entity's class (`TwinClassEntity`).
      *
@@ -192,6 +194,13 @@ public class TwinActionService {
             TwinClassEntity twinClassEntity = groupedByClass.getGroupingObject(entry.getKey());
             // Check each possible action (TwinAction) for permission and validator protection
             for (TwinAction twinAction : TwinAction.values()) {
+                if (!twinAction.isDefaultAllow() && !isActionConfigured(twinClassEntity, twinAction)) {
+                    // deny-by-default action without explicit class config: silently restrict for all twins
+                    // (null reason — there is no config row to take an action_restriction_reason_id from)
+                    for (TwinEntity twin : entry.getValue())
+                        twinsActionsRestrictionReasons.computeIfAbsent(twin.getId(), k -> new HashMap<>()).putIfAbsent(twinAction, null);
+                    continue;
+                }
                 // List of entities needing validator checks FOR THIS ACTION
                 List<TwinEntity> twinsNeedsValidatorCheck = checkPermissionRestrictions(
                         entry.getValue(), twinClassEntity, twinAction, twinsActionsRestrictionReasons);
@@ -334,6 +343,18 @@ public class TwinActionService {
         }
     }
 
+    /**
+     * True when the action is explicitly protected on the twin's class (a twin_action_permission row
+     * or at least one twin_action_validator_rule row; inherited class config counts — the kits are
+     * loaded with inheritance by {@link #loadClassProtectedActions}). Matters only for
+     * deny-by-default actions ({@link TwinAction#isDefaultAllow()} == false).
+     */
+    private boolean isActionConfigured(TwinClassEntity twinClassEntity, TwinAction twinAction) {
+        return KitUtils.getOrNull(twinClassEntity.getActionsProtectedByPermission(), twinAction) != null
+                || KitUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules())
+                && CollectionUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules().getGrouped(twinAction));
+    }
+
     public void checkAllowed(UUID twinId, TwinAction action) throws ServiceException {
         checkAllowed(entitySmartService.findById(twinId, twinRepository, EntitySmartService.FindMode.ifEmptyThrows), action);
     }
@@ -354,33 +375,5 @@ public class TwinActionService {
     public boolean isAllowed(TwinEntity twinEntity, TwinAction action) throws ServiceException {
         loadActions(twinEntity); //todo refactor on smart load. no sense to load all actions
         return twinEntity.getActions().contains(action);
-    }
-
-    /**
-     * Deny-by-default variant of {@link #checkAllowed(Collection, TwinAction)}: the action must be
-     * EXPLICITLY protected on the twin's class (a twin_action_permission or twin_action_validator_rule
-     * row, inherited class config counts) AND allowed for the current user. Standard twin action
-     * semantics are allow-by-default, which is unsafe for sensitive delegations (e.g. logging worklog
-     * time for another user via WORKLOG_ADD_ALIEN).
-     */
-    public void checkExplicitlyAllowed(Collection<TwinEntity> twinEntities, TwinAction action) throws ServiceException {
-        loadActions(twinEntities);
-        for (TwinEntity twinEntity : twinEntities)
-            if (!isExplicitlyAllowedAfterLoad(twinEntity, action))
-                throw new ServiceException(ErrorCodeTwins.TWIN_ACTION_NOT_AVAILABLE, "The action[" + action.name() + "] is not explicitly allowed for " + twinEntity.logShort());
-    }
-
-    public boolean isExplicitlyAllowed(TwinEntity twinEntity, TwinAction action) throws ServiceException {
-        loadActions(twinEntity);
-        return isExplicitlyAllowedAfterLoad(twinEntity, action);
-    }
-
-    private boolean isExplicitlyAllowedAfterLoad(TwinEntity twinEntity, TwinAction action) {
-        TwinClassEntity twinClassEntity = twinEntity.getTwinClass();
-        boolean configured = KitUtils.isNotEmpty(twinClassEntity.getActionsProtectedByPermission())
-                && twinClassEntity.getActionsProtectedByPermission().containsKey(action)
-                || KitUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules())
-                && CollectionUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules().getGrouped(action));
-        return configured && twinEntity.getActions().contains(action);
     }
 }
