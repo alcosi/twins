@@ -370,7 +370,12 @@ public class SystemEntityBootstrapService {
                 toInsert.size(), staleGrantIds.size(), keptKeys.size());
     }
 
-    private boolean isGrantedByRule(SystemUserGroupGrantRule grantRule, SystemPermission permission) {
+    /**
+     * Decides whether the grant rule of a system user group admits a permission into the canonical
+     * grant set. Static and package-private so the invariant tests can exercise it directly
+     * (see {@code SystemEntityBootstrapDataTest}).
+     */
+    static boolean isGrantedByRule(SystemUserGroupGrantRule grantRule, SystemPermission permission) {
         if (SYSTEM_GROUP_GRANT_EXCLUDED_PERMISSIONS.contains(permission.id())) return false;
         return switch (grantRule) {
             case ALL_PERMISSIONS -> true;
