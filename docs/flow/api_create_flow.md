@@ -1,4 +1,4 @@
-# API Starter: Instructions for Creating Settings CRUD API
+# API Create Flow: Instructions for Creating Settings CRUD API
 
 This document describes the full chain for creating a REST API to manage settings entities — from controllers to the service layer. All new settings APIs **must** follow this template.
 
@@ -6,11 +6,33 @@ This document describes the full chain for creating a REST API to manage setting
 
 | Document | Purpose |
 |---|---|
-| [dto_code_convention.md](dto_code_convention.md) | DTO naming, inheritance hierarchy, field conventions |
-| [api_counting_architecture.md](api_counting_architecture.md) | Count API (total) and Group API (grouped counts), `EntitySearchService`, `GroupQueryExecutor` |
-| [api_sorting_architecture.md](api_sorting_architecture.md) | Dynamic sorting via enum, `CommonSpecification`, I18n sorting |
-| [load_method_pattern.md](load_method_pattern.md) | Batch loading of `@Transient` fields (N+1 prevention) |
-| [api_export_architecture.md](api_export_architecture.md) | SQL Export API — `SqlBuilder`, `I18nExportService`, file download |
+| [dto_code_convention.md](../conventions/dto_code_convention.md) | DTO naming, inheritance hierarchy, field conventions |
+| [api_counting_architecture.md](../architecture/api_counting_architecture.md) | Count API (total) and Group API (grouped counts), `EntitySearchService`, `GroupQueryExecutor` |
+| [api_sorting_architecture.md](../architecture/api_sorting_architecture.md) | Dynamic sorting via enum, `CommonSpecification`, I18n sorting |
+| [load_method_pattern.md](../conventions/load_method_pattern.md) | Batch loading of `@Transient` fields (N+1 prevention) |
+| [api_export_architecture.md](../architecture/api_export_architecture.md) | SQL Export API — `SqlBuilder`, `I18nExportService`, file download |
+
+---
+
+## 0. Confirm the API scope with the user
+
+The template below covers **eight endpoints** (§1), but not every entity needs all of them.
+If the initial request does not explicitly list which APIs to create, **ask the user first** —
+present the menu and let them pick:
+
+| # | API | When it makes sense |
+|---|---|---|
+| 1 | Create (batch) | almost always |
+| 2 | Update (batch) | almost always |
+| 3 | Delete (batch) | almost always |
+| 4 | View (single) | almost always |
+| 5 | Search | when the entity is listed / filtered in the UI |
+| 6 | Count | companion of Search (total for pagination) |
+| 7 | Group | only when the entity has low-cardinality groupable fields (see [api_counting_architecture.md](../architecture/api_counting_architecture.md)) |
+| 8 | Export SQL | when data migration / backup between environments is needed |
+
+Then create files **only for the confirmed endpoints** — skip the sections for unselected APIs
+(request/response DTOs, controller template, service methods).
 
 ---
 
@@ -345,7 +367,7 @@ public class {Entity}CountController extends ApiController {
 }
 ```
 
-### 3.8 Export SQL Controller — see [api_export_architecture.md](api_export_architecture.md)
+### 3.8 Export SQL Controller — see [api_export_architecture.md](../architecture/api_export_architecture.md)
 
 Unlike other endpoints, export returns a **file download** (`ResponseEntity<byte[]>`), not a JSON response.
 
@@ -550,7 +572,7 @@ public class {Entity}SearchService extends EntitySearchService<
 - `groupByFields(search, groupFields)` — grouped count without pagination
 - `groupByFields(search, groupFields, sort, pagination)` — grouped count with sorting and pagination
 
-### 4.3 Export Service — SQL file generation — see [api_export_architecture.md](api_export_architecture.md)
+### 4.3 Export Service — SQL file generation — see [api_export_architecture.md](../architecture/api_export_architecture.md)
 
 Generates SQL `INSERT ... ON CONFLICT DO NOTHING` statements from JPA entities. Uses `SqlBuilder` (reflection-based) and `I18nExportService` for i18n + translations.
 
@@ -599,7 +621,7 @@ Two patterns:
 
 ## 5. DTO Conventions (summary)
 
-For full rules see [dto_code_convention.md](dto_code_convention.md).
+For full rules see [dto_code_convention.md](../conventions/dto_code_convention.md).
 
 ### Key Rules
 
@@ -652,7 +674,7 @@ Do not embed the target DTO on the source DTO, and do not load the association o
 1. Add a pointer mode `{Owner}2{Target}Mode` (`HIDE`, `SHORT`, `DETAILED`) on the target mode enum. It implements `MapperModePointer` and `point()` maps each value to the target mode.
 2. Inject the target mapper with `@MapperModePointerBinding(modes = {Owner}2{Target}Mode.class)`.
 3. In `map`, when `mapperContext.hasModeButNot({Owner}2{Target}Mode.HIDE)`: call `service.load{Field}(src)`, then `targetMapper.postpone(loaded, mapperContext.forkOnPoint(mapperContext.getModeOrUse({Owner}2{Target}Mode.SHORT)))`. `getModeOrUse` keeps `DETAILED` when the client asked for it and falls back to `SHORT`.
-4. In `beforeCollectionConversion`, the same check calls the collection overload of `load{Field}`, so a list is one query. See [load_method_pattern.md](load_method_pattern.md).
+4. In `beforeCollectionConversion`, the same check calls the collection overload of `load{Field}`, so a list is one query. See [load_method_pattern.md](../conventions/load_method_pattern.md).
 
 If the mode is absent, `hasModeButNot(HIDE)` is false: the response contains the id only.
 
@@ -716,7 +738,7 @@ public class {Entity}GroupRestDTOMapper
 
 ---
 
-## 7. Sorting — see [api_sorting_architecture.md](api_sorting_architecture.md)
+## 7. Sorting — see [api_sorting_architecture.md](../architecture/api_sorting_architecture.md)
 
 1. Create enum `{Entity}SortField` in `enums.sort` — pure names, no fieldPath. Do not include the primary key `id`
 2. Add `sortField` and `sortDirection` fields to `SearchRqDTOv1` (not SearchDTO)
@@ -728,7 +750,7 @@ public class {Entity}GroupRestDTOMapper
 
 ---
 
-## 8. Counting & Grouping — see [api_counting_architecture.md](api_counting_architecture.md)
+## 8. Counting & Grouping — see [api_counting_architecture.md](../architecture/api_counting_architecture.md)
 
 **Group API** (`/group`) — only for entities with low-cardinality groupable fields:
 
@@ -750,7 +772,7 @@ public class {Entity}GroupRestDTOMapper
 
 ---
 
-## 9. Load Methods — see [load_method_pattern.md](load_method_pattern.md)
+## 9. Load Methods — see [load_method_pattern.md](../conventions/load_method_pattern.md)
 
 Load methods populate `@Transient` fields on entities in batch (prevent N+1).
 
@@ -766,7 +788,7 @@ Load methods populate `@Transient` fields on entities in batch (prevent N+1).
 
 ---
 
-## 10. Export SQL — see [api_export_architecture.md](api_export_architecture.md)
+## 10. Export SQL — see [api_export_architecture.md](../architecture/api_export_architecture.md)
 
 Export generates a downloadable `.sql` file with `INSERT ... ON CONFLICT DO NOTHING` statements.
 
@@ -795,7 +817,7 @@ When creating a new settings API, verify:
 - [ ] Repository extending `CrudRepository` + `JpaSpecificationExecutor`
 - [ ] Sort field enum in `enums.sort` with all sortable fields
 - [ ] Group field enum in `enums.sort` with low-cardinality fields only
-- [ ] DTOs following [dto_code_convention.md](dto_code_convention.md)
+- [ ] DTOs following [dto_code_convention.md](../conventions/dto_code_convention.md)
 - [ ] Forward mapper with `beforeCollectionConversion` for load methods
 - [ ] Every reference field (`@RelatedObject` / FK to another object) is mapped through a show mode: id on the DTO, `postpone` into `relatedObjects` only when the mode is not `HIDE`
 - [ ] Reverse mappers for create/update/search

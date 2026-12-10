@@ -269,7 +269,7 @@ public class ResourceSearchRsDTO extends ResourceListRsDTO {
 
 ## 5. Group and Count API DTOs
 
-The endpoint taxonomy distinguishes two sibling APIs (see [api_counting_architecture.md](api_counting_architecture.md)):
+The endpoint taxonomy distinguishes two sibling APIs (see [api_counting_architecture.md](../architecture/api_counting_architecture.md)):
 
 * **Group API** (`/group`) — returns the number of records grouped by one or more fields (sortable, paginated rows)
 * **Count API** (`/count`) — returns the total number of records (a single scalar, no sort)

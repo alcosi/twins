@@ -4,10 +4,10 @@ Reference dictionary of the main domain entities in the Twins platform. For each
 
 Use this document alongside:
 
-- `docs/api_starter.md` — DTO / controller / service conventions for settings APIs
-- `docs/dto_code_convention.md` — DTO hierarchy and naming
-- `docs/entity_many_to_one_relations.md` — `*SpecOnly` / runtime field split
-- `docs/load_method_pattern.md` — batch-loading `@Transient` fields
+- `docs/flow/api_create_flow.md` — DTO / controller / service steps for settings APIs
+- `docs/conventions/dto_code_convention.md` — DTO hierarchy and naming
+- `docs/conventions/entity_code_convention.md` — `*SpecOnly` / runtime field split
+- `docs/conventions/load_method_pattern.md` — batch-loading `@Transient` fields
 
 ---
 

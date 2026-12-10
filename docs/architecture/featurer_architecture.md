@@ -1,12 +1,12 @@
-# Featurer Design Pattern
+# Featurer Architecture
 
 How to write and evolve featurers in Twins: the pluggable strategy components behind factories,
 conditioners, notificators, field typers, etc. Covers the registration/params machinery from the
 cambium framework and the batch-first processing contract used by the notificator family.
 
 ## Related documents
-* load_method_pattern.md — the `load*` bulk-load methods used by `beforeResolve` / `beforeCollect` preloads
-* entity_code_convention.md
+* [load_method_pattern.md](../conventions/load_method_pattern.md) — the `load*` bulk-load methods used by `beforeResolve` / `beforeCollect` preloads
+* [entity_code_convention.md](../conventions/entity_code_convention.md)
 
 ## What a featurer is
 
@@ -216,7 +216,7 @@ unchanged per-item method.
    `beforeCollect` and bulk-load it for the whole batch. Two preload styles:
    * **Load onto the entities** with a service `load*` method (`twinService.loadHead(batch.getTwins())`,
      `twinService.loadUser(...)`, `resourceService.loadIconResources(batch.getTwinClasses())`) — see
-     [load_method_pattern.md](load_method_pattern.md). Preferred when the relation is naturally a
+     [load_method_pattern.md](../conventions/load_method_pattern.md). Preferred when the relation is naturally a
      `@Transient` field of the entity; afterwards the per-item read is a plain getter.
    * **Local map** returned by one bulk query, used inside the overridden batch method only. Safe
      because it is a local variable on a stateless bean.
