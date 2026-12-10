@@ -415,9 +415,12 @@ Key differences from other controllers:
 
 ## 4. Service Layer
 
+Base-class contracts for every service kind (required overrides, hooks, reference
+implementations): [service_architecture.md](../architecture/service_architecture.md).
+
 ### 4.1 CRUD Service — extends `EntitySecureFindServiceImpl`
 
-This service handles create, update, delete, and entity lookup. It extends `TwinsEntitySecureFindService<E>` which extends `EntitySecureFindServiceImpl<E>`.
+This service handles create, update, delete, and entity lookup. It extends `TwinsEntitySecureFindService<E>` which extends `EntitySecureFindServiceImpl<E>`. Full base-class contract: [service_secure_find_architecture.md](../architecture/service_secure_find_architecture.md).
 
 ```java
 @Service
@@ -481,7 +484,7 @@ public class {Entity}Service extends TwinsEntitySecureFindService<{Entity}Entity
 
 ### 4.2 Search Service — extends `EntitySearchService`
 
-This service handles search, total count and grouping. It extends `EntitySearchService<S, E, SF, GF>` from the cambium framework.
+This service handles search, total count and grouping. It extends `EntitySearchService<S, E, SF, GF>` from the cambium framework. Full base-class contract: [service_search_architecture.md](../architecture/service_search_architecture.md).
 
 ```java
 @Service
@@ -572,7 +575,7 @@ public class {Entity}SearchService extends EntitySearchService<
 - `groupByFields(search, groupFields)` — grouped count without pagination
 - `groupByFields(search, groupFields, sort, pagination)` — grouped count with sorting and pagination
 
-### 4.3 Export Service — SQL file generation — see [api_export_architecture.md](../architecture/api_export_architecture.md)
+### 4.3 Export Service — SQL file generation — see [api_export_architecture.md](../architecture/api_export_architecture.md), [service_export_architecture.md](../architecture/service_export_architecture.md)
 
 Generates SQL `INSERT ... ON CONFLICT DO NOTHING` statements from JPA entities. Uses `SqlBuilder` (reflection-based) and `I18nExportService` for i18n + translations.
 
@@ -782,7 +785,7 @@ Load methods populate `@Transient` fields on entities in batch (prevent N+1).
 | B | Aggregation (count, sum) | Custom query + `getNeedLoad()` |
 | D | One-to-many collection | `EntitySecureFindServiceImpl.loadKit()` |
 
-**Placement**: load methods go in the service that owns the repository for the child entity, not the parent.
+**Placement**: load methods live in the service of the **parent** entity that holds the `@Transient` field (e.g. `twinClassService.loadPermissions(...)`), not in the target entity's service — the method delegates to the target service's generic `.load()` / `.loadKit()`. See [load_method_pattern.md](../conventions/load_method_pattern.md) § Load Method Placement.
 
 **Naming**: `load{FieldName}(Collection<E>)` + single-element overload via `Collections.singletonList()`.
 

@@ -9,7 +9,7 @@ checklists / critical rules that encode past review findings.
 | Folder | Contents |
 |---|---|
 | `conventions/` | Mandatory how-to-write-code rules (entities, DTOs, mappers, load methods, migrations) |
-| `architecture/` | How subsystems are designed (search/count/group, sorting, export, duplicate, configured search, featurers, faces, REST design) |
+| `architecture/` | How subsystems are designed (service base classes, search/count/group, sorting, export, duplicate, configured search, featurers, faces, REST design) |
 | `flow/` | Step-by-step workflows (API creation, entity change propagation, API/DTO changes → JIRA + FE handoff) |
 | `glossary.md`, `glossary/` | Domain entity reference |
 
@@ -97,6 +97,7 @@ controller/rest/{priv,pub,auth}  →  service/{domain}/  →  dao/{domain}/  →
 6. **Services** extend `EntitySecureFindServiceImpl<T>` overriding `entityRepository()`,
    `entityGetIdFunction()`, `isEntityReadDenied()`, `validateEntity()`; write operations are
    `@Transactional(rollbackFor = Throwable.class)`.
+   → [architecture/service_architecture.md](architecture/service_architecture.md)
 7. **Batch-first APIs**: create/update accept lists. `/count` = one number; `/group` = grouped
    rows (created only for low-cardinality groupable fields); both are siblings of `/search`,
    never nested under it. → [flow/api_create_flow.md](flow/api_create_flow.md), [architecture/api_counting_architecture.md](architecture/api_counting_architecture.md)
@@ -115,17 +116,18 @@ controller/rest/{priv,pub,auth}  →  service/{domain}/  →  dao/{domain}/  →
 
 | Task / keywords | Primary doc | Also relevant |
 |---|---|---|
+| New service: base-class choice & contract (CRUD / search / configured search / duplicate / export) | [architecture/service_architecture.md](architecture/service_architecture.md) | [conventions/load_method_pattern.md](conventions/load_method_pattern.md) |
 | New settings CRUD + search API — steps: confirm scope → files → controllers → services | [flow/api_create_flow.md](flow/api_create_flow.md) | [conventions/dto_code_convention.md](conventions/dto_code_convention.md) |
 | Entity: new FK / relation / `@Transient` field / `@ManyToOne` question, Lombok on entities | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) | [conventions/load_method_pattern.md](conventions/load_method_pattern.md) |
 | N+1, loading related data, new `load*` method, `LoadState` | [conventions/load_method_pattern.md](conventions/load_method_pattern.md) | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) |
 | DTO naming, hierarchy, bean validation, Rq/Rs shapes | [conventions/dto_code_convention.md](conventions/dto_code_convention.md) | [flow/api_create_flow.md](flow/api_create_flow.md) |
 | Mapper: new mapper, modes, `postpone` / relatedObjects, child collections | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) | [architecture/rest_api.md](architecture/rest_api.md) |
-| Search sorting: add a sort field, i18n sorting, `enums.sort` | [architecture/api_sorting_architecture.md](architecture/api_sorting_architecture.md) | [flow/api_create_flow.md](flow/api_create_flow.md) |
-| Total count (`/count`) or grouped counts (`/group`) API | [architecture/api_counting_architecture.md](architecture/api_counting_architecture.md) | [flow/api_create_flow.md](flow/api_create_flow.md) |
-| Configured search (`searchId`, `_search_predicate` tables, Finder/Sorter featurers) | [architecture/configured_search_architecture.md](architecture/configured_search_architecture.md) | [architecture/featurer_architecture.md](architecture/featurer_architecture.md) |
+| Search sorting: add a sort field, i18n sorting, `enums.sort` | [architecture/api_sorting_architecture.md](architecture/api_sorting_architecture.md) | [architecture/service_search_architecture.md](architecture/service_search_architecture.md); [flow/api_create_flow.md](flow/api_create_flow.md) |
+| Total count (`/count`) or grouped counts (`/group`) API | [architecture/api_counting_architecture.md](architecture/api_counting_architecture.md) | [architecture/service_search_architecture.md](architecture/service_search_architecture.md); [flow/api_create_flow.md](flow/api_create_flow.md) |
+| Configured search (`searchId`, `_search_predicate` tables, Finder/Sorter featurers) | [architecture/configured_search_architecture.md](architecture/configured_search_architecture.md) | [architecture/service_configured_search_architecture.md](architecture/service_configured_search_architecture.md); [architecture/featurer_architecture.md](architecture/featurer_architecture.md) |
 | New featurer type/implementation, featurer params, batch processing | [architecture/featurer_architecture.md](architecture/featurer_architecture.md) | [conventions/load_method_pattern.md](conventions/load_method_pattern.md) |
-| SQL export API (`/export/sql`, file download) | [architecture/api_export_architecture.md](architecture/api_export_architecture.md) | [flow/api_create_flow.md](flow/api_create_flow.md) |
-| Duplicate / clone entity API (`EntityDuplicateService`) | [architecture/api_duplicate_architecture.md](architecture/api_duplicate_architecture.md) | — |
+| SQL export API (`/export/sql`, file download) | [architecture/api_export_architecture.md](architecture/api_export_architecture.md) | [architecture/service_export_architecture.md](architecture/service_export_architecture.md); [flow/api_create_flow.md](flow/api_create_flow.md) |
+| Duplicate / clone entity API (`EntityDuplicateService`) | [architecture/api_duplicate_architecture.md](architecture/api_duplicate_architecture.md) | [architecture/service_duplicate_architecture.md](architecture/service_duplicate_architecture.md) |
 | DB trigger / trigger function in a migration (wrapper functions, `IMMUTABLE`) | [conventions/db_trigger_functions_convention.md](conventions/db_trigger_functions_convention.md) | — |
 | API versioning, smart endpoints, showModes, lazyRelations | [architecture/rest_api.md](architecture/rest_api.md) | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) |
 | Create/update an entity with i18n fields | [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) §6 |
@@ -146,7 +148,7 @@ the change is small (a one-field DTO addition must still follow `dto_code_conven
 | `controller/rest/**` — new/changed endpoints | [flow/api_create_flow.md](flow/api_create_flow.md) (endpoint set, permissions, templates) | [architecture/rest_api.md](architecture/rest_api.md); [flow/api_or_dto_changes_flow.md](flow/api_or_dto_changes_flow.md) after the change |
 | `dto/**` — any DTO (also `org.twins.face.dto/**`) | [conventions/dto_code_convention.md](conventions/dto_code_convention.md) | [architecture/rest_api.md](architecture/rest_api.md); [flow/api_or_dto_changes_flow.md](flow/api_or_dto_changes_flow.md) after the change |
 | `mappers/rest/**` — any mapper, modes, related objects | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) | [conventions/load_method_pattern.md](conventions/load_method_pattern.md) |
-| `service/**` — CRUD/search services, `load*` methods | [conventions/load_method_pattern.md](conventions/load_method_pattern.md), [flow/api_create_flow.md](flow/api_create_flow.md) §4 | [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) for i18n create/update |
+| `service/**` — CRUD/search services, `load*` methods | [architecture/service_architecture.md](architecture/service_architecture.md) (base-class routing), [conventions/load_method_pattern.md](conventions/load_method_pattern.md) | [flow/api_create_flow.md](flow/api_create_flow.md) §4; [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) for i18n create/update |
 | `dao/**` — entities, repositories | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) | [conventions/load_method_pattern.md](conventions/load_method_pattern.md); [flow/entity_changes_flow.md](flow/entity_changes_flow.md) for field add/remove/rename |
 | `dao/specifications/**` — Criteria API specs | [architecture/api_sorting_architecture.md](architecture/api_sorting_architecture.md) (`CommonSpecification`) | [architecture/api_counting_architecture.md](architecture/api_counting_architecture.md) |
 | `domain/**` — domain objects (searches, envelopes, duplicates) | [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) | [architecture/api_duplicate_architecture.md](architecture/api_duplicate_architecture.md) |
