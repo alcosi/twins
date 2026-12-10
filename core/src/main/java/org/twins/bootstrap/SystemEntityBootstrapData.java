@@ -605,11 +605,14 @@ public final class SystemEntityBootstrapData {
                 new SystemPermission(SystemIds.Permission.Storage.UPDATE, Permissions.STORAGE_UPDATE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001284"), "Storage update"), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001285"), "Storage update")),
 
                 // ─── 0064 WORKLOG ───
-                new SystemPermission(SystemIds.Permission.Worklog.MANAGE, Permissions.WORKLOG_MANAGE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000124c"), "Worklog manage permission"), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000124d"), "Worklog manage permission")),
-                new SystemPermission(SystemIds.Permission.Worklog.CREATE, Permissions.WORKLOG_CREATE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000124e"), "Worklog create"), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000124f"), "Worklog create")),
-                new SystemPermission(SystemIds.Permission.Worklog.VIEW, Permissions.WORKLOG_VIEW.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001250"), "Worklog view"), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001251"), "Worklog view")),
-                new SystemPermission(SystemIds.Permission.Worklog.UPDATE, Permissions.WORKLOG_UPDATE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001252"), "Worklog update"), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001253"), "Worklog update")),
-                new SystemPermission(SystemIds.Permission.Worklog.DELETE, Permissions.WORKLOG_DELETE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001254"), "Worklog delete"), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001255"), "Worklog delete"))
+                // i18n block 1286-128f: 124c-125f was already taken by sections 0058-0060 when the
+                // main merge brought this section in — moved to the next free block, see
+                // SystemEntityBootstrapDataTest#i18nIdsAreUniqueAcrossAllBootstrapDeclarations.
+                new SystemPermission(SystemIds.Permission.Worklog.MANAGE, Permissions.WORKLOG_MANAGE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001286"), "Worklog manage permission"), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001287"), "Worklog manage permission")),
+                new SystemPermission(SystemIds.Permission.Worklog.CREATE, Permissions.WORKLOG_CREATE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001288"), "Worklog create"), new I18n(UUID.fromString("00000000-0000-0000-0012-000000001289"), "Worklog create")),
+                new SystemPermission(SystemIds.Permission.Worklog.VIEW, Permissions.WORKLOG_VIEW.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000128a"), "Worklog view"), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000128b"), "Worklog view")),
+                new SystemPermission(SystemIds.Permission.Worklog.UPDATE, Permissions.WORKLOG_UPDATE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000128c"), "Worklog update"), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000128d"), "Worklog update")),
+                new SystemPermission(SystemIds.Permission.Worklog.DELETE, Permissions.WORKLOG_DELETE.name(), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000128e"), "Worklog delete"), new I18n(UUID.fromString("00000000-0000-0000-0012-00000000128f"), "Worklog delete"))
         );
         SYSTEM_TEMPLATE_TWINS = List.of(
                 new SystemTwin(

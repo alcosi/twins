@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.service.permission.Permissions;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.RecordComponent;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -59,6 +62,52 @@ class SystemEntityBootstrapDataTest {
             i18nIds.add(p.description().i18nId());
         });
         assertNoDuplicates(i18nIds, "permission name/description i18n id");
+    }
+
+    /**
+     * Whole-file guard: i18n ids must be unique across ALL bootstrap declarations, not just
+     * SYSTEM_PERMISSIONS. A duplicated i18n id — e.g. two permission sections picking the "next
+     * free" {@code 0012-*} block independently on parallel branches, as happened when the main
+     * merge brought in WORKLOG (0064) on top of TWIN LINK (0058) — makes the startup upsert
+     * flip-flop the shared i18n row between two different texts.
+     */
+    @Test
+    void i18nIdsAreUniqueAcrossAllBootstrapDeclarations() {
+        Set<UUID> seen = new HashSet<>();
+        for (Field field : SystemEntityBootstrapData.class.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            Object value;
+            try {
+                value = field.get(null);
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException("cannot read " + field.getName(), e);
+            }
+            collectI18nIds(value, seen, field.getName());
+        }
+    }
+
+    private void collectI18nIds(Object node, Set<UUID> seen, String where) {
+        if (node == null) return;
+        if (node instanceof SystemEntityBootstrapData.I18n i18n) {
+            assertTrue(seen.add(i18n.i18nId()),
+                    "duplicate i18n id in bootstrap declarations (conflicting use in " + where + "): " + i18n.i18nId());
+            return;
+        }
+        if (node instanceof Collection<?> collection) {
+            for (Object element : collection)
+                collectI18nIds(element, seen, where);
+            return;
+        }
+        if (node.getClass().isRecord())
+            for (RecordComponent component : node.getClass().getRecordComponents()) {
+                try {
+                    collectI18nIds(component.getAccessor().invoke(node), seen, where);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("cannot read component " + component.getName(), e);
+                }
+            }
+        // enums, strings, UUIDs and primitives carry no i18n — nothing to collect
     }
 
     /**
