@@ -117,10 +117,22 @@ public class MapUtils extends org.apache.commons.collections.MapUtils {
                 .allMatch(e -> e.getValue().equals(second.get(e.getKey())));
     }
 
-    public static <T, V> void safeAdd(Map<T, Set<V>> map, T key, V element) {
-        if (element == null || key == null || map == null)
-            return;
+    public static <T, V> Map<T, Set<V>> safeSetAdd(Map<T, Set<V>> map, T key, V element) {
+        if (element == null || key == null)
+            return null;
+        if (map == null)
+            map = new HashMap<>();
         map.computeIfAbsent(key, k -> new HashSet<>()).add(element);
+        return map;
+    }
+
+    public static <T, V> Map<T, V> safeAdd(Map<T, V> map, T key, V element) {
+        if (element == null || key == null)
+            return map;
+        if (map == null)
+            map = new HashMap<>();
+        map.putIfAbsent(key, element);
+        return map;
     }
 
     public static String canonical(Map<String, String> map) {

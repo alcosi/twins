@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.FaceDTOv1;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
@@ -43,6 +44,7 @@ public class FaceTC001DTOv1 extends FaceDTOv1 {
     public Boolean singleOptionSilentMode;
 
     @Schema(description = "options")
+    @RenderedConfig
     public List<FaceTC001OptionDTOv1> options;
 
     @Schema(description = "twin pointer validator rule id (mapped only in MANAGED face mode)")

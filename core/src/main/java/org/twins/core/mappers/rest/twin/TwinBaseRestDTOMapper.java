@@ -72,7 +72,7 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
                         .createdAt(src.getCreatedAt() != null ? src.getCreatedAt().toLocalDateTime() : null)
                         .worklogTotal(src.getWorklogTotal())
                         .pageFaceId(faceService.resolvePageFaceId(src))
-                        .breadCrumbsFaceId(faceService.resolveBreadCrumbsFaceId(src))
+                        .navbarFaceId(faceService.resolveNavbarFaceId(src))
                         .freeze(twinService.checkIsFreezeStatus(src));
             case SHORT ->
                 dst
@@ -115,10 +115,10 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
         if (mapperContext.hasModeButNot(FaceMode.Twin2FaceMode.HIDE)) {
             twinService.loadFaces(src);
             dst
-                    .breadCrumbsFaceId(faceService.resolveBreadCrumbsFaceId(src))
+                    .navbarFaceId(faceService.resolveNavbarFaceId(src))
                     .pageFaceId(faceService.resolvePageFaceId(src));
             faceRestDTOMapper.postpone(src.getPageFace(), mapperContext.forkOnPoint(FaceMode.Twin2FaceMode.SHORT));
-            faceRestDTOMapper.postpone(src.getBreadCrumbsFace(), mapperContext.forkOnPoint(FaceMode.Twin2FaceMode.SHORT));
+            faceRestDTOMapper.postpone(src.getNavbarFace(), mapperContext.forkOnPoint(FaceMode.Twin2FaceMode.SHORT));
         }
         if (mapperContext.hasModeButNot(DataListOptionMode.TwinFlavor2DataListOptionMode.HIDE)) {
             dst.flavorDataListOptionId(src.getFlavorDataListOptionId());

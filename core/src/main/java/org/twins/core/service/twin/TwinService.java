@@ -2771,11 +2771,11 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         twinflowTransitionService.loadValidTransitions(srcCollection);
     }
 
-    public void loadFaces(TwinEntity src) {
+    public void loadFaces(TwinEntity src) throws ServiceException {
         faceService.loadFaces(src);
     }
 
-    public void loadFaces(Collection<TwinEntity> srcCollection) {
+    public void loadFaces(Collection<TwinEntity> srcCollection) throws ServiceException {
         faceService.loadFaces(srcCollection);
     }
 }

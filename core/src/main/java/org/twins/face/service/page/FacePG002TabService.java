@@ -7,8 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.service.face.FaceService;
-import org.twins.core.service.face.FaceVariantsService;
+import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.dao.page.pg002.FacePG002TabEntity;
@@ -24,9 +23,8 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FacePG002TabService extends FaceVariantsService<FacePG002TabEntity> {
+public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEntity> {
     private final FacePG002TabRepository facePG002TabRepository;
-    private final FaceService faceService;
     private final ResourceService resourceService;
 
     @Override

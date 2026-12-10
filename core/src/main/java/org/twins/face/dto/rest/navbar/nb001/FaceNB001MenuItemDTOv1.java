@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.DTOExamples;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.permission.PermissionDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
@@ -41,6 +42,7 @@ public class FaceNB001MenuItemDTOv1 {
     public UUID parentFaceMenuItemId;
 
     @Schema(description = "children")
+    @RenderedConfig
     public List<FaceNB001MenuItemDTOv1> children;
 
     @Schema(description = "target twin id")
@@ -58,8 +60,8 @@ public class FaceNB001MenuItemDTOv1 {
     @Schema(description = "display order among siblings, smaller values are shown first")
     public Integer order;
 
-    @Schema(description = "parent navbar face id (mapped only in MANAGED face mode)")
-    public UUID faceId;
+    @Schema(description = "owning navbar config variant row id (mapped only in MANAGED face mode)")
+    public UUID faceNB001Id;
 
     @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")

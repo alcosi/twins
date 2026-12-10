@@ -49,7 +49,7 @@ Twins support hierarchies (parent-child via `headTwinId`) and multi-tenant owner
 - `assignerUserId` — FK to [User](user.md), assigned operator (optional)
 - `createdAt` — creation timestamp
 - `pageFaceId` — FK to Face, page-rendering layout
-- `breadCrumbsFaceId` — FK to Face, breadcrumbs layout
+- `navbarFaceId` — FK to Face, navbar (menu + breadcrumbs) layout
 - `headHierarchyCounterDirectChildren` — materialized count of direct children (generated column)
 
 ## Relations

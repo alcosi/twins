@@ -11,10 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
@@ -39,7 +36,9 @@ public class FaceNB001Controller extends ApiController {
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOConverter;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "faceNB001ViewV1", summary = "Returns NB001 navbar config")
+    @Operation(operationId = "faceNB001ViewV1", summary = "Returns NB001 navbar config (menu items via showFaceNB001MenuItemCollectionMode); " +
+            "when the twinId param is given, the breadcrumbs variant for that twin is also resolved " +
+            "(showFaceNB001BreadcrumbsCollectionMode) together with the active menu item")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "NB001 face config", content = {
                     @Content(mediaType = "application/json", schema =
@@ -48,13 +47,13 @@ public class FaceNB001Controller extends ApiController {
     @GetMapping(value = "/private/face/nb001/{faceId}/v1")
     public ResponseEntity<?> faceNB001ViewV1(
             @MapperContextBinding(roots = FaceNB001RestDTOMapper.class, response = FaceNB001ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId) {
+            @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
+            @Parameter(description = "current twin: enables breadcrumbs + active menu item resolution (also selects the navbar variant when several are configured)") @RequestParam(required = false) UUID twinId) {
         FaceNB001ViewRsDTOv1 rs = new FaceNB001ViewRsDTOv1();
         try {
-            FaceNB001Entity faceNB001Entity = faceNB001Service.findEntitySafe(faceId);
-            rs
-                    .setNavbar(faceNB001RestDTOMapper.convert(faceNB001Entity, mapperContext))
-                    .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
+            FaceNB001Entity faceNB001Entity = faceNB001Service.findSingleVariant(faceId, twinId);
+            rs.setNavbar(faceNB001RestDTOMapper.convert(faceNB001Entity, mapperContext));
+            rs.setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {
@@ -62,5 +61,4 @@ public class FaceNB001Controller extends ApiController {
         }
         return new ResponseEntity<>(rs, HttpStatus.OK);
     }
-
 }

@@ -73,7 +73,7 @@ public class TwinClassGroupRestDTOMapper extends RestSimpleDTOMapper<GroupResult
                 .setAssigneeRequired(entity.getAssigneeRequired())
                 .setUniqueName(entity.getUniqueName())
                 .setHasDynamicMarkers(entity.getHasDynamicMarkers())
-                .setBreadCrumbsFaceId(entity.getBreadCrumbsFaceId())
+                .setNavbarFaceId(entity.getNavbarFaceId())
                 .setPageFaceId(entity.getPageFaceId())
                 .setCount(src.getCount());
 
@@ -97,10 +97,10 @@ public class TwinClassGroupRestDTOMapper extends RestSimpleDTOMapper<GroupResult
         if (needLoad(mapperContext, FeaturerMode.TwinClass2FeaturerMode.HIDE, src, TwinClassGroupField.headHunterFeaturerId)) {
             featurerRestDTOMapper.postpone(entity.getHeadHunterFeaturerId(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(FeaturerMode.TwinClass2FeaturerMode.SHORT)));
         }
-        if (needLoad(mapperContext, FaceMode.TwinClassPage2FaceMode.HIDE, src, TwinClassGroupField.pageFaceId, TwinClassGroupField.breadCrumbsFaceId)) {
+        if (needLoad(mapperContext, FaceMode.TwinClassPage2FaceMode.HIDE, src, TwinClassGroupField.pageFaceId, TwinClassGroupField.navbarFaceId)) {
             twinClassService.loadFaces(entity);
             faceRestDTOMapper.postpone(entity.getPageFace(), mapperContext.forkOnPoint(FaceMode.TwinClassPage2FaceMode.SHORT));
-            faceRestDTOMapper.postpone(entity.getBreadCrumbsFace(), mapperContext.forkOnPoint(FaceMode.TwinClassPage2FaceMode.SHORT));
+            faceRestDTOMapper.postpone(entity.getNavbarFace(), mapperContext.forkOnPoint(FaceMode.TwinClassPage2FaceMode.SHORT));
         }
         if (needLoad(mapperContext, DataListMode.TwinClassMarker2DataListMode.HIDE, src, TwinClassGroupField.markerDataListId)) {
             twinClassService.loadMarkerDataList(entity);
@@ -141,7 +141,7 @@ public class TwinClassGroupRestDTOMapper extends RestSimpleDTOMapper<GroupResult
         if (needLoad(mapperContext, PermissionMode.TwinClass2PermissionMode.HIDE, someCount, TwinClassGroupField.viewPermissionId, TwinClassGroupField.createPermissionId)) {
             twinClassService.loadPermissions(entities);
         }
-        if (needLoad(mapperContext, FaceMode.TwinClassPage2FaceMode.HIDE, someCount, TwinClassGroupField.pageFaceId, TwinClassGroupField.breadCrumbsFaceId)) {
+        if (needLoad(mapperContext, FaceMode.TwinClassPage2FaceMode.HIDE, someCount, TwinClassGroupField.pageFaceId, TwinClassGroupField.navbarFaceId)) {
             twinClassService.loadFaces(entities);
         }
     }

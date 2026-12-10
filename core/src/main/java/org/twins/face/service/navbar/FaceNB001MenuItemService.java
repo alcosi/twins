@@ -4,19 +4,21 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.enums.consts.SystemIds;
+import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.twin.TwinSearchConfigService;
+import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemRepository;
+import org.twins.face.dao.navbar.nb001.FaceNB001Repository;
 
 import java.util.*;
 import java.util.function.Function;
@@ -25,8 +27,9 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB001MenuItemEntity> {
+public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001MenuItemEntity> {
     private final FaceNB001MenuItemRepository repository;
+    private final FaceNB001Repository faceNB001Repository;
     private final FaceService faceService;
     private final I18nService i18nService;
     private final PermissionService permissionService;
@@ -40,7 +43,16 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
     @Override
     public Function<FaceNB001MenuItemEntity, UUID> entityGetIdFunction() {
-        return FaceNB001MenuItemEntity::getFaceId;
+        return FaceNB001MenuItemEntity::getId;
+    }
+
+    /**
+     * All menu items of the given navbar variant row (face_nb001.id), ordered - the variant
+     * semantics of {@link org.twins.core.service.face.FaceVariantsService} for this nested config.
+     */
+    @Override
+    public List<FaceNB001MenuItemEntity> getVariants(UUID of) {
+        return repository.findByFaceNB001IdOrderByOrderAscKeyAsc(of);
     }
 
     @Override
@@ -50,8 +62,8 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
     @Override
     public boolean validateEntity(FaceNB001MenuItemEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
-        if (entity.getFaceId() == null)
-            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceId");
+        if (entity.getFaceNB001Id() == null)
+            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceNB001Id");
         if (entity.getKey() == null)
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty key");
         if (entity.getLabelI18nId() == null)
@@ -59,7 +71,11 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
         switch (entityValidateMode) {
             case beforeSave:
-                faceService.findEntitySafe(entity.getFaceId());
+                // the item belongs to a concrete navbar variant row; the face check goes through it
+                FaceNB001Entity ownerVariant = faceNB001Repository.findById(entity.getFaceNB001Id()).orElse(null);
+                if (ownerVariant == null)
+                    return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " owner faceNB001[" + entity.getFaceNB001Id() + "] not found");
+                faceService.findEntitySafe(ownerVariant.getFaceId());
                 i18nService.findEntitySafe(entity.getLabelI18nId());
                 if (entity.getDescriptionI18nId() != null)
                     i18nService.findEntitySafe(entity.getDescriptionI18nId());
@@ -71,24 +87,25 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
         return true;
     }
 
-    public void loadChilds(FaceNB001MenuItemEntity src) {
-        loadChilds(Collections.singletonList(src));
-    }
-
-    public List<FaceNB001MenuItemEntity> sorted(Iterable<FaceNB001MenuItemEntity> items) {
-        List<FaceNB001MenuItemEntity> list = new ArrayList<>();
-        items.forEach(list::add);
+    /** Menu items additionally tie-break on the business key when orders collide or are null. */
+    @Override
+    public List<FaceNB001MenuItemEntity> sort(Collection<FaceNB001MenuItemEntity> items) {
+        List<FaceNB001MenuItemEntity> list = new ArrayList<>(items);
         list.sort(Comparator
                 .comparing(FaceNB001MenuItemEntity::getOrder, Comparator.nullsLast(Integer::compareTo))
                 .thenComparing(FaceNB001MenuItemEntity::getKey, Comparator.nullsLast(String::compareTo)));
         return list;
     }
 
-    public void loadChilds(Collection<FaceNB001MenuItemEntity> srcList) {
+    public void loadChildren(FaceNB001MenuItemEntity src) {
+        loadChildren(Collections.singletonList(src));
+    }
+
+    public void loadChildren(Collection<FaceNB001MenuItemEntity> srcList) {
         loadKit(srcList,
                 FaceNB001MenuItemEntity::getId,
-                FaceNB001MenuItemEntity::getChilds,
-                FaceNB001MenuItemEntity::setChilds,
+                FaceNB001MenuItemEntity::getChildren,
+                FaceNB001MenuItemEntity::setChildren,
                 repository::findByParentFaceMenuItemIdInOrderByOrderAscKeyAsc,
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getParentFaceMenuItemId,
@@ -162,11 +179,11 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
         if (src.getCounter() != null
                 || src.getCounterTwinSearchId() != null
                 || !Boolean.TRUE.equals(src.getCounterAggregate())
-                || src.getChilds() == null)
+                || src.getChildren() == null)
             return;
         long sum = 0;
         boolean any = false;
-        for (FaceNB001MenuItemEntity child : src.getChilds()) {
+        for (FaceNB001MenuItemEntity child : src.getChildren()) {
             if (child.getCounter() != null) {
                 sum += child.getCounter();
                 any = true;

@@ -3,10 +3,12 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.cambium.common.util.MapUtils;
 import org.cambium.common.util.Ternary;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twin.TwinStatusSearchEntity;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -50,4 +52,23 @@ public class TwinStatusSearch extends EntitySearch<TwinStatusEntity> implements 
 
     private TwinStatusSearchEntity configuredSearch;
     private boolean emptySearch = false;
+
+    public TwinStatusSearch addTwinClassId(final UUID id, final boolean searchExtends, boolean exclude) {
+        if (exclude) {
+            twinClassIdExcludeMap = MapUtils.safeAdd(twinClassIdExcludeMap, id, searchExtends);
+        } else {
+            twinClassIdMap = MapUtils.safeAdd(twinClassIdMap, id, searchExtends);
+        }
+        return this;
+    }
+
+    public TwinStatusSearch addTwinClassId(final Collection<UUID> ids, final boolean searchExtends, boolean exclude) {
+        if (ids == null) {
+            return this;
+        }
+        for (UUID id : ids) {
+            addTwinClassId(id, searchExtends, exclude);
+        }
+        return this;
+    }
 }
