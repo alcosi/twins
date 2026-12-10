@@ -102,8 +102,8 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
         ServiceException ex = assertThrows(ServiceException.class,
                 () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
 
-        // addAttachments wraps any failure into ATTACHMENTS_NOT_VALID
-        assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
+        // ServiceException from the gate is rethrown as-is, not masked as ATTACHMENTS_NOT_VALID
+        assertEquals(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE.getCode(), ex.getErrorCode());
         verify(twinService).loadFieldEditability(ArgumentMatchers.<Collection<TwinEntity>>argThat(
                 twins -> twins.size() == 1 && twins.contains(twin)));
         verify(twinService).checkFieldEditable(eq(twin), eq(field));
@@ -129,6 +129,26 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
     }
 
     @Test
+    void systemInitializedFieldAttachment_skipsGate() throws Exception {
+        // Intended: factory filler output is a system write - the field editability gate
+        // must skip it (the transition/factory was already permission-checked as a whole)
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        TwinAttachmentEntity attachment = new TwinAttachmentEntity()
+                .setTwinId(twin.getId())
+                .setTwin(twin)
+                .setTwinClassFieldId(field.getId())
+                .setTwinClassField(field)
+                .setSystemInitialized(true);
+
+        ServiceException ex = assertThrows(ServiceException.class,
+                () -> attachmentService.addAttachments(List.of(attachment), new TwinChangesCollector()));
+
+        assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
+        verify(twinService, never()).loadFieldEditability(anyCollection());
+        verify(twinService, never()).checkFieldEditable(any(), any());
+    }
+
+    @Test
     void deleteFieldAttachment_deniedByFieldEditability_fails() throws Exception {
         TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
         TwinAttachmentEntity attachment = new TwinAttachmentEntity()
@@ -145,6 +165,21 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
                 () -> attachmentService.deleteAttachments(List.of(attachment), new TwinChangesCollector(false)));
 
         assertEquals(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void deleteFieldAttachment_unresolvableTwin_failsClosed() throws Exception {
+        // field-scoped attachment without twinId/twin can not be resolved -> the gate must fail
+        // closed instead of silently skipping the editability check
+        TwinAttachmentEntity attachment = new TwinAttachmentEntity()
+                .setId(UUID.randomUUID())
+                .setTwinClassFieldId(UUID.randomUUID());
+
+        ServiceException ex = assertThrows(ServiceException.class,
+                () -> attachmentService.deleteAttachments(List.of(attachment), new TwinChangesCollector(false)));
+
+        assertEquals(ErrorCodeTwins.ATTACHMENTS_NOT_VALID.getCode(), ex.getErrorCode());
+        verify(twinService, never()).checkFieldEditable(any(), any());
     }
 
     @Test

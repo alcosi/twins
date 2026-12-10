@@ -40,7 +40,6 @@ import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.util.*;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 import static org.cambium.common.util.InformationVolumeUtils.convertToGb;
@@ -140,9 +139,8 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         EntityCUD<TwinAttachmentEntity> generalCud = new EntityCUD<>();
         EntityCUD<TwinAttachmentEntity> commentCud = new EntityCUD<>();
         Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap = new HashMap<>();
+        bridgeUpdateListFieldIds(cud);
         splitAttachmentsByType(cud, generalCud, commentCud, fieldCudMap);
-
-        attachmentService.checkFieldsEditable(twin, fieldCudMap);
 
         TwinClassEntity twinClass = twin.getTwinClass();
         if (!generalCud.isEmpty()) {
@@ -154,7 +152,31 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         if (!fieldCudMap.isEmpty()) {
             validateFieldAttachmentsBatch(attachmentService.countByTwinAndFields(twin, fieldCudMap.keySet()), fieldCudMap, result);
         }
+        // the editability gate goes last: restriction problems are accumulated into result,
+        // while the gate throws on first denial
+        attachmentService.checkFieldsEditable(twin, fieldCudMap);
         return result;
+    }
+
+    /**
+     * AttachmentUpdateDTOv1 does not carry twinClassFieldId, so update-list items arrive without it
+     * and would be misclassified as general attachments (skipping field restrictions and the field
+     * editability gate). Bridge it from the db entities. Missing entities are skipped -
+     * validateTierQuotas already reported them.
+     */
+    private void bridgeUpdateListFieldIds(EntityCUD<TwinAttachmentEntity> cud) throws ServiceException {
+        List<TwinAttachmentEntity> updates = cud.getUpdateListSafe();
+        if (updates.isEmpty()) {
+            return;
+        }
+        attachmentService.loadDBEntity(cud);
+        Kit<TwinAttachmentEntity, UUID> existingEntities = new Kit<>(cud.getDbEntityListSafe(), TwinAttachmentEntity::getId);
+        for (TwinAttachmentEntity update : updates) {
+            TwinAttachmentEntity existingEntity = existingEntities.get(update.getId());
+            if (existingEntity != null) {
+                update.setTwinClassFieldId(existingEntity.getTwinClassFieldId());
+            }
+        }
     }
 
     /**
@@ -268,8 +290,10 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         if (CollectionUtils.isEmpty(updates) && CollectionUtils.isEmpty(creates))
             return;
 
-        List<UUID> updateIds = updates.stream().map(TwinAttachmentEntity::getId).collect(Collectors.toList());
-        Kit<TwinAttachmentEntity, UUID> existingEntities = attachmentService.findEntitiesSafe(updateIds);
+        // dbEntityList is the CUD-level cache: this method and classification bridges read db
+        // state from it instead of issuing their own findEntitiesSafe
+        attachmentService.loadDBEntity(cud);
+        Kit<TwinAttachmentEntity, UUID> existingEntities = new Kit<>(cud.getDbEntityListSafe(), TwinAttachmentEntity::getId);
 
         for (TwinAttachmentEntity update : updates) {
             TwinAttachmentEntity existingEntity = existingEntities.get(update.getId());

@@ -201,6 +201,11 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
                     return new ServiceException(ErrorCodeTwins.ATTACHMENTS_NOT_VALID);
                 });
             }
+        } catch (ServiceException se) {
+            // rejections (permission/field editability/quota) must keep their error code -
+            // do not mask them as ATTACHMENTS_NOT_VALID
+            log.warn("Unable to add attachments: {}", se.getMessage());
+            throw se;
         } catch (Throwable t) {
             log.error("Exception: ", t);
             throw new ServiceException(ErrorCodeTwins.ATTACHMENTS_NOT_VALID, "Unable to add attachments");
@@ -747,6 +752,10 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
      * must respect field editability (editPermissionId + action validation rules). Attachments
      * without twinClassFieldId are skipped. Bulk-safe: twinFieldEditability is loaded once
      * for all affected twins.
+     * <p>
+     * System writes (attachments marked systemInitialized by factory fillers) are skipped:
+     * the operation (transition/factory) was already permission-checked as a whole -
+     * same bypass as FieldTyper.updateRestricted does for field values (see 10902).
      */
     public void checkFieldFieldEditable(Collection<TwinAttachmentEntity> attachments) throws ServiceException {
         if (CollectionUtils.isEmpty(attachments)) {
@@ -754,6 +763,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         }
         List<TwinAttachmentEntity> fieldScoped = attachments.stream()
                 .filter(attachment -> attachment.getTwinClassFieldId() != null)
+                .filter(attachment -> !attachment.isSystemInitialized())
                 .toList();
         if (fieldScoped.isEmpty()) {
             return;
@@ -771,7 +781,9 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         twinService.loadFieldEditability(twins);
         for (TwinAttachmentEntity attachment : fieldScoped) {
             if (attachment.getTwin() == null || attachment.getTwinClassField() == null) {
-                continue;
+                // fail closed: an unresolvable field attachment must not skip the editability check
+                throw new ServiceException(ErrorCodeTwins.ATTACHMENTS_NOT_VALID,
+                        attachment.logShort() + " has no resolvable twin or twinClassField");
             }
             twinService.checkFieldEditable(attachment.getTwin(), attachment.getTwinClassField());
         }

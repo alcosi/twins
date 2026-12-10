@@ -2,6 +2,7 @@ package org.cambium.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
+import org.cambium.common.PublicCloneable;
 import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.DuplicateKeyMode;
@@ -15,6 +16,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.CrudRepository;
+import org.twins.core.domain.EntityCUD;
 import org.twins.core.domain.usage.Usage;
 import org.twins.core.domain.usage.UsageHolder;
 import org.twins.core.domain.usage.UsageType;
@@ -287,6 +289,44 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
                 EntitySmartService.ListFindMode.ifMissedThrows,
                 EntitySmartService.ReadPermissionCheckMode.none,
                 EntitySmartService.EntityValidateMode.none);
+    }
+
+    /**
+     * Loads db entities for the {@link EntityCUD#getUpdateListSafe() update list} (which usually holds
+     * client-provided deltas) into {@link EntityCUD#getDbEntityListSafe()}, skipping ids already
+     * present there. Incremental by design: every consumer of the db state calls it first, so the db
+     * is queried at most once per CUD instance (and served from the service cache, when on, beyond
+     * that). The CUD must hold this service's entity type.
+     */
+    @SuppressWarnings("unchecked")
+    public <E extends PublicCloneable<E>> void loadDBEntity(EntityCUD<E> cud) throws ServiceException {
+        if (cud == null) {
+            return;
+        }
+        List<E> updateList = cud.getUpdateListSafe();
+        if (updateList.isEmpty()) {
+            return;
+        }
+        Function<E, UUID> idFunction = (Function<E, UUID>) entityGetIdFunction();
+        List<E> dbEntityList = cud.getDbEntityListSafe();
+        Set<UUID> loadedIds = new HashSet<>();
+        for (E dbEntity : dbEntityList) {
+            loadedIds.add(idFunction.apply(dbEntity));
+        }
+        Set<UUID> missedIds = new LinkedHashSet<>();
+        for (E update : updateList) {
+            UUID id = idFunction.apply(update);
+            if (id != null && !loadedIds.contains(id)) {
+                missedIds.add(id);
+            }
+        }
+        if (missedIds.isEmpty()) {
+            return;
+        }
+        Kit<T, UUID> loaded = findEntitiesSafe(missedIds);
+        for (T entity : loaded.getCollection()) {
+            dbEntityList.add((E) entity);
+        }
     }
 
     public T checkEntityReadAllow(T entity) throws ServiceException {
