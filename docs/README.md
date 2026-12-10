@@ -133,6 +133,7 @@ controller/rest/{priv,pub,auth}  →  service/{domain}/  →  dao/{domain}/  →
 | Create/update an entity with i18n fields | [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) §6 |
 | TwinFaces backend: face components (NB/PG/BC/WT…), face config, variants, pointed configs | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) |
 | TWINFACES JIRA UI-element design system (UI element / UI pointer links) | [conventions/ui_element_design_system.md](conventions/ui_element_design_system.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) |
+| New permission, `@ProtectedBy`, `*_MANAGE` semantics, system user group grants (DOMAIN_ADMIN / viewer) | [conventions/permission_convention.md](conventions/permission_convention.md) | [architecture/service_architecture.md](architecture/service_architecture.md) |
 | Domain concepts & entity reference (Twin, TwinClass, Twinflow, …) | [glossary.md](glossary.md) | `glossary/entities/<entity>.md` |
 | Domain ↔ BusinessAccount ↔ User relationship model | [architecture/domain_business_account_user.md](architecture/domain_business_account_user.md) | [glossary.md](glossary.md) |
 | Entity field added/removed/renamed — propagation through layers | [flow/entity_changes_flow.md](flow/entity_changes_flow.md) | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) |
@@ -153,6 +154,7 @@ the change is small (a one-field DTO addition must still follow `dto_code_conven
 | `dao/specifications/**` — Criteria API specs | [architecture/api_sorting_architecture.md](architecture/api_sorting_architecture.md) (`CommonSpecification`) | [architecture/api_counting_architecture.md](architecture/api_counting_architecture.md) |
 | `domain/**` — domain objects (searches, envelopes, duplicates) | [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) | [architecture/api_duplicate_architecture.md](architecture/api_duplicate_architecture.md) |
 | `featurer/**` — featurer types/implementations | [architecture/featurer_architecture.md](architecture/featurer_architecture.md) | — |
+| `service/permission/**`, `enums/consts/SystemIds.java`, `bootstrap/**` — permissions, grants, system entities | [conventions/permission_convention.md](conventions/permission_convention.md) | — |
 | `db/migration_backlog/**` — SQL migrations | Golden rule #9 (above) | [conventions/db_trigger_functions_convention.md](conventions/db_trigger_functions_convention.md) for triggers |
 | `org.twins.face.**` — TwinFaces backend | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) | mapper/DTO conventions apply unchanged |
 | JIRA `TWINFACES` issues — UI design system | [conventions/ui_element_design_system.md](conventions/ui_element_design_system.md) | — |

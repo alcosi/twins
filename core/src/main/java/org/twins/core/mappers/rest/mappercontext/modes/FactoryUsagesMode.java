@@ -12,9 +12,9 @@ import org.twins.core.service.permission.Permissions;
 @FieldNameConstants(onlyExplicitlyIncluded = true)
 public enum FactoryUsagesMode implements MapperModePointer<UsagesMode> {
     @FieldNameConstants.Include HIDE(0),
-    @ProtectedBy({Permissions.FACTORY_MANAGE, Permissions.FACTORY_UPDATE})
+    @ProtectedBy(Permissions.FACTORY_UPDATE)
     @FieldNameConstants.Include SHORT(1),
-    @ProtectedBy({Permissions.FACTORY_MANAGE, Permissions.FACTORY_UPDATE})
+    @ProtectedBy(Permissions.FACTORY_UPDATE)
     @FieldNameConstants.Include DETAILED(2);
 
     final int priority;
