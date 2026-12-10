@@ -3,10 +3,11 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.cambium.common.date.DataDateRange;
 import org.cambium.common.date.DataTimeRange;
+import org.cambium.common.date.DateRange;
 import org.cambium.common.math.IntegerRange;
 import org.twins.core.dao.worklog.WorklogEntity;
+import org.twins.core.dao.worklog.WorklogSearchEntity;
 
 import java.util.Set;
 import java.util.UUID;
@@ -14,7 +15,7 @@ import java.util.UUID;
 @Data
 @Accessors(chain = true)
 @FieldNameConstants
-public class WorklogSearch extends EntitySearch<WorklogEntity> {
+public class WorklogSearch extends EntitySearch<WorklogEntity> implements ConfiguredSearchHolder<WorklogSearchEntity> {
     @SearchFilter
     private Set<UUID> idList;
 
@@ -47,11 +48,14 @@ public class WorklogSearch extends EntitySearch<WorklogEntity> {
 
     /** Business date the work was done. */
     @SearchFilter
-    private DataDateRange loggedAt;
+    private DateRange loggedAt;
 
     @SearchFilter
     private DataTimeRange changedAt;
 
     @SearchFilter
     private IntegerRange minutesSpent;
+
+    private WorklogSearchEntity configuredSearch;
+    private boolean emptySearch = false;
 }

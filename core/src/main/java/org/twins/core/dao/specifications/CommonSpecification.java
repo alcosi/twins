@@ -3,8 +3,8 @@ package org.twins.core.dao.specifications;
 import jakarta.persistence.criteria.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.Range;
-import org.cambium.common.date.DataDateRange;
 import org.cambium.common.date.DataTimeRange;
+import org.cambium.common.date.DateRange;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.math.LongRange;
@@ -456,7 +456,7 @@ public class CommonSpecification<T> extends AbstractSpecification<T> {
      * @return a JPA {@code Specification} matching entities where the field is between the
      * specified range, or an unconstrained {@code Specification} if {@code range} is null
      */
-    public static <T> Specification<T> checkFieldLocalDateBetween(final DataDateRange range, String... filedPath) {
+    public static <T> Specification<T> checkFieldLocalDateBetween(final DateRange range, String... filedPath) {
         if (range == null) return (root, query, cb) -> cb.conjunction();
         else return checkFieldLocalDateBetween(range.getFrom(), range.getTo(), filedPath);
     }

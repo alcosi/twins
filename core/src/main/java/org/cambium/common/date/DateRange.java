@@ -7,11 +7,11 @@ import java.time.LocalDate;
 
 @Data
 @Accessors(chain = true)
-public class DataDateRange {
+public class DateRange {
     private LocalDate from;
     private LocalDate to;
 
-    public DataDateRange copy() {
-        return new DataDateRange().setFrom(from).setTo(to);
+    public DateRange copy() {
+        return new DateRange().setFrom(from).setTo(to);
     }
 }

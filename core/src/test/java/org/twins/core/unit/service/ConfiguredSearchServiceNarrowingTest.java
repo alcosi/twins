@@ -1,6 +1,7 @@
 package org.twins.core.service;
 
 import org.cambium.common.date.DataTimeRange;
+import org.cambium.common.date.DateRange;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.math.LongRange;
 import org.cambium.common.util.Ternary;
@@ -14,8 +15,10 @@ import org.twins.core.service.twin.TwinSearchConfigService;
 import org.twins.core.service.twinclass.TwinClassSearchConfigService;
 import org.twins.core.service.twinclassfield.TwinClassFieldSearchConfigService;
 import org.twins.core.service.user.UserSearchConfigService;
+import org.twins.core.service.worklog.WorklogSearchConfigService;
 
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,6 +32,7 @@ class ConfiguredSearchServiceNarrowingTest extends BaseUnitTest {
     private final TwinClassFieldSearchConfigService fieldService = new TwinClassFieldSearchConfigService(null, null, null, null);
     private final UserSearchConfigService userService = new UserSearchConfigService(null, null, null, null);
     private final TwinSearchConfigService twinService = new TwinSearchConfigService(null, null, null, null, null, null, null);
+    private final WorklogSearchConfigService worklogService = new WorklogSearchConfigService(null, null, null, null);
 
     @Test
     void narrowsSetFieldsByIntersection() {
@@ -119,6 +123,32 @@ class ConfiguredSearchServiceNarrowingTest extends BaseUnitTest {
         fieldService.narrowSearch(fieldMain, fieldNarrow);
         assertEquals(5L, fieldMain.getOrderRange().getFrom());
         assertEquals(10L, fieldMain.getOrderRange().getTo());
+    }
+
+    @Test
+    void worklogDateRangesNarrow() {
+        // loggedAt: DataDateRange (date-only) — intersected like DataTimeRange; disjoint keeps main
+        LocalDate d1 = LocalDate.of(2024, 1, 1), d2 = LocalDate.of(2024, 1, 10), d3 = LocalDate.of(2024, 1, 20);
+        WorklogSearch main = new WorklogSearch().setLoggedAt(new DateRange().setFrom(d1).setTo(d3));
+        worklogService.narrowSearch(main, new WorklogSearch().setLoggedAt(new DateRange().setFrom(d2)));
+        assertEquals(d2, main.getLoggedAt().getFrom());
+        assertEquals(d3, main.getLoggedAt().getTo());
+
+        WorklogSearch disjoint = new WorklogSearch().setLoggedAt(new DateRange().setFrom(d1).setTo(d2));
+        worklogService.narrowSearch(disjoint, new WorklogSearch().setLoggedAt(new DateRange().setFrom(d3)));
+        assertEquals(d1, disjoint.getLoggedAt().getFrom());
+        assertEquals(d2, disjoint.getLoggedAt().getTo());
+
+        // every @SearchFilter field of WorklogSearch must be supported by the scan (no WARN skips)
+        WorklogSearch fullMain = new WorklogSearch();
+        WorklogSearch fullNarrow = new WorklogSearch()
+                .setMinutesSpent(new IntegerRange().setFrom(10).setTo(60))
+                .setChangedAt(new DataTimeRange().setFrom(Timestamp.valueOf("2024-01-01 00:00:00")))
+                .setDescriptionNotLikeList(new HashSet<>(Set.of("draft")));
+        worklogService.narrowSearch(fullMain, fullNarrow);
+        assertEquals(10, fullMain.getMinutesSpent().getFrom());
+        assertNotNull(fullMain.getChangedAt().getFrom());
+        assertEquals(Set.of("draft"), fullMain.getDescriptionNotLikeList());
     }
 
     @Test
