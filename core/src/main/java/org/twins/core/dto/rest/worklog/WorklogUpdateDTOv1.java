@@ -31,6 +31,6 @@ public class WorklogUpdateDTOv1 {
     @Schema(description = "work description; null = do not change")
     public String description;
 
-    @Schema(description = "reassign the log to another user; requires WORKLOG_MANAGE permission; null = do not change", example = DTOExamples.USER_ID)
+    @Schema(description = "reassign the log to another user; requires the WORKLOG_MANAGE permission or the WORKLOG_ADD_ALIEN twin action granted on the twin's class; null = do not change", example = DTOExamples.USER_ID)
     public UUID userId;
 }

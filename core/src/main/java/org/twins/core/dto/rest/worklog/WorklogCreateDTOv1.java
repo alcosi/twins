@@ -32,6 +32,6 @@ public class WorklogCreateDTOv1 {
     @Schema(description = "work description")
     public String description;
 
-    @Schema(description = "log time for another user; requires WORKLOG_MANAGE permission", example = DTOExamples.USER_ID)
+    @Schema(description = "log time for another user; requires the WORKLOG_MANAGE permission or the WORKLOG_ADD_ALIEN twin action granted on the twin's class; defaults to the current user", example = DTOExamples.USER_ID)
     public UUID userId;
 }
