@@ -2,6 +2,7 @@ package org.twins.core.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.date.DataTimeRange;
+import org.cambium.common.date.DateRange;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.math.LongRange;
@@ -288,7 +289,7 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
     // exclude=true fields — intersecting exclusions would drop them and widen the result), Ternary,
     // Map<UUID, Boolean> (flag-wise; exclude=true maps union keys), Map<UUID, Set<UUID>> link maps
     // (the mode is derived from the AnyOf/AllOf field name + the exclude attribute), range types
-    // (intersection: DataTimeRange, IntegerRange, LongRange), TwinFieldFilter (CNF clause append).
+    // (intersection: DataTimeRange, DateRange, IntegerRange, LongRange), TwinFieldFilter (CNF clause append).
     // An annotated field of any other type is skipped with a scan-time warning; a map with an
     // unresolvable value type fails the scan — silent narrowing skips resurface as FE-visible
     // "filter ignored" bugs, so they must stay loud.
@@ -326,6 +327,8 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
             return mapNarrowingFor(field, exclude);
         if (DataTimeRange.class.isAssignableFrom(type))
             return (main, narrow) -> writeField(field, main, RangeUtils.narrowDataTimeRange((DataTimeRange) readField(field, main), (DataTimeRange) readField(field, narrow)));
+        if (DateRange.class.isAssignableFrom(type))
+            return (main, narrow) -> writeField(field, main, RangeUtils.narrowDateRange((DateRange) readField(field, main), (DateRange) readField(field, narrow)));
         if (IntegerRange.class.isAssignableFrom(type))
             return (main, narrow) -> writeField(field, main, RangeUtils.narrowIntegerRange((IntegerRange) readField(field, main), (IntegerRange) readField(field, narrow)));
         if (LongRange.class.isAssignableFrom(type))
