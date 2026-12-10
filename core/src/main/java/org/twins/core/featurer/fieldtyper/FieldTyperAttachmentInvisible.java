@@ -37,7 +37,7 @@ public class FieldTyperAttachmentInvisible extends FieldTyperAttachment<FieldVal
      * this value.
      */
     @Override
-    public boolean isReadOnly(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
+    public boolean isImmutable(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
         return false;
     }
 

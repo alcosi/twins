@@ -2225,7 +2225,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                     fieldMap.put(field.getId(), true);
                     continue;
                 }
-                if (checkReadOnly && twinClassFieldService.readOnly(field)) {
+                if (checkReadOnly && twinClassFieldService.isImmutable(field)) {
                     fieldMap.put(field.getId(), false);
                     continue;
                 }
@@ -2296,7 +2296,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     public boolean isFieldImmutable(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
         loadFieldEditability(twin);
         if (twinClassField.isBaseField()) { // base fields is not loaded
-            return twinClassFieldService.readOnly(twinClassField);
+            return twinClassFieldService.isImmutable(twinClassField);
         } else if (twin.getTwinFieldEditability().get(twinClassField.getId()) == null) {
             log.warn("undetected editability for field {}", twinClassField.logNormal());
             return true;

@@ -154,7 +154,7 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
      * Override when the value is edited through a dedicated side channel instead of the fields api
      * (e.g. FieldTyperAttachmentInvisible is edited via the attachment api).
      */
-    public boolean isReadOnly(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
+    public boolean isImmutable(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
         return !canSerialize(twinClassFieldEntity);
     }
 

@@ -729,9 +729,9 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
      * about editability, not serialization: a non-serializable field may still be editable
      * through a side channel (e.g. invisible attachment fields via the attachment api).
      */
-    public boolean readOnly(TwinClassFieldEntity twinClassField) throws ServiceException {
+    public boolean isImmutable(TwinClassFieldEntity twinClassField) throws ServiceException {
         var fieldTyper = featurerService.getFeaturer(twinClassField.getFieldTyperFeaturerId(), FieldTyper.class);
-        return fieldTyper.isReadOnly(twinClassField);
+        return fieldTyper.isImmutable(twinClassField);
     }
 
     public String getDateFieldPattern(TwinClassFieldEntity twinClassField) throws ServiceException {

@@ -63,7 +63,7 @@ class TwinServiceIsFieldImmutableTest extends BaseUnitTest {
         // lenient: read-only / no-permission flows short-circuit before rules are loaded
         org.mockito.Mockito.lenient().doAnswer(invocation -> null)
                 .when(twinClassFieldService).loadTwinClassFieldActionValidationRules(anyCollection());
-        when(twinClassFieldService.readOnly(any())).thenReturn(false);
+        when(twinClassFieldService.isImmutable(any())).thenReturn(false);
     }
 
     @Test
@@ -75,7 +75,7 @@ class TwinServiceIsFieldImmutableTest extends BaseUnitTest {
 
     @Test
     void readOnlyField_immutable() throws Exception {
-        when(twinClassFieldService.readOnly(field)).thenReturn(true);
+        when(twinClassFieldService.isImmutable(field)).thenReturn(true);
 
         assertTrue(twinService.isFieldImmutable(twin, field));
         ServiceException ex = assertThrows(ServiceException.class,

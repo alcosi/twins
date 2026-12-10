@@ -56,7 +56,7 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
             // validation rules (loadFieldEditability), not from serializability.
             var classField = new TwinClassFieldEntity();
 
-            assertFalse(fieldTyper.isReadOnly(classField));
+            assertFalse(fieldTyper.isImmutable(classField));
         }
     }
 
