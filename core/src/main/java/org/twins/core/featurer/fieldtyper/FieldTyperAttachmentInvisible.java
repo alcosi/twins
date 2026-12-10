@@ -30,6 +30,17 @@ public class FieldTyperAttachmentInvisible extends FieldTyperAttachment<FieldVal
         return false;
     }
 
+    /**
+     * Not immutable: the value (field attachments) is edited through the attachment api,
+     * so editability is computed from editPermissionId + action validation rules like for
+     * any editable field. canSerialize stays false - the fields api still can not carry
+     * this value.
+     */
+    @Override
+    public boolean isImmutable(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
+        return false;
+    }
+
     @Deprecated
     @Override
     protected FieldValueInvisible deserializeValue(Properties properties, TwinField twinField) {
