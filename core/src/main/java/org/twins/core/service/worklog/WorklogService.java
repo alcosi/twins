@@ -10,6 +10,7 @@ import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.util.ChangesHelper;
+import org.cambium.common.util.ChangesHelperMulti;
 import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
@@ -99,17 +100,15 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
         worklogActionService.checkAllowed(currentKit.getList(), WorklogAction.EDIT);
 
         List<WorklogEntity> alienReassigned = new ArrayList<>();
-        List<WorklogEntity> toSave = new ArrayList<>();
+        ChangesHelperMulti<WorklogEntity> changes = new ChangesHelperMulti<>();
         Timestamp now = Timestamp.from(Instant.now());
         for (WorklogEntity update : updates) {
             WorklogEntity entity = currentKit.get(update.getId());
             ChangesHelper changesHelper = new ChangesHelper();
-            if (update.getMinutesSpent() != null && changesHelper.isChanged(WorklogEntity.Fields.minutesSpent, entity.getMinutesSpent(), update.getMinutesSpent()))
-                entity.setMinutesSpent(update.getMinutesSpent());
-            if (update.getLoggedAt() != null && changesHelper.isChanged(WorklogEntity.Fields.loggedAt, entity.getLoggedAt(), update.getLoggedAt()))
-                entity.setLoggedAt(update.getLoggedAt());
-            if (update.getDescription() != null && changesHelper.isChanged(WorklogEntity.Fields.description, entity.getDescription(), update.getDescription()))
-                entity.setDescription(update.getDescription());
+            updateEntityFieldByValueIfNotNull(update.getMinutesSpent(), entity, WorklogEntity::getMinutesSpent, WorklogEntity::setMinutesSpent, WorklogEntity.Fields.minutesSpent, changesHelper);
+            updateEntityFieldByValueIfNotNull(update.getLoggedAt(), entity, WorklogEntity::getLoggedAt, WorklogEntity::setLoggedAt, WorklogEntity.Fields.loggedAt, changesHelper);
+            updateEntityFieldByValueIfNotNull(update.getDescription(), entity, WorklogEntity::getDescription, WorklogEntity::setDescription, WorklogEntity.Fields.description, changesHelper);
+            // userId is applied manually: a change to another user triggers the alien-logging check below
             if (update.getUserId() != null && changesHelper.isChanged(WorklogEntity.Fields.userId, entity.getUserId(), update.getUserId())) {
                 entity.setUserId(update.getUserId());
                 if (!update.getUserId().equals(currentUserId))
@@ -117,7 +116,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
             }
             if (changesHelper.hasChanges()) {
                 entity.setChangedAt(now);
-                toSave.add(entity);
+                changes.add(entity, changesHelper);
             }
         }
         if (CollectionUtils.isNotEmpty(alienReassigned)) {
@@ -126,8 +125,7 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
                     alienReassigned.stream().map(WorklogEntity::getUserId).collect(Collectors.toSet()),
                     alienReassigned.stream().map(WorklogEntity::getTwin).filter(Objects::nonNull).distinct().toList());
         }
-        if (CollectionUtils.isNotEmpty(toSave))
-            saveSafe(toSave);
+        updateSafe(changes);
         return currentKit.getList();
     }
 
@@ -142,7 +140,8 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
             return;
         Kit<WorklogEntity, UUID> currentKit = findEntitiesSafe(worklogIds);
         worklogActionService.checkAllowed(currentKit.getList(), WorklogAction.DELETE);
-        deleteSafe(worklogIds);
+        // not deleteSafe(worklogIds): it would re-run findEntitiesSafe on the ids we already loaded
+        entitySmartService.deleteAllAndLog(currentKit.getIdSet(), entityRepository());
     }
 
     /**
@@ -226,14 +225,10 @@ public class WorklogService extends EntitySecureFindServiceImpl<WorklogEntity> {
 
     @Override
     public boolean validateEntity(WorklogEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
-        if (entity.getTwinId() == null || entity.getUserId() == null || entity.getAuthorUserId() == null) {
-            log.error("worklog[{}] twinId/userId/authorUserId are required", entity.getId());
-            return false;
-        }
-        if (entity.getMinutesSpent() == null || entity.getMinutesSpent() <= 0) {
-            log.error("worklog[{}] minutesSpent must be positive", entity.getId());
-            return false;
-        }
+        if (entity.getTwinId() == null || entity.getUserId() == null || entity.getAuthorUserId() == null)
+            return logErrorAndReturnFalse("worklog[" + entity.getId() + "] twinId/userId/authorUserId are required");
+        if (entity.getMinutesSpent() == null || entity.getMinutesSpent() <= 0)
+            return logErrorAndReturnFalse("worklog[" + entity.getId() + "] minutesSpent must be positive");
         return true;
     }
 }

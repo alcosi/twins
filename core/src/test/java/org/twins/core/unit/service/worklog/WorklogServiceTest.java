@@ -219,7 +219,7 @@ class WorklogServiceTest extends BaseUnitTest {
             assertNotNull(db.getChangedAt());
             assertEquals(1, result.size());
             verify(worklogActionService).checkAllowed(anyList(), eq(WorklogAction.EDIT));
-            verify(entitySmartService).saveAllAndLog(any(), eq(worklogRepository));
+            verify(entitySmartService).saveAllAndLogChanges(anyList(), eq(worklogRepository), any(StringBuilder.class));
         }
 
         @Test
@@ -231,7 +231,7 @@ class WorklogServiceTest extends BaseUnitTest {
             worklogService.updateWorklogs(List.of(update));
 
             assertNull(db.getChangedAt());
-            verify(entitySmartService, never()).saveAllAndLog(any(), any());
+            verify(entitySmartService, never()).saveAllAndLogChanges(any(), any(), any(StringBuilder.class));
         }
 
         @Test
@@ -246,7 +246,7 @@ class WorklogServiceTest extends BaseUnitTest {
                     () -> worklogService.updateWorklogs(List.of(update)));
 
             assertTrue(ex.getMessage().contains("EDIT"));
-            verify(entitySmartService, never()).saveAllAndLog(any(), any());
+            verify(entitySmartService, never()).saveAllAndLogChanges(any(), any(), any(StringBuilder.class));
         }
 
         @Test
@@ -268,7 +268,7 @@ class WorklogServiceTest extends BaseUnitTest {
                     () -> worklogService.updateWorklogs(List.of(update)));
 
             assertTrue(ex.getMessage().contains(TwinAction.WORKLOG_ADD_ALIEN.name()));
-            verify(entitySmartService, never()).saveAllAndLog(any(), any());
+            verify(entitySmartService, never()).saveAllAndLogChanges(any(), any(), any(StringBuilder.class));
         }
 
         @Test
@@ -288,7 +288,7 @@ class WorklogServiceTest extends BaseUnitTest {
             assertNotNull(db.getChangedAt());
             assertEquals(1, result.size());
             verify(twinActionService, never()).checkAllowed(anyList(), eq(TwinAction.WORKLOG_ADD_ALIEN));
-            verify(entitySmartService).saveAllAndLog(any(), eq(worklogRepository));
+            verify(entitySmartService).saveAllAndLogChanges(anyList(), eq(worklogRepository), any(StringBuilder.class));
         }
     }
 
