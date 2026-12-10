@@ -2161,7 +2161,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setTwinFieldEditability,
                 TwinClassFieldEntity::getEditPermissionId,
                 action,
-                true,   // checkReadOnly — read-only fields cannot be edited
+                true,   // checkImmutable — immutable fields cannot be edited
                 false); // skipBaseFields — base fields go through normal logic
     }
 
@@ -2176,7 +2176,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setTwinFieldViewability,
                 TwinClassFieldEntity::getViewPermissionId,
                 TwinClassFieldAction.VIEW,
-                false, // checkReadOnly — view is about permission/visibility, not editability
+                false, // checkImmutable — view is about permission/visibility, not editability
                 true); // skipBaseFields — "never filter base" rule
     }
 
@@ -2185,7 +2185,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
      * For every twin in the collection populates the supplied map (key = fieldId, value = accessible?)
      * with the following rules:
      * - if {@code skipBaseFields}: base fields are always accessible (true)
-     * - if {@code checkReadOnly}: read-only fields are never accessible (false)
+     * - if {@code checkImmutable}: immutable fields are never accessible (false)
      * - fields without a permission requirement: subject to validation rules only
      * - fields with a permission requirement: user must have it (globally or for the twin),
      * otherwise marked false without rule check
@@ -2200,7 +2200,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                                         BiConsumer<TwinEntity, Map<UUID, Boolean>> mapSetter,
                                         Function<TwinClassFieldEntity, UUID> permissionIdGetter,
                                         TwinClassFieldAction action,
-                                        boolean checkReadOnly,
+                                        boolean checkImmutable,
                                         boolean skipBaseFields) throws ServiceException {
         var needLoad = new KitGroupedObj<>(TwinEntity::getId, TwinEntity::getTwinClassId, TwinEntity::getTwinClass);
         for (var twin : collection) {
@@ -2225,7 +2225,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                     fieldMap.put(field.getId(), true);
                     continue;
                 }
-                if (checkReadOnly && twinClassFieldService.isImmutable(field)) {
+                if (checkImmutable && twinClassFieldService.isImmutable(field)) {
                     fieldMap.put(field.getId(), false);
                     continue;
                 }

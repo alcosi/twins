@@ -149,7 +149,7 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
     }
 
     /**
-     * Read-only fields can not be edited through ANY api and are always reported immutable
+     * Immutable fields can not be edited through ANY api and are always reported as such
      * (see TwinService.loadFieldEditability / isFieldImmutable). Defaults to {@code !canSerialize}.
      * Override when the value is edited through a dedicated side channel instead of the fields api
      * (e.g. FieldTyperAttachmentInvisible is edited via the attachment api).

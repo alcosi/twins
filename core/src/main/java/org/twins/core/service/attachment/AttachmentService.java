@@ -138,7 +138,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
                     .distinct()
                     .toList();
             twinActionService.checkAllowed(twins, TwinAction.ATTACHMENT_ADD);
-            checkFieldAttachmentActionAllowed(attachments);
+            checkFieldFieldEditable(attachments);
 
             try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
                 // todo somehow rewrite thread-local logic for api user to use scoped values
@@ -499,7 +499,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         storageService.detectStorage(attachmentEntityList);
         Kit<TwinAttachmentEntity, UUID> newAttachmentKit = new Kit<>(attachmentEntityList, TwinAttachmentEntity::getId);
         Kit<TwinAttachmentEntity, UUID> dbAttachmentKit = new Kit<>(twinAttachmentRepository.findByIdIn(newAttachmentKit.getIdSet()), TwinAttachmentEntity::getId);
-        checkFieldAttachmentActionAllowed(dbAttachmentKit.getCollection());
+        checkFieldFieldEditable(dbAttachmentKit.getCollection());
         TwinAttachmentEntity dbAttachmentEntity;
         for (TwinAttachmentEntity attachmentEntity : attachmentEntityList) {
             dbAttachmentEntity = dbAttachmentKit.get(attachmentEntity.getId());
@@ -597,7 +597,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
             return;
         loadTwin(attachmentDeleteList);
         // deleting a field attachment changes the field content, so field editability is required
-        checkFieldAttachmentActionAllowed(attachmentDeleteList);
+        checkFieldFieldEditable(attachmentDeleteList);
         loadAttachmentModifications(attachmentDeleteList);
         for (TwinAttachmentEntity attachmentEntity : attachmentDeleteList) {
             if (!attachmentActionService.isAllowed(attachmentEntity, TwinAttachmentAction.DELETE)) {// N+1
@@ -720,7 +720,35 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         fileService.tryDeleteFile(attachment.getStorageFileKey(), storage.getStoragerParams());
     }
 
-    private void checkFieldAttachmentActionAllowed(Collection<TwinAttachmentEntity> attachments) throws ServiceException {
+    /**
+     * Any field-scoped attachment change (create/update/delete) changes the field content,
+     * so it must respect field editability (editPermissionId + action validation rules).
+     */
+    public void checkFieldsEditable(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap) throws ServiceException {
+        if (fieldCudMap.isEmpty()) {
+            return;
+        }
+        List<TwinAttachmentEntity> fieldAttachments = new ArrayList<>();
+        for (EntityCUD<TwinAttachmentEntity> fieldCud : fieldCudMap.values()) {
+            fieldAttachments.addAll(fieldCud.getCreateListSafe());
+            fieldAttachments.addAll(fieldCud.getUpdateListSafe());
+            fieldAttachments.addAll(fieldCud.getDeleteListSafe());
+        }
+        for (TwinAttachmentEntity attachment : fieldAttachments) {
+            if (attachment.getTwin() == null) {
+                attachment.setTwin(twin);
+            }
+        }
+        checkFieldFieldEditable(fieldAttachments);
+    }
+
+    /**
+     * Field-scoped attachment changes (create/update/delete) change the field content, so they
+     * must respect field editability (editPermissionId + action validation rules). Attachments
+     * without twinClassFieldId are skipped. Bulk-safe: twinFieldEditability is loaded once
+     * for all affected twins.
+     */
+    public void checkFieldFieldEditable(Collection<TwinAttachmentEntity> attachments) throws ServiceException {
         if (CollectionUtils.isEmpty(attachments)) {
             return;
         }
@@ -748,5 +776,4 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
             twinService.checkFieldEditable(attachment.getTwin(), attachment.getTwinClassField());
         }
     }
-
 }

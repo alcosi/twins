@@ -142,7 +142,7 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap = new HashMap<>();
         splitAttachmentsByType(cud, generalCud, commentCud, fieldCudMap);
 
-        checkFieldsEditable(twin, fieldCudMap);
+        attachmentService.checkFieldsEditable(twin, fieldCudMap);
 
         TwinClassEntity twinClass = twin.getTwinClass();
         if (!generalCud.isEmpty()) {
@@ -187,22 +187,7 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         return result;
     }
 
-    /**
-     * Any field-scoped attachment change (create/update/delete) changes the field content,
-     * so it must respect field editability (editPermissionId + action validation rules).
-     */
-    private void checkFieldsEditable(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap) throws ServiceException {
-        if (fieldCudMap.isEmpty()) {
-            return;
-        }
-        // one bulk load fills twinFieldEditability (permission + action rules, batched per field);
-        // the per-field checks below then work from the in-memory map
-        twinService.loadFieldEditability(twin);
-        Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldCudMap.keySet());
-        for (TwinClassFieldEntity field : fieldsKit.getCollection()) {
-            twinService.checkFieldEditable(twin, field);
-        }
-    }
+
 
     public Map<UUID, TwinAttachmentRestrictionEntity> getRestrictionsFromFieldTyper(Set<UUID> fieldIds) throws ServiceException {
         Map<UUID, UUID> fieldToRestrictionMap = getRestrictionIdsFromFieldTyper(fieldIds);

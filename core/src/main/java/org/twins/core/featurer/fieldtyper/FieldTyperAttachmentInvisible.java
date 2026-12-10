@@ -31,7 +31,7 @@ public class FieldTyperAttachmentInvisible extends FieldTyperAttachment<FieldVal
     }
 
     /**
-     * Not read-only: the value (field attachments) is edited through the attachment api,
+     * Not immutable: the value (field attachments) is edited through the attachment api,
      * so editability is computed from editPermissionId + action validation rules like for
      * any editable field. canSerialize stays false - the fields api still can not carry
      * this value.

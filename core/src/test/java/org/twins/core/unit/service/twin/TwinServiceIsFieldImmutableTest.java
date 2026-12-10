@@ -74,7 +74,7 @@ class TwinServiceIsFieldImmutableTest extends BaseUnitTest {
     }
 
     @Test
-    void readOnlyField_immutable() throws Exception {
+    void immutableTyperField_immutable() throws Exception {
         when(twinClassFieldService.isImmutable(field)).thenReturn(true);
 
         assertTrue(twinService.isFieldImmutable(twin, field));

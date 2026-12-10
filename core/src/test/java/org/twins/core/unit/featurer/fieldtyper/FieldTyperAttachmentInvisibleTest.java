@@ -48,11 +48,11 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
     }
 
     @Nested
-    class IsReadOnly {
+    class IsImmutable {
 
         @Test
-        void isReadOnly_returnsFalse_despiteCanSerializeFalse() throws ServiceException {
-            // Intended: not read-only — editability must come from editPermissionId + action
+        void isImmutable_returnsFalse_despiteCanSerializeFalse() throws ServiceException {
+            // Intended: not immutable — editability must come from editPermissionId + action
             // validation rules (loadFieldEditability), not from serializability.
             var classField = new TwinClassFieldEntity();
 
