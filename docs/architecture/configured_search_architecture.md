@@ -27,8 +27,9 @@ The configured search itself is **not** a stored JSON of search criteria. It is 
 | data_list_option | `data_list_option_search` | `data_list_option_search_predicate` | DataListOptionFinder (TYPE_51) | DataListOptionSorter (TYPE_52) + force_sorting | |
 | twin_comment | `twin_comment_search` | `twin_comment_search_predicate` | CommentFinder (TYPE_59) | CommentSorter (TYPE_60) + force_sorting | |
 | twin_status | `twin_status_search` | `twin_status_search_predicate` | TwinStatusFinder (TYPE_61) | TwinStatusSorter (TYPE_62) + force_sorting | |
+| worklog | `worklog_search` | `worklog_search_predicate` | WorklogFinder (TYPE_12) | WorklogSorter (TYPE_14) + force_sorting | reuses freed low type slots (12 vacant, 14 ex WidgetAccessor) |
 
-Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..007`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
+Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..008`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
 
 ## Data model
 
@@ -126,7 +127,7 @@ Narrowing is a **restriction, never an extension** — the client can only shrin
   | `NoAllOf` (exclude, AND-ed keys) | narrow-only keys added | union, wildcard wins |
 
   Main-only keys always survive — a narrow must never drop a configured restriction.
-- Range fields (`DataTimeRange` — twin `createdAt`, comment `createdAt`/`updatedAt`; `IntegerRange` — twin class `twinCounterRange`; `LongRange` — twin class field `orderRange`): intersection (latest `from` / earliest `to` via `DateUtils.narrowDataTimeRange` / `RangeUtils.narrowIntegerRange` / `narrowLongRange`; disjoint ranges keep main, the same soft-conflict convention as `narrowSet`).
+- Range fields (`DataTimeRange` — twin `createdAt`, comment `createdAt`/`updatedAt`, worklog `changedAt`; `DateRange` — worklog `loggedAt`; `IntegerRange` — twin class `twinCounterRange`, worklog `minutesSpent`; `LongRange` — twin class field `orderRange`): intersection (latest `from` / earliest `to` via `DateUtils.narrowDataTimeRange` / `RangeUtils.narrowDateRange` / `narrowIntegerRange` / `narrowLongRange`; disjoint ranges keep main, the same soft-conflict convention as `narrowSet`).
 - `TwinFieldFilter` fields (twin `fieldsFilter`): narrow clauses are appended — CNF, AND over OR-clauses, so appending is a pure restriction.
 - Anything the scan cannot express: override `narrowSearchSpecific(mainSearch, narrowSearch)` in the config service (e.g. `UserSearchConfigService` narrows `childTwinSearches` there). Twin needs no hook — all its filter fields are annotated.
 

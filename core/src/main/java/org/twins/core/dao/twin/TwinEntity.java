@@ -184,6 +184,10 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @Column(name = "head_hierarchy_counter_direct_children", insertable = false, updatable = false)
     private Integer headHierarchyCounterDirectChildren;
 
+    /** Trigger-maintained total of minutes logged on this twin (see worklog table). Read-only for the app. */
+    @Column(name = "worklog_total", insertable = false, updatable = false)
+    private Long worklogTotal;
+
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.EAGER)

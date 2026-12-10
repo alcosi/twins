@@ -94,7 +94,9 @@ class TwinActionServiceLoadActionsSingleTest extends BaseUnitTest {
 
             twinActionService.loadActions(twinEntity);
 
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twinEntity.getActions().size());
+            Set<TwinAction> expected = EnumSet.allOf(TwinAction.class);
+            expected.removeIf(action -> !action.isDefaultAllow()); // deny-by-default actions are not granted without config
+            assertEquals(expected, twinEntity.getActions());
             assertTrue(twinEntity.getActions().contains(TwinAction.EDIT));
             assertTrue(twinEntity.getActions().contains(TwinAction.DELETE));
         }

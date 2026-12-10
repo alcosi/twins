@@ -31,7 +31,6 @@ import org.twins.core.service.twinvalidator.TwinValidatorService;
 import org.twins.core.service.twinvalidator.TwinValidatorSetService;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Lazy
 @Slf4j
@@ -163,9 +162,12 @@ public class TwinActionService {
 
     /**
      * This method loads available actions for each `TwinEntity` object from the provided `twinEntityList`.
-     * For each entity, it checks for permission-based and validator-based restrictions on actions.
-     * If no restrictions exist for an entity, it is assigned all possible actions.
-     * Otherwise, only actions that are not restricted by either permissions or validators are assigned.
+     * Every twin starts with {@code EnumSet.allOf(TwinAction)} (allow-by-default); the per-class loops
+     * then CUT actions from it: permission-based and validator-based restrictions, and — for actions
+     * with {@link TwinAction#isDefaultAllow()} == false — silent deny-by-default when the twin's class
+     * has no explicit config row (granted only when explicitly protected AND the check passes).
+     * Denials with a configured reason are recorded in `twin.actionsRestricted`; silent deny-by-default
+     * cuts are not (there is no config row to take an action_restriction_reason_id from).
      * The processing is grouped by the entity's class (`TwinClassEntity`).
      *
      * @param twinEntityList collection of `TwinEntity` objects for which actions need to be loaded.
@@ -185,22 +187,31 @@ public class TwinActionService {
         // Load class-protected actions for all involved classes
         loadClassProtectedActions(groupedByClass.getGroupingObjectMap().values());
 
-        // Map for storing restriction reasons by twinId and action (null = forbidden without reason, UUID = forbidden with reason)
-        Map<UUID, Map<TwinAction, UUID>> twinsActionsRestrictionReasons = new HashMap<>();
+        // Start allow-by-default for every twin; the loops below only CUT actions from this set
+        // (deny-by-default actions without class config are cut right in the loop, see TwinAction.isDefaultAllow)
+        for (TwinEntity twin : needLoad)
+            twin.setActions(EnumSet.allOf(TwinAction.class));
 
         for (Map.Entry<UUID, List<TwinEntity>> entry : groupedByClass.getGroupedMap().entrySet()) {
             TwinClassEntity twinClassEntity = groupedByClass.getGroupingObject(entry.getKey());
             // Check each possible action (TwinAction) for permission and validator protection
             for (TwinAction twinAction : TwinAction.values()) {
+                if (!isActionConfigured(twinClassEntity, twinAction)) {
+                    // No config row on the class (incl. inherited):
+                    // defaultAllow=true  → stays allowed (the initial allOf already covers it)
+                    // defaultAllow=false → deny-by-default: cut the action for all twins, silently
+                    //                      (no actionsRestricted entry — there is no config row
+                    //                      to take an action_restriction_reason_id from)
+                    if (!twinAction.isDefaultAllow())
+                        for (TwinEntity twin : entry.getValue())
+                            twin.getActions().remove(twinAction);
+                    continue;
+                }
                 // List of entities needing validator checks FOR THIS ACTION
-                List<TwinEntity> twinsNeedsValidatorCheck = checkPermissionRestrictions(
-                        entry.getValue(), twinClassEntity, twinAction, twinsActionsRestrictionReasons);
-                checkValidatorRestrictions(twinsNeedsValidatorCheck, twinClassEntity, twinAction, twinsActionsRestrictionReasons);
+                List<TwinEntity> twinsNeedsValidatorCheck = checkPermissionRestrictions(entry.getValue(), twinClassEntity, twinAction);
+                checkValidatorRestrictions(twinsNeedsValidatorCheck, twinClassEntity, twinAction);
             }
         }
-
-        // Set allowed actions for each TwinEntity based on permissions and validator results
-        needLoad.forEach(twin -> setActionsForTwin(twin, twinsActionsRestrictionReasons.get(twin.getId())));
     }
 
     /**
@@ -209,15 +220,13 @@ public class TwinActionService {
      * @param twins list of twins to check permissions for
      * @param twinClassEntity the twin class containing permission rules
      * @param twinAction the action to check
-     * @param twinsActionsRestrictionReasons map to store restriction reasons
      * @return list of twins that passed permission check and need validator validation
      * @throws ServiceException if permission check fails
      */
     private List<TwinEntity> checkPermissionRestrictions(
             List<TwinEntity> twins,
             TwinClassEntity twinClassEntity,
-            TwinAction twinAction,
-            Map<UUID, Map<TwinAction, UUID>> twinsActionsRestrictionReasons) throws ServiceException {
+            TwinAction twinAction) throws ServiceException {
         // Check if the action is protected by permissions
         TwinActionPermissionEntity permissionEntity = KitUtils.getOrNull(twinClassEntity.getActionsProtectedByPermission(), twinAction);
         if (permissionEntity == null) {
@@ -237,15 +246,10 @@ public class TwinActionService {
 
         // Loop through permission check keys and verify permission
         for (Map.Entry<PermissionService.PermissionDetectKey, List<TwinEntity>> keyEntry : permissionDetectKeys.entrySet()) {
-            // If the permission is denied for an action, mark the action as forbidden for those entities
+            // If the permission is denied for an action, restrict the action for those entities
             if (!permissionCheck.getOrDefault(keyEntry.getKey(), false)) {
-                for (TwinEntity twin : keyEntry.getValue()) {
-                    twinsActionsRestrictionReasons.computeIfAbsent(twin.getId(), k -> new HashMap<>());
-                    // Only set if not already set (permission priority over validator)
-                    if (!twinsActionsRestrictionReasons.get(twin.getId()).containsKey(twinAction)) {
-                        twinsActionsRestrictionReasons.get(twin.getId()).put(twinAction, permissionEntity.getActionRestrictionReasonId());
-                    }
-                }
+                for (TwinEntity twin : keyEntry.getValue())
+                    restrict(twin, twinAction, permissionEntity.getActionRestrictionReasonId());
             } else {
                 twinsNeedsValidatorCheck.addAll(keyEntry.getValue()); // If permission is granted, add to validator check list
             }
@@ -260,14 +264,12 @@ public class TwinActionService {
      * @param twins list of twins to validate
      * @param twinClassEntity the twin class containing validator rules
      * @param twinAction the action to check
-     * @param twinsActionsRestrictionReasons map to store/update restriction reasons
      * @throws ServiceException if validation fails
      */
     private void checkValidatorRestrictions(
             List<TwinEntity> twins,
             TwinClassEntity twinClassEntity,
-            TwinAction twinAction,
-            Map<UUID, Map<TwinAction, UUID>> twinsActionsRestrictionReasons) throws ServiceException {
+            TwinAction twinAction) throws ServiceException {
         if (CollectionUtils.isEmpty(twins) || KitUtils.isEmpty(twinClassEntity.getActionsProtectedByValidatorRules())) {
             return;
         }
@@ -289,49 +291,53 @@ public class TwinActionService {
         for (TwinEntity twin : twins) {
             ValidationResult result = results.get(twin.getId());
             if (result.isValid()) {
-                Map<TwinAction, UUID> restrictions = twinsActionsRestrictionReasons.get(twin.getId());
-                if (restrictions != null) {
-                    restrictions.remove(twinAction);
-                    if (restrictions.isEmpty()) {
-                        log.info("Action {} ALLOWED for {}", twinAction, twin.logShort());
-                        twinsActionsRestrictionReasons.remove(twin.getId());
-                    }
-                }
+                unrestrict(twin, twinAction);
             } else {
-                if (!twinsActionsRestrictionReasons.computeIfAbsent(twin.getId(), k -> new HashMap<>()).containsKey(twinAction)) {
+                if (twin.getActions().contains(twinAction)) {
                     log.info("Action {} RESTRICTED for {}, reason: {}", twinAction, twin.logShort(), restrictionReasonId);
-                    twinsActionsRestrictionReasons.get(twin.getId()).put(twinAction, restrictionReasonId);
+                    restrict(twin, twinAction, restrictionReasonId);
                 }
             }
         }
     }
 
     /**
-     * Sets allowed actions for a twin based on restriction reasons.
-     *
-     * @param twin the twin to set actions for
-     * @param restrictionReasons map of restricted actions with their reason IDs (null = no restrictions)
+     * Cuts the action from twin.actions and records the reason in twin.actionsRestricted.
+     * The reason is stored only when given (a config row exists) and only once per action —
+     * permission denial has priority over validator denial (permission check runs first).
      */
-    private void setActionsForTwin(TwinEntity twin, Map<TwinAction, UUID> restrictionReasons) {
-        // If no forbidden actions, add all possible actions
-        if (restrictionReasons == null || restrictionReasons.isEmpty()) {
-            twin.setActions(EnumSet.allOf(TwinAction.class));
+    private void restrict(TwinEntity twin, TwinAction action, UUID restrictionReasonId) {
+        twin.getActions().remove(action);
+        if (restrictionReasonId == null)
             return;
-        }
+        if (twin.getActionsRestricted() == null)
+            twin.setActionsRestricted(new HashMap<>());
+        twin.getActionsRestricted().putIfAbsent(action, restrictionReasonId);
+    }
 
-        // Add only those actions that are not in the restriction map
-        Set<TwinAction> allowedActions = EnumSet.allOf(TwinAction.class).stream()
-                .filter(action -> !restrictionReasons.containsKey(action))
-                .collect(Collectors.toSet());
-        twin.setActions(allowedActions);
-
-        // Only add to actionsRestricted if there's a reason
-        Map<TwinAction, UUID> actionsRestricted = restrictionReasons.entrySet().stream()
-                .filter(e -> e.getValue() != null)
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-        if (!actionsRestricted.isEmpty()) {
-            twin.setActionsRestricted(actionsRestricted);
+    /**
+     * Lifts the restriction for the action (validator passed). Normally a no-op: validator checks
+     * run only on permission-passed twins, which were never restricted for this action.
+     */
+    private void unrestrict(TwinEntity twin, TwinAction action) {
+        twin.getActions().add(action);
+        if (twin.getActionsRestricted() != null && twin.getActionsRestricted().remove(action) != null) {
+            log.info("Action {} ALLOWED for {}", action, twin.logShort());
+            if (twin.getActionsRestricted().isEmpty())
+                twin.setActionsRestricted(null); // keep the contract: null, not an empty map
         }
+    }
+
+    /**
+     * True when the action is explicitly protected on the twin's class (a twin_action_permission row
+     * or at least one twin_action_validator_rule row; inherited class config counts — the kits are
+     * loaded with inheritance by {@link #loadClassProtectedActions}). Matters only for
+     * deny-by-default actions ({@link TwinAction#isDefaultAllow()} == false).
+     */
+    private boolean isActionConfigured(TwinClassEntity twinClassEntity, TwinAction twinAction) {
+        return KitUtils.getOrNull(twinClassEntity.getActionsProtectedByPermission(), twinAction) != null
+                || KitUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules())
+                && CollectionUtils.isNotEmpty(twinClassEntity.getActionsProtectedByValidatorRules().getGrouped(twinAction));
     }
 
     public void checkAllowed(UUID twinId, TwinAction action) throws ServiceException {

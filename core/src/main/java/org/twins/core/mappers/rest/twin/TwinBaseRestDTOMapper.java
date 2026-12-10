@@ -70,6 +70,7 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
                         .ownerBusinessAccountId(src.getOwnerBusinessAccountId())
                         .ownerUserId(src.getOwnerUserId())
                         .createdAt(src.getCreatedAt() != null ? src.getCreatedAt().toLocalDateTime() : null)
+                        .worklogTotal(src.getWorklogTotal())
                         .pageFaceId(faceService.resolvePageFaceId(src))
                         .navbarFaceId(faceService.resolveNavbarFaceId(src))
                         .freeze(twinService.checkIsFreezeStatus(src));
