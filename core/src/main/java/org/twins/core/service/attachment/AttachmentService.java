@@ -596,6 +596,8 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         if (CollectionUtils.isEmpty(attachmentDeleteList))
             return;
         loadTwin(attachmentDeleteList);
+        // deleting a field attachment changes the field content, so field editability is required
+        checkFieldAttachmentActionAllowed(attachmentDeleteList);
         loadAttachmentModifications(attachmentDeleteList);
         for (TwinAttachmentEntity attachmentEntity : attachmentDeleteList) {
             if (!attachmentActionService.isAllowed(attachmentEntity, TwinAttachmentAction.DELETE)) {// N+1

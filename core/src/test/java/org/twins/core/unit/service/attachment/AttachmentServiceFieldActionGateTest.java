@@ -8,12 +8,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.twins.core.base.BaseUnitTest;
 import org.twins.core.dao.attachment.TwinAttachmentEntity;
+import org.twins.core.dao.attachment.TwinAttachmentModificationRepository;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.TwinChangesCollector;
+import org.twins.core.enums.attachment.TwinAttachmentAction;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.service.attachment.AttachmentActionService;
 import org.twins.core.service.attachment.AttachmentService;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.storage.StorageService;
@@ -25,8 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -43,6 +45,10 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
     @Mock
     private TwinClassFieldService twinClassFieldService;
     @Mock
+    private AttachmentActionService attachmentActionService;
+    @Mock
+    private TwinAttachmentModificationRepository twinAttachmentModificationRepository;
+    @Mock
     private ApiUser apiUser;
 
     @InjectMocks
@@ -53,17 +59,18 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
     @BeforeEach
     void setUp() throws Exception {
         twin = new TwinEntity().setId(UUID.randomUUID());
-        when(authService.getApiUser()).thenReturn(apiUser);
-        when(apiUser.getDomainId()).thenReturn(UUID.randomUUID());
-        when(apiUser.getBusinessAccountId()).thenReturn(UUID.randomUUID());
-        when(apiUser.getUserId()).thenReturn(UUID.randomUUID());
-        when(apiUser.getUser()).thenReturn(new UserEntity().setId(UUID.randomUUID()));
-        doNothing().when(twinActionService).checkAllowed(anyCollection(), any());
-        doAnswer(invocation -> null).when(storageService).detectStorage(anyCollection());
+        // lenient: addAttachments-flow stubs, gate/delete tests do not reach them
+        lenient().when(authService.getApiUser()).thenReturn(apiUser);
+        lenient().when(apiUser.getDomainId()).thenReturn(UUID.randomUUID());
+        lenient().when(apiUser.getBusinessAccountId()).thenReturn(UUID.randomUUID());
+        lenient().when(apiUser.getUserId()).thenReturn(UUID.randomUUID());
+        lenient().when(apiUser.getUser()).thenReturn(new UserEntity().setId(UUID.randomUUID()));
+        lenient().doNothing().when(twinActionService).checkAllowed(anyCollection(), any());
+        lenient().doAnswer(invocation -> null).when(storageService).detectStorage(anyCollection());
         doAnswer(invocation -> null).when(twinClassFieldService).load(anyCollection(), any(), any(), any());
         doAnswer(invocation -> null).when(twinService).load(anyCollection(), any(), any(), any());
         // lenient: skipped entirely for non-field-scoped attachments
-        org.mockito.Mockito.lenient().doNothing().when(twinService).loadFieldEditability(anyCollection());
+        lenient().doNothing().when(twinService).loadFieldEditability(anyCollection());
     }
 
     @Test
@@ -119,5 +126,43 @@ class AttachmentServiceFieldActionGateTest extends BaseUnitTest {
         verify(twinService).loadFieldEditability(ArgumentMatchers.<Collection<TwinEntity>>argThat(
                 twins -> twins.size() == 1 && twins.contains(twin)));
         verify(twinService).checkFieldEditable(eq(twin), eq(field));
+    }
+
+    @Test
+    void deleteFieldAttachment_deniedByFieldEditability_fails() throws Exception {
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        TwinAttachmentEntity attachment = new TwinAttachmentEntity()
+                .setId(UUID.randomUUID())
+                .setTwinId(twin.getId())
+                .setTwin(twin)
+                .setTwinClassFieldId(field.getId())
+                .setTwinClassField(field);
+
+        doThrow(new ServiceException(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE, "immutable"))
+                .when(twinService).checkFieldEditable(eq(twin), eq(field));
+
+        ServiceException ex = assertThrows(ServiceException.class,
+                () -> attachmentService.deleteAttachments(List.of(attachment), new TwinChangesCollector(false)));
+
+        assertEquals(ErrorCodeTwins.TWIN_FIELD_IMMUTABLE.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void deleteFieldAttachment_editable_deleted() throws Exception {
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        TwinAttachmentEntity attachment = new TwinAttachmentEntity()
+                .setId(UUID.randomUUID())
+                .setTwinId(twin.getId())
+                .setTwin(twin)
+                .setTwinClassFieldId(field.getId())
+                .setTwinClassField(field);
+        when(attachmentActionService.isAllowed(attachment, TwinAttachmentAction.DELETE)).thenReturn(true);
+        when(twinAttachmentModificationRepository.findAllByTwinAttachmentIdIn(anyCollection())).thenReturn(List.of());
+
+        TwinChangesCollector collector = new TwinChangesCollector(false);
+        attachmentService.deleteAttachments(List.of(attachment), collector);
+
+        verify(twinService).checkFieldEditable(eq(twin), eq(field));
+        assertTrue(collector.hasChanges());
     }
 }

@@ -188,32 +188,18 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
     }
 
     /**
-     * Field-scoped attachment creates/updates must respect field editability
-     * (editPermissionId + action validation rules). Delete-only operations are not gated.
+     * Any field-scoped attachment change (create/update/delete) changes the field content,
+     * so it must respect field editability (editPermissionId + action validation rules).
      */
     private void checkFieldsEditable(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap) throws ServiceException {
         if (fieldCudMap.isEmpty()) {
             return;
         }
-        Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldCudMap.keySet());
-        List<TwinClassFieldEntity> writableFields = new ArrayList<>();
-        for (var entry : fieldCudMap.entrySet()) {
-            EntityCUD<TwinAttachmentEntity> fieldCud = entry.getValue();
-            if (CollectionUtils.isEmpty(fieldCud.getCreateList()) && CollectionUtils.isEmpty(fieldCud.getUpdateList())) {
-                continue;
-            }
-            TwinClassFieldEntity field = fieldsKit.get(entry.getKey());
-            if (field != null) {
-                writableFields.add(field);
-            }
-        }
-        if (writableFields.isEmpty()) {
-            return;
-        }
         // one bulk load fills twinFieldEditability (permission + action rules, batched per field);
-        // the per-field check below then works from the in-memory map
+        // the per-field checks below then work from the in-memory map
         twinService.loadFieldEditability(twin);
-        for (TwinClassFieldEntity field : writableFields) {
+        Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldCudMap.keySet());
+        for (TwinClassFieldEntity field : fieldsKit.getCollection()) {
             twinService.checkFieldEditable(twin, field);
         }
     }
