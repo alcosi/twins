@@ -113,7 +113,10 @@ public class FillerFieldMathDifferenceFromContextField extends FillerFieldLookup
                 log.warn("Negative result detected, skipping difference");
                 throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "negative difference result");
             }
-            factoryItem.getOutput().addField(minuedFieldValueText.setValue(BigDecimalUtil.getProcessedString(difference)));
+            // clone: minuend may be the dbTwin fieldValuesKit entry; in-place setValue would make
+            // dropUnchangedFields see identical old/new and silently drop the write
+            FieldValueText result = (FieldValueText) minuedFieldValueText.clone();
+            factoryItem.getOutput().addField(result.setValue(BigDecimalUtil.getProcessedString(difference)));
         } else {
             log.warn("Incorrect result detected, skipping difference");
             throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "minuendTwinClassField[" + paramMinuendTwinClassFieldId + "] is not instance of text field and can not be converted to number");

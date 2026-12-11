@@ -5,9 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.twins.core.base.BaseUnitTest;
 import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.factory.FactoryItem;
 import org.twins.core.domain.twinoperation.TwinUpdate;
+import org.twins.core.enums.status.StatusType;
 import org.twins.core.featurer.factory.lookuper.FieldLookuperFromItemOutputFieldsAndDbTwinFields;
 import org.twins.core.featurer.fieldtyper.value.FieldValueText;
 import org.twins.core.service.twin.TwinService;
@@ -17,12 +19,14 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Contract: operation fields first, then the persisted twin's db fields via
+ * Contract: filled operation fields first, then the persisted twin's db fields via
  * {@link TwinUpdate#getDbTwinEntity()} — the REST-update stub (update entity) is never
  * wrapped, so the shared field rows' owner back-reference stays on the loaded twin
  * (doc backlog/152 §4).
@@ -67,7 +71,7 @@ class FieldLookuperFromItemOutputFieldsAndDbTwinFieldsTest extends BaseUnitTest 
 
         assertSame(expected, value);
         verify(twinService).getTwinFieldValue(dbTwin, field);
-        verify(twinService, never()).getTwinFieldValue(stub, field);
+        verify(twinService, never()).getTwinFieldValue(same(stub), any(TwinClassFieldEntity.class));
     }
 
     @Test
@@ -82,6 +86,33 @@ class FieldLookuperFromItemOutputFieldsAndDbTwinFieldsTest extends BaseUnitTest 
 
         assertSame(operationValue, value);
         verify(twinService, never()).getTwinFieldValue(dbTwin, field);
+    }
+
+    @Test
+    void emptyOperationValue_fallsThroughToDb() throws Exception {
+        var field = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        var update = update(new TwinEntity().setId(UUID.randomUUID()));
+        update.addField(new FieldValueText(field)); // present but empty — not filled
+        var item = item(update);
+        var expected = new FieldValueText(field).setValue("7");
+
+        when(twinService.getTwinFieldValue(dbTwin, field)).thenReturn(expected);
+
+        assertSame(expected, lookuper.lookupFieldValueOrNull(item, field));
+    }
+
+    @Test
+    void twinUpdateWithoutDbTwin_returnsNull_neverReadsStub() throws Exception {
+        var field = new TwinClassFieldEntity().setId(UUID.randomUUID());
+        var stub = new TwinEntity()
+                .setId(UUID.randomUUID())
+                .setTwinStatus(new TwinStatusEntity().setType(StatusType.BASIC));
+        var update = new TwinUpdate();
+        update.setTwinEntity(stub);
+        // no setDbTwinEntity — getTwin() is null; must not fall back to stub
+
+        assertNull(lookuper.lookupFieldValueOrNull(item(update), field));
+        verify(twinService, never()).getTwinFieldValue(any(TwinEntity.class), any(TwinClassFieldEntity.class));
     }
 
     @Test

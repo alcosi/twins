@@ -28,6 +28,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -217,6 +218,26 @@ class FillerFieldMathDifferenceFromContextFieldTest extends BaseUnitTest {
             var result = (FieldValueText) factoryItem.getOutput().getField(MINUEND_FIELD_ID);
             assertEquals(new BigDecimal("7"), new BigDecimal(result.getValue()));
             verify(twinService).getTwinFieldValue(dbTwin, fieldEntity);
+        }
+
+        @Test
+        void fill_update_minuendFromDb_clonesBeforeWrite_keepsCachedDbValue() throws Exception {
+            var dbTwin = Mockito.mock(TwinEntity.class);
+            var output = updateOperation(dbTwin);
+            var factoryItem = new FactoryItem().setOutput(output);
+            var subtrahend = new FieldValueText(field(SUBTRAHEND_FIELD_ID)).setValue("3");
+            var fieldEntity = field(MINUEND_FIELD_ID);
+            var cachedDbValue = new FieldValueText(fieldEntity).setValue("10"); // as if from fieldValuesKit
+            when(twinClassFieldService.findEntitySafe(MINUEND_FIELD_ID)).thenReturn(fieldEntity);
+            when(fieldLookupers.getNearestByType(FieldLookupers.Type.fromItemOutputFieldsAndDbTwinFields)).thenReturn(dbTwinLookuper);
+            when(twinService.getTwinFieldValue(dbTwin, fieldEntity)).thenReturn(cachedDbValue);
+
+            filler.fill(propsWithMinuendLookuper("fromItemOutputFieldsAndDbTwinFields"), factoryItem, null, subtrahend);
+
+            var result = (FieldValueText) factoryItem.getOutput().getField(MINUEND_FIELD_ID);
+            assertEquals(new BigDecimal("7"), new BigDecimal(result.getValue()));
+            assertEquals("10", cachedDbValue.getValue()); // kit entry must stay for dropUnchangedFields
+            assertNotSame(cachedDbValue, result);
         }
 
         @Test

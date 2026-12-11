@@ -97,7 +97,10 @@ public class FillerFieldMathSumFromContextField extends FillerFieldLookup {
                 log.warn("Negative result detected, skipping sum");
                 throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "negative sum result");
             }
-            factoryItem.getOutput().addField(augendFieldValueText.setValue(BigDecimalUtil.getProcessedString(sum)));
+            // clone: augend may be the dbTwin fieldValuesKit entry; in-place setValue would make
+            // dropUnchangedFields see identical old/new and silently drop the write
+            FieldValueText result = (FieldValueText) augendFieldValueText.clone();
+            factoryItem.getOutput().addField(result.setValue(BigDecimalUtil.getProcessedString(sum)));
         } else {
             log.warn("Incorrect result detected, skipping sum");
             throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "augendTwinClassField[" + paramAugendTwinClassFieldId + "] is not instance of text field and can not be converted to number");

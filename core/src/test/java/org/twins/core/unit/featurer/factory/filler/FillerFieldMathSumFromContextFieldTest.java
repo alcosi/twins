@@ -28,6 +28,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -222,6 +223,26 @@ class FillerFieldMathSumFromContextFieldTest extends BaseUnitTest {
             var result = (FieldValueText) factoryItem.getOutput().getField(AUGEND_FIELD_ID);
             assertEquals(new BigDecimal("7"), new BigDecimal(result.getValue()));
             verify(twinService).getTwinFieldValue(dbTwin, fieldEntity);
+        }
+
+        @Test
+        void fill_update_augendFromDb_clonesBeforeWrite_keepsCachedDbValue() throws Exception {
+            var dbTwin = Mockito.mock(TwinEntity.class);
+            var output = updateOperation(dbTwin);
+            var factoryItem = new FactoryItem().setOutput(output);
+            var addend = new FieldValueText(field(ADDEND_FIELD_ID)).setValue("3");
+            var fieldEntity = field(AUGEND_FIELD_ID);
+            var cachedDbValue = new FieldValueText(fieldEntity).setValue("4"); // as if from fieldValuesKit
+            when(twinClassFieldService.findEntitySafe(AUGEND_FIELD_ID)).thenReturn(fieldEntity);
+            when(fieldLookupers.getNearestByType(FieldLookupers.Type.fromItemOutputFieldsAndDbTwinFields)).thenReturn(dbTwinLookuper);
+            when(twinService.getTwinFieldValue(dbTwin, fieldEntity)).thenReturn(cachedDbValue);
+
+            filler.fill(propsWithAugendLookuper("fromItemOutputFieldsAndDbTwinFields"), factoryItem, null, addend);
+
+            var result = (FieldValueText) factoryItem.getOutput().getField(AUGEND_FIELD_ID);
+            assertEquals(new BigDecimal("7"), new BigDecimal(result.getValue()));
+            assertEquals("4", cachedDbValue.getValue()); // kit entry must stay for dropUnchangedFields
+            assertNotSame(cachedDbValue, result);
         }
 
         @Test
