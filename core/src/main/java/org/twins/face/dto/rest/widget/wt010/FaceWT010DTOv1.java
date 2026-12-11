@@ -3,6 +3,8 @@ package org.twins.face.dto.rest.widget.wt010;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.Map;
@@ -30,4 +32,8 @@ public class FaceWT010DTOv1 extends FaceWidgetDTOv1 {
 
     @Schema(description = "icon url")
     public String iconUrl;
+
+    @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
+    public UUID iconResourceId;
 }

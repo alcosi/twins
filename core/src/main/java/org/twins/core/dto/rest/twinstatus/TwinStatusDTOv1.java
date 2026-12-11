@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.core.dto.rest.twinclass.TwinClassDTOv1;
 import org.twins.core.enums.status.StatusType;
 
@@ -31,6 +32,14 @@ public class TwinStatusDTOv1 {
 
     @Schema(description = "Icon light uri")
     public String iconLight;
+
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconLightResource")
+    @Schema(description = "icon light resource id (MANAGED mode only)")
+    public UUID iconLightResourceId;
+
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconDarkResource")
+    @Schema(description = "icon dark resource id (MANAGED mode only)")
+    public UUID iconDarkResourceId;
 
     @Schema(description = "background color hex", example = DTOExamples.COLOR_HEX)
     public String backgroundColor;

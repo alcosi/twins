@@ -22,10 +22,13 @@ import org.twins.core.dao.twinclass.*;
 import org.twins.core.dao.twinflow.TwinflowSchemaEntity;
 import org.twins.core.dao.twinflow.TwinflowSchemaRepository;
 import org.twins.core.dao.user.UserEntity;
+import org.twins.core.dao.user.UserGroupEntity;
+import org.twins.core.dao.user.UserGroupRepository;
 import org.twins.core.dao.user.UserRepository;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.i18n.I18nType;
 import org.twins.core.enums.twinclass.OwnerType;
+import org.twins.core.enums.user.UserGroupType;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
@@ -46,8 +49,8 @@ import static org.twins.bootstrap.SystemEntityBootstrapData.*;
  * the bean is injected somewhere).
  *
  * <p>All declarations live in {@link SystemEntityBootstrapData} — this class only contains
- * persistence logic. {@code bootstrap()} delegates to six private methods, one per
- * entity category, so each can be read and edited in isolation.
+ * persistence logic. {@code bootstrap()} delegates to one private method per entity category,
+ * so each can be read and edited in isolation.
  *
  * <p>Gated by {@code twins.system-entity.bootstrap.enabled} (default {@code true}). Set to
  * {@code false} in test profiles to skip the bootstrap (e.g. when the DB is pre-seeded
@@ -80,11 +83,13 @@ public class SystemEntityBootstrapService {
     private final DataListOptionRepository dataListOptionRepository;
     private final PermissionGroupRepository permissionGroupRepository;
     private final PermissionRepository permissionRepository;
+    private final UserGroupRepository userGroupRepository;
+    private final PermissionGrantGlobalRepository permissionGrantGlobalRepository;
 
     /**
      * Entry point — invoked by {@link SystemEntityBootstrapRunner} on {@code ApplicationReadyEvent}.
-     * Delegates to six private methods, one per entity category. Each save uses
-     * {@code SaveMode.ifNotPresentCreate}, so re-runs are idempotent.
+     * Delegates to one private method per entity category. Each save uses
+     * {@code SaveMode.ifNotPresentCreate} or plain upsert, so re-runs are idempotent.
      */
     public void bootstrap() throws ServiceException {
         bootstrapSchemes();
@@ -93,6 +98,8 @@ public class SystemEntityBootstrapService {
         bootstrapSystemLinks();
         bootstrapSystemDataLists();
         bootstrapSystemPermissions();  // also seeds i18n for permission name/description
+        bootstrapSystemUserGroups();   // system user groups + their i18n
+        bootstrapSystemUserGroupPermissions(); // reconcile global grants of system groups to code
         bootstrapSystemTwins();        // template Twins (USER, BUSINESS_ACCOUNT)
     }
 
@@ -284,6 +291,102 @@ public class SystemEntityBootstrapService {
         entitySmartService.saveAllAndLog(i18nTranslationEntities, i18nTranslationRepository);
         entitySmartService.saveAllAndLog(permissionEntities, permissionRepository);
     }
+
+    /**
+     * Upsert the system user groups declared in {@link SystemEntityBootstrapData#SYSTEM_USER_GROUPS}
+     * (DOMAIN_ADMIN, DOMAIN_ADMIN_VIEWER) together with their name/description i18n. The groups are
+     * global ({@code domain_id} / {@code business_account_id} are null) and of type
+     * {@code systemScopeDomainManage}. Upsert (not ifNotPresentCreate) on purpose: it heals DBs where
+     * the Flyway migrations partially landed (wrong/missing translations).
+     */
+    private void bootstrapSystemUserGroups() throws ServiceException {
+        List<I18nEntity> i18nEntities = new ArrayList<>();
+        List<I18nTranslationEntity> i18nTranslationEntities = new ArrayList<>();
+        List<UserGroupEntity> userGroupEntities = new ArrayList<>();
+        for (SystemUserGroup systemUserGroup : SYSTEM_USER_GROUPS) {
+            collectI18n(systemUserGroup.name(),        I18nType.USER_GROUP_NAME,        i18nEntities, i18nTranslationEntities);
+            collectI18n(systemUserGroup.description(), I18nType.USER_GROUP_DESCRIPTION, i18nEntities, i18nTranslationEntities);
+            userGroupEntities.add(new UserGroupEntity()
+                    .setId(systemUserGroup.id())
+                    .setUserGroupTypeId(UserGroupType.systemScopeDomainManage)
+                    .setNameI18NId(systemUserGroup.name() != null ? systemUserGroup.name().i18nId() : null)
+                    .setDescriptionI18NId(systemUserGroup.description() != null ? systemUserGroup.description().i18nId() : null));
+        }
+        entitySmartService.saveAllAndLog(i18nEntities, i18nRepository);
+        entitySmartService.saveAllAndLog(i18nTranslationEntities, i18nTranslationRepository);
+        entitySmartService.saveAllAndLog(userGroupEntities, userGroupRepository);
+    }
+
+    /**
+     * Reconcile the {@code permission_grant_global} set of every system user group to the canonical
+     * set computed purely in code: {@link SystemEntityBootstrapData#SYSTEM_USER_GROUPS} grant rules
+     * applied to {@link SystemEntityBootstrapData#SYSTEM_PERMISSIONS}. No permission lookup is
+     * needed — every id and key lives in code and was just upserted by
+     * {@link #bootstrapSystemPermissions()}.
+     *
+     * <p>Diff semantics (insert missing, delete stale) instead of wipe-and-recreate: grants feed
+     * the {@code permission_mater_global} materialization via row triggers, so an unchanged set is
+     * left completely untouched on restart. Rows that are not part of the canonical set (manually
+     * granted permissions, orphaned DB permissions, duplicate pairs) are still removed — code
+     * remains the single source of truth for system group grants.
+     */
+    private void bootstrapSystemUserGroupPermissions() {
+        List<PermissionGrantGlobalEntity> existingGrants =
+                permissionGrantGlobalRepository.findByUserGroupIdIn(SystemIds.UserGroup.ALL_SYSTEM_USER_GROUPS_SET);
+        Set<GrantKey> existingKeys = new HashSet<>();
+        for (PermissionGrantGlobalEntity grant : existingGrants)
+            existingKeys.add(new GrantKey(grant.getUserGroupId(), grant.getPermissionId()));
+
+        Timestamp now = Timestamp.from(Instant.now());
+        Set<GrantKey> desiredKeys = new HashSet<>();
+        List<PermissionGrantGlobalEntity> toInsert = new ArrayList<>();
+        for (SystemUserGroup systemUserGroup : SYSTEM_USER_GROUPS) {
+            for (SystemPermission systemPermission : SYSTEM_PERMISSIONS) {
+                if (!isGrantedByRule(systemUserGroup.grantRule(), systemPermission)) continue;
+                if (!desiredKeys.add(new GrantKey(systemUserGroup.id(), systemPermission.id()))) continue;
+                if (existingKeys.contains(new GrantKey(systemUserGroup.id(), systemPermission.id()))) continue;
+                PermissionGrantGlobalEntity grant = new PermissionGrantGlobalEntity(); // plain @Data setters — no chaining
+                grant.setPermissionId(systemPermission.id());
+                grant.setUserGroupId(systemUserGroup.id());
+                grant.setGrantedByUserId(SystemIds.User.SYSTEM);
+                grant.setGrantedAt(now);
+                toInsert.add(grant);
+            }
+        }
+        permissionGrantGlobalRepository.saveAll(toInsert);
+
+        // Stale = not in the canonical set, or a duplicate of an already kept (group, permission) pair.
+        Set<GrantKey> keptKeys = new HashSet<>();
+        List<UUID> staleGrantIds = new ArrayList<>();
+        for (PermissionGrantGlobalEntity grant : existingGrants) {
+            GrantKey key = new GrantKey(grant.getUserGroupId(), grant.getPermissionId());
+            if (!desiredKeys.contains(key) || !keptKeys.add(key))
+                staleGrantIds.add(grant.getId());
+        }
+        if (!staleGrantIds.isEmpty())
+            permissionGrantGlobalRepository.deleteAllById(staleGrantIds);
+
+        log.info("System user group global grants reconciled from code: {} inserted, {} deleted, {} kept",
+                toInsert.size(), staleGrantIds.size(), keptKeys.size());
+    }
+
+    /**
+     * Decides whether the grant rule of a system user group admits a permission into the canonical
+     * grant set. Static and package-private so the invariant tests can exercise it directly
+     * (see {@code SystemEntityBootstrapDataTest}).
+     */
+    static boolean isGrantedByRule(SystemUserGroupGrantRule grantRule, SystemPermission permission) {
+        if (SYSTEM_GROUP_GRANT_EXCLUDED_PERMISSIONS.contains(permission.id())) return false;
+        return switch (grantRule) {
+            case ALL_PERMISSIONS -> true;
+            case VIEW_ONLY -> permission.key() != null
+                    && (permission.key().endsWith(VIEW_PERMISSION_KEY_SUFFIX)
+                        || VIEW_ONLY_EXTRA_PERMISSION_KEYS.contains(permission.key()));
+        };
+    }
+
+    /** Identity of a {@code permission_grant_global} row regardless of its surrogate id. */
+    private record GrantKey(UUID userGroupId, UUID permissionId) {}
 
     private void bootstrapSystemTwins() throws ServiceException {
         for (SystemTwin twin : SYSTEM_TEMPLATE_TWINS) {

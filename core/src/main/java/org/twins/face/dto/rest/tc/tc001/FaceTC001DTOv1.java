@@ -5,6 +5,10 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.FaceDTOv1;
+import org.twins.core.dto.rest.face.RenderedConfig;
+import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.resource.ResourceDTOv1;
+import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.List;
 import java.util.Set;
@@ -40,5 +44,14 @@ public class FaceTC001DTOv1 extends FaceDTOv1 {
     public Boolean singleOptionSilentMode;
 
     @Schema(description = "options")
+    @RenderedConfig
     public List<FaceTC001OptionDTOv1> options;
+
+    @Schema(description = "twin pointer validator rule id (mapped only in MANAGED face mode)")
+    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
+    public UUID twinPointerValidatorRuleId;
+
+    @Schema(description = "header icon resource id (mapped only in MANAGED face mode)")
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
+    public UUID iconResourceId;
 }

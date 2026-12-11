@@ -33,7 +33,7 @@ public class FaceWT002RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) {
             case SHORT -> dst
                     .setKey(config.getKey());
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 faceWT002ButtonService.loadButtons(config);
                 dst
                         .setKey(config.getKey())
@@ -47,6 +47,9 @@ public class FaceWT002RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     public void beforeCollectionConversion(Collection<PointedFace<FaceWT002Entity>> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWT002ButtonService.loadButtons(srcCollection.stream().map(PointedFace::getConfig).toList());
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
+            faceWT002ButtonService.loadButtons(srcCollection.stream().map(PointedFace::getConfig).toList());
+        }
     }
 }

@@ -123,6 +123,9 @@ public enum ErrorCodeTwins implements ErrorCode {
     TWIN_STATUS_SKETCH_FORBIDDEN(11104, "sketch is not allowed for given twin class"),
     PAGINATION_ERROR(11201, "pagination offset must be a multiple of the size"),
     PAGINATION_LIMIT_ERROR(11202, "pagination value limit cannot be less than 1"),
+    SEARCH_RESULT_LIMIT_EXCEEDED(11205, "search result exceeds limit", HttpStatus.BAD_REQUEST),
+    PAGINATION_OFFSET_ERROR(11203, "pagination offset cannot be negative"),
+    GROUP_COUNT_LIMIT_EXCEEDED(11204, "group count exceeds the hard cap"),
     TWIN_COMMENT_FIELD_TEXT_IS_NULL(11301, "twin comment field is null"),
     TWIN_COMMENT_EDIT_ACCESS_DENIED(11302, "Comment editing access denied", HttpStatus.FORBIDDEN),
     TWIN_ATTACHMENT_INCORRECT_COMMENT(11402, "This attachment belongs to another comment"),
@@ -212,7 +215,9 @@ public enum ErrorCodeTwins implements ErrorCode {
     RESOURCE_NOT_PUBLIC(13801, "resource is not available via public api", HttpStatus.NOT_FOUND),
     RESOURCE_CREATE_REQUEST_EMPTY(13802, "resource create request has no files"),
     RESOURCE_FILE_OR_LINK_REQUIRED(13803, "resource item must carry a file (multipart link) or an external uri"),
-    RESOURCE_UPDATE_DUPLICATE_ID(13804, "duplicate resource id in update batch");
+    RESOURCE_UPDATE_DUPLICATE_ID(13804, "duplicate resource id in update batch"),
+    STORAGE_CREATE_REQUEST_EMPTY(13805, "storage create request has no items"),
+    STORAGE_UPDATE_DUPLICATE_ID(13806, "duplicate storage id in update batch");
 
     private final int code;
     private final String message;

@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.pagination.SimplePagination;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -18,16 +17,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
-import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dto.rest.validator.TwinValidatorCountRqDTOv1;
 import org.twins.core.dto.rest.validator.TwinValidatorCountRsDTOv1;
-import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.pagination.PaginationMapper;
-import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
-import org.twins.core.mappers.rest.validator.TwinValidatorCountRestDTOMapper;
 import org.twins.core.mappers.rest.validator.TwinValidatorSearchRestDTOReverseMapper;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.twinvalidator.TwinValidatorSearchService;
@@ -40,31 +33,20 @@ import org.twins.core.service.twinvalidator.TwinValidatorSearchService;
 public class TwinValidatorCountController extends ApiController {
     private final TwinValidatorSearchService twinValidatorSearchService;
     private final TwinValidatorSearchRestDTOReverseMapper twinValidatorSearchRestDTOReverseMapper;
-    private final TwinValidatorCountRestDTOMapper twinValidatorCountRestDTOMapper;
-    private final PaginationMapper paginationMapper;
-    private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "twinValidatorCountV1", summary = "Return count of twin validators grouped by specified fields")
+    @Operation(operationId = "twinValidatorCountV1", summary = "Total twin validators count by search")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", content = {
+            @ApiResponse(responseCode = "200", description = "Twin validators count", content = {
                     @Content(mediaType = "application/json", schema =
                     @Schema(implementation = TwinValidatorCountRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PostMapping(value = "/private/twin_validator/count/v1")
     public ResponseEntity<?> twinValidatorCountV1(
-            @MapperContextBinding(roots = TwinValidatorCountRestDTOMapper.class, response = TwinValidatorCountRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid TwinValidatorCountRqDTOv1 request) {
         TwinValidatorCountRsDTOv1 rs = new TwinValidatorCountRsDTOv1();
         try {
-            var results =
-                    twinValidatorSearchService.countByGroupFields(twinValidatorSearchRestDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), pagination);
-            rs
-                    .setCounts(twinValidatorCountRestDTOMapper.convertCollection(results.getList(), mapperContext))
-                    .setPagination(paginationMapper.convert(results))
-                    .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
+            rs.setCount(twinValidatorSearchService.count(twinValidatorSearchRestDTOReverseMapper.convert(request.getSearch())));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

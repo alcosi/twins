@@ -29,15 +29,15 @@ import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinflow.TwinflowEntity;
 import org.twins.core.dao.twinflow.TwinflowTransitionEntity;
 import org.twins.core.dao.user.UserEntity;
-import org.twins.core.dao.validator.TwinActionValidatorRuleEntity;
-import org.twins.core.dao.validator.TwinAttachmentActionAlienValidatorRuleEntity;
-import org.twins.core.dao.validator.TwinAttachmentActionSelfValidatorRuleEntity;
-import org.twins.core.dao.validator.TwinCommentActionAlienValidatorRuleEntity;
+import org.twins.core.dao.validator.*;
+import org.twins.core.dao.worklog.WorklogActionAlienPermissionEntity;
+import org.twins.core.dao.worklog.WorklogActionSelfEntity;
 import org.twins.core.domain.Identifiable;
 import org.twins.core.enums.action.TwinAction;
 import org.twins.core.enums.attachment.TwinAttachmentAction;
 import org.twins.core.enums.comment.TwinCommentAction;
 import org.twins.core.enums.twinclass.OwnerType;
+import org.twins.core.enums.worklog.WorklogAction;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 
 import java.sql.Timestamp;
@@ -160,14 +160,14 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Column(name = "page_face_id")
     private UUID pageFaceId;
 
-    @Column(name = "bread_crumbs_face_id")
-    private UUID breadCrumbsFaceId;
+    @Column(name = "navbar_face_id")
+    private UUID navbarFaceId;
 
     @Column(name = "inherited_page_face_id", insertable = false, updatable = false)
     private UUID inheritedPageFaceId;
 
-    @Column(name = "inherited_bread_crumbs_face_id", insertable = false, updatable = false)
-    private UUID inheritedBreadCrumbsFaceId;
+    @Column(name = "inherited_navbar_face_id", insertable = false, updatable = false)
+    private UUID inheritedNavbarFaceId;
 
     @Column(name = "inherited_marker_data_list_id", insertable = false, updatable = false)
     private UUID inheritedMarkerDataListId;
@@ -289,8 +289,8 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "bread_crumbs_face_id", insertable = false, updatable = false)
-    private FaceEntity breadCrumbsFaceSpecOnly;
+    @JoinColumn(name = "navbar_face_id", insertable = false, updatable = false)
+    private FaceEntity navbarFaceSpecOnly;
 
     @Deprecated //for specification only
     @Getter(AccessLevel.NONE)
@@ -305,8 +305,8 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "inherited_bread_crumbs_face_id", insertable = false, updatable = false)
-    private FaceEntity inheritedBreadCrumbsFaceSpecOnly;
+    @JoinColumn(name = "inherited_navbar_face_id", insertable = false, updatable = false)
+    private FaceEntity inheritedNavbarFaceSpecOnly;
 
     @Deprecated //for specification only
     @Getter(AccessLevel.NONE)
@@ -488,6 +488,21 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
+    private Kit<WorklogActionAlienPermissionEntity, WorklogAction> worklogAlienActionsProtectedByPermission;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private KitGrouped<WorklogActionAlienValidatorRuleEntity, UUID, WorklogAction> worklogAlienActionsProtectedByValidatorRules;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<WorklogActionSelfEntity, WorklogAction> worklogSelfActionsRestriction;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Kit<TwinAttachmentActionAlienPermissionEntity, TwinAttachmentAction> attachmentAlienActionsProtectedByPermission;
 
     @Transient
@@ -559,7 +574,7 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceEntity breadCrumbsFace;
+    private FaceEntity navbarFace;
 
 
     @Transient

@@ -7,8 +7,8 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.service.face.FaceService;
-import org.twins.core.service.face.FaceVariantsService;
+import org.twins.core.service.face.FaceMultiVariantsService;
+import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.dao.page.pg002.FacePG002TabEntity;
 import org.twins.face.dao.page.pg002.FacePG002TabRepository;
@@ -23,9 +23,9 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FacePG002TabService extends FaceVariantsService<FacePG002TabEntity> {
+public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEntity> {
     private final FacePG002TabRepository facePG002TabRepository;
-    private final FaceService faceService;
+    private final ResourceService resourceService;
 
     @Override
     public CrudRepository<FacePG002TabEntity, UUID> entityRepository() {
@@ -65,5 +65,16 @@ public class FacePG002TabService extends FaceVariantsService<FacePG002TabEntity>
                 FacePG002TabEntity::getId,
                 FacePG002TabEntity::getFacePG002Id,
                 FacePG002TabEntity::setFacePG002);
+    }
+
+    public void loadIconResources(FacePG002TabEntity src) throws ServiceException {
+        loadIconResources(Collections.singletonList(src));
+    }
+
+    public void loadIconResources(Collection<FacePG002TabEntity> srcCollection) throws ServiceException {
+        resourceService.load(srcCollection,
+                FacePG002TabEntity::getIconResourceId,
+                FacePG002TabEntity::getIconResource,
+                FacePG002TabEntity::setIconResource);
     }
 }

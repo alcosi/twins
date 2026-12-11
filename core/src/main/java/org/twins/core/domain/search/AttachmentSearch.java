@@ -4,9 +4,9 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.cambium.common.date.DataTimeRange;
 import org.cambium.common.math.LongRange;
 import org.twins.core.dao.attachment.TwinAttachmentEntity;
-import org.twins.core.domain.DataTimeRange;
 
 import java.util.Set;
 import java.util.UUID;

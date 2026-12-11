@@ -5,9 +5,13 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.FaceDTOv1;
+import org.twins.core.dto.rest.face.RenderedConfig;
+import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Data
 @Accessors(chain = true)
@@ -21,5 +25,10 @@ public class FacePG001DTOv1 extends FaceDTOv1 {
     public Set<String> styleClasses;
 
     @Schema(description = "page widgets list")
+    @RenderedConfig
     public List<FacePG001WidgetDTOv1> widgets;
+
+    @Schema(description = "twin pointer validator rule id (mapped only in MANAGED face mode)")
+    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
+    public UUID twinPointerValidatorRuleId;
 }

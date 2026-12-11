@@ -13,6 +13,7 @@ import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.link.LinkDTOv1;
 import org.twins.core.dto.rest.permission.PermissionDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.core.dto.rest.twinstatus.TwinStatusDTOv1;
 import org.twins.core.enums.twinclass.OwnerType;
 
@@ -50,6 +51,14 @@ public class TwinClassDTOv1 {
 
     @Schema(description = "iconLight", example = "http://twins.org/t/class/project.png")
     public String iconLight;
+
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconLightResource")
+    @Schema(description = "icon light resource id (MANAGED mode only)")
+    public UUID iconLightResourceId;
+
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconDarkResource")
+    @Schema(description = "icon dark resource id (MANAGED mode only)")
+    public UUID iconDarkResourceId;
 
     @Schema(description = "if class is abstract no twin of it can be created. Some child class must be used")
     public Boolean abstractClass;
@@ -121,17 +130,17 @@ public class TwinClassDTOv1 {
     @Schema(description = "twin display page pointer")
     public UUID pageFaceId;
 
-    @RelatedObject(type = FaceDTOv1.class, name = "breadCrumbsFace")
-    @Schema(description = "breadcrumbs face id")
-    public UUID breadCrumbsFaceId;
+    @RelatedObject(type = FaceDTOv1.class, name = "navbarFace")
+    @Schema(description = "navbar face id")
+    public UUID navbarFaceId;
 
     @RelatedObject(type = FaceDTOv1.class, name = "inheritedPageFace")
     @Schema(description = "inherited page face id")
     public UUID inheritedPageFaceId;
 
-    @RelatedObject(type = FaceDTOv1.class, name = "inheritedBreadCrumbsFace")
-    @Schema(description = "inherited breadcrumbs face id")
-    public UUID inheritedBreadCrumbsFaceId;
+    @RelatedObject(type = FaceDTOv1.class, name = "inheritedNavbarFace")
+    @Schema(description = "inherited navbar face id")
+    public UUID inheritedNavbarFaceId;
 
     @Schema(description = "assignee required")
     public Boolean assigneeRequired;

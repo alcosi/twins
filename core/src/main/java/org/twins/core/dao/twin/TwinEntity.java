@@ -178,11 +178,15 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @Column(name = "page_face_id")
     private UUID pageFaceId;
 
-    @Column(name = "bread_crumbs_face_id")
-    private UUID breadCrumbsFaceId;
+    @Column(name = "navbar_face_id")
+    private UUID navbarFaceId;
 
     @Column(name = "head_hierarchy_counter_direct_children", insertable = false, updatable = false)
     private Integer headHierarchyCounterDirectChildren;
+
+    /** Trigger-maintained total of minutes logged on this twin (see worklog table). Read-only for the app. */
+    @Column(name = "worklog_total", insertable = false, updatable = false)
+    private Long worklogTotal;
 
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
@@ -198,7 +202,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceEntity breadCrumbsFace;
+    private FaceEntity navbarFace;
 
     @Transient
     @EqualsAndHashCode.Exclude
@@ -426,7 +430,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @ToString.Exclude
     private TwinEntity headTwin;
 
-    // Count API: scratch map for "group by dynamic field" dimensions (not persisted).
+    // Group API: scratch map for "group by dynamic field" dimensions (not persisted).
     // Key is the twin class field grouped by; value is the storage value of that field
     // for the group (text, decimal, boolean, timestamp, or datalist option id). One entry
     // per dynamic group field, so several dynamic dimensions can be read back at once.
@@ -533,6 +537,11 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Kit<FieldValue, UUID> fieldValuesKit;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FieldValue, UUID> baseFieldValuesKit;
 
     @Transient
     @EqualsAndHashCode.Exclude
@@ -660,31 +669,54 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     }
 
     public enum BasicField {
-        NAME(Fields.name, SystemIds.TwinClassField.Base.NAME, TwinEntity::getName),
-        DESCRIPTION(Fields.description, SystemIds.TwinClassField.Base.DESCRIPTION, TwinEntity::getDescription),
-        EXTERNAL_ID(Fields.externalId, SystemIds.TwinClassField.Base.EXTERNAL_ID, TwinEntity::getExternalId),
-        OWNER_USER_ID(Fields.ownerUserId, SystemIds.TwinClassField.Base.OWNER_USER_ID, TwinEntity::getOwnerUserId),
-        FLAVOR_DATA_LIST_OPTION_ID(Fields.flavorDataListOptionId, SystemIds.TwinClassField.Base.FLAVOR_ID, TwinEntity::getFlavorDataListOptionId),
-        TWIN_CLASS_ID(Fields.twinClassId, SystemIds.TwinClassField.Base.TWIN_CLASS_ID, TwinEntity::getTwinClassId),
-        ASSIGNEE_USER_ID(Fields.assignerUserId, SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID, TwinEntity::getAssignerUserId),
-        HEAD_TWIN_ID(Fields.headTwinId, SystemIds.TwinClassField.Base.HEAD_ID, TwinEntity::getHeadTwinId),
-        CREATOR_USER_ID(Fields.createdByUserId, SystemIds.TwinClassField.Base.CREATOR_USER_ID, TwinEntity::getCreatedByUserId),
-        TWIN_STATUS_ID(Fields.twinStatusId, SystemIds.TwinClassField.Base.STATUS_ID, TwinEntity::getTwinStatusId),
-        CREATED_AT(Fields.createdAt, SystemIds.TwinClassField.Base.CREATED_AT, TwinEntity::getCreatedAt),
-        ID(Fields.id, SystemIds.TwinClassField.Base.ID, TwinEntity::getId),
-        ALIAS_SPACE_ID(Fields.aliasSpaceId, SystemIds.TwinClassField.Base.ALIASES, TwinEntity::getAliasSpaceId),
-        SORT_ORDER(Fields.sortOrder, SystemIds.TwinClassField.Base.SORT_ORDER, TwinEntity::getSortOrder);
+        NAME(Fields.name, SystemIds.TwinClassField.Base.NAME, TwinEntity::getName, true, false, true),
+        DESCRIPTION(Fields.description, SystemIds.TwinClassField.Base.DESCRIPTION, TwinEntity::getDescription, true, false, true),
+        EXTERNAL_ID(Fields.externalId, SystemIds.TwinClassField.Base.EXTERNAL_ID, TwinEntity::getExternalId, true, false, true),
+        OWNER_USER_ID(Fields.ownerUserId, SystemIds.TwinClassField.Base.OWNER_USER_ID, TwinEntity::getOwnerUserId, true, true, true),
+        FLAVOR_DATA_LIST_OPTION_ID(Fields.flavorDataListOptionId, SystemIds.TwinClassField.Base.FLAVOR_ID, TwinEntity::getFlavorDataListOptionId, true, true, true),
+        TWIN_CLASS_ID(Fields.twinClassId, SystemIds.TwinClassField.Base.TWIN_CLASS_ID, TwinEntity::getTwinClassId, true, true, true),
+        ASSIGNEE_USER_ID(Fields.assignerUserId, SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID, TwinEntity::getAssignerUserId, true, true, true),
+        HEAD_TWIN_ID(Fields.headTwinId, SystemIds.TwinClassField.Base.HEAD_ID, TwinEntity::getHeadTwinId, true, true, false),
+        CREATOR_USER_ID(Fields.createdByUserId, SystemIds.TwinClassField.Base.CREATOR_USER_ID, TwinEntity::getCreatedByUserId, true, true, true),
+        TWIN_STATUS_ID(Fields.twinStatusId, SystemIds.TwinClassField.Base.STATUS_ID, TwinEntity::getTwinStatusId, true, true, true),
+        CREATED_AT(Fields.createdAt, SystemIds.TwinClassField.Base.CREATED_AT, TwinEntity::getCreatedAt, true, false, true),
+        ID(Fields.id, SystemIds.TwinClassField.Base.ID, TwinEntity::getId, true, false, false),
+        ALIAS_SPACE_ID(Fields.aliasSpaceId, SystemIds.TwinClassField.Base.ALIASES, TwinEntity::getAliasSpaceId, true, false, false),
+        SORT_ORDER(Fields.sortOrder, SystemIds.TwinClassField.Base.SORT_ORDER, TwinEntity::getSortOrder, true, false, true),
+        TAGS(Fields.twinTagKit, SystemIds.TwinClassField.Base.TAGS, TwinEntity::getTwinTagKit, false, true, false),
+        MARKERS(Fields.twinMarkerKit, SystemIds.TwinClassField.Base.MARKERS, TwinEntity::getTwinMarkerKit, false, true, false);
 
         @Getter
         private final String name;
         @Getter
         private final UUID id;
+        /**
+         * True when the value lives in a {@code twin} column; false when it lives in a kit loaded
+         * separately (tags, markers). Column-backed fields group as a root field in SQL and read
+         * their group key straight from the twin; kit-backed ones go through their field storage.
+         */
+        @Getter
+        private final boolean twinColumn;
+        /**
+         * Whether the field may serve as a group dimension (the /group count API and the grouped
+         * search levels). Mirrors the TwinFieldStorage.countGroup contract for base fields.
+         */
+        @Getter
+        private final boolean groupable;
+        /**
+         * Whether the field may serve as a sort key.
+         */
+        @Getter
+        private final boolean sortable;
         private final Function<TwinEntity, Object> functionGetValue;
 
-        BasicField(String name, UUID id, Function<TwinEntity, Object> functionGetValue) {
+        BasicField(String name, UUID id, Function<TwinEntity, Object> functionGetValue, boolean twinColumn, boolean groupable, boolean sortable) {
             this.name = name;
             this.id = id;
             this.functionGetValue = functionGetValue;
+            this.twinColumn = twinColumn;
+            this.groupable = groupable;
+            this.sortable = sortable;
         }
 
         public static BasicField convertOrNull(UUID twinClassFieldId) {
@@ -695,7 +727,11 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
             return null;
         }
 
-        public Object getValue(TwinEntity twinEntity) {
+        /**
+         * The raw column/kit value (id, scalar or kit) — NOT a typed FieldValue. Typed group-key
+         * values are built through TwinFieldService.getFieldValue (the field typer's deserializeValue).
+         */
+        public Object getRawValue(TwinEntity twinEntity) {
             return functionGetValue.apply(twinEntity);
         }
     }
@@ -731,7 +767,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
 
     public TwinEntity resetTransientState() {
         pageFace = null;
-        breadCrumbsFace = null;
+        navbarFace = null;
 
         markersLoadState = LoadState.NOT_LOADED;
 
@@ -760,6 +796,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
         // Calculated
         twinFieldCalculated = null;
         fieldValuesKit = null;
+        baseFieldValuesKit = null;
 
         // Links / transitions
         twinLinks = null;
@@ -812,6 +849,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
         // Calculated
         twinFieldCalculated = null;
         fieldValuesKit = null;
+        baseFieldValuesKit = null;
         // Links
         twinLinks = null;
         // todo
@@ -826,6 +864,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
         twinFieldCalcStorageLoaded = null;
         twinFieldAttributeKit = null;
         fieldValuesKit = null;
+        baseFieldValuesKit = null;
         return this;
     }
 }

@@ -119,8 +119,8 @@ public class TwinClassSearchService extends EntitySearchService
                         .and(checkFieldIntegerRange(twinClassSearch.getTwinCounterRange(), TwinClassEntity.Fields.twinCounter))
                         .and(checkIntegerIn(twinClassSearch.getHeadHunterFeaturerIdList(), false, TwinClassEntity.Fields.headHunterFeaturerId))
                         .and(checkTernary(twinClassSearch.getHasDynamicMarkers(), TwinClassEntity.Fields.hasDynamicMarkers))
-                        .and(checkUuidIn(twinClassSearch.getBreadCrumbsFaceIdList(), false, false, TwinClassEntity.Fields.breadCrumbsFaceId))
-                        .and(checkUuidIn(twinClassSearch.getBreadCrumbsFaceIdExcludeList(), true, false, TwinClassEntity.Fields.breadCrumbsFaceId))
+                        .and(checkUuidIn(twinClassSearch.getNavbarFaceIdList(), false, false, TwinClassEntity.Fields.navbarFaceId))
+                        .and(checkUuidIn(twinClassSearch.getNavbarFaceIdExcludeList(), true, false, TwinClassEntity.Fields.navbarFaceId))
                         .and(checkUuidIn(twinClassSearch.getPageFaceIdList(), false, false, TwinClassEntity.Fields.pageFaceId))
                         .and(checkUuidIn(twinClassSearch.getPageFaceIdExcludeList(), true, false, TwinClassEntity.Fields.pageFaceId));
     }
@@ -156,7 +156,7 @@ public class TwinClassSearchService extends EntitySearchService
             case viewPermissionName -> I18nSpecification.toSortSpecificationDirect(ascending, locale, TwinClassEntity.Fields.viewPermissionSpecOnly, PermissionEntity.Fields.nameI18nTranslationsSpecOnly);
             case assigneeRequired -> toSortSpecification(ascending, TwinClassEntity.Fields.assigneeRequired);
             case hasDynamicMarkers -> toSortSpecification(ascending, TwinClassEntity.Fields.hasDynamicMarkers);
-            case breadCrumbsFaceName -> toSortSpecification(ascending, TwinClassEntity.Fields.breadCrumbsFaceSpecOnly, FaceEntity.Fields.name);
+            case navbarFaceName -> toSortSpecification(ascending, TwinClassEntity.Fields.navbarFaceSpecOnly, FaceEntity.Fields.name);
             case pageFaceName -> toSortSpecification(ascending, TwinClassEntity.Fields.pageFaceSpecOnly, FaceEntity.Fields.name);
             case createdByUserName -> toSortSpecification(ascending, TwinClassEntity.Fields.createdByUserSpecOnly, FaceEntity.Fields.name);
         };
@@ -183,7 +183,7 @@ public class TwinClassSearchService extends EntitySearchService
             case assigneeRequired -> TwinClassEntity.Fields.assigneeRequired;
             case uniqueName -> TwinClassEntity.Fields.uniqueName;
             case hasDynamicMarkers -> TwinClassEntity.Fields.hasDynamicMarkers;
-            case breadCrumbsFaceId -> TwinClassEntity.Fields.breadCrumbsFaceId;
+            case navbarFaceId -> TwinClassEntity.Fields.navbarFaceId;
             case pageFaceId -> TwinClassEntity.Fields.pageFaceId;
             case createdByUserId -> TwinClassEntity.Fields.createdByUserId;
         };
@@ -210,7 +210,7 @@ public class TwinClassSearchService extends EntitySearchService
             case assigneeRequired -> entity.setAssigneeRequired((Boolean) o);
             case uniqueName -> entity.setUniqueName((Boolean) o);
             case hasDynamicMarkers -> entity.setHasDynamicMarkers((Boolean) o);
-            case breadCrumbsFaceId -> entity.setBreadCrumbsFaceId((UUID) o);
+            case navbarFaceId -> entity.setNavbarFaceId((UUID) o);
             case pageFaceId -> entity.setPageFaceId((UUID) o);
             case createdByUserId -> entity.setCreatedByUserId((UUID) o);
         }

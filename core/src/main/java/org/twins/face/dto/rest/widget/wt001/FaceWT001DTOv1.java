@@ -5,6 +5,9 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.DTOExamples;
+import org.twins.core.dto.rest.face.FaceDTOv1;
+import org.twins.core.dto.rest.face.RenderedConfig;
+import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.List;
@@ -36,8 +39,21 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     public boolean showCreateButton = true;
 
     @Schema(description = "show given columns from table and filter")
+    @RenderedConfig
     public List<FaceWT001ColumnDTOv1> columns;
 
+    @Schema(description = "twin class fields, available for row grouping")
+    @RenderedConfig
+    public List<FaceWT001GroupingDTOv1> groupings;
+
+    @Schema(description = "twin class fields, available in the filter panel")
+    @RenderedConfig
+    public List<FaceWT001FilterDTOv1> filters;
+
     @Schema(description = "face modal id")
+    @RelatedObject(type = FaceDTOv1.class, name = "modalFace")
     public UUID modalFaceId;
+
+    @Schema(description = "context id, providing named search params values (mapped only in MANAGED face mode)")
+    public UUID contextId;
 }

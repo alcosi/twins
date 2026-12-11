@@ -5,12 +5,15 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 @Repository
 public interface FaceNB001MenuItemRepository extends CrudRepository<FaceNB001MenuItemEntity, UUID>, JpaSpecificationExecutor<FaceNB001MenuItemEntity> {
-    Collection<FaceNB001MenuItemEntity> findByFaceIdInAndParentFaceMenuItemIdIsNullOrderByOrderAscKeyAsc(Set<UUID> idSet);
+    List<FaceNB001MenuItemEntity> findByFaceNB001IdOrderByOrderAscKeyAsc(UUID id);
+
+    Collection<FaceNB001MenuItemEntity> findByFaceNB001IdInAndParentFaceMenuItemIdIsNullOrderByOrderAscKeyAsc(Set<UUID> idSet);
 
     Collection<FaceNB001MenuItemEntity> findByParentFaceMenuItemIdInOrderByOrderAscKeyAsc(Set<UUID> idSet);
 }

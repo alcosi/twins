@@ -9,11 +9,28 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class SetUtils {
-    public static <T> Set<T> narrowSet(Set<T> mainSet, Set<T> narrowSet) {
-        if (org.apache.commons.collections.CollectionUtils.isEmpty(narrowSet))
+    /**
+     * Narrows the main set with the narrow one. An empty narrow keeps main; an empty main takes a
+     * copy of narrow (it was "no restriction") — the narrow instance is never adopted by reference,
+     * the caller's filter object may be reused downstream.
+     * <p>
+     * Include semantics ({@code exclude = false}): intersection. Soft conflicts resolve to the main
+     * set — a singleton main is kept, an empty intersection keeps main: a narrowing conflict never
+     * produces an empty (or wider) result.
+     * <p>
+     * Exclude semantics ({@code exclude = true}, NOT IN / NOT LIKE): union — exclusions can only be
+     * added, never removed (dropping exclusions would widen the result), so there is no conflict case.
+     */
+    public static <T> Set<T> narrowSet(Set<T> mainSet, Set<T> narrowSet, boolean exclude) {
+        if (CollectionUtils.isEmpty(narrowSet))
             return mainSet;
         if (CollectionUtils.isEmpty(mainSet)) //it is ok to limit search in this case
-            return narrowSet;
+            return new HashSet<>(narrowSet);
+        if (exclude) {
+            Set<T> unionSet = new HashSet<>(mainSet);
+            unionSet.addAll(narrowSet);
+            return unionSet;
+        }
         if (mainSet.size() == 1) // not possible to narrow
             return mainSet;
         Set<T> crossSet = new HashSet<>();

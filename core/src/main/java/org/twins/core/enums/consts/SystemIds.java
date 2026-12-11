@@ -41,7 +41,26 @@ public final class SystemIds {
     }
 
     public static final class UserGroup {
+        /**
+         * Global "Domain super admin" group — members can view and edit everything in their domain.
+         * Holds every global permission (see {@code SystemEntityBootstrapData.SystemUserGroupGrantRule#ALL_PERMISSIONS}).
+         */
         public static final UUID DOMAIN_ADMIN = UUID.fromString("00000000-0000-0000-0006-000000000001");
+
+        /**
+         * Global "Domain admin viewer" group — members can view everything in their domain but
+         * change nothing. Holds only read-scope permissions ({@code *_VIEW} keys + extras, see
+         * {@code SystemEntityBootstrapData.SystemUserGroupGrantRule#VIEW_ONLY}).
+         */
+        public static final UUID DOMAIN_ADMIN_VIEWER = UUID.fromString("00000000-0000-0000-0006-000000000003");
+
+        /**
+         * System user groups managed by {@code SystemEntityBootstrapService}: their
+         * {@code permission_grant_global} rows are wiped and recreated at every startup.
+         * Note: id {@code ...0006-000000000002} was a WNR-only duplicate of DOMAIN_ADMIN, deleted by
+         * V1.4.358.16; id {@code ...0006-000000000004} (Sales) is a business group, NOT managed here.
+         */
+        public static final Set<UUID> ALL_SYSTEM_USER_GROUPS_SET = Set.of(DOMAIN_ADMIN, DOMAIN_ADMIN_VIEWER);
     }
 
     public static final class TwinClass {
@@ -168,6 +187,14 @@ public final class SystemIds {
 
     public static final class TwinCommentSearch {
         public static final UUID UNLIMITED = UUID.fromString("00000000-0000-0000-0014-000000000006");
+    }
+
+    public static final class TwinStatusSearch {
+        public static final UUID UNLIMITED = UUID.fromString("00000000-0000-0000-0014-000000000007");
+    }
+
+    public static final class WorklogSearch {
+        public static final UUID UNLIMITED = UUID.fromString("00000000-0000-0000-0014-000000000008");
     }
 
     public static final class PermissionScheme {
@@ -505,6 +532,23 @@ public final class SystemIds {
             public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0062-000000000003");
             public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0062-000000000004");
             public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0062-000000000005");
+        }
+
+        public static final class Storage {
+            /** Guards the standalone storage create/update/search endpoints. No DELETE yet — add together with the delete endpoint. */
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0063-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0063-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0063-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0063-000000000004");
+        }
+
+        public static final class Worklog {
+            /** Guards the worklog (time tracking on twins) endpoints. */
+            public static final UUID MANAGE = UUID.fromString("00000000-0000-0004-0064-000000000001");
+            public static final UUID CREATE = UUID.fromString("00000000-0000-0004-0064-000000000002");
+            public static final UUID VIEW   = UUID.fromString("00000000-0000-0004-0064-000000000003");
+            public static final UUID UPDATE = UUID.fromString("00000000-0000-0004-0064-000000000004");
+            public static final UUID DELETE = UUID.fromString("00000000-0000-0004-0064-000000000005");
         }
 
         public static final class DomainBusinessAccount {

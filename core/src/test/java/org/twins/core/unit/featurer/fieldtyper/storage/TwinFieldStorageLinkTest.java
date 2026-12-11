@@ -32,12 +32,17 @@ class TwinFieldStorageLinkTest extends BaseUnitTest {
         return t;
     }
 
+    // tested methods never touch featurer/link/twinClassField services, so nulls are fine
+    private TwinFieldStorageLink newStorage() {
+        return new TwinFieldStorageLink(twinLinkService, null, null, null);
+    }
+
     @Nested
     class Load {
 
         @Test
         void load_delegatesToTwinLinkServiceWithTwinCollection() throws ServiceException {
-            var storage = new TwinFieldStorageLink(twinLinkService);
+            var storage = newStorage();
             var t1 = twin();
             var t2 = twin();
             var kit = new Kit<>(java.util.Arrays.asList(t1, t2), TwinEntity::getId);
@@ -59,7 +64,7 @@ class TwinFieldStorageLinkTest extends BaseUnitTest {
 
         @Test
         void hasStrictValues_isAlwaysFalse() {
-            assertFalse(new TwinFieldStorageLink(twinLinkService).hasStrictValues(UUID.randomUUID()));
+            assertFalse(newStorage().hasStrictValues(UUID.randomUUID()));
         }
     }
 
@@ -68,7 +73,7 @@ class TwinFieldStorageLinkTest extends BaseUnitTest {
 
         @Test
         void isLoaded_nullTwinLinks_isFalse() {
-            var storage = new TwinFieldStorageLink(twinLinkService);
+            var storage = newStorage();
 
             assertFalse(storage.isLoaded(twin()));
         }
@@ -76,7 +81,7 @@ class TwinFieldStorageLinkTest extends BaseUnitTest {
         @Test
         void isLoaded_afterInitEmpty_isTrue() {
             // initEmpty sets the canonical EMPTY result singleton.
-            var storage = new TwinFieldStorageLink(twinLinkService);
+            var storage = newStorage();
             var t = twin();
 
             storage.initEmpty(t);
@@ -92,12 +97,12 @@ class TwinFieldStorageLinkTest extends BaseUnitTest {
         @Test
         void findUsedFields_returnsEmptyList() {
             assertEquals(List.of(),
-                    new TwinFieldStorageLink(twinLinkService).findUsedFields(UUID.randomUUID(), Set.of()));
+                    newStorage().findUsedFields(UUID.randomUUID(), Set.of()));
         }
 
         @Test
         void replaceTwinClassFieldForTwinsOfClass_isNoop_doesNotCallService() {
-            new TwinFieldStorageLink(twinLinkService)
+            newStorage()
                     .replaceTwinClassFieldForTwinsOfClass(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
 
             verifyNoInteractions(twinLinkService);
@@ -105,7 +110,7 @@ class TwinFieldStorageLinkTest extends BaseUnitTest {
 
         @Test
         void deleteTwinFieldsForTwins_isNoop_doesNotCallService() {
-            new TwinFieldStorageLink(twinLinkService)
+            newStorage()
                     .deleteTwinFieldsForTwins(Map.of(UUID.randomUUID(), Set.of()));
 
             verifyNoInteractions(twinLinkService);
@@ -118,13 +123,13 @@ class TwinFieldStorageLinkTest extends BaseUnitTest {
         @Test
         void equals_twoInstancesOfSameClass_isTrue() {
             assertEquals(
-                    new TwinFieldStorageLink(twinLinkService),
-                    new TwinFieldStorageLink(twinLinkService));
+                    newStorage(),
+                    newStorage());
         }
 
         @Test
         void equals_differentStorageClass_isFalse() {
-            assertNotEquals(new TwinFieldStorageLink(twinLinkService), new TwinFieldStorageSpirit());
+            assertNotEquals(newStorage(), new TwinFieldStorageSpirit());
         }
     }
 }

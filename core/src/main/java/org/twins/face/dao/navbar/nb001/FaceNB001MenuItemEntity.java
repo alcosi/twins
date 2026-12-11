@@ -1,31 +1,35 @@
 package org.twins.face.dao.navbar.nb001;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
-import org.cambium.common.EasyLoggable;
+import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
-import org.twins.core.dao.face.FaceEntity;
-import org.twins.core.dao.i18n.I18nEntity;
+import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.resource.ResourceEntity;
+import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
 import java.util.UUID;
 
-@Data
-@Accessors(chain = true)
 @Entity
-@Table(name = "face_navbar_nb001_menu_item")
-public class FaceNB001MenuItemEntity implements EasyLoggable {
+@Getter
+@Setter
+@Accessors(chain = true)
+@FieldNameConstants
+@Table(name = "face_nb001_menu_item")
+public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity {
     @Id
     @Column(name = "id")
     private UUID id;
 
-    @Column(name = "face_id")
-    private UUID faceId;
+    @Column(name = "face_nb001_id", nullable = false)
+    private UUID faceNB001Id;
+
+    @Column(name = "twin_pointer_validator_rule_id")
+    private UUID twinPointerValidatorRuleId;
 
     @Column(name = "key")
     private String key;
@@ -42,62 +46,97 @@ public class FaceNB001MenuItemEntity implements EasyLoggable {
     @Column(name = "permission_id")
     private UUID permissionId;
 
-    @Column(name = "face_navbar_nb001_status_id")
+    @Column(name = "face_nb001_status_id")
     @Enumerated(EnumType.STRING)
     private Status status;
-
-    @Deprecated
-    @Column(name = "target_page_face_id")
-    private UUID targetPageFaceId;
 
     @Column(name = "target_twin_id")
     private UUID targetTwinId;
 
-    @Column(name = "parent_face_navbar_nb001_menu_item_id")
+    @Column(name = "counter_twin_search_id")
+    private UUID counterTwinSearchId;
+
+    @Column(name = "counter_aggregate")
+    private Boolean counterAggregate = true;
+
+    @Column(name = "parent_face_nb001_menu_item_id")
     private UUID parentFaceMenuItemId;
 
     @Column(name = "`order`")
     private Integer order;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "face_id", nullable = false, insertable = false, updatable = false)
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "face_nb001_id", nullable = false, insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceEntity face;
+    private FaceNB001Entity faceNB001SpecOnly;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "label_i18n_id", nullable = false, insertable = false, updatable = false)
+    @JoinColumn(name = "twin_pointer_validator_rule_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private I18nEntity labelI18n;
+    private TwinPointerValidatorRuleEntity twinPointerValidatorRuleSpecOnly;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "description_i18n_id", nullable = false, insertable = false, updatable = false)
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private I18nEntity descriptionI18n;
-
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "icon_resource_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private ResourceEntity iconResource;
+    private ResourceEntity iconResourceSpecOnly;
 
-    @Deprecated
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "target_page_face_id", insertable = false, updatable = false)
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private FaceEntity targetPageFace;
-
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "target_twin_id", nullable = false, insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private TwinEntity targetTwin;
+    private TwinEntity targetTwinSpecOnly;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "permission_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private PermissionEntity permissionSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "counter_twin_search_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinSearchEntity counterTwinSearchSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_face_nb001_menu_item_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceNB001MenuItemEntity parentFaceMenuItemSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ResourceEntity iconResource;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinEntity targetTwin;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinSearchEntity counterTwinSearch;
+
+    @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private PermissionEntity permission;
@@ -105,7 +144,12 @@ public class FaceNB001MenuItemEntity implements EasyLoggable {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    Kit<FaceNB001MenuItemEntity, UUID> childs;
+    private Kit<FaceNB001MenuItemEntity, UUID> children;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinPointerValidatorRuleEntity twinPointerValidatorRule;
 
     @Transient
     @EqualsAndHashCode.Exclude
@@ -116,6 +160,11 @@ public class FaceNB001MenuItemEntity implements EasyLoggable {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private FaceNB001MenuItemEntity parentFaceMenuItem;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Long counter;
 
     @Override
     public String easyLog(Level level) {

@@ -3,6 +3,9 @@ package org.twins.face.dto.rest.widget.wt005;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
+import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.List;
@@ -18,9 +21,11 @@ public class FaceWT005DTOv1 extends FaceWidgetDTOv1 {
     @Schema(description = "label for widget")
     public String label;
 
+    @RelatedObject(type = TwinClassFieldDTOv1.class, name = "i18nTwinClassField")
     @Schema(description = "widget should display an accordion with translations for given field [by id]")
     public UUID i18nTwinClassFieldId;
 
     @Schema(description = "")
+    @RenderedConfig
     public List<FaceWT005AccordionItemDTOv1> accordionItems;
 }

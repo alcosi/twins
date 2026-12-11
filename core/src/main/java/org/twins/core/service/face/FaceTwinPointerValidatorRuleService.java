@@ -25,6 +25,13 @@ public class FaceTwinPointerValidatorRuleService {
         if (requestFacePointers.isAlreadyValidated(faceTwinPointerValidatorRuleId)) {
             return requestFacePointers.getValidationResult(faceTwinPointerValidatorRuleId);
         }
+        // Fail-closed on a missing twin context: rule-based variants are treated as unsuitable.
+        // Without this guard the twin-relative rule evaluation would NPE inside the pointer
+        // featurer (Pointer.point dereferences the src twin). Callers needing rule-based
+        // resolution must provide a twin (e.g. FaceNB001Controller.twinId).
+        if (requestFacePointers.getCurrentTwin() == null) {
+            return false;
+        }
         boolean result = twinPointerValidatorRuleService.isValid(requestFacePointers.getCurrentTwin(), faceTwinPointerValidatorRuleId);
         requestFacePointers.setValidationResult(faceTwinPointerValidatorRuleId, result);
         return result;

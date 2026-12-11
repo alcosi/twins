@@ -1,5 +1,6 @@
 package org.twins.core.unit.service;
 
+import jakarta.persistence.metamodel.SingularAttribute;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.SimplePagination;
 import org.junit.jupiter.api.BeforeEach;
@@ -97,6 +98,12 @@ class EntitySearchServiceDefaultSortTest extends BaseUnitTest {
         @Override
         protected TestEntity newEntity() {
             return new TestEntity();
+        }
+
+        /** The tie-breaker spec is never executed against a real query here (the executor is mocked). */
+        @Override
+        protected SingularAttribute<? super TestEntity, UUID> entityIdAttribute() {
+            return null;
         }
     }
 

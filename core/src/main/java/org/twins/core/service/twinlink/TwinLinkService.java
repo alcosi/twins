@@ -49,8 +49,8 @@ import org.twins.core.service.history.HistoryService;
 import org.twins.core.service.link.LinkService;
 import org.twins.core.service.twin.TwinHeadService;
 import org.twins.core.service.twin.TwinSearchService;
-import org.twins.core.service.twin.TwinSortOrderService;
 import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twin.TwinSortOrderService;
 import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.core.service.user.UserService;
 
@@ -521,7 +521,7 @@ public class TwinLinkService extends EntitySecureFindServiceImpl<TwinLinkEntity>
             Linker linker = featurerService.getFeaturer(linkEntity.getLinkerFeaturerId(), Linker.class);
             linker.expandValidLinkedTwinSearch(linkEntity.getLinkerParams(), srcTwinClassEntity, headTwinEntity, basicSearch);
         }
-        return twinSearchService.findTwins(basicSearch, pagination);
+        return twinSearchService.search(basicSearch, pagination);
     }
 
     public PaginationResult<TwinEntity> findValidDstTwins(UUID twinId, UUID linkId, BasicSearch basicSearch, SimplePagination pagination) throws ServiceException {
@@ -532,7 +532,7 @@ public class TwinLinkService extends EntitySecureFindServiceImpl<TwinLinkEntity>
             Linker linker = featurerService.getFeaturer(linkEntity.getLinkerFeaturerId(), Linker.class);
             linker.expandValidLinkedTwinSearch(linkEntity.getLinkerParams(), twinEntity, basicSearch);
         }
-        return twinSearchService.findTwins(basicSearch, pagination);
+        return twinSearchService.search(basicSearch, pagination);
     }
 
     private void addClassCheckToValidTwinsForLinkSearch(LinkEntity linkEntity, TwinClassEntity srcTwinClass, BasicSearch search) throws ServiceException {

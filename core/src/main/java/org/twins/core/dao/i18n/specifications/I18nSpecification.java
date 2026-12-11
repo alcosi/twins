@@ -75,6 +75,36 @@ public class I18nSpecification<T> {
         };
     }
 
+    /**
+     * {@link #toSortSpecificationDirect} variant for GROUP BY queries: SQL requires every ORDER BY
+     * expression of a grouped query to be a grouping expression or an aggregate, so the
+     * translation path is also appended to GROUP BY. The translation is functionally dependent on
+     * the holder entity id (one i18n value per entity + locale), so the extra grouping column
+     * does not change group cardinality. The locale-filtered LEFT JOIN keeps one row per holder,
+     * so COUNT is not inflated.
+     */
+    public static <T> Specification<T> toSortSpecificationGroupedDirect(boolean ascending, Locale locale, String... fieldPath) {
+        if (fieldPath == null || fieldPath.length == 0 || locale == null)
+            return (root, query, cb) -> cb.conjunction();
+        return (root, query, cb) -> {
+            From<?, ?> current = root;
+            for (int i = 0; i < fieldPath.length - 1; i++) {
+                current = findOrCreateJoin(current, fieldPath[i], JoinType.LEFT);
+            }
+            Join<?, ?> translationJoin = findOrCreateJoin(current, fieldPath[fieldPath.length - 1], JoinType.LEFT);
+            translationJoin.on(cb.equal(translationJoin.get(I18nTranslationEntity.Fields.locale), locale));
+            Path<String> translationPath = translationJoin.get(I18nTranslationEntity.Fields.translation);
+            List<Expression<?>> groupList = new ArrayList<>(query.getGroupList());
+            if (!groupList.contains(translationPath))
+                groupList.add(translationPath);
+            query.groupBy(groupList);
+            List<Order> orders = new ArrayList<>(query.getOrderList());
+            orders.add(ascending ? cb.asc(translationPath) : cb.desc(translationPath));
+            query.orderBy(orders);
+            return cb.conjunction();
+        };
+    }
+
     private static Join<?, ?> findOrCreateJoin(From<?, ?> from, String attribute, JoinType joinType) {
         for (Join<?, ?> join : from.getJoins()) {
             Attribute<?, ?> attr = (Attribute<?, ?>) join.getAttribute();

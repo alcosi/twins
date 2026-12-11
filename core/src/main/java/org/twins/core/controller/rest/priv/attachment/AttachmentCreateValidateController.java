@@ -43,7 +43,7 @@ import java.util.Map;
 @RestController
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RequiredArgsConstructor
-@ProtectedBy({Permissions.ATTACHMENT_MANAGE, Permissions.ATTACHMENT_VALIDATE})
+@ProtectedBy(Permissions.ATTACHMENT_VALIDATE)
 public class AttachmentCreateValidateController extends ApiController {
 
     private final AttachmentCreateValidateRestDTOReverseMapper attachmentCreateValidateRestDTOReverseMapper;
@@ -94,7 +94,7 @@ public class AttachmentCreateValidateController extends ApiController {
         try {
             attachmentCreateRestDTOReverseMapper.preProcessAttachments(request.getCreate(), filesMap);
             EntityCUD<TwinAttachmentEntity> convert = attachmentCreateValidateRestDTOReverseMapper.convert(request, mapperContext);
-            AttachmentCUDValidateResult result = attachmentRestrictionService.validateAttachments(null, request.getTwinClassId(), convert);
+            AttachmentCUDValidateResult result = attachmentRestrictionService.validateAttachmentsForClass(request.getTwinClassId(), convert);
             rs = attachmentCreateValidateRestDTOMapper.convert(result, mapperContext);
             rs
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));

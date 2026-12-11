@@ -1,83 +1,127 @@
 package org.twins.core.domain.search;
 
-import com.google.common.collect.ImmutableList;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
-import org.apache.commons.lang3.tuple.Pair;
+import org.cambium.common.date.DataTimeRange;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.util.CollectionUtils;
 import org.cambium.common.util.RangeUtils;
 import org.cambium.common.util.SetUtils;
 import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.DataTimeRange;
 import org.twins.core.domain.TwinFieldFilter;
 import org.twins.core.domain.apiuser.DBUMembershipCheck;
 import org.twins.core.enums.twin.Touch;
 
 import java.util.*;
-import java.util.function.BiConsumer;
-import java.util.function.Function;
 
 @Data
 @Accessors(chain = true)
 @FieldNameConstants
-public class TwinSearch extends EntitySearch<TwinEntity> {
+public class TwinSearch extends EntitySearch<TwinEntity> implements ConfiguredSearchHolder<TwinSearchEntity> {
+    @SearchFilter
     private Set<UUID> twinIdList;
+    @SearchFilter
     private Set<String> twinNameLikeList;
+    @SearchFilter(exclude = true)
     private Set<String> twinNameNotLikeList;
+    @SearchFilter
     private Set<String> twinDescriptionLikeList;
+    @SearchFilter(exclude = true)
     private Set<String> twinDescriptionNotLikeList;
+    @SearchFilter
     private Set<String> externalIdList;
+    @SearchFilter(exclude = true)
     private Set<String> externalIdExcludeList;
+    @SearchFilter(exclude = true)
     private Set<UUID> twinIdExcludeList;
+    @SearchFilter
     private Set<UUID> twinClassIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> twinClassIdExcludeList;
     private DBUMembershipCheck dbuMembershipCheck; // this will take sense only if we search by TWIN_CLASS_USER or TWIN_CLASS_BUSINESS_ACCOUNT
+    @SearchFilter
     private Set<UUID> headTwinClassIdList;
+    @SearchFilter
     private Set<UUID> twinClassExtendsHierarchyContainsIdList;
+    @SearchFilter
     private Set<UUID> headTwinIdList;
+    @SearchFilter
     private Set<UUID> statusIdList;
+    @SearchFilter
     private Set<UUID> assigneeUserIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> assigneeUserIdExcludeList;
+    @SearchFilter
     private Set<String> assigneeUserNameList;
+    @SearchFilter(exclude = true)
     private Set<String> assigneeUserNameExcludeList;
+    @SearchFilter
     private Set<UUID> createdByUserIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> createdByUserIdExcludeList;
+    @SearchFilter
     private Set<String> createdByUserNameList;
+    @SearchFilter(exclude = true)
     private Set<String> createdByUserNameExcludeList;
+    @SearchFilter
     private Set<UUID> ownerUserIdList;
+    @SearchFilter
     private Set<UUID> ownerBusinessAccountIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> ownerBusinessAccountIdExcludeList;
+    @SearchFilter
     private Map<UUID, Set<UUID>> dstLinksAnyOfList;
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> dstLinksNoAnyOfList;
+    @SearchFilter
     private Map<UUID, Set<UUID>> dstLinksAllOfList;
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> dstLinksNoAllOfList;
+    @SearchFilter
     private Map<UUID, Set<UUID>> srcLinksAnyOfList;
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> srcLinksNoAnyOfList;
+    @SearchFilter
     private Map<UUID, Set<UUID>> srcLinksAllOfList;
+    @SearchFilter(exclude = true)
     private Map<UUID, Set<UUID>> srcLinksNoAllOfList;
     private List<TwinSearchBySpaceRoleUser> spaceRoleUsersList;
+    @SearchFilter
     private Set<UUID> hierarchyTreeContainsIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> statusIdExcludeList;
+    @SearchFilter
     private Set<UUID> tagDataListOptionIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> tagDataListOptionIdExcludeList;
+    @SearchFilter
     private Set<UUID> markerDataListOptionIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> markerDataListOptionIdExcludeList;
+    @SearchFilter
     private Set<UUID> flavorDataListOptionIdList;
+    @SearchFilter(exclude = true)
     private Set<UUID> flavorDataListOptionIdExcludeList;
+    @SearchFilter
     private Set<Touch> touchList;
+    @SearchFilter(exclude = true)
     private Set<Touch> touchExcludeList;
     private List<TwinFieldSearch> fields;
+    @SearchFilter
     private TwinFieldFilter fieldsFilter;
+    @SearchFilter
     private DataTimeRange createdAt;
     private TwinSearchEntity configuredSearch;
     private HierarchySearch hierarchyChildrenSearch;
     private Boolean distinct;
+    @SearchFilter
     private IntegerRange headHierarchyCounterDirectChildrenRange;
     // if true, status check will consider freeze status from twin class (freeze status has priority over native twin status)
     private boolean checkFreezeStatus = true;
+    // a finder sets this when the accumulated search is known to match nothing — the flow short-circuits without hitting the DB
+    private boolean emptySearch = false;
 
     public boolean isEmpty() {
         return CollectionUtils.isEmpty(twinIdList) &&
@@ -324,30 +368,4 @@ public class TwinSearch extends EntitySearch<TwinEntity> {
                 this::getFlavorDataListOptionIdList, this::setFlavorDataListOptionIdList,
                 this::getFlavorDataListOptionIdExcludeList, this::setFlavorDataListOptionIdExcludeList);
     }
-
-    public static final ImmutableList<Pair<Function<TwinSearch, Set<UUID>>, BiConsumer<TwinSearch, Set<UUID>>>> FUNCTIONS = ImmutableList.of(
-            Pair.of(TwinSearch::getHeadTwinIdList, TwinSearch::setHeadTwinIdList),
-            Pair.of(TwinSearch::getCreatedByUserIdList, TwinSearch::setCreatedByUserIdList),
-            Pair.of(TwinSearch::getCreatedByUserIdExcludeList, TwinSearch::setCreatedByUserIdExcludeList),
-            Pair.of(TwinSearch::getAssigneeUserIdList, TwinSearch::setAssigneeUserIdList),
-            Pair.of(TwinSearch::getAssigneeUserIdExcludeList, TwinSearch::setAssigneeUserIdExcludeList),
-            Pair.of(TwinSearch::getMarkerDataListOptionIdList, TwinSearch::setMarkerDataListOptionIdList),
-            Pair.of(TwinSearch::getMarkerDataListOptionIdExcludeList, TwinSearch::setMarkerDataListOptionIdExcludeList),
-            Pair.of(TwinSearch::getTagDataListOptionIdList, TwinSearch::setTagDataListOptionIdList),
-            Pair.of(TwinSearch::getTagDataListOptionIdExcludeList, TwinSearch::setTagDataListOptionIdExcludeList),
-            Pair.of(TwinSearch::getFlavorDataListOptionIdList, TwinSearch::setFlavorDataListOptionIdList),
-            Pair.of(TwinSearch::getFlavorDataListOptionIdExcludeList, TwinSearch::setFlavorDataListOptionIdExcludeList),
-            Pair.of(TwinSearch::getTwinIdList, TwinSearch::setTwinIdList),
-            Pair.of(TwinSearch::getTwinIdExcludeList, TwinSearch::setTwinIdExcludeList),
-            Pair.of(TwinSearch::getOwnerBusinessAccountIdList, TwinSearch::setOwnerBusinessAccountIdList),
-            Pair.of(TwinSearch::getOwnerUserIdList, TwinSearch::setOwnerUserIdList),
-            Pair.of(TwinSearch::getStatusIdList, TwinSearch::setStatusIdList),
-            Pair.of(TwinSearch::getStatusIdExcludeList, TwinSearch::setStatusIdExcludeList),
-            Pair.of(TwinSearch::getTwinClassIdList, TwinSearch::setTwinClassIdList),
-            Pair.of(TwinSearch::getTwinClassIdExcludeList, TwinSearch::setTwinClassIdExcludeList),
-            Pair.of(TwinSearch::getHierarchyTreeContainsIdList, TwinSearch::setHierarchyTreeContainsIdList),
-            Pair.of(TwinSearch::getTwinClassExtendsHierarchyContainsIdList, TwinSearch::setTwinClassExtendsHierarchyContainsIdList),
-            Pair.of(TwinSearch::getHeadTwinClassIdList, TwinSearch::setHeadTwinClassIdList)
-    );
-
 }

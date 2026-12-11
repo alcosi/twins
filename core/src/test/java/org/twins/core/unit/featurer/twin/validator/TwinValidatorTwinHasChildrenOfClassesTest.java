@@ -8,23 +8,20 @@ import org.mockito.Mock;
 import org.twins.core.base.BaseUnitTest;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.domain.search.BasicSearch;
-import org.twins.core.service.twin.TwinSearchServiceV2;
+import org.twins.core.service.twin.TwinSearchService;
 
 import java.lang.reflect.Field;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Properties;
-import java.util.UUID;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 
 class TwinValidatorTwinHasChildrenOfClassesTest extends BaseUnitTest {
 
     @Mock
-    private TwinSearchServiceV2 twinSearchService;
+    private TwinSearchService twinSearchService;
 
     private TwinValidatorTwinHasChildrenOfClasses validator;
 
@@ -58,7 +55,7 @@ class TwinValidatorTwinHasChildrenOfClassesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 3L));
 
             var props = new Properties();
@@ -76,7 +73,7 @@ class TwinValidatorTwinHasChildrenOfClassesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Collections.emptyMap());
 
             var props = new Properties();
@@ -94,7 +91,7 @@ class TwinValidatorTwinHasChildrenOfClassesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 0L));
 
             var props = new Properties();
@@ -112,7 +109,7 @@ class TwinValidatorTwinHasChildrenOfClassesTest extends BaseUnitTest {
             var twin = new TwinEntity();
             twin.setId(twinId);
 
-            when(twinSearchService.countByGroupFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
+            when(twinSearchService.groupByFields(any(BasicSearch.class), eq(TwinEntity.BasicField.HEAD_TWIN_ID)))
                     .thenReturn(Map.of(twinId, 3L));
 
             var props = new Properties();

@@ -9,15 +9,17 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.util.MultipartFileUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
+import org.twins.core.controller.rest.annotation.Loggable;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
@@ -26,6 +28,7 @@ import org.twins.core.domain.twinclass.TwinClassUpdate;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.Response;
 import org.twins.core.dto.rest.twinclass.TwinClassRsDTOv1;
+import org.twins.core.dto.rest.twinclass.TwinClassUpdateDTOv1;
 import org.twins.core.dto.rest.twinclass.TwinClassUpdateRqDTOv1;
 import org.twins.core.dto.rest.twinclass.TwinClassUpdateRqDTOv2;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
@@ -36,10 +39,10 @@ import org.twins.core.mappers.rest.twinclass.TwinClassUpdateRestDTOReverseMapper
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.twinclass.TwinClassService;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-
-import static org.cambium.common.util.MultipartFileUtils.convert;
 
 @Tag(name = ApiTag.TWIN_CLASS)
 @RestController
@@ -68,7 +71,7 @@ public class TwinClassUpdateController extends ApiController {
             @RequestBody TwinClassUpdateRqDTOv1 request) {
         TwinClassRsDTOv1 rs = new TwinClassRsDTOv1();
         try {
-            TwinClassEntity twinClassEntity = twinClassService.updateTwinClasses(twinClassUpdateRestDTOReverseMapper.convert(request.setTwinClassId(twinClassId)), null, null);
+            TwinClassEntity twinClassEntity = twinClassService.updateTwinClasses(twinClassUpdateRestDTOReverseMapper.convert(request.setTwinClassId(twinClassId)));
             rs
                     .setTwinClass(twinClassRestDTOMapper.convert(twinClassEntity, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
@@ -90,36 +93,38 @@ public class TwinClassUpdateController extends ApiController {
     @PutMapping(value = "/private/twin_class/v2")
     public ResponseEntity<?> twinClassUpdateV2(
             @RequestBody @Valid TwinClassUpdateRqDTOv2 request) {
-        return processUpdateBatch(request, null, null);
+        return processUpdateBatch(request, Collections.emptyMap());
     }
 
-    @SneakyThrows
     @ParametersApiUserHeaders
-    @Operation(operationId = "twinClassUpdateV2Multipart", summary = "Update twin classes batch with icons")
+    @Operation(operationId = "twinClassUpdateV2Multipart", summary = "Update twin classes batch with icons. Each item can reference its own files via iconLightLink/iconDarkLink (multipart://<part_name>)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Twin classes updated successfully", content = {
                     @Content(mediaType = "application/json", schema =
                     @Schema(implementation = Response.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PutMapping(value = "/private/twin_class/v2", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Loggable(value = false, rqBodyThreshold = 0)
     public ResponseEntity<?> twinClassUpdateV2Multipart(
-            @Schema(implementation = TwinClassUpdateRqDTOv2.class, requiredMode = Schema.RequiredMode.REQUIRED)
-            @RequestPart("request") byte[] requestBytes,
-            @Schema(implementation = MultipartFile.class, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Dark icon for all twin classes")
-            @RequestPart(required = false) MultipartFile iconDark,
-            @Schema(implementation = MultipartFile.class, requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "Light icon for all twin classes")
-            @RequestPart(required = false) MultipartFile iconLight) {
-
-        TwinClassUpdateRqDTOv2 request = mapRequest(requestBytes, TwinClassUpdateRqDTOv2.class);
-        return processUpdateBatch(request, iconDark, iconLight);
+            @Schema(hidden = true) MultipartHttpServletRequest request,
+            @Schema(implementation = TwinClassUpdateRqDTOv2.class, requiredMode = Schema.RequiredMode.REQUIRED, description = "request json")
+            @RequestPart("request") byte[] requestBytes) {
+        Map<String, MultipartFile> filesMap = MultipartFileUtils.collectFiles(request);
+        TwinClassUpdateRqDTOv2 rq = mapRequest(requestBytes, TwinClassUpdateRqDTOv2.class);
+        return processUpdateBatch(rq, filesMap);
     }
 
-    protected ResponseEntity<? extends Response> processUpdateBatch(TwinClassUpdateRqDTOv2 request, MultipartFile iconDark, MultipartFile iconLight) {
+    protected ResponseEntity<? extends Response> processUpdateBatch(TwinClassUpdateRqDTOv2 request, Map<String, MultipartFile> filesMap) {
         Response rs = new Response();
         try {
             List<TwinClassUpdate> twinClassUpdates = twinClassUpdateRestDTOReverseMapperV2.convertCollection(request.getTwinClassUpdates());
-
-            twinClassService.updateTwinClasses(twinClassUpdates, convert(iconLight), convert(iconDark));
+            for (int i = 0; i < twinClassUpdates.size(); i++) {
+                TwinClassUpdateDTOv1 twinClassUpdateDTO = request.getTwinClassUpdates().get(i);
+                twinClassUpdates.get(i)
+                        .setIconLight(MultipartFileUtils.resolveMultipartFile(twinClassUpdateDTO.getIconLightLink(), filesMap))
+                        .setIconDark(MultipartFileUtils.resolveMultipartFile(twinClassUpdateDTO.getIconDarkLink(), filesMap));
+            }
+            twinClassService.updateTwinClasses(twinClassUpdates);
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

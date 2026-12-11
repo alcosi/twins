@@ -163,8 +163,6 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     private CommentService commentService;
     @Autowired
     private TwinSearchService twinSearchService;
-    @Autowired
-    private TwinSearchServiceV2 twinSearchServiceV2;
     @Lazy
     @Autowired
     private ErrorRepository errorRepository;
@@ -877,7 +875,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
             if (!twinEntity.isCreateElseUpdate()) {
                 basicSearch.setTwinIdExcludeList(Set.of(twinEntity.getId()));
             }
-            if (twinSearchServiceV2.exists(basicSearch)) {
+            if (twinSearchService.exists(basicSearch)) {
                 throw new ServiceException(ErrorCodeTwins.TWIN_NAME_IS_NOT_UNIQUE);
             }
         }
@@ -2163,7 +2161,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setTwinFieldEditability,
                 TwinClassFieldEntity::getEditPermissionId,
                 action,
-                true,   // checkNotSerializable — non-serializable fields cannot be edited via API
+                true,   // checkImmutable — immutable fields cannot be edited
                 false); // skipBaseFields — base fields go through normal logic
     }
 
@@ -2178,7 +2176,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::setTwinFieldViewability,
                 TwinClassFieldEntity::getViewPermissionId,
                 TwinClassFieldAction.VIEW,
-                false, // checkNotSerializable — view is about permission/visibility, not serialization
+                false, // checkImmutable — view is about permission/visibility, not editability
                 true); // skipBaseFields — "never filter base" rule
     }
 
@@ -2187,7 +2185,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
      * For every twin in the collection populates the supplied map (key = fieldId, value = accessible?)
      * with the following rules:
      * - if {@code skipBaseFields}: base fields are always accessible (true)
-     * - if {@code checkNotSerializable}: non-serializable fields are never accessible (false)
+     * - if {@code checkImmutable}: immutable fields are never accessible (false)
      * - fields without a permission requirement: subject to validation rules only
      * - fields with a permission requirement: user must have it (globally or for the twin),
      * otherwise marked false without rule check
@@ -2202,7 +2200,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                                         BiConsumer<TwinEntity, Map<UUID, Boolean>> mapSetter,
                                         Function<TwinClassFieldEntity, UUID> permissionIdGetter,
                                         TwinClassFieldAction action,
-                                        boolean checkNotSerializable,
+                                        boolean checkImmutable,
                                         boolean skipBaseFields) throws ServiceException {
         var needLoad = new KitGroupedObj<>(TwinEntity::getId, TwinEntity::getTwinClassId, TwinEntity::getTwinClass);
         for (var twin : collection) {
@@ -2227,7 +2225,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                     fieldMap.put(field.getId(), true);
                     continue;
                 }
-                if (checkNotSerializable && twinClassFieldService.notSerializable(field)) {
+                if (checkImmutable && twinClassFieldService.isImmutable(field)) {
                     fieldMap.put(field.getId(), false);
                     continue;
                 }
@@ -2298,7 +2296,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     public boolean isFieldImmutable(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
         loadFieldEditability(twin);
         if (twinClassField.isBaseField()) { // base fields is not loaded
-            return twinClassFieldService.notSerializable(twinClassField);
+            return twinClassFieldService.isImmutable(twinClassField);
         } else if (twin.getTwinFieldEditability().get(twinClassField.getId()) == null) {
             log.warn("undetected editability for field {}", twinClassField.logNormal());
             return true;
@@ -2361,6 +2359,24 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::getFlavorDataListOptionId,
                 TwinEntity::getFlavorDataListOption,
                 TwinEntity::setFlavorDataListOption);
+    }
+
+    public void loadFields(Collection<TwinEntity> twins, Set<TwinClassFieldEntity> twinClassFieldIds) throws ServiceException {
+        if (twins == null || twins.isEmpty() || twinClassFieldIds == null || twinClassFieldIds.isEmpty()) {
+            return;
+        }
+        Set<TwinFieldStorage> storages = new LinkedHashSet<>();
+        for (TwinClassFieldEntity field : twinClassFieldIds) {
+            FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
+            storages.add(fieldTyper.getStorage(field));
+        }
+        if (storages.isEmpty()) {
+            return;
+        }
+        Kit<TwinEntity, UUID> twinsKit = new Kit<>(twins, TwinEntity::getId);
+        for (TwinFieldStorage storage : storages) {
+            storage.load(twinsKit);
+        }
     }
 
     @Data
@@ -2755,11 +2771,11 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         twinflowTransitionService.loadValidTransitions(srcCollection);
     }
 
-    public void loadFaces(TwinEntity src) {
+    public void loadFaces(TwinEntity src) throws ServiceException {
         faceService.loadFaces(src);
     }
 
-    public void loadFaces(Collection<TwinEntity> srcCollection) {
+    public void loadFaces(Collection<TwinEntity> srcCollection) throws ServiceException {
         faceService.loadFaces(srcCollection);
     }
 }
