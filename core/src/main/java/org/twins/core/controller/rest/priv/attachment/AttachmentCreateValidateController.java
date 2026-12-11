@@ -43,7 +43,7 @@ import java.util.Map;
 @RestController
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RequiredArgsConstructor
-@ProtectedBy({Permissions.ATTACHMENT_MANAGE, Permissions.ATTACHMENT_VALIDATE})
+@ProtectedBy(Permissions.ATTACHMENT_VALIDATE)
 public class AttachmentCreateValidateController extends ApiController {
 
     private final AttachmentCreateValidateRestDTOReverseMapper attachmentCreateValidateRestDTOReverseMapper;

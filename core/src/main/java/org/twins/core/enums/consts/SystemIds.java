@@ -41,7 +41,26 @@ public final class SystemIds {
     }
 
     public static final class UserGroup {
+        /**
+         * Global "Domain super admin" group — members can view and edit everything in their domain.
+         * Holds every global permission (see {@code SystemEntityBootstrapData.SystemUserGroupGrantRule#ALL_PERMISSIONS}).
+         */
         public static final UUID DOMAIN_ADMIN = UUID.fromString("00000000-0000-0000-0006-000000000001");
+
+        /**
+         * Global "Domain admin viewer" group — members can view everything in their domain but
+         * change nothing. Holds only read-scope permissions ({@code *_VIEW} keys + extras, see
+         * {@code SystemEntityBootstrapData.SystemUserGroupGrantRule#VIEW_ONLY}).
+         */
+        public static final UUID DOMAIN_ADMIN_VIEWER = UUID.fromString("00000000-0000-0000-0006-000000000003");
+
+        /**
+         * System user groups managed by {@code SystemEntityBootstrapService}: their
+         * {@code permission_grant_global} rows are wiped and recreated at every startup.
+         * Note: id {@code ...0006-000000000002} was a WNR-only duplicate of DOMAIN_ADMIN, deleted by
+         * V1.4.358.16; id {@code ...0006-000000000004} (Sales) is a business group, NOT managed here.
+         */
+        public static final Set<UUID> ALL_SYSTEM_USER_GROUPS_SET = Set.of(DOMAIN_ADMIN, DOMAIN_ADMIN_VIEWER);
     }
 
     public static final class TwinClass {
