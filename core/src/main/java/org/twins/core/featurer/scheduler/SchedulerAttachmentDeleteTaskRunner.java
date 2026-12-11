@@ -1,5 +1,7 @@
 package org.twins.core.featurer.scheduler;
 
+import lombok.extern.slf4j.Slf4j;
+import org.cambium.common.exception.ServiceException;
 import org.cambium.featurer.annotations.Featurer;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.PageRequest;
@@ -9,12 +11,14 @@ import org.twins.core.dao.attachment.AttachmentDeleteTaskRepository;
 import org.twins.core.enums.attachment.AttachmentDeleteTaskStatus;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.scheduler.tasks.AttachmentDeleteTask;
+import org.twins.core.service.attachment.AttachmentDeleteTaskService;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.stream.StreamSupport;
 
+@Slf4j
 @Service
 @Featurer(
         id = FeaturerTwins.ID_5001,
@@ -24,11 +28,14 @@ import java.util.stream.StreamSupport;
 public class SchedulerAttachmentDeleteTaskRunner extends SchedulerTaskRunner<AttachmentDeleteTask, AttachmentDeleteTaskEntity> {
 
     private final AttachmentDeleteTaskRepository attachmentDeleteTaskRepository;
+    private final AttachmentDeleteTaskService attachmentDeleteTaskService;
 
     protected SchedulerAttachmentDeleteTaskRunner(@Qualifier("attachmentDeleteTaskExecutor") Executor taskExecutor,
-                                                  AttachmentDeleteTaskRepository attachmentDeleteTaskRepository) {
+                                                  AttachmentDeleteTaskRepository attachmentDeleteTaskRepository,
+                                                  AttachmentDeleteTaskService attachmentDeleteTaskService) {
         super(taskExecutor);
         this.attachmentDeleteTaskRepository = attachmentDeleteTaskRepository;
+        this.attachmentDeleteTaskService = attachmentDeleteTaskService;
     }
 
     @Override
@@ -56,5 +63,14 @@ public class SchedulerAttachmentDeleteTaskRunner extends SchedulerTaskRunner<Att
     @Override
     protected List<AttachmentDeleteTaskEntity> collectBatch(int batchSize) {
         return attachmentDeleteTaskRepository.findByStatusIn(List.of(AttachmentDeleteTaskStatus.NEED_START), PageRequest.of(0, batchSize));
+    }
+
+    @Override
+    protected void afterCollect(Collection<AttachmentDeleteTaskEntity> collectedEntities)  {
+        try {
+            attachmentDeleteTaskService.loadStorage(collectedEntities);
+        } catch (ServiceException e) {
+            log.error("Batch storage load failed for {} attachment delete task(s), falling back to per-task load: {}", collectedEntities.size(), e.log());
+        }
     }
 }

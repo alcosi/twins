@@ -83,7 +83,7 @@ public class DataListOptionSpecification extends CommonSpecification<DataListOpt
             query.distinct(true);
 
             Join<DataListOptionEntity, DataListSubsetOptionEntity> subsetOptionJoin = root.join(DataListOptionEntity.Fields.subsetOptionsSpecOnly, JoinType.INNER);
-            Join<DataListSubsetOptionEntity, DataListSubsetEntity> subsetJoin = subsetOptionJoin.join(DataListSubsetOptionEntity.Fields.dataListSubset, JoinType.INNER);
+            Join<DataListSubsetOptionEntity, DataListSubsetEntity> subsetJoin = subsetOptionJoin.join(DataListSubsetOptionEntity.Fields.dataListSubsetSpecOnly, JoinType.INNER);
             List<Predicate> predicates = new ArrayList<>();
             for (String value : search) {
                 Predicate predicate = cb.like(cb.lower(subsetJoin.get(DataListSubsetEntity.Fields.key)), value.toLowerCase(), escapeChar);

@@ -1,9 +1,7 @@
 package org.twins.core.dao.datalist;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
@@ -23,15 +21,29 @@ public class DataListSubsetOptionEntity {
     @Column(name = "data_list_option_id")
     private UUID dataListOptionId;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "data_list_subset_id", insertable = false, updatable = false)
-    private DataListSubsetEntity dataListSubset;
+    private DataListSubsetEntity dataListSubsetSpecOnly;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "data_list_option_id", insertable = false, updatable = false)
+    private DataListOptionEntity dataListOptionSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private DataListSubsetEntity dataListSubset;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private DataListOptionEntity dataListOption;
 }

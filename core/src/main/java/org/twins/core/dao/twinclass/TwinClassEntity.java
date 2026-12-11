@@ -108,6 +108,22 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Column(name = "icon_dark_resource_id")
     private UUID iconDarkResourceId;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "icon_light_resource_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ResourceEntity iconLightResourceSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "icon_dark_resource_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ResourceEntity iconDarkResourceSpecOnly;
+
     @Column(name = "head_twin_class_id")
     private UUID headTwinClassId;
 

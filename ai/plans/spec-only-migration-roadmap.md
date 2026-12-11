@@ -1,10 +1,10 @@
 # SpecOnly + load-паттерн: дорожная карта миграции
 
 **Сгенерировано:** 2026-06-23 (автоматический аудит)  
-**Последний переаудит:** 2026-09-22 (grep-аудит кодовой базы)  
+**Последний переаудит:** 2026-12-10 (grep-аудит кодовой базы)  
 **Конвенции:** `docs/entity_code_convention.md`, `docs/load_method_pattern.md`  
 **Всего сущностей с legacy `@ManyToOne` (на момент первого аудита):** 97  
-**Уже мигрировано (полный цикл):** 57  
+**Уже мигрировано (полный цикл):** 64  
 
 ## Factory batch (2026-07-08)
 
@@ -109,13 +109,13 @@ public void beforeCollectionConversion(...) {
 
 | # | Entity | Пакет | legacy | simple | business | blocked | bidir | Статус |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `AttachmentDeleteTaskEntity` | attachment | 1 | 1 | 0 | 0 | 0 | ready |
+| 1 | `AttachmentDeleteTaskEntity` | attachment | 0 | 0 | 0 | 0 | 0 | done |
 | 2 | `BusinessAccountEntity` | businessaccount | 0 | 0 | 0 | 0 | 0 | done |
 | 3 | `BusinessAccountUserEntity` | businessaccount | 0 | 0 | 0 | 0 | 0 | done |
 | 4 | `DataListOptionEntity` | datalist | 0 | 0 | 0 | 0 | 0 | done |
 | 5 | `DataListOptionProjectionEntity` | datalist | 0 | 0 | 0 | 0 | 0 | done |
-| 6 | `DataListOptionSearchPredicateEntity` | datalist | 1 | 1 | 0 | 0 | 0 | ready |
-| 7 | `DataListSubsetOptionEntity` | datalist | 2 | 2 | 0 | 0 | 0 | ready |
+| 6 | `DataListOptionSearchPredicateEntity` | datalist | 0 | 0 | 0 | 0 | 0 | done |
+| 7 | `DataListSubsetOptionEntity` | datalist | 0 | 0 | 0 | 0 | 0 | done |
 | 8 | `DomainBusinessAccountEntity` | domain | 0 | 0 | 0 | 0 | 0 | done |
 | 9 | `DomainBusinessAccountUserEntity` | domain | 0 | 0 | 0 | 0 | 0 | done |
 | 10 | `DomainEntity` | domain | 12 | 12 | 0 | 0 | 0 | ready |
@@ -159,7 +159,7 @@ public void beforeCollectionConversion(...) {
 | 48 | `PermissionMaterUserGroupEntity` | permission | 1 | 0 | 0 | 1 | 1 | blocked |
 | 49 | `PermissionSchemaEntity` | permission | 2 | 1 | 1 | 0 | 0 | partial |
 | 50 | `ProjectionTypeEntity` | projection | 2 | 2 | 0 | 0 | 0 | ready |
-| 51 | `ResourceEntity` | resource | 3 | 2 | 1 | 0 | 0 | partial |
+| 51 | `ResourceEntity` | resource | 0 | 0 | 0 | 0 | 0 | done |
 | 52 | `SpaceEntity` | space | 4 | 4 | 0 | 0 | 0 | ready |
 | 53 | `SpaceRoleEntity` | space | 2 | 2 | 0 | 0 | 0 | ready |
 | 54 | `SpaceRoleUserEntity` | space | 0 | 0 | 0 | 0 | 0 | done |
@@ -178,7 +178,7 @@ public void beforeCollectionConversion(...) {
 | 67 | `TwinClassSchemaEntity` | twinclass | 0 | 0 | 0 | 0 | 0 | done |
 | 68 | `TwinClassSchemaMapEntity` | twinclass | 0 | 0 | 0 | 0 | 0 | done |
 | 69 | `TwinClassSearchPredicateEntity` | twinclass | 0 | 0 | 0 | 0 | 0 | done |
-| 70 | `TwinEntity` | twin | 5 | 5 | 0 | 0 | 0 | partial |
+| 70 | `TwinEntity` | twin | 4 | 4 | 0 | 0 | 0 | partial |
 | 71 | `TwinFactoryBranchEntity` | factory | 0 | 0 | 0 | 0 | 0 | done |
 | 72 | `TwinFactoryConditionEntity` | factory | 0 | 0 | 0 | 0 | 0 | done |
 | 73 | `TwinFactoryEraserEntity` | factory | 0 | 0 | 0 | 0 | 0 | done |
@@ -199,8 +199,8 @@ public void beforeCollectionConversion(...) {
 | 88 | `TwinFieldUserEntity` | twin | 1 | 0 | 1 | 0 | 0 | partial |
 | 89 | `TwinLinkEntity` | twin | 0 | 0 | 0 | 0 | 0 | done |
 | 90 | `TwinMarkerEntity` | twin | 2 | 2 | 0 | 0 | 0 | ready |
-| 91 | `TwinPointerEntity` | twin | 1 | 1 | 0 | 0 | 0 | ready |
-| 92 | `TwinPointerValidatorRuleEntity` | twin | 2 | 2 | 0 | 0 | 0 | ready |
+| 91 | `TwinPointerEntity` | twin | 0 | 0 | 0 | 0 | 0 | done |
+| 92 | `TwinPointerValidatorRuleEntity` | twin | 0 | 0 | 0 | 0 | 0 | done |
 | 93 | `TwinSearchPredicateEntity` | search | 0 | 0 | 0 | 0 | 0 | done |
 | 94 | `TwinStatusEntity` | twin | 3 | 3 | 0 | 0 | 0 | ready |
 | 95 | `TwinStatusGroupEntity` | twin | 0 | 0 | 0 | 0 | 0 | done |
@@ -208,35 +208,37 @@ public void beforeCollectionConversion(...) {
 | 97 | `TwinTouchEntity` | twin | 2 | 1 | 1 | 0 | 0 | partial |
 | 98 | `TwinTriggerEntity` | trigger | 0 | 0 | 0 | 0 | 0 | done |
 | 99 | `TwinTriggerTaskEntity` | trigger | 0 | 0 | 0 | 0 | 0 | done |
-| 100 | `TwinWorkEntity` | twin | 2 | 2 | 0 | 0 | 0 | ready |
+| 100 | `WorklogEntity` (экс `TwinWorkEntity`) | worklog | 0 | 0 | 0 | 0 | 0 | done |
 | 101 | `TwinflowEntity` | twinflow | 0 | 0 | 0 | 0 | 0 | done |
 | 102 | `TwinflowFactoryEntity` | twinflow | 0 | 0 | 0 | 0 | 0 | done |
 | 103 | `TwinflowSchemaEntity` | twinflow | 2 | 1 | 1 | 0 | 0 | partial |
 | 104 | `TwinflowSchemaMapEntity` | twinflow | 0 | 0 | 0 | 0 | 0 | done |
 | 105 | `TwinflowTransitionEntity` | twinflow | 0 | 0 | 0 | 0 | 0 | done |
 | 106 | `TwinflowTransitionTriggerEntity` | twinflow | 0 | 0 | 0 | 0 | 0 | done |
-| 107 | `TwinflowTransitionValidatorRuleEntity` | validator | 1 | 1 | 0 | 0 | 0 | ready |
+| 107 | `TwinflowTransitionValidatorRuleEntity` | validator | 0 | 0 | 0 | 0 | 0 | done |
 | 108 | `UserEmailVerificationEntity` | user | 2 | 1 | 1 | 0 | 0 | partial |
 | 109 | `UserGroupEntity` | user | 0 | 0 | 0 | 0 | 0 | done |
 | 110 | `UserGroupInvolveAssigneeEntity` | usergroup | 3 | 3 | 0 | 0 | 0 | ready |
 | 111 | `UserGroupMapEntity` | usergroup | 0 | 0 | 0 | 0 | 0 | done |
-| 112 | `UserSearchPredicateEntity` | user | 1 | 1 | 0 | 0 | 0 | ready |
+| 112 | `UserSearchPredicateEntity` | user | 0 | 0 | 0 | 0 | 0 | done |
 
 ## Сводка по статусам
 
 | Статус | Кол-во сущностей |
 |---|---|
-| done | 57 |
-| ready | 29 |
-| partial | 19 |
+| done | 71 |
+| ready | 16 |
+| partial | 18 |
 | audit | 3 |
 | blocked | 4 |
 
-**Итого полей:** legacy=96, simple=75, business=16, blocked=5
+**Итого полей (после batch A 2026-12-10):** legacy=80, simple=66, business=9, blocked=5
 
 **Примечание к переаудиту 2026-09-22:** сущности, созданные после внедрения конвенции (`TwinCommentEntity`, `LinkEntity`, `TwinAttachmentEntity`, `TwinActionEntity`, `SchedulerLogEntity`, `TwinAliasEntity`, `ProjectionEntity`, `TwinFactoryEntity`, `TwinFactoryConditionSetEntity`, `DataListEntity`, `DataListSubsetEntity`, `NotificationSchemaEntity`, `NotificationContext*Entity`, `NotificationChannelEventEntity`, `HistoryNotificationRecipient*Entity`, `I18nTranslationBin/StyleEntity`, `TwinStatusTriggerEntity`, `TwinValidatorEntity`, `TwinClassFieldValidatorEntity`, `DraftEntity`, `TwinRecompute*Entity` и др.), пишутся сразу по SpecOnly-паттерну и в дорожную карту не входят.
 
 **История обновлений:**
+- 2026-12-10 (2): **Batch A готов** — мигрированы 6 сущностей / 7 полей + починено нарушение §5 у `TwinClassEntity`-иконок. (1) `AttachmentDeleteTaskEntity.storage` → тройка; создан parent-сервис `AttachmentDeleteTaskService` (по прецеденту `TwinChangeTaskService`/`HistoryNotificationTaskService`/`TwinTriggerTaskService`; ранее fallback на target-сервис был ошибкой — конвенция: «prefer creating or using the parent service») с `loadStorage` (single + collection, делегирует `storageService.load`): batch через новый хук `SchedulerTaskRunner.afterCollect(Collection<E>)` (переопределён в `SchedulerAttachmentDeleteTaskRunner`; вызывается внутри claim-транзакции после collect, до IN_PROGRESS; мягкая деградация — битая storage-ссылка валит только свою таску в FAILED, не claim-цикл) + single-fallback в `AttachmentDeleteTask.run()`; тест-конструктор раннера дополнен моком сервиса. (2) `DataListOptionSearchPredicateEntity.dataListOptionSearch` и `UserSearchPredicateEntity.userSearch` → тройки, геттеры нигде не читаются, load-методы не нужны. (3) `DataListSubsetOptionEntity` (`dataListSubset`, `dataListOption`) → тройки; геттеры не читаются (прецедент SchemaMap); СТРОЧНЫЕ ссылки: `DataListOptionEntity.subsetOptionsSpecOnly` mappedBy → `Fields.dataListOptionSpecOnly`, `DataListOptionSpecification.checkDataListSubsetKey` join → `Fields.dataListSubsetSpecOnly`. (4) `TwinPointerEntity.twinClass` → тройка; `TwinPointerService.loadTwinClass` и `TwinPointerRestDTOMapper` (map + beforeCollectionConversion) уже существовали — правка только entity. (5) `TwinflowTransitionValidatorRuleEntity.twinValidatorSet` (был EAGER) → тройка; load-методы `TwinflowTransitionValidatorService.loadTwinValidatorSet` уже были (generic `TwinValidatorSetService.isValid` грузит первым); маппер `TwinflowTransitionValidatorRuleBaseV1RestDTOMapper` получил load в `map()` + `beforeCollectionConversion` (единственное место, читавшее геттер без load). (6) `TwinClassEntity`: добавлены недостающие `@ManyToOne` SpecOnly-ноги `iconLightResourceSpecOnly`/`iconDarkResourceSpecOnly` (нарушение §5 от TWINS-962 — тройка теперь полная; runtime-иконки грузятся вручную в `TwinClassService`). compileJava + compileTestJava чистые; SchedulerAttachmentDeleteTaskRunner/Cleaner + pointer-тесты зелёные.
+- 2026-12-10: **Переаудит** (grep `@ManyToOne` без SpecOnly-суффикса, с фильтром закомментированных блоков). Изменения с 2026-09-22: (а) `ResourceEntity` → done — все 3 поля (`domain`, `storage`, `uploadedByUser`) мигрированы в ходе TWINS-960/962; (б) `TwinWorkEntity` переименован в `WorklogEntity` (TWINS-965), все FK (`twinSpecOnly`, `userSpecOnly`, `authorUserSpecOnly` + `@Transient` runtime) написаны сразу по конвенции → done; (в) `TwinEntity.assignerUser` → мигрирован (SpecOnly + `@Transient` runtime), осталось 4 legacy; (г) `TwinPointerValidatorRuleEntity` → done: оба поля (`twinPointer`, `twinValidatorSet`) уже имеют полную тройку §5 (SpecOnly + `@Transient` runtime) — легаси-полей при сверке с файлом не осталось. **Новое нарушение конвенции §5:** `TwinClassEntity.iconLightResource`/`iconDarkResource` (TWINS-962) — UUID id + `@Transient` runtime есть, но НЕТ `@ManyToOne *SpecOnly`-ноги (неполная тройка, «never drop @ManyToOne entirely»); needs decision — добавить ноги. **Вне scope карты:** `FeaturerInjectionEntity` (1 EAGER) и `FeaturerParamEntity` (2 EAGER) в `org.cambium.featurer.dao` — legacy `@ManyToOne` с initial commit, никогда не входили в карту (cambium-неймспейс). Сводка приведена к факту: done 65, ready 22 / 52 simple-поля, partial 18, audit 3, blocked 4; legacy=87.
 - 2026-09-22 (4): **Twinclass batch** — мигрированы 5 сущностей / 7 полей (все ready из кластера twinclass): `TwinClassDynamicMarkerEntity` (`markerDataListOption`, `twinClass` — оба EAGER), `TwinClassFieldConditionEntity` (`twinClassFieldRule`), `TwinClassFieldEntity` (`twinClass` — EAGER), `TwinClassFieldRuleMapEntity` (`twinClassFieldRule`, `twinClassField` — оба EAGER), `TwinClassFreezeEntity` (`twinStatus` — EAGER). Load-методы: `TwinClassDynamicMarkerService.loadTwinClass/loadMarkerDataListOption` (single+collection, target — `twinClassService`/`dataListOptionService`), `TwinClassFreezeService.loadTwinStatus`, `TwinClassFieldRuleMapService.loadTwinClassFieldRule` (bulk — внутри `loadRules` сразу после `findByTwinClassFieldIdIn`); `TwinClassFieldService.loadTwinClass` уже существовал — сигнатура расширена `List` → `Collection` для beforeCollectionConversion. `TwinClassFieldConditionEntity.twinClassFieldRule` — новых load-методов не потребовалось: население уже делает существующий `loadConditions` (loadKit). `TwinClassFieldRuleMapEntity.twinClassField` — геттер не читается, load не нужен (прецедент SchemaMap). Спеки (по чек-листу «grep `Fields.<oldName>`»): `TwinClassDynamicMarkerSearchService:40`, `TwinClassFieldSearchService:90` (фильтр) и `:146` (сортировка twinClassName), `TwinClassFieldValidatorSearchService:65` — `Fields.twinClass` → `Fields.twinClassSpecOnly`. Бизнес-логика: `TwinClassDynamicMarkerService.isEntityReadDenied` + `processValidatorSet`, `TwinClassFieldService.isEntityReadDenied` — load-if-null; `FieldTyperSpaceRoleUsers.serializeValue` и `FieldTyperLink.allowMultiply` — load перед `getTwinClassField().getTwinClass()` (пропуск allowMultiply найден при повторном аудите без head-усечения grep'а; FieldTyperLinkTest получил @Mock TwinClassFieldService). Мапперы: `TwinClassDynamicMarkerDTOMapper`, `TwinClassFieldRestDTOMapper`, `TwinClassFreezeDTOMapper` — fallback в `map()` + `beforeCollectionConversion`; `TwinClassFieldCountRestDTOMapper` уже имел load. Новый @Lazy-цикл: `TwinClassFieldRuleMapService → TwinClassFieldRuleService` (обратное ребро существовало). compileJava + compileTestJava чистые; grep устаревших `Fields.<oldName>` — пусто.
 - 2026-09-22 (3): **Twinflow batch — merge-note по итогам expert-panel ревью** (полный протокол: `ai/review/PR-TWINS-836-twinflow-load.md`). (а) **Контракт load (теперь официальный):** чтение runtime-поля (`@Transient`-дубля) требует предшествующего load-вызова; компилятор это не проверяет — сигнатуры геттеров не изменились, забытый load = тихий null/NPE. Related-objects drain (`RelatedObjectsRestDTOConverter.drain()`) конвертирует postponed-объекты **поштучно**, минуя `beforeCollectionConversion` → per-entity load в `map()` обязателен всегда, bulk в `beforeCollectionConversion` — оптимизация, не замена. (б) **Новые @Lazy-циклы этим батчем:** `TwinflowTransitionService ↔ TwinflowTransitionTriggerService`, `TwinflowTransitionService → FactoryService` (обратное ребро существовало) — новые рёбра сервисов домена без нужды не добавлять, при росте клубка — интерфейсный срез Loader. (в) **Чек-лист миграции поля (расширенный):** после раскола поля grep'ать не только вызовы геттеров, но и СТРОЧНЫЕ ссылки на старое имя — `Fields.<oldName>` в specifications/JPQL и `root.join("<oldName>")`: `git grep -n "Fields.<oldName>" -- "*.java"`. Кейс: `TransitionSpecification.checkAliasLikeIn` делал `root.join(Fields.twinflowTransitionAlias)` по @Transient-полю → `IllegalArgumentException` на каждом transition search (P1 ревью; компилятор и lombok `@FieldNameConstants` это не ловят). Фикс — оба метода `TransitionSpecification` заменены на generic-хелперы `CommonSpecification` (`checkFieldLikeIn`/`checkFieldIn`, путь через `twinflowTransitionAliasSpecOnly`), файл удалён: меньше специализированного spec-кода — меньше мест для «забытого SpecOnly». Остаточные условия merge: integration-тест transition search (alias непустой/пустой + DETAILED-маппер) и смоук остальных twinflow search-endpoint'ов. (г) likeList-конвенция: `checkFieldLikeContainsIn` оборачивает термы в `%…%` (сырые подстроки: name/key/alias), `checkFieldLikeIn` — паттерны как есть (regexp/type-поля).
 - 2026-09-22 (2): **Twinflow batch** — мигрированы 5 сущностей / 16 полей: `TwinflowEntity` (`twinClass`, `initialTwinStatus`, `initialSketchTwinStatus`), `TwinflowTransitionEntity` (`twinflowTransitionAlias`, `twinflow`, `srcTwinStatus`, `dstTwinStatus`, `inbuiltFactory`, `draftingFactory`), `TwinflowFactoryEntity` (`twinflow`, `twinFactory`), `TwinflowSchemaMapEntity` (`twinflowSchema`, `twinClass`, `twinflow`), `TwinflowTransitionTriggerEntity` (`twinflowTransition`, `twinTrigger` — был EAGER). Load-методы: `TwinflowService.loadTwinClass/loadInitialTwinStatus/loadInitialSketchTwinStatus`, `TwinflowTransitionService.loadTwinflow/loadSrcTwinStatus/loadDstTwinStatus/loadInbuiltFactory/loadDraftingFactory/loadTwinflowTransitionAlias` (alias — вручную через репозиторий, своего сервиса у alias-энтити нет), `TwinflowTransitionTriggerService.loadTwinflowTransition(s)`; в `TwinflowFactoryService` loadTwinflow/loadTwinFactory уже были. `TwinflowSchemaMapEntity` — геттеры нигде не читаются, load-методы не нужны. Мапперы: `TwinflowBaseV1`, `TransitionBaseV1/V2`, `TwinflowFactoryRestDTOMapperV1`, `TransitionTrigger` — fallback в `map()` + `beforeCollectionConversion` (в `TransitionBaseV1` alias грузится без mode-гварда — используется во всех режимах, после миграции null-safe). Спеки: 4 `*SearchService` + JPQL `TwinflowRepository.findAllByBusinessAccountIdAndDomainId` (`t.twinClassSpecOnly.domainId`) + `TwinflowTransitionRepository.findTransitionByAlias` (`tt.twinflowTransitionAliasSpecOnly.alias`). Бизнес-логика: `validateEntity` в Twinflow/TwinflowTransition сервисах — load-if-null в default-ветке (иначе NPE в afterRead); `loadTwinflow(Collection<TwinEntity>)` батч-предзагружает twinClass+initialTwinStatus перед `validateEntityAndThrow`; `updateTransitionSrc/DstStatus` + `updateTwinflowTransitions` cacheEvict — load-if-null (хелпер `loadTwinflowWithTwinClass`); `performTransitions`/`draftTransitions` — батч `loadDstTwinStatus`; `runTriggers` — батч `loadSrcTwinStatus`/`loadDstTwinStatus` + батч `loadTriggers` для sync-триггеров; `TwinService.setInitStatus` — load initialTwinStatus; `LogSupportService.generateSubstitutionsConfig` — батч-загрузки twinClass/statuses/twinflow перед лог-циклами; `isEntityReadDenied`: TwinflowService — load-if-null twinClass, TwinflowFactoryService — load-if-null twinflow+twinFactory (паттерн FactoryTriggerService, без TODO-комментирования). Цикл зависимостей TwinflowTransitionService ↔ TwinflowTransitionTriggerService разорван `@Lazy`.
@@ -334,11 +336,7 @@ public void beforeCollectionConversion(...) {
 
 ### `ResourceEntity` (resource)
 
-| Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
-|---|---|---|---|---|---|---|---|---|
-| `domain` | DomainEntity | 0 | 0 | 0 | 1 | 0 | - | audit |
-| `storage` | StorageEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
-| `uploadedByUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+Все 3 legacy-поля (`domain`, `storage`, `uploadedByUser`) мигрированы (TWINS-960/962, к 2026-12-10) — `storageSpecOnly`/`uploadedByUserSpecOnly` + `@Transient` runtime. Статус: **done**.
 
 ### `StorageEntity` (resource)
 
@@ -352,6 +350,7 @@ public void beforeCollectionConversion(...) {
 |---|---|---|---|---|---|---|---|---|
 | `domain` | DomainEntity | 0 | 0 | 0 | 1 | 0 | - | migrated (закомментирован, runtime `@Transient`) |
 | `twinClassFreeze` | TwinClassFreezeEntity | 0 | 0 | 0 | 0 | 0 | - | simple — осталось legacy `@ManyToOne` (LAZY, но без SpecOnly-суффикса и `@Getter(NONE)`) |
+| `iconLightResource` / `iconDarkResource` | ResourceEntity | - | - | - | - | - | - | fixed 2026-12-10: добавлены `iconLightResourceSpecOnly`/`iconDarkResourceSpecOnly` — тройка §5 полная |
 
 ### `TwinEntity` (twin)
 
@@ -362,7 +361,7 @@ public void beforeCollectionConversion(...) {
 | `headTwin` | TwinEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (закомментирован, runtime `@Transient`) |
 | `ownerBusinessAccount` | BusinessAccountEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (закомментирован) |
 | `twinStatus` | TwinStatusEntity | 0 | 0 | 0 | 0 | 0 | - | simple — legacy `@ManyToOne` без fetch (дефолт EAGER) |
-| `assignerUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | simple — legacy `@ManyToOne` без fetch (дефолт EAGER) |
+| `assignerUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (к 2026-12-10: `assignerUserSpecOnly` + `@Transient` runtime) |
 | `ownerUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | simple — legacy `@ManyToOne` без fetch (дефолт EAGER) |
 
 ### `TwinFieldAttributeEntity` (twin)
@@ -425,7 +424,7 @@ public void beforeCollectionConversion(...) {
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `storage` | StorageEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `storage` | StorageEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (batch A 2026-12-10; load — `AttachmentDeleteTaskService.loadStorage`, сервис создан в батче) |
 
 #### `BusinessAccountEntity` (businessaccount) — 1 полей
 
@@ -460,14 +459,14 @@ public void beforeCollectionConversion(...) {
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `dataListOptionSearch` | DataListOptionSearchEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `dataListOptionSearch` | DataListOptionSearchEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (batch A 2026-12-10, геттер не читается) |
 
 #### `DataListSubsetOptionEntity` (datalist) — 2 полей
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `dataListSubset` | DataListSubsetEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
-| `dataListOption` | DataListOptionEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `dataListSubset` | DataListSubsetEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (batch A 2026-12-10, геттер не читается) |
+| `dataListOption` | DataListOptionEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (batch A 2026-12-10; mappedBy у `DataListOptionEntity.subsetOptionsSpecOnly` обновлён) |
 
 #### `DomainBusinessAccountEntity` (domain) — 4 полей
 
@@ -712,9 +711,9 @@ public void beforeCollectionConversion(...) {
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `domain` | DomainEntity | 0 | 0 | 0 | 1 | 0 | - | audit |
-| `storage` | StorageEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
-| `uploadedByUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `domain` | DomainEntity | 0 | 0 | 0 | 1 | 0 | - | migrated (к 2026-12-10) |
+| `storage` | StorageEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (к 2026-12-10) |
+| `uploadedByUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (к 2026-12-10) |
 
 #### `SpaceEntity` (space) — 4 полей
 
@@ -808,7 +807,7 @@ public void beforeCollectionConversion(...) {
 | `headTwin` | TwinEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (закомментирован, runtime `@Transient` есть) |
 | `ownerBusinessAccount` | BusinessAccountEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (закомментирован) |
 | `twinStatus` | TwinStatusEntity | 0 | 0 | 0 | 0 | 0 | - | simple — legacy `@ManyToOne` без fetch (дефолт EAGER) |
-| `assignerUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | simple — legacy `@ManyToOne` без fetch (дефолт EAGER) |
+| `assignerUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (к 2026-12-10) |
 | `ownerUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | simple — legacy `@ManyToOne` без fetch (дефолт EAGER) |
 
 Уже мигрированы в `TwinEntity` (вне исходного аудита): `flavorDataListOption`, `createdByUser` — SpecOnly + `@Transient` runtime.
@@ -964,14 +963,14 @@ public void beforeCollectionConversion(...) {
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `twinClass` | TwinClassEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `twinClass` | TwinClassEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (batch A 2026-12-10; `loadTwinClass` и маппер уже существовали) |
 
 #### `TwinPointerValidatorRuleEntity` (twin) — 2 полей
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `twinPointer` | TwinPointerEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
-| `twinValidatorSet` | TwinValidatorSetEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `twinPointer` | TwinPointerEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (`twinPointerSpecOnly` + `@Transient`) |
+| `twinValidatorSet` | TwinValidatorSetEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (`twinValidatorSetSpecOnly` + `@Transient`) |
 
 #### `TwinStatusEntity` (twin) — 3 полей
 
@@ -1009,12 +1008,12 @@ public void beforeCollectionConversion(...) {
 | `twinTrigger` | TwinTriggerEntity | 0 | 0 | 0 | 0 | 0 | - | migrated |
 | `previousTwinStatus` | TwinStatusEntity | 0 | 0 | 0 | 0 | 0 | - | migrated |
 
-#### `TwinWorkEntity` (twin) — 2 полей
+#### `WorklogEntity` (экс `TwinWorkEntity`) (worklog) — 2 полей
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `twinByTwinId` | TwinEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
-| `authorUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `twinByTwinId` | TwinEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (TWINS-965: `twinSpecOnly` + `@Transient`) |
+| `authorUser` | UserEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (TWINS-965: `authorUserSpecOnly` + `@Transient`) |
 
 #### `TwinflowEntity` (twinflow) — 3 полей
 
@@ -1068,7 +1067,7 @@ public void beforeCollectionConversion(...) {
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `twinValidatorSet` | TwinValidatorSetEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `twinValidatorSet` | TwinValidatorSetEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (batch A 2026-12-10, EAGER→LAZY; маппер получил load) |
 
 #### `UserEmailVerificationEntity` (user) — 2 полей
 
@@ -1097,6 +1096,6 @@ public void beforeCollectionConversion(...) {
 
 | Поле | Тип | spec | mapper | validate | service/ctrl | denied | bidir | Вердикт |
 |---|---|---|---|---|---|---|---|---|
-| `userSearch` | UserSearchEntity | 0 | 0 | 0 | 0 | 0 | - | simple |
+| `userSearch` | UserSearchEntity | 0 | 0 | 0 | 0 | 0 | - | migrated (batch A 2026-12-10, геттер не читается) |
 
 </details>

@@ -1,9 +1,7 @@
 package org.twins.core.dao.validator;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
@@ -45,10 +43,17 @@ public class TwinflowTransitionValidatorRuleEntity implements ContainsTwinValida
     @ToString.Exclude
     private Kit<TwinValidatorEntity, UUID> twinValidatorKit;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "twin_validator_set_id", insertable = false, updatable = false)
+    private TwinValidatorSetEntity twinValidatorSetSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private TwinValidatorSetEntity twinValidatorSet;
 
     @Transient

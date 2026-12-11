@@ -1,5 +1,6 @@
 package org.twins.core.featurer.scheduler;
 
+import org.cambium.common.exception.ServiceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -11,21 +12,25 @@ import org.twins.core.base.BaseUnitTest;
 import org.twins.core.dao.attachment.AttachmentDeleteTaskEntity;
 import org.twins.core.dao.attachment.AttachmentDeleteTaskRepository;
 import org.twins.core.enums.attachment.AttachmentDeleteTaskStatus;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.scheduler.tasks.AttachmentDeleteTask;
+import org.twins.core.service.attachment.AttachmentDeleteTaskService;
 
 import java.lang.reflect.Field;
 import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
 
     @Mock
     private AttachmentDeleteTaskRepository attachmentDeleteTaskRepository;
+
+    @Mock
+    private AttachmentDeleteTaskService attachmentDeleteTaskService;
 
     @Mock
     private Executor taskExecutor;
@@ -40,7 +45,7 @@ class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        runner = new SchedulerAttachmentDeleteTaskRunner(taskExecutor, attachmentDeleteTaskRepository);
+        runner = new SchedulerAttachmentDeleteTaskRunner(taskExecutor, attachmentDeleteTaskRepository, attachmentDeleteTaskService);
         setField(runner, "applicationContext", applicationContext);
         setField(runner, "transactionTemplate", transactionTemplate);
         lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation ->
@@ -195,7 +200,7 @@ class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
         }
 
         @Test
-        void processTask_withTasks_processesAndReturnsCount() {
+        void processTask_withTasks_processesAndReturnsCount() throws Exception {
             var entity = buildEntity(UUID.randomUUID());
             var entities = List.of(entity);
             var task = mock(AttachmentDeleteTask.class);
@@ -208,6 +213,7 @@ class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
             var result = runner.processTask(new Properties());
 
             assertEquals("1 task(s) from db was processed", result);
+            verify(attachmentDeleteTaskService).loadStorage(entities);
             verify(applicationContext).getBean(AttachmentDeleteTask.class, entity);
             verify(taskExecutor).execute(task);
             assertEquals(AttachmentDeleteTaskStatus.IN_PROGRESS, entity.getStatus());
@@ -290,6 +296,37 @@ class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
             assertEquals("2 task(s) from db was processed", result);
             verify(taskExecutor).execute(task2);
             verify(attachmentDeleteTaskRepository, times(2)).saveAll(entities);
+        }
+    }
+
+    @Nested
+    class AfterCollect {
+
+        @Test
+        void afterCollect_batchLoadsStorage() throws Exception {
+            var entities = List.of(buildEntity(UUID.randomUUID()));
+
+            runner.afterCollect(entities);
+
+            verify(attachmentDeleteTaskService).loadStorage(entities);
+        }
+
+        @Test
+        void afterCollect_loadFailure_degradesToPerTaskLoad() throws Exception {
+            var entities = List.of(buildEntity(UUID.randomUUID()));
+            doThrow(new ServiceException(ErrorCodeTwins.UUID_IS_NULL)).when(attachmentDeleteTaskService).loadStorage(entities);
+
+            assertDoesNotThrow(() -> runner.afterCollect(entities));
+        }
+
+        @Test
+        void processTask_noTasks_doesNotCallAfterCollectLoad() throws Exception {
+            when(attachmentDeleteTaskRepository.findByStatusIn(List.of(AttachmentDeleteTaskStatus.NEED_START)))
+                    .thenReturn(Collections.emptyList());
+
+            runner.processTask(new Properties());
+
+            verify(attachmentDeleteTaskService, never()).loadStorage(anyCollection());
         }
     }
 }

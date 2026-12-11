@@ -97,6 +97,7 @@ public abstract class SchedulerTaskRunner<T extends Runnable, E extends EasyLogg
             if (CollectionUtils.isEmpty(collectedEntities)) {
                 return Collections.emptyList();
             }
+            afterCollect(collectedEntities);
             if (detachClaimed()) {
                 detachClaimed(collectedEntities);
             }
@@ -121,6 +122,18 @@ public abstract class SchedulerTaskRunner<T extends Runnable, E extends EasyLogg
      */
     protected boolean detachClaimed() {
         return false;
+    }
+
+    /**
+     * Hook between collect and the IN_PROGRESS claim, inside the claim transaction. Intended for
+     * per-claim preparation of collected entities, e.g. batch-loading @Transient runtime fields that
+     * stopped being fetched with the @ManyToOne once it went SpecOnly-LAZY. Runs inside a
+     * TransactionCallback, so it cannot throw checked exceptions; a thrown runtime exception rolls
+     * the claim back and the whole batch is retried on the next tick — for per-entity problems
+     * (broken references etc.) prefer graceful degradation: log and let the task fail on its own.
+     * Default no-op.
+     */
+    protected void afterCollect(Collection<E> collectedEntities) {
     }
 
     private void detachClaimed(Collection<E> tasks) {

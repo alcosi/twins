@@ -15,6 +15,8 @@ import org.twins.core.mappers.rest.validator.TwinValidatorRestDTOMapper;
 import org.twins.core.mappers.rest.validator.TwinValidatorSetRestDTOMapper;
 import org.twins.core.service.twinflow.TwinflowTransitionValidatorService;
 
+import java.util.Collection;
+
 @Component
 @RequiredArgsConstructor
 @MapperModeBinding(modes = {TwinflowTransitionValidatorRuleMode.class})
@@ -43,15 +45,27 @@ public class TwinflowTransitionValidatorRuleBaseV1RestDTOMapper extends RestSimp
                         .setId(src.getId());
                 break;
         }
-        if (mapperContext.hasModeButNot(TwinValidatorSetMode.TwinflowTransitionValidatorRule2TwinValidatorSetMode.HIDE))
+        if (mapperContext.hasModeButNot(TwinValidatorSetMode.TwinflowTransitionValidatorRule2TwinValidatorSetMode.HIDE)) {
+            twinflowTransitionValidatorService.loadTwinValidatorSet(src);
             dst
                     .setTwinValidatorSet(twinValidatorSetRestDTOMapper.convert(
                            src.getTwinValidatorSet(), mapperContext.forkOnPoint(TwinValidatorSetMode.TwinflowTransitionValidatorRule2TwinValidatorSetMode.SHORT)))
                     .setTwinValidatorSetId(src.getTwinValidatorSetId());
+        }
         if (mapperContext.hasModeButNot(TwinValidatorMode.TwinflowTransitionValidatorRule2TwinValidatorMode.HIDE)) {
             twinflowTransitionValidatorService.loadValidators(src);
             dst.setTwinValidators(twinValidatorRestDTOMapper.convertCollection(
                     src.getTwinValidatorKit().getList(), mapperContext.forkOnPoint(TwinValidatorMode.TwinflowTransitionValidatorRule2TwinValidatorMode.SHORT)));
+        }
+    }
+
+    @Override
+    public void beforeCollectionConversion(Collection<TwinflowTransitionValidatorRuleEntity> srcCollection, MapperContext mapperContext) throws Exception {
+        super.beforeCollectionConversion(srcCollection, mapperContext);
+        if (srcCollection.isEmpty()) return;
+        // twinValidatorSet used to be EAGER via @ManyToOne — now a @Transient runtime field, batch-load it
+        if (mapperContext.hasModeButNot(TwinValidatorSetMode.TwinflowTransitionValidatorRule2TwinValidatorSetMode.HIDE)) {
+            twinflowTransitionValidatorService.loadTwinValidatorSet(srcCollection);
         }
     }
 
