@@ -10,7 +10,7 @@ import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.domain.TwinField;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorAttachment;
-import org.twins.core.featurer.fieldtyper.value.FieldValueInvisible;
+import org.twins.core.featurer.fieldtyper.value.FieldValueAttachment;
 
 import java.util.Properties;
 import java.util.UUID;
@@ -68,7 +68,7 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
             // Intended: serialize is a deprecated no-op; it must not touch the collector.
             var classField = new TwinClassFieldEntity().setId(UUID.randomUUID());
             var twin = new TwinEntity().setId(UUID.randomUUID());
-            var value = new FieldValueInvisible(classField);
+            var value = new FieldValueAttachment(classField);
             var collector = new TwinChangesCollector(false);
 
             fieldTyper.serializeValue(properties(), twin, value, collector);
@@ -81,15 +81,17 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
     class DeserializeValue {
 
         @Test
-        void deserializeValue_returnsEmptyInvisibleValue() throws ServiceException {
-            // Intended: deserialize yields a fresh FieldValueInvisible carrying no payload.
+        void deserializeValue_returnsEmptyAttachmentValue() throws ServiceException {
+            // Intended: deserialize yields a FieldValueAttachment marker (visible in fieldsMap,
+            // empty payload — binary content lives in twin_attachment).
             var classField = new TwinClassFieldEntity().setId(UUID.randomUUID());
             var twin = new TwinEntity().setId(UUID.randomUUID());
 
-            FieldValueInvisible result = fieldTyper.deserializeValue(properties(), twinField(twin, classField));
+            FieldValueAttachment result = fieldTyper.deserializeValue(properties(), twinField(twin, classField));
 
             assertNotNull(result);
             assertTrue(result.isUndefined());
+            assertTrue(result.isEmpty());
         }
     }
 

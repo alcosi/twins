@@ -1557,6 +1557,8 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
             fieldValue = new FieldValueInvisible(twinClassFieldEntity);
         if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueAttachment.class)
             fieldValue = new FieldValueAttachment(twinClassFieldEntity);
+        if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueBase64.class)
+            fieldValue = new FieldValueBase64(twinClassFieldEntity);
         if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueI18n.class)
             fieldValue = new FieldValueI18n(twinClassFieldEntity);
         if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueBoolean.class)
@@ -1794,16 +1796,16 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
             fieldValueDate.setDate(value);
         if (fieldValue instanceof FieldValueBoolean fieldValueBoolean)
             fieldValueBoolean.setValue(Boolean.parseBoolean(value));
-        if (fieldValue instanceof FieldValueAttachment fieldValueAttachment) {
+        if (fieldValue instanceof FieldValueBase64 fieldValueBase64) {
             // Parse the value as JSON to extract name and base64Content
             // For simplicity, we'll assume the value is in the format "name:base64Content"
             if (value != null && value.contains(":")) {
                 String[] parts = value.split(":", 2);
-                fieldValueAttachment.setName(parts[0]);
-                fieldValueAttachment.setBase64Content(value);
+                fieldValueBase64.setName(parts[0]);
+                fieldValueBase64.setBase64Content(value);
             } else {
-                fieldValueAttachment.setName("data");
-                fieldValueAttachment.setBase64Content(value);
+                fieldValueBase64.setName("data");
+                fieldValueBase64.setBase64Content(value);
             }
         }
         // reference types (link, user, twin class list) are parsed by parseFieldValue into FieldValueReference

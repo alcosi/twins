@@ -65,11 +65,13 @@ public class TwinFieldValueRestDTOMapperV2 extends RestSimpleDTOMapper<FieldValu
             dst.setValue(date.getDateStr());
         } else if (src instanceof FieldValueInvisible) {
             dst.setValue("");
-        } else if (src instanceof FieldValueAttachment fieldValueAttachment) {
-            if (fieldValueAttachment.getName() != null && fieldValueAttachment.getBase64Content() != null) {
-                dst.setValue(fieldValueAttachment.getBase64Content());
-            } else if (fieldValueAttachment.getName() != null) {
-                dst.setValue(fieldValueAttachment.getName());
+        } else if (src instanceof FieldValueAttachment) {
+            dst.setValue("");
+        } else if (src instanceof FieldValueBase64 fieldValueBase64) {
+            if (fieldValueBase64.getName() != null && fieldValueBase64.getBase64Content() != null) {
+                dst.setValue(fieldValueBase64.getBase64Content());
+            } else if (fieldValueBase64.getName() != null) {
+                dst.setValue(fieldValueBase64.getName());
             } else {
                 dst.setValue("");
             }
@@ -145,7 +147,7 @@ public class TwinFieldValueRestDTOMapperV2 extends RestSimpleDTOMapper<FieldValu
     @Override
     public List<FieldValueText> convertCollection(Collection<FieldValue> srcList, MapperContext mapperContext) throws Exception {
         return super.convertCollection(srcList
-                .stream().filter(v -> !(v instanceof FieldValueInvisible) || (v instanceof FieldValueAttachment)).toList(), mapperContext);
+                .stream().filter(v -> !(v instanceof FieldValueInvisible)).toList(), mapperContext);
     }
 
     @Override

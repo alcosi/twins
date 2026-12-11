@@ -6,46 +6,52 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 
-import java.util.Objects;
-
+/**
+ * Marker value for field-scoped attachments edited through the attachment API
+ * (not through the fields payload). Visible in twin fieldsMap so clients can read
+ * {@code editable}; payload stays empty because binary content lives in twin_attachment.
+ */
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FieldValueAttachment extends FieldValueStated {
-    private String name;
-    private String base64Content;
+public class FieldValueAttachment extends FieldValue {
 
     public FieldValueAttachment(TwinClassFieldEntity twinClassField) {
         super(twinClassField);
     }
 
     @Override
-    public FieldValueAttachment newInstance(TwinClassFieldEntity newTwinClassFieldEntity) {
+    public FieldValue newInstance(TwinClassFieldEntity newTwinClassFieldEntity) {
         return new FieldValueAttachment(newTwinClassFieldEntity);
     }
 
     @Override
     public boolean hasValue(String value) {
-        return Objects.equals(base64Content, value);
+        return false;
     }
 
     @Override
-    public void copyValueTo(FieldValueStated dst) {
-        var dstValue = (FieldValueAttachment) dst;
-        dstValue.name = name;
-        dstValue.base64Content = base64Content;
+    public void copyValueTo(FieldValue dst) {
     }
 
     @Override
-    public void onUndefine() {
-        name = null;
-        base64Content = null;
+    public FieldValueAttachment undefine() {
+        return this;
     }
 
     @Override
-    public void onClear() {
-        name = null;
-        base64Content = null;
+    public boolean isUndefined() {
+        return true;
+    }
+
+    @Override
+    public FieldValueAttachment clear() {
+        return this;
+    }
+
+    @Override
+    public boolean isCleared() {
+        return false;
     }
 }
