@@ -20,7 +20,7 @@ import org.twins.core.domain.TwinField;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorAttachment;
-import org.twins.core.featurer.fieldtyper.value.FieldValueAttachment;
+import org.twins.core.featurer.fieldtyper.value.FieldValueBase64;
 import org.twins.core.featurer.storager.Storager;
 import org.twins.core.service.attachment.AttachmentRestrictionService;
 import org.twins.core.service.attachment.AttachmentService;
@@ -34,7 +34,7 @@ import java.util.Properties;
 @Featurer(id = FeaturerTwins.ID_1335,
         name = "Attachment (single in base64 format)",
         description = "Allow the field to have an single attachment in base64 format")
-public class FieldTyperAttachmentBase64 extends FieldTyperAttachment<FieldValueAttachment> {
+public class FieldTyperAttachmentBase64 extends FieldTyperAttachment<FieldValueBase64> {
     protected final Tika tika = new Tika();
     protected final TikaConfig config = TikaConfig.getDefaultConfig();
     private final AttachmentRestrictionService attachmentRestrictionService;
@@ -51,7 +51,7 @@ public class FieldTyperAttachmentBase64 extends FieldTyperAttachment<FieldValueA
 
     @Override
     @SneakyThrows
-    protected void serializeValue(Properties properties, TwinEntity twin, FieldValueAttachment value, TwinChangesCollector twinChangesCollector) throws ServiceException {
+    protected void serializeValue(Properties properties, TwinEntity twin, FieldValueBase64 value, TwinChangesCollector twinChangesCollector) throws ServiceException {
         if (StringUtils.isEmpty(value.getBase64Content()))
             return;
         var content = value.getBase64Content();
@@ -88,8 +88,8 @@ public class FieldTyperAttachmentBase64 extends FieldTyperAttachment<FieldValueA
     }
 
     @Override
-    protected FieldValueAttachment deserializeValue(Properties properties, TwinField twinField) throws ServiceException {
-        FieldValueAttachment fieldValue = new FieldValueAttachment(twinField.getTwinClassField());
+    protected FieldValueBase64 deserializeValue(Properties properties, TwinField twinField) throws ServiceException {
+        FieldValueBase64 fieldValue = new FieldValueBase64(twinField.getTwinClassField());
         // Find attachments for this field
         TwinAttachmentEntity attachment = getSingleStoredAttachment(twinField.getTwin(), twinField.getTwinClassField());
         if (attachment == null)

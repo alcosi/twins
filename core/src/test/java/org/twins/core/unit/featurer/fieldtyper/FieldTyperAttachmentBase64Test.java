@@ -16,7 +16,7 @@ import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.domain.TwinField;
 import org.twins.core.dao.domain.DomainEntity;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorAttachment;
-import org.twins.core.featurer.fieldtyper.value.FieldValueAttachment;
+import org.twins.core.featurer.fieldtyper.value.FieldValueBase64;
 import org.twins.core.service.attachment.AttachmentRestrictionService;
 import org.twins.core.service.attachment.AttachmentService;
 import org.twins.core.service.auth.AuthService;
@@ -136,7 +136,7 @@ class FieldTyperAttachmentBase64Test extends BaseUnitTest {
             when(storageService.findEntitySafe(storageId)).thenReturn(storage);
             doNothing().when(attachmentService).addAttachment(any(TwinAttachmentEntity.class), any(TwinChangesCollector.class));
             // "Hello" base64 -> SGVsbG8=
-            var value = new FieldValueAttachment(classField)
+            var value = new FieldValueBase64(classField)
                     .setName("greeting.txt")
                     .setBase64Content("data:text/plain;base64,SGVsbG8=");
             var collector = new TwinChangesCollector(false);
@@ -160,7 +160,7 @@ class FieldTyperAttachmentBase64Test extends BaseUnitTest {
             var classField = new TwinClassFieldEntity().setId(UUID.randomUUID());
             var twin = new TwinEntity().setId(UUID.randomUUID());
             twin.setAttachmentKit(new Kit<>(List.of(), TwinAttachmentEntity::getId));
-            var value = new FieldValueAttachment(classField).setBase64Content("");
+            var value = new FieldValueBase64(classField).setBase64Content("");
             var collector = new TwinChangesCollector(false);
 
             fieldTyper.serializeValue(properties(), twin, value, collector);

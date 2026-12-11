@@ -9,7 +9,7 @@ import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.domain.TwinField;
 import org.twins.core.featurer.FeaturerTwins;
-import org.twins.core.featurer.fieldtyper.value.FieldValueInvisible;
+import org.twins.core.featurer.fieldtyper.value.FieldValueAttachment;
 
 import java.util.Properties;
 
@@ -19,10 +19,10 @@ import java.util.Properties;
 @Featurer(id = FeaturerTwins.ID_1316,
         name = "Attachment",
         description = "Allow the field to have an attachment")
-public class FieldTyperAttachmentInvisible extends FieldTyperAttachment<FieldValueInvisible> {
+public class FieldTyperAttachmentInvisible extends FieldTyperAttachment<FieldValueAttachment> {
     @Deprecated
     @Override
-    protected void serializeValue(Properties properties, TwinEntity twin, FieldValueInvisible value, TwinChangesCollector twinChangesCollector) throws ServiceException {
+    protected void serializeValue(Properties properties, TwinEntity twin, FieldValueAttachment value, TwinChangesCollector twinChangesCollector) throws ServiceException {
     }
 
     @Override
@@ -43,7 +43,7 @@ public class FieldTyperAttachmentInvisible extends FieldTyperAttachment<FieldVal
 
     @Deprecated
     @Override
-    protected FieldValueInvisible deserializeValue(Properties properties, TwinField twinField) {
-        return new FieldValueInvisible(twinField.getTwinClassField());
+    protected FieldValueAttachment deserializeValue(Properties properties, TwinField twinField) {
+        return new FieldValueAttachment(twinField.getTwinClassField());
     }
 }
