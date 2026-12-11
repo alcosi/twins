@@ -51,9 +51,17 @@ public class FillerFieldMathSumFromContextField extends FillerFieldLookup {
     @FeaturerParam(name = "Field lookuper", description = "Source of the field value", order = 99, optional = true, defaultValue = "fromContextFieldsAndContextTwinDbFields")
     public static final FeaturerParamStringTwinsFactoryFieldLookuper fieldLookuperParam = new FeaturerParamStringTwinsFactoryFieldLookuper("fieldLookuper");
 
+    @FeaturerParam(name = "Augend field lookuper", description = "Source of the augend current value on the twin-update path: operation fields first, persisted twin db fields fallback; the REST-update stub is never wrapped", order = 98, optional = true, defaultValue = "fromItemOutputFieldsAndDbTwinFields")
+    public static final FeaturerParamStringTwinsFactoryFieldLookuper augendLookuperParam = new FeaturerParamStringTwinsFactoryFieldLookuper("augendLookuper");
+
     @Override
     protected FieldLookuperNearest lookuper(Properties properties) throws ServiceException {
         return fieldLookupers.getNearestByType(fieldLookuperParam.extract(properties));
+    }
+
+    /** Augend current-value source on the twin-update path — its own param, independent of the addend's fieldLookuper (doc backlog/152 §4). */
+    protected FieldLookuperNearest augendLookuper(Properties properties) throws ServiceException {
+        return fieldLookupers.getNearestByType(augendLookuperParam.extract(properties));
     }
 
     @Override
@@ -73,8 +81,8 @@ public class FillerFieldMathSumFromContextField extends FillerFieldLookup {
         FieldValue augendFieldValue = factoryItem.getOutput().getField(paramAugendTwinClassFieldId);
         if (augendFieldValue == null && factoryItem.getOutput() instanceof TwinCreate)
             throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "Factory item is under creation and has no created field[" + paramAugendTwinClassFieldId + "]");
-        if (factoryItem.getOutput() instanceof TwinUpdate) { //current value: operation fields first, persisted twin db fields fallback — never the REST-update stub (doc backlog/152 §4)
-            augendFieldValue = lookuper(properties).lookupFieldValueOrNull(factoryItem, twinClassFieldService.findEntitySafe(paramAugendTwinClassFieldId));
+        if (factoryItem.getOutput() instanceof TwinUpdate) { //current value: augendLookuper — operation fields first, persisted twin db fields fallback — never the REST-update stub (doc backlog/152 §4)
+            augendFieldValue = augendLookuper(properties).lookupFieldValueOrNull(factoryItem, twinClassFieldService.findEntitySafe(paramAugendTwinClassFieldId));
         }
         if (augendFieldValue == null)
             throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "augendTwinClassField[" + paramAugendTwinClassFieldId + "] can not be detected");

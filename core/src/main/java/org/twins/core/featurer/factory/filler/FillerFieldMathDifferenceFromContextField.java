@@ -57,9 +57,17 @@ public class FillerFieldMathDifferenceFromContextField extends FillerFieldLookup
     @FeaturerParam(name = "Field lookuper", description = "Source of the field value", order = 99, optional = true, defaultValue = "fromContextFieldsAndContextTwinDbFields")
     public static final FeaturerParamStringTwinsFactoryFieldLookuper fieldLookuperParam = new FeaturerParamStringTwinsFactoryFieldLookuper("fieldLookuper");
 
+    @FeaturerParam(name = "Minuend field lookuper", description = "Source of the minuend current value on the twin-update path: operation fields first, persisted twin db fields fallback; the REST-update stub is never wrapped", order = 98, optional = true, defaultValue = "fromItemOutputFieldsAndDbTwinFields")
+    public static final FeaturerParamStringTwinsFactoryFieldLookuper minuendLookuperParam = new FeaturerParamStringTwinsFactoryFieldLookuper("minuendLookuper");
+
     @Override
     protected FieldLookuperNearest lookuper(Properties properties) throws ServiceException {
         return fieldLookupers.getNearestByType(fieldLookuperParam.extract(properties));
+    }
+
+    /** Minuend current-value source on the twin-update path — its own param, independent of the subtrahend's fieldLookuper (doc backlog/152 §4, twins-wr V1.4.393.06 relies on this default). */
+    protected FieldLookuperNearest minuendLookuper(Properties properties) throws ServiceException {
+        return fieldLookupers.getNearestByType(minuendLookuperParam.extract(properties));
     }
 
     @Override
@@ -89,8 +97,8 @@ public class FillerFieldMathDifferenceFromContextField extends FillerFieldLookup
         FieldValue minuendFieldValue = factoryItem.getOutput().getField(paramMinuendTwinClassFieldId);
         if (minuendFieldValue == null && factoryItem.getOutput() instanceof TwinCreate)
             throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "Factory item is under creation and has no created field[" + paramMinuendTwinClassFieldId + "]");
-        if (factoryItem.getOutput() instanceof TwinUpdate) { //current value: operation fields first, persisted twin db fields fallback — never the REST-update stub (doc backlog/152 §4)
-            minuendFieldValue = lookuper(properties).lookupFieldValueOrNull(factoryItem, twinClassFieldService.findEntitySafe(paramMinuendTwinClassFieldId));
+        if (factoryItem.getOutput() instanceof TwinUpdate) { //current value: minuendLookuper — operation fields first, persisted twin db fields fallback — never the REST-update stub (doc backlog/152 §4)
+            minuendFieldValue = minuendLookuper(properties).lookupFieldValueOrNull(factoryItem, twinClassFieldService.findEntitySafe(paramMinuendTwinClassFieldId));
         }
         if (minuendFieldValue == null)
             throw new ServiceException(ErrorCodeTwins.FACTORY_PIPELINE_STEP_ERROR, "minuendTwinClassField[" + paramMinuendTwinClassFieldId + "] can not be detected");
