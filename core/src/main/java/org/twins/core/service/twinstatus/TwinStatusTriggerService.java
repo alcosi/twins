@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.util.ChangesHelper;
 import org.cambium.common.util.ChangesHelperMulti;
 import org.cambium.common.util.CollectionUtils;
@@ -53,6 +54,15 @@ public class TwinStatusTriggerService extends EntitySecureFindServiceImpl<TwinSt
     public boolean isEntityReadDenied(TwinStatusTriggerEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
         loadTrigger(entity);
         return checkDomainAccessDenied(entity.getTwinTrigger().getDomainId(), entity.logNormal(), readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinStatusTriggerEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk trigger load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTrigger instead of one query per status trigger (N+1)
+        loadTriggers(entities.getCollection());
     }
 
     @Override

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
@@ -48,6 +49,15 @@ public class TwinPointerValidatorRuleService extends EntitySecureFindServiceImpl
     public boolean isEntityReadDenied(TwinPointerValidatorRuleEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
         loadTwinPointer(entity);
         return twinPointerService.isEntityReadDenied(entity.getTwinPointer());
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinPointerValidatorRuleEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk twin pointer load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTwinPointer instead of one query per rule (N+1)
+        loadTwinPointer(entities.getCollection());
     }
 
     @Override

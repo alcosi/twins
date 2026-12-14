@@ -220,7 +220,26 @@ public class CommentService extends EntitySecureFindServiceImpl<TwinCommentEntit
 
     @Override
     public boolean isEntityReadDenied(TwinCommentEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
-        return false;
+        // a comment has no domain of its own - its visibility is the visibility of the twin it belongs to.
+        // Delegates to the twin read check (domain / business account / owner isolation), same level as TwinService.
+        // Bulk paths preload twins via beforeReadChecks, so loadTwin here hits the already-loaded shortcut
+        loadTwin(entity);
+        TwinEntity twin = entity.getTwin();
+        if (twin == null) {
+            // fail closed: a comment without a resolvable twin must not be readable
+            EntitySmartService.entityReadDenied(readPermissionCheckMode, "comment[" + entity.getId() + "] has no resolvable twin");
+            return true;
+        }
+        return twinService.isEntityReadDenied(twin, readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinCommentEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk twin load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTwin instead of issuing one query per comment (N+1)
+        loadTwin(entities.getCollection());
     }
 
     @Override

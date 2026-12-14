@@ -82,6 +82,15 @@ public class HistoryNotificationService extends EntitySecureFindServiceImpl<Hist
     }
 
     @Override
+    protected void beforeReadChecks(Kit<HistoryNotificationEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk recipient load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadHistoryNotificationRecipient instead of one query per notification (N+1)
+        loadHistoryNotificationRecipient(entities.getCollection());
+    }
+
+    @Override
     public boolean validateEntity(HistoryNotificationEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         if (entity.getTwinClassId() == null) {
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty twinClassId");

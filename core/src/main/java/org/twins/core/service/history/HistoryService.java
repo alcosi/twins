@@ -9,6 +9,7 @@ import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
 import org.cambium.common.util.PaginationUtils;
@@ -81,6 +82,15 @@ public class HistoryService extends EntitySecureFindServiceImpl<HistoryEntity> {
     public boolean isEntityReadDenied(HistoryEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
         loadTwin(entity);
         return checkDomainAccessDenied(entity.getTwin().getTwinClass().getDomainId(), entity.logNormal(), readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<HistoryEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk twin load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTwin instead of issuing one query per history item (N+1)
+        loadTwin(entities.getCollection());
     }
 
     @Override

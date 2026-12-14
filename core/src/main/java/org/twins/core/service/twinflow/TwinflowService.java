@@ -92,6 +92,15 @@ public class TwinflowService extends EntitySecureFindServiceImpl<TwinflowEntity>
     }
 
     @Override
+    protected void beforeReadChecks(Kit<TwinflowEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk twin class load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTwinClass instead of one query per twinflow (N+1)
+        loadTwinClass(entities.getCollection());
+    }
+
+    @Override
     public boolean validateEntity(TwinflowEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         if (entity.getTwinClassId() == null)
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty twinClassId");

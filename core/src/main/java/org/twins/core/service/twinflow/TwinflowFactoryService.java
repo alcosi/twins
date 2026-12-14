@@ -80,6 +80,16 @@ public class TwinflowFactoryService extends EntitySecureFindServiceImpl<Twinflow
     }
 
     @Override
+    protected void beforeReadChecks(Kit<TwinflowFactoryEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk load of both parents for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcuts in loadTwinflow / loadTwinFactory instead of one query per entity (N+1)
+        loadTwinflow(entities.getCollection());
+        loadTwinFactory(entities.getCollection());
+    }
+
+    @Override
     public boolean validateEntity(TwinflowFactoryEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         switch (entityValidateMode) {
             case beforeSave -> {

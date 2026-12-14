@@ -59,6 +59,15 @@ public class ProjectionService extends EntitySecureFindServiceImpl<ProjectionEnt
     }
 
     @Override
+    protected void beforeReadChecks(Kit<ProjectionEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk projection type load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadProjectionType instead of one query per projection (N+1)
+        loadProjectionType(entities.getCollection());
+    }
+
+    @Override
     public boolean validateEntity(ProjectionEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         if (entity.getSrcTwinPointerId() == null)
             return logErrorAndReturnFalse(entity.logNormal() + " empty srcTwinPointerId");

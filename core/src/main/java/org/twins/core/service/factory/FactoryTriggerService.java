@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.util.ChangesHelper;
 import org.cambium.common.util.ChangesHelperMulti;
 import org.cambium.service.EntitySecureFindServiceImpl;
@@ -53,6 +54,15 @@ public class FactoryTriggerService extends EntitySecureFindServiceImpl<TwinFacto
             loadFactory(entity);
         }
         return checkDomainAccessDenied(entity.getTwinFactory().getDomainId(), entity.logNormal(), readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinFactoryTriggerEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk factory load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadFactory instead of one query per trigger (N+1)
+        loadFactories(entities.getCollection());
     }
 
     @Override
