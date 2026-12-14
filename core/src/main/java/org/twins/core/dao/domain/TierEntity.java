@@ -1,9 +1,7 @@
 package org.twins.core.dao.domain;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
@@ -71,27 +69,56 @@ public class TierEntity implements EasyLoggable, Identifiable<UUID> {
     private UUID notificationSchemaId;
 
     //Performance safe because tier is not used in operations
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "permission_schema_id", insertable = false, updatable = false)
+    private PermissionSchemaEntity permissionSchemaSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private PermissionSchemaEntity permissionSchema;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "twinflow_schema_id", insertable = false, updatable = false)
+    private TwinflowSchemaEntity twinflowSchemaSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private TwinflowSchemaEntity twinflowSchema;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "twin_class_schema_id", insertable = false, updatable = false)
+    private TwinClassSchemaEntity twinClassSchemaSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private TwinClassSchemaEntity twinClassSchema;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "notification_schema_id", insertable = false, updatable = false)
+    private NotificationSchemaEntity notificationSchemaSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private NotificationSchemaEntity notificationSchema;
 
     @Override

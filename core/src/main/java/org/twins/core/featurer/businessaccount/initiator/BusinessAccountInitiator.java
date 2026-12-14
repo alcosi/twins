@@ -35,7 +35,6 @@ public abstract class BusinessAccountInitiator extends FeaturerTwins {
         Properties properties = featurerService.extractProperties(this, initiatorParams);
         domainBusinessAccountEntity
                 .setPermissionSchemaId(domainBusinessAccountEntity.getTier().getPermissionSchemaId())
-                .setPermissionSchema(domainBusinessAccountEntity.getTier().getPermissionSchema())
                 .setTwinClassSchemaId(domainBusinessAccountEntity.getTier().getTwinClassSchemaId())
                 .setTwinflowSchemaId(domainBusinessAccountEntity.getTier().getTwinflowSchemaId())
                 .setNotificationSchemaId(domainBusinessAccountEntity.getTier().getNotificationSchemaId())

@@ -1,9 +1,7 @@
 package org.twins.core.dao.domain;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.twins.core.dao.twinclass.TwinClassOwnerTypeEntity;
@@ -27,10 +25,17 @@ public class DomainTypeTwinClassOwnerTypeEntity {
     @Column(name = "twin_class_owner_type_id")
     private String twinClassOwnerTypeId;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "twin_class_owner_type_id", insertable = false, updatable = false)
+    private TwinClassOwnerTypeEntity twinClassOwnerTypeSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private TwinClassOwnerTypeEntity twinClassOwnerType;
 
     @Data
