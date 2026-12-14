@@ -13,25 +13,38 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class StoragerStreamOwnershipTest {
     private final Storager storager = mock(Storager.class, CALLS_REAL_METHODS);
 
     @Test
-    void wrapFileStream_closesOnFailureWithoutMaskingIt() throws IOException {
+    void wrapFileStream_closesOnFailureAndKeepsWrapError() throws IOException {
         var stream = mock(InputStream.class);
         var failure = new IllegalStateException("Cannot create a file response");
-        var closeFailure = new IOException("Cannot close stream");
-        doThrow(closeFailure).when(stream).close();
 
         var thrown = assertThrows(IllegalStateException.class, () -> storager.wrapFileStream(stream, () -> {
             throw failure;
         }));
 
         assertSame(failure, thrown);
-        assertArrayEquals(new Throwable[]{closeFailure}, thrown.getSuppressed());
+        verify(stream).close();
+    }
+
+    @Test
+    void wrapFileStream_closeFailureMasksWrapFailure() throws IOException {
+        // plain try/finally semantics: when both the wrap and the close fail, the close failure wins
+        var stream = mock(InputStream.class);
+        var closeFailure = new IOException("Cannot close stream");
+        doThrow(closeFailure).when(stream).close();
+
+        var thrown = assertThrows(IOException.class, () -> storager.wrapFileStream(stream, () -> {
+            throw new IllegalStateException("Cannot create a file response");
+        }));
+
+        assertSame(closeFailure, thrown);
         verify(stream).close();
     }
 

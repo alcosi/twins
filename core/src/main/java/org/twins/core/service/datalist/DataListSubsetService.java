@@ -58,8 +58,26 @@ public class DataListSubsetService extends EntitySecureFindServiceImpl<DataListS
 
     @Override
     public boolean isEntityReadDenied(DataListSubsetEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
-        DataListEntity dataList = dataListService.findEntitySafe(entity.getDataListId());
+        // a subset has no domain of its own - its visibility is the visibility of the data list it belongs to.
+        // Bulk paths preload data lists via beforeReadChecks, so loadDataList here hits the already-loaded shortcut.
+        // The old findEntitySafe call ran the data list permission check a second time (already replaced by the domain check below)
+        loadDataList(entity);
+        DataListEntity dataList = entity.getDataList();
+        if (dataList == null) {
+            // fail closed: a subset without a resolvable data list must not be readable
+            EntitySmartService.entityReadDenied(readPermissionCheckMode, entity.logNormal() + " has no resolvable data list");
+            return true;
+        }
         return checkDomainAccessDenied(dataList.getDomainId(), entity.logNormal(), readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<DataListSubsetEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk data list load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadDataList instead of one query per subset (N+1)
+        loadDataList(entities.getCollection());
     }
 
     @Override

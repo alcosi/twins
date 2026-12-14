@@ -205,8 +205,26 @@ public class TwinClassFieldConditionService extends EntitySecureFindServiceImpl<
 
     @Override
     public boolean isEntityReadDenied(TwinClassFieldConditionEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
-        TwinClassFieldEntity twinClassFieldEntity = twinClassFieldService.findEntitySafe(entity.getBaseTwinClassFieldId());
-        return twinClassFieldService.isEntityReadDenied(twinClassFieldEntity, readPermissionCheckMode);
+        // a condition has no domain of its own - its visibility is the visibility of the base field it belongs to.
+        // Bulk paths preload base fields via beforeReadChecks, so loadBaseTwinClassField here hits the already-loaded shortcut.
+        // The old findEntitySafe call already ran this very permission check internally (double check)
+        loadBaseTwinClassField(entity);
+        TwinClassFieldEntity baseTwinClassField = entity.getBaseTwinClassField();
+        if (baseTwinClassField == null) {
+            // fail closed: a condition without a resolvable base field must not be readable
+            EntitySmartService.entityReadDenied(readPermissionCheckMode, entity.logNormal() + " has no resolvable base twin class field");
+            return true;
+        }
+        return twinClassFieldService.isEntityReadDenied(baseTwinClassField, readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinClassFieldConditionEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk base field load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadBaseTwinClassField instead of one query per condition (N+1)
+        loadBaseTwinClassFields(entities.getCollection());
     }
 
     @Override
