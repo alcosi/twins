@@ -228,7 +228,8 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
 
     public List<DomainLocaleEntity> getLocaleList() throws ServiceException {
         ApiUser apiUser = authService.getApiUser();
-        List<DomainLocaleEntity> domainLocales = domainLocaleRepository.findByDomainIdAndActiveTrueAndI18nLocaleActiveTrue(apiUser.getDomainId());
+        List<DomainLocaleEntity> domainLocales = domainLocaleRepository.findByDomainIdAndActiveTrueAndI18nLocaleSpecOnlyActiveTrue(apiUser.getDomainId());
+        domainLocaleService.loadI18nLocale(domainLocales); // replaces former EAGER join, no-op per entity when already loaded
         return domainLocales.stream()
                 .map(el -> {
                     if (StringUtils.isEmpty(el.getIcon()))
@@ -246,9 +247,10 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
             throw new ServiceException(ErrorCodeTwins.DOMAIN_LOCALE_UNKNOWN);
         } else if (!ret.isActive()) {
             throw new ServiceException(ErrorCodeTwins.DOMAIN_LOCALE_INACTIVE, "locale is inactive in domain");
-        } else if (!ret.getI18nLocale().isActive()) {
-            throw new ServiceException(ErrorCodeTwins.DOMAIN_LOCALE_INACTIVE, "locale is inactive in system");
         }
+        domainLocaleService.loadI18nLocale(ret); // self-contained single-load, no-op when already loaded
+        if (!ret.getI18nLocale().isActive())
+            throw new ServiceException(ErrorCodeTwins.DOMAIN_LOCALE_INACTIVE, "locale is inactive in system");
     }
 
     public DomainTypeEntity loadDomainType(DomainEntity domainEntity) throws ServiceException {

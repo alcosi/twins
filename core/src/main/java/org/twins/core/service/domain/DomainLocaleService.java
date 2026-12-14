@@ -15,9 +15,10 @@ import org.twins.core.dao.i18n.I18nLocaleEntity;
 import org.twins.core.dao.i18n.I18nLocaleRepository;
 import org.twins.core.exception.ErrorCodeTwins;
 
-import java.util.Locale;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 @Service
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
@@ -56,5 +57,31 @@ public class DomainLocaleService extends EntitySecureFindServiceImpl<DomainLocal
                 .setActive(true)
                 .setI18nLocale(localeEntity);
         saveSafe(domainLocaleEntity);
+    }
+
+    /**
+     * Manual implementation instead of the base {@code EntitySecureFindServiceImpl.load()}:
+     * {@link I18nLocaleEntity} has a String PK (locale tag), not UUID (precedent: loadUserGroupType).
+     */
+    public void loadI18nLocale(DomainLocaleEntity src) throws ServiceException {
+        if (src == null || src.getI18nLocale() != null)
+            return;
+        loadI18nLocale(Collections.singletonList(src));
+    }
+
+    public void loadI18nLocale(Collection<DomainLocaleEntity> srcCollection) throws ServiceException {
+        Set<String> localeTags = srcCollection.stream()
+                .map(el -> el.getLocale().toLanguageTag())
+                .collect(Collectors.toSet());
+        Map<String, I18nLocaleEntity> localeEntityMap = StreamSupport.stream(i18nLocaleRepository.findAllById(localeTags).spliterator(), false)
+                .collect(Collectors.toMap(I18nLocaleEntity::getLocale, Function.identity()));
+        for (DomainLocaleEntity src : srcCollection) {
+            if (src.getI18nLocale() != null) // already loaded
+                continue;
+            I18nLocaleEntity localeEntity = localeEntityMap.get(src.getLocale().toLanguageTag());
+            if (localeEntity == null)
+                throw new ServiceException(ErrorCodeTwins.DOMAIN_LOCALE_INACTIVE, src.logShort() + " references unknown i18n locale");
+            src.setI18nLocale(localeEntity);
+        }
     }
 }
