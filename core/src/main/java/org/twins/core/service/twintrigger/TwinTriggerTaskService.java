@@ -125,6 +125,22 @@ public class TwinTriggerTaskService extends EntitySecureFindServiceImpl<TwinTrig
                 TwinTriggerTaskEntity::setTwin);
     }
 
+    /**
+     * Unsafe twin load for the async scheduler path: no ApiUser / request context yet, so the secure
+     * path (TwinService.isEntityReadDenied → AuthService.getApiUser on a request-scoped proxy) throws.
+     * Domain/BA/user for ThreadLocal ApiUser are taken from the task + loaded twin afterward.
+     */
+    public void loadTwinUnsafe(TwinTriggerTaskEntity src) throws ServiceException {
+        loadTwinsUnsafe(Collections.singletonList(src));
+    }
+
+    public void loadTwinsUnsafe(Collection<TwinTriggerTaskEntity> srcCollection) throws ServiceException {
+        twinService.loadUnsafe(srcCollection,
+                TwinTriggerTaskEntity::getTwinId,
+                TwinTriggerTaskEntity::getTwin,
+                TwinTriggerTaskEntity::setTwin);
+    }
+
     public void loadPreviousTwinStatus(TwinTriggerTaskEntity src) throws ServiceException {
         loadPreviousTwinStatuses(Collections.singletonList(src));
     }

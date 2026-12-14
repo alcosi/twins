@@ -46,9 +46,8 @@ public class TwinTriggerTask implements Runnable {
             LoggerUtils.logController("twinTriggerTask$");
             LoggerUtils.logPrefix("TRIGGER_TASK[" + twinTriggerTaskEntity.getId() + "]:");
             log.info("Performing async twin trigger run: {}", twinTriggerTaskEntity.logDetailed());
-            twinTriggerTaskService.loadTwin(twinTriggerTaskEntity);
-            twinTriggerTaskService.loadPreviousTwinStatus(twinTriggerTaskEntity);
-            twinTriggerTaskService.loadTwinTrigger(twinTriggerTaskEntity);
+            // load twin without ApiUser first — secure load hits request-scoped apiUser and fails here
+            twinTriggerTaskService.loadTwinUnsafe(twinTriggerTaskEntity);
             TwinEntity twin = twinTriggerTaskEntity.getTwin();
 
             authService.setThreadLocalApiUser(
@@ -57,6 +56,8 @@ public class TwinTriggerTask implements Runnable {
                     twinTriggerTaskEntity.getCreatedByUserId()
             );
 
+            twinTriggerTaskService.loadPreviousTwinStatus(twinTriggerTaskEntity);
+            twinTriggerTaskService.loadTwinTrigger(twinTriggerTaskEntity);
             twinTriggerTaskService.runTrigger(twinTriggerTaskEntity, null);
 
             twinTriggerTaskEntity
