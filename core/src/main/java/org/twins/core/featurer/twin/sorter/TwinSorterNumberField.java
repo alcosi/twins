@@ -42,10 +42,8 @@ public class TwinSorterNumberField extends TwinSorter {
                 // Convert string value to Double for numeric sorting
                 Expression<String> stringValue = tfJoin.get(TwinFieldSimpleEntity.Fields.value);
                 Expression<Double> numericValue = cb.function("text2double", Double.class, stringValue);
-                // Ensure NULL values are placed at the end
-                addNullsPositionOrder(orders, cb, tfJoin, TwinFieldSimpleEntity.Fields.value, properties);
-                // Sort by numeric value
-                addValueAndCombineOrders(orders, cb, query, numericValue, direction);
+                // Sort by numeric value (nulls placed per the sorter's NullsLast param)
+                addValueAndCombineOrders(orders, cb, query, numericValue, direction, nullsLast.extract(properties));
 
             }
             return basePredicate;

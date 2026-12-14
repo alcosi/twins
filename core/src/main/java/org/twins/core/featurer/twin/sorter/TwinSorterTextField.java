@@ -39,12 +39,9 @@ public class TwinSorterTextField extends TwinSorter {
                 List<Order> orders = new ArrayList<>();
                 // Get or create JOIN
                 Join<TwinEntity, TwinFieldSimpleEntity> tfJoin = TwinSpecification.getOrCreateFieldJoin(root, cb, fieldId, TwinEntity.Fields.fieldsSimpleSpecOnly);
-                // Get text value for sorting
+                // Get text value for sorting (nulls placed per the sorter's NullsLast param)
                 Expression<String> value = tfJoin.get(TwinFieldSimpleEntity.Fields.value);
-                // Ensure NULL values are placed at the end
-                addNullsPositionOrder(orders, cb, tfJoin, TwinFieldSimpleEntity.Fields.value, properties);
-                // Sort by text value
-                addValueAndCombineOrders(orders, cb, query, value, direction);
+                addValueAndCombineOrders(orders, cb, query, value, direction, nullsLast.extract(properties));
 
             }
             return basePredicate;
