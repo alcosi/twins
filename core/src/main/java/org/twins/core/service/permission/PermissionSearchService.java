@@ -57,7 +57,7 @@ public class PermissionSearchService extends EntitySearchService
     @Override
     public Specification<PermissionEntity> createFilterSpecification(PermissionSearch search, UUID domainId, Locale locale) {
         return Specification.allOf(
-                checkUuid(domainId, false, true, PermissionEntity.Fields.permissionGroup, PermissionGroupEntity.Fields.domainId),
+                checkUuid(domainId, false, true, PermissionEntity.Fields.permissionGroupSpecOnly, PermissionGroupEntity.Fields.domainId),
                 checkFieldLikeContainsIn(search.getKeyLikeList(), false, true, PermissionEntity.Fields.key),
                 checkFieldLikeContainsIn(search.getKeyNotLikeList(), true, true, PermissionEntity.Fields.key),
                 checkUuidIn(search.getIdList(), false, true, PermissionEntity.Fields.id),

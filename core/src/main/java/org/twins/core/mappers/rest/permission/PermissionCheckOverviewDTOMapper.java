@@ -11,11 +11,13 @@ import org.twins.core.mappers.rest.space.SpaceRoleUserGroupDTOMapper;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
 import org.twins.core.mappers.rest.twinstatus.TwinStatusRestDTOMapper;
 import org.twins.core.mappers.rest.usergroup.UserGroupRestDTOMapper;
+import org.twins.core.service.permission.PermissionService;
 
 @Component
 @RequiredArgsConstructor
 public class PermissionCheckOverviewDTOMapper extends RestSimpleDTOMapper<PermissionCheckForTwinOverviewResult, PermissionCheckOverviewRsDTOv1> {
 
+    private final PermissionService permissionService;
     private final PermissionRestDTOMapper permissionRestDTOMapper;
     private final PermissionSchemaRestDTOMapper permissionSchemaRestDTOMapper;
     private final PermissionGroupRestDTOMapper permissionGroupRestDTOMapper;
@@ -38,6 +40,7 @@ public class PermissionCheckOverviewDTOMapper extends RestSimpleDTOMapper<Permis
                 .setGrantedBySpaceRoleUserGroupIds(src.getGrantedBySpaceRoleUserGroups().getIdSet());
         permissionRestDTOMapper.postpone(src.getPermission(), mapperContext);
         permissionSchemaRestDTOMapper.postpone(src.getPermissionSchema(), mapperContext);
+        permissionService.loadPermissionGroup(src.getPermission()); // self-contained single-load, no-op when already loaded
         permissionGroupRestDTOMapper.postpone(src.getPermission().getPermissionGroup(), mapperContext);
         userGroupRestDTOMapper.postpone(src.getGrantedByUserGroups().getCollection(), mapperContext);
         twinClassRestDTOMapper.postpone(src.getPropagatedByTwinClasses().getCollection(), mapperContext);

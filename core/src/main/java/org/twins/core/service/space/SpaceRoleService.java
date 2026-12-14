@@ -95,6 +95,8 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
 
     @Override
     public boolean isEntityReadDenied(SpaceRoleEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
+        // twinClass used to be fetched EAGER by the @ManyToOne; now it is a @Transient runtime field
+        loadTwinClass(entity); // no-op when already loaded
         return checkDomainAccessDenied(entity.getTwinClass().getDomainId(), entity.logNormal(), readPermissionCheckMode);
     }
 
