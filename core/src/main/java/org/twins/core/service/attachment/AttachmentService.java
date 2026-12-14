@@ -6,6 +6,7 @@ import io.github.breninsul.springHttpMessageConverter.inputStream.InputStreamRes
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.kit.KitGrouped;
@@ -49,7 +50,7 @@ import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.core.service.twinflow.TwinflowTransitionService;
 import org.twins.core.service.user.UserService;
 
-import java.io.InputStream;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.StructuredTaskScope;
 import java.util.function.Function;
@@ -657,7 +658,26 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
 
     @Override
     public boolean isEntityReadDenied(TwinAttachmentEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
-        return false;
+        // an attachment has no domain of its own - its visibility is the visibility of the twin it belongs to.
+        // Delegates to the twin read check (domain / business account / owner isolation), same level as TwinService.
+        // Bulk paths preload twins via beforeReadChecks, so loadTwin here hits the already-loaded shortcut
+        loadTwin(entity);
+        TwinEntity twin = entity.getTwin();
+        if (twin == null) {
+            // fail closed: an attachment without a resolvable twin must not be readable
+            EntitySmartService.entityReadDenied(readPermissionCheckMode, entity.logNormal() + " has no resolvable twin");
+            return true;
+        }
+        return twinService.isEntityReadDenied(twin, readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinAttachmentEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk twin load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTwin instead of issuing one query per attachment (N+1)
+        loadTwin(entities.getCollection());
     }
 
     @Override
@@ -671,14 +691,18 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
     }
 
 
+    /**
+     * Single file-read entry for both public and private download endpoints: the attachment is
+     * resolved via {@code findEntitySafe}, so the read decision is made entirely by
+     * {@link #isEntityReadDenied} (currently: the owner twin read check).
+     */
     @Transactional(readOnly = true)
     public InputStreamResponse getAttachmentFile(UUID attachmentId) throws ServiceException {
-        var attachment = findEntitySafe(attachmentId);
+        TwinAttachmentEntity attachment = findEntitySafe(attachmentId);
         loadStorage(attachment);
         StorageEntity storage = attachment.getStorage();
         Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
-        var stream = fileService.getFileAsStream(attachment.getStorageFileKey(), storage.getStoragerParams());
-        return stream;
+        return fileService.getFileAsStream(attachment.getStorageFileKey(), storage.getStoragerParams());
     }
 
 
@@ -695,8 +719,11 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
 
         Storager oldStorager = featurerService.getFeaturer(oldStorage.getStoragerFeaturerId(), Storager.class);
         Storager newStorager = featurerService.getFeaturer(newStorage.getStoragerFeaturerId(), Storager.class);
-        InputStream fileStream = oldStorager.getFileAsStream(attachement.getStorageFileKey(), oldStorage.getStoragerParams()).getContentStream();
-        AddedFileKey addedFileKey = newStorager.addFile(newAttachementId, fileStream, newStorage.getStoragerParams());
+        AddedFileKey addedFileKey = copyFile(
+                oldStorager, attachement.getStorageFileKey(), oldStorage.getStoragerParams(),
+                newStorager, newAttachementId, newStorage.getStoragerParams()
+        );
+
         TwinAttachmentEntity newAttachement = attachement.clone();
         newAttachement.setId(attachmentId);
         newAttachement.setStorageId(newStorageId);
@@ -707,6 +734,32 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         oldStorager.tryDeleteFile(attachement.getStorageFileKey(), oldStorage.getStoragerParams());
         twinAttachmentRepository.delete(attachement);
         return newAttachement;
+    }
+
+    /**
+     * Streams the file bytes from the source storager into the destination storager. Service-level
+     * orchestration on purpose: storagers stay storage primitives (addFile / getFileAsStream /
+     * deleteFile), and a cross-instance transfer is a use case of this service, not of a storager.
+     * Stream ownership: the source stream is always closed. A close failure after a successful
+     * upload is logged and does not fail the transfer; a failure before/during the upload is
+     * rethrown as UNEXPECTED_SERVER_EXCEPTION with the original cause.
+     */
+    AddedFileKey copyFile(Storager source, String sourceFileKey, HashMap<String, String> sourceParams,
+                          Storager destination, UUID destinationFileId, HashMap<String, String> destinationParams) throws ServiceException {
+        AddedFileKey addedFile = null;
+        try (var stream = source.getFileAsStream(sourceFileKey, sourceParams).getContentStream()) {
+            addedFile = destination.addFile(destinationFileId, stream, destinationParams);
+        } catch (IOException e) {
+            if (addedFile == null) {
+                var failure = new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION, "Unable to read source file during transfer");
+                failure.initCause(e);
+                throw failure;
+            }
+
+            log.warn("Unable to close source stream after copying file {}", destinationFileId, e);
+        }
+
+        return addedFile;
     }
 
     public String getAttachmentUri(TwinAttachmentEntity attachment) throws ServiceException {

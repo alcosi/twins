@@ -153,7 +153,11 @@ public class StoragerS3Static extends StoragerAbstractChecked {
             MinioClient s3Client = getS3MinioClient(params);
             Properties properties = extractProperties(params, false);
             GetObjectResponse object = s3Client.getObject(GetObjectArgs.builder().bucket(s3Bucket.extract(properties)).object(fileKey).build());
-            return InputStreamResponseMinIOExtensionKt.toMinIOResource(object, null, true, ContentDispositionType.INLINE, true);
+            return wrapFileStream(object,
+                    () -> InputStreamResponseMinIOExtensionKt.toMinIOResource(
+                            object, null, true, ContentDispositionType.INLINE, true
+                    )
+            );
         } catch (Throwable t) {
             log.error("Error trying to get file from S3: {}", t.getMessage(), t);
             throw new ServiceException(ErrorCodeCommon.UUID_UNKNOWN, "Unable to get file from S3");
