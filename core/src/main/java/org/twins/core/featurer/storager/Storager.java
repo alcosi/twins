@@ -4,6 +4,7 @@ import io.github.breninsul.springHttpMessageConverter.inputStream.InputStreamRes
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Response;
+import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.featurer.annotations.FeaturerParam;
 import org.cambium.featurer.annotations.FeaturerType;
@@ -22,6 +23,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.cambium.common.util.UrlUtils.toURI;
 
@@ -92,6 +94,16 @@ public abstract class Storager extends FeaturerTwins {
      */
     abstract public InputStreamResponse getFileAsStream(String fileKey, HashMap<String, String> params) throws ServiceException;
 
+    protected InputStreamResponse wrapFileStream(InputStream stream, Supplier<InputStreamResponse> wrap) throws IOException {
+        try {
+            return wrap.get();
+        } catch (Throwable failure) {
+            try (stream) {
+                throw failure;
+            }
+        }
+    }
+
     /**
      * Retrieves the contents of a file as a byte array.
      *
@@ -155,7 +167,9 @@ public abstract class Storager extends FeaturerTwins {
      */
     @SneakyThrows
     public AddedFileKey addExternalUrlFile(UUID fileId, String externalUrl, HashMap<String, String> params) throws ServiceException {
-        return addFile(fileId, getInputStreamHttpResponse(toURI(externalUrl), params).body().byteStream(), params);
+        try (var response = getInputStreamHttpResponse(toURI(externalUrl), params)) {
+            return addFile(fileId, response.body().byteStream(), params);
+        }
     }
 
     /**
@@ -169,6 +183,24 @@ public abstract class Storager extends FeaturerTwins {
      * @throws ServiceException if there is an error during the file addition process.
      */
     abstract public AddedFileKey addFile(UUID fileId, InputStream fileStream, HashMap<String, String> params) throws ServiceException;
+
+    public AddedFileKey copyFileFrom(Storager source, String sourceFileKey, HashMap<String, String> sourceParams,
+                                     UUID fileId, HashMap<String, String> params) throws ServiceException {
+        AddedFileKey addedFile = null;
+        try (var stream = source.getFileAsStream(sourceFileKey, sourceParams).getContentStream()) {
+            addedFile = addFile(fileId, stream, params);
+        } catch (IOException e) {
+            if (addedFile == null) {
+                var failure = new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION, "Unable to read source file during transfer");
+                failure.initCause(e);
+                throw failure;
+            }
+
+            log.warn("Unable to close source stream after copying file {}", fileId, e);
+        }
+
+        return addedFile;
+    }
 
     /**
      * Attempts to delete a file using the provided file key, parameters, and context.

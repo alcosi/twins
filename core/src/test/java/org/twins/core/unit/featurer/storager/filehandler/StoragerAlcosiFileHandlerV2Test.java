@@ -1,10 +1,16 @@
 package org.twins.core.featurer.storager.filehandler;
 
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.featurer.FeaturerService;
+import org.cambium.featurer.exception.ErrorCodeFeaturer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -13,12 +19,16 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.twins.core.base.BaseUnitTest;
 import org.twins.core.domain.ApiUser;
+import org.twins.core.featurer.storager.ExternalFileFetcher;
 import org.twins.core.service.auth.AuthService;
 
 import java.lang.reflect.Field;
 import java.net.ConnectException;
+import java.net.URI;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Properties;
 import java.util.UUID;
@@ -134,12 +144,50 @@ class StoragerAlcosiFileHandlerV2Test extends BaseUnitTest {
     class GetFileAsStream {
 
         @Test
-        void getFileAsStream_throwsServiceException() {
-            var params = new HashMap<String, String>();
+        void getFileAsStream_reversesOnlyTheBasePathAndDownloadsDirectly() throws Exception {
+            var params = buildParams();
+            params.put("basePathReplaceMap", "{\"https://storage.example.com\":\"https://cdn.example.com/file\"}");
+            stubProperties(params);
+
+            var storageUri = URI.create("https://storage.example.com/account/file-original.jpg");
+            var httpResponse = mock(Response.class);
+            when(httpResponse.body()).thenReturn(ResponseBody.create("file contents", null));
+            try (var fetcher = mockStatic(ExternalFileFetcher.class)) {
+                fetcher.when(() -> ExternalFileFetcher.fetch(storageUri, Duration.ofSeconds(60))).thenReturn(httpResponse);
+                var response = storager.getFileAsStream("https://cdn.example.com/file/account/file-original.jpg", params);
+                try (var stream = response.getContentStream()) {
+                    assertEquals("file contents", new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+                }
+            }
+        }
+
+        @Test
+        void getFileAsStream_withLoopbackStorage_rejectsDownload() throws ServiceException {
+            var params = buildParams();
+            params.put("basePathReplaceMap", "{\"http://127.0.0.1\":\"https://cdn.example.com/file\"}");
+            stubProperties(params);
 
             var ex = assertThrows(ServiceException.class,
-                    () -> storager.getFileAsStream("someKey", params));
-            assertTrue(ex.getMessage().contains("File handler service is not configured to store file bytes"));
+                    () -> storager.getFileAsStream("https://cdn.example.com/file/account/file-original.jpg", params));
+            assertEquals(ErrorCodeCommon.ENTITY_INVALID.getCode(), ex.getErrorCode());
+            assertTrue(ex.getMessage().contains("host resolves to a local or private network address"));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "{}",
+                "{\"http://storage-api:80\":\"\"}",
+                "{\"http://storage-api:80\":\"https://cdn.example.com/other\"}",
+                "{\"http://127.0.0.1:1\":\"https://cdn.example.com/other\",\"http://127.0.0.1:2\":\"https://cdn.example.com/file\"}"
+        })
+        void getFileAsStream_withoutMatchingFirstEntry_throwsConfigurationError(String replaceMap) throws ServiceException {
+            var params = buildParams();
+            params.put("basePathReplaceMap", replaceMap);
+            stubProperties(params);
+
+            var ex = assertThrows(ServiceException.class,
+                    () -> storager.getFileAsStream("https://cdn.example.com/file/account/file-original.jpg", params));
+            assertEquals(ErrorCodeFeaturer.INCORRECT_CONFIGURATION.getCode(), ex.getErrorCode());
         }
     }
 

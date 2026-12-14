@@ -49,7 +49,6 @@ import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.core.service.twinflow.TwinflowTransitionService;
 import org.twins.core.service.user.UserService;
 
-import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.StructuredTaskScope;
 import java.util.function.Function;
@@ -695,8 +694,11 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
 
         Storager oldStorager = featurerService.getFeaturer(oldStorage.getStoragerFeaturerId(), Storager.class);
         Storager newStorager = featurerService.getFeaturer(newStorage.getStoragerFeaturerId(), Storager.class);
-        InputStream fileStream = oldStorager.getFileAsStream(attachement.getStorageFileKey(), oldStorage.getStoragerParams()).getContentStream();
-        AddedFileKey addedFileKey = newStorager.addFile(newAttachementId, fileStream, newStorage.getStoragerParams());
+        AddedFileKey addedFileKey = newStorager.copyFileFrom(
+                oldStorager, attachement.getStorageFileKey(), oldStorage.getStoragerParams(),
+                newAttachementId, newStorage.getStoragerParams()
+        );
+
         TwinAttachmentEntity newAttachement = attachement.clone();
         newAttachement.setId(attachmentId);
         newAttachement.setStorageId(newStorageId);
