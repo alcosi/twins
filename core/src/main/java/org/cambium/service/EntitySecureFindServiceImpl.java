@@ -111,6 +111,7 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
                                      EntitySmartService.ReadPermissionCheckMode permissionCheckMode,
                                      EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         Kit<T, UUID> kit = entitySmartService.findByIdIn(entityIds, entityRepository(), entityGetIdFunction(), findMode);
+        beforeReadChecks(kit, permissionCheckMode);
         Iterator<T> iterator = kit.iterator();
         while (iterator.hasNext()) {
             T entity = iterator.next();
@@ -121,6 +122,14 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
             validateEntityAndThrow(entity, entityValidateMode);
         }
         return kit;
+    }
+
+    /**
+     * Bulk hook between the batch fetch and the per-entity read-permission check loop: override to
+     * preload everything {@link #isEntityReadDenied} needs (e.g. parent entities) with ONE bulk
+     * query, so the per-entity check reads already-loaded data instead of querying per entity (N+1).
+     */
+    protected void beforeReadChecks(Kit<T, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
     }
 
     public String getValidationErrorMessage(T entity) throws ServiceException {

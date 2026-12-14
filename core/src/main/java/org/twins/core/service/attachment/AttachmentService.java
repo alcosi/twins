@@ -659,7 +659,8 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
     @Override
     public boolean isEntityReadDenied(TwinAttachmentEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
         // an attachment has no domain of its own - its visibility is the visibility of the twin it belongs to.
-        // Delegates to the twin read check (domain / business account / owner isolation), same level as TwinService
+        // Delegates to the twin read check (domain / business account / owner isolation), same level as TwinService.
+        // Bulk paths preload twins via beforeReadChecks, so loadTwin here hits the already-loaded shortcut
         loadTwin(entity);
         TwinEntity twin = entity.getTwin();
         if (twin == null) {
@@ -668,6 +669,15 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
             return true;
         }
         return twinService.isEntityReadDenied(twin, readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinAttachmentEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk twin load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTwin instead of issuing one query per attachment (N+1)
+        loadTwin(entities.getCollection());
     }
 
     @Override
