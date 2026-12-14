@@ -37,9 +37,7 @@ public class TwinSorterTwinField extends TwinSorter {
                 List<Order> orders = new ArrayList<>();
                 Path<?> fieldPath = root.get(fieldName);
 
-                addNullsPositionOrder(orders, cb, root, fieldName, properties);
-
-                addValueAndCombineOrders(orders, cb, query, fieldPath, direction);
+                addValueAndCombineOrders(orders, cb, query, fieldPath, direction, nullsLast.extract(properties));
             }
             return basePredicate;
         };
