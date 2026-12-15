@@ -1,15 +1,12 @@
 package org.twins.core.service.domain;
 
-import com.google.common.collect.Streams;
 import io.github.breninsul.logging.aspect.JavaLoggingLevel;
 import io.github.breninsul.logging.aspect.annotation.LogExecutionTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.file.FileData;
-import org.cambium.common.kit.Kit;
 import org.cambium.common.util.ChangesHelper;
-import org.cambium.common.util.CollectionUtils;
 import org.cambium.common.util.StringUtils;
 import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySecureFindServiceImpl;
@@ -20,7 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.twins.core.dao.domain.*;
 import org.twins.core.dao.resource.ResourceEntity;
-import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.apiuser.DomainResolverGivenId;
 import org.twins.core.domain.attachment.AttachmentQuotas;
@@ -32,8 +28,14 @@ import org.twins.core.featurer.businessaccount.initiator.BusinessAccountInitiato
 import org.twins.core.featurer.domain.initiator.DomainInitiator;
 import org.twins.core.featurer.usergroup.manager.UserGroupManager;
 import org.twins.core.service.auth.AuthService;
+import org.twins.core.service.auth.IdentityProviderService;
+import org.twins.core.service.face.FaceService;
+import org.twins.core.service.permission.PermissionSchemaService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.storage.StorageService;
+import org.twins.core.service.tier.TierService;
+import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twinclass.TwinClassSchemaService;
 import org.twins.core.service.usergroup.UserGroupService;
 
 import java.util.*;
@@ -62,6 +64,18 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
     private final UserGroupService userGroupService;
     private final DomainLocaleService domainLocaleService;
     private final DomainBusinessAccountService domainBusinessAccountService;
+    @Lazy
+    private final FaceService faceService;
+    @Lazy
+    private final PermissionSchemaService permissionSchemaService;
+    @Lazy
+    private final TwinClassSchemaService twinClassSchemaService;
+    @Lazy
+    private final TwinService twinService;
+    @Lazy
+    private final TierService tierService;
+    @Lazy
+    private final IdentityProviderService identityProviderService;
 
 
     @Override
@@ -171,8 +185,8 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
             ResourceEntity newValue = saveIconResourceIfExist(iconDark);
             if (changesHelper.isChanged(DomainEntity.Fields.iconDarkResourceId, dbDomainEntity.getIconDarkResourceId(), newValue.getId())) {
                 dbDomainEntity
-                        .setIconLightResourceId(newValue.getId())
-                        .setIconLightResource(newValue);
+                        .setIconDarkResourceId(newValue.getId())
+                        .setIconDarkResource(newValue);
             }
         }
     }
@@ -298,46 +312,111 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
         return attachmentQuotas;
     }
 
+    public void loadNavbarFace(DomainEntity src) throws ServiceException {
+        if (src == null || src.getNavbarFace() != null)
+            return;
+        loadNavbarFace(Collections.singletonList(src));
+    }
+
+    public void loadNavbarFace(Collection<DomainEntity> srcCollection) throws ServiceException {
+        faceService.load(srcCollection,
+                DomainEntity::getNavbarFaceId,
+                DomainEntity::getNavbarFace,
+                DomainEntity::setNavbarFace);
+    }
+
+    public void loadPermissionSchema(DomainEntity src) throws ServiceException {
+        if (src == null || src.getPermissionSchema() != null)
+            return;
+        loadPermissionSchema(Collections.singletonList(src));
+    }
+
+    public void loadPermissionSchema(Collection<DomainEntity> srcCollection) throws ServiceException {
+        permissionSchemaService.load(srcCollection,
+                DomainEntity::getPermissionSchemaId,
+                DomainEntity::getPermissionSchema,
+                DomainEntity::setPermissionSchema);
+    }
+
+    public void loadTwinClassSchema(DomainEntity src) throws ServiceException {
+        if (src == null || src.getTwinClassSchema() != null)
+            return;
+        loadTwinClassSchema(Collections.singletonList(src));
+    }
+
+    public void loadTwinClassSchema(Collection<DomainEntity> srcCollection) throws ServiceException {
+        twinClassSchemaService.load(srcCollection,
+                DomainEntity::getTwinClassSchemaId,
+                DomainEntity::getTwinClassSchema,
+                DomainEntity::setTwinClassSchema);
+    }
+
+    public void loadBusinessAccountTemplateTwin(DomainEntity src) throws ServiceException {
+        if (src == null || src.getBusinessAccountTemplateTwin() != null)
+            return;
+        loadBusinessAccountTemplateTwin(Collections.singletonList(src));
+    }
+
+    public void loadBusinessAccountTemplateTwin(Collection<DomainEntity> srcCollection) throws ServiceException {
+        twinService.load(srcCollection,
+                DomainEntity::getBusinessAccountTemplateTwinId,
+                DomainEntity::getBusinessAccountTemplateTwin,
+                DomainEntity::setBusinessAccountTemplateTwin);
+    }
+
+    public void loadDefaultTier(DomainEntity src) throws ServiceException {
+        if (src == null || src.getDefaultTier() != null)
+            return;
+        loadDefaultTier(Collections.singletonList(src));
+    }
+
+    public void loadDefaultTier(Collection<DomainEntity> srcCollection) throws ServiceException {
+        tierService.load(srcCollection,
+                DomainEntity::getDefaultTierId,
+                DomainEntity::getDefaultTier,
+                DomainEntity::setDefaultTier);
+    }
+
+    public void loadDomainUserTemplateTwin(DomainEntity src) throws ServiceException {
+        if (src == null || src.getDomainUserTemplateTwin() != null)
+            return;
+        loadDomainUserTemplateTwin(Collections.singletonList(src));
+    }
+
+    public void loadDomainUserTemplateTwin(Collection<DomainEntity> srcCollection) throws ServiceException {
+        twinService.load(srcCollection,
+                DomainEntity::getDomainUserTemplateTwinId,
+                DomainEntity::getDomainUserTemplateTwin,
+                DomainEntity::setDomainUserTemplateTwin);
+    }
+
+    public void loadIdentityProvider(DomainEntity src) throws ServiceException {
+        if (src == null || src.getIdentityProvider() != null)
+            return;
+        loadIdentityProvider(Collections.singletonList(src));
+    }
+
+    public void loadIdentityProvider(Collection<DomainEntity> srcCollection) throws ServiceException {
+        identityProviderService.load(srcCollection,
+                DomainEntity::getIdentityProviderId,
+                DomainEntity::getIdentityProvider,
+                DomainEntity::setIdentityProvider);
+    }
+
     public void loadIconResources(DomainEntity domain) throws ServiceException {
         loadIconResources(Collections.singletonList(domain));
     }
 
     public void loadIconResources(Collection<DomainEntity> domains) throws ServiceException {
-        if (CollectionUtils.isEmpty(domains))
-            return;
-        Set<UUID> needLoad = new HashSet<>();
-        for (var domain : domains) {
-            if (domain.getIconDarkResource() == null && domain.getIconDarkResourceId() != null)
-                needLoad.add(domain.getIconDarkResourceId());
-            if (domain.getIconLightResource() == null && domain.getIconLightResourceId() != null)
-                needLoad.add(domain.getIconLightResourceId());
-        }
-        if (CollectionUtils.isEmpty(needLoad))
-            return;
-        Kit<ResourceEntity, UUID> resources = resourceService.findEntitiesSafe(needLoad);
-        domains.forEach(domain -> {
-            domain.setIconDarkResource(resources.get(domain.getIconDarkResourceId()));
-            domain.setIconLightResource(resources.get(domain.getIconLightResourceId()));
-        });
+        resourceService.load(domains,
+                new LoadedField<>(DomainEntity::getIconDarkResourceId, DomainEntity::getIconDarkResource, DomainEntity::setIconDarkResource),
+                new LoadedField<>(DomainEntity::getIconLightResourceId, DomainEntity::getIconLightResource, DomainEntity::setIconLightResource));
     }
 
     public void loadStorages(Collection<DomainEntity> domains) throws ServiceException {
-        if (CollectionUtils.isEmpty(domains))
-            return;
-        Collection<UUID> resourceIdList = Streams.concat(
-                        domains.stream().map(DomainEntity::getResourcesStorageId),
-                        domains.stream().map(DomainEntity::getAttachmentsStorageId))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        Map<UUID, StorageEntity> storages = storageService
-                .findEntities(resourceIdList, EntitySmartService.ListFindMode.ifMissedThrows, EntitySmartService.ReadPermissionCheckMode.none, EntitySmartService.EntityValidateMode.none)
-                .getCollection()
-                .stream()
-                .collect(Collectors.toMap(StorageEntity::getId, e -> e));
-        domains.forEach(domain -> {
-            domain.setResourcesStorage(storages.get(domain.getResourcesStorageId()));
-            domain.setAttachmentsStorage(storages.get(domain.getAttachmentsStorageId()));
-        });
+        storageService.load(domains,
+                new LoadedField<>(DomainEntity::getResourcesStorageId, DomainEntity::getResourcesStorage, DomainEntity::setResourcesStorage),
+                new LoadedField<>(DomainEntity::getAttachmentsStorageId, DomainEntity::getAttachmentsStorage, DomainEntity::setAttachmentsStorage));
     }
 
 }

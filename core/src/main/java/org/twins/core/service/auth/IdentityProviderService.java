@@ -39,6 +39,7 @@ import org.twins.core.featurer.identityprovider.TokenMetaData;
 import org.twins.core.featurer.identityprovider.connector.IdentityProviderConnector;
 import org.twins.core.featurer.identityprovider.trustor.Trustor;
 import org.twins.core.service.TwinsEntitySecureFindService;
+import org.twins.core.service.domain.DomainService;
 import org.twins.core.service.domain.DomainUserService;
 import org.twins.core.service.event.Event;
 import org.twins.core.service.event.Events;
@@ -66,6 +67,8 @@ public class IdentityProviderService extends TwinsEntitySecureFindService<Identi
     private final ApiUserResolverService apiUserResolverService;
     @Lazy
     private final DomainUserService domainUserService;
+    @Lazy
+    private final DomainService domainService;
     private final NotificationEmailService notificationEmailService;
 
     @Override
@@ -91,8 +94,8 @@ public class IdentityProviderService extends TwinsEntitySecureFindService<Identi
     @NotNull
     private IdentityProviderEntity getDomainIdentityProviderSafe() throws ServiceException {
         ApiUser apiUser = authService.getApiUser();
-        IdentityProviderEntity identityProvider = apiUser.getDomain().getIdentityProvider();
-        return checkIdentityProviderActive(identityProvider);
+        domainService.loadIdentityProvider(apiUser.getDomain()); // self-contained single-load, no-op when already loaded
+        return checkIdentityProviderActive(apiUser.getDomain().getIdentityProvider());
     }
 
     private static IdentityProviderEntity checkIdentityProviderActive(IdentityProviderEntity identityProvider) throws ServiceException {

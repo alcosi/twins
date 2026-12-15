@@ -17,6 +17,8 @@ import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
 import org.twins.core.mappers.rest.twinclass.TwinClassSchemaDTOMapper;
 import org.twins.core.service.domain.DomainService;
 
+import java.util.Collection;
+
 
 @Component
 @RequiredArgsConstructor
@@ -78,6 +80,7 @@ public class DomainViewRestDTOMapper extends RestSimpleDTOMapper<DomainEntity, D
                         .setKey(src.getKey());
         }
         if (mapperContext.hasModeButNot(FaceMode.DomainNavbar2FaceMode.HIDE)) {
+            domainService.loadNavbarFace(src); // self-contained single-load, no-op when already loaded
             faceRestDTOMapper.postpone(src.getNavbarFace(), mapperContext.forkOnPoint(FaceMode.DomainNavbar2FaceMode.SHORT));
             dst.setNavbarFaceId(src.getNavbarFaceId());
         }
@@ -91,25 +94,56 @@ public class DomainViewRestDTOMapper extends RestSimpleDTOMapper<DomainEntity, D
         }
         if (mapperContext.hasModeButNot(PermissionSchemaMode.Domain2PermissionSchemaMode.HIDE)) {
             dst.setPermissionSchemaId(src.getPermissionSchemaId());
+            domainService.loadPermissionSchema(src); // self-contained single-load, no-op when already loaded
             permissionSchemaRestDTOMapper.postpone(src.getPermissionSchema(), mapperContext.forkOnPoint(PermissionSchemaMode.Domain2PermissionSchemaMode.SHORT));
         }
         if (mapperContext.hasModeButNot(TwinClassSchemaMode.Domain2TwinClassSchemaMode.HIDE)) {
             dst.setTwinClassSchemaId(src.getTwinClassSchemaId());
+            domainService.loadTwinClassSchema(src); // self-contained single-load, no-op when already loaded
             twinclassSchemaDTOMapper.postpone(src.getTwinClassSchema(), mapperContext.forkOnPoint(TwinClassSchemaMode.Domain2TwinClassSchemaMode.SHORT));
         }
         if (mapperContext.hasModeButNot(TwinMode.DomainBusinessAccountTemplate2TwinMode.HIDE)) {
             dst.setBusinessAccountTemplateTwinId(src.getBusinessAccountTemplateTwinId());
+            domainService.loadBusinessAccountTemplateTwin(src); // self-contained single-load, no-op when already loaded
             twinRestDTOMapper.postpone(src.getBusinessAccountTemplateTwin(), mapperContext.forkOnPoint(TwinMode.DomainBusinessAccountTemplate2TwinMode.SHORT));
         }
         if (mapperContext.hasModeButNot(TierMode.Domain2TierMode.HIDE)) {
             dst.setDefaultTierId(src.getDefaultTierId());
+            domainService.loadDefaultTier(src); // self-contained single-load, no-op when already loaded
             tierRestDTOMapper.postpone(src.getDefaultTier(), mapperContext.forkOnPoint(TierMode.Domain2TierMode.SHORT));
         }
         if (mapperContext.hasModeButNot(TwinMode.DomainUserTemplate2TwinMode.HIDE)) {
             dst.setDomainUserTemplateTwinId(src.getDomainUserTemplateTwinId());
+            domainService.loadDomainUserTemplateTwin(src); // self-contained single-load, no-op when already loaded
             twinRestDTOMapper.postpone(src.getDomainUserTemplateTwin(), mapperContext.forkOnPoint(TwinMode.DomainUserTemplate2TwinMode.SHORT));
         }
 
+    }
+
+    @Override
+    public void beforeCollectionConversion(Collection<DomainEntity> srcCollection, MapperContext mapperContext) throws Exception {
+        if (srcCollection.isEmpty()) {
+            return;
+        }
+        // batch N+1 optimization, no-op per entity when already loaded
+        if (mapperContext.hasModeButNot(FaceMode.DomainNavbar2FaceMode.HIDE)) {
+            domainService.loadNavbarFace(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(PermissionSchemaMode.Domain2PermissionSchemaMode.HIDE)) {
+            domainService.loadPermissionSchema(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(TwinClassSchemaMode.Domain2TwinClassSchemaMode.HIDE)) {
+            domainService.loadTwinClassSchema(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(TwinMode.DomainBusinessAccountTemplate2TwinMode.HIDE)) {
+            domainService.loadBusinessAccountTemplateTwin(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(TierMode.Domain2TierMode.HIDE)) {
+            domainService.loadDefaultTier(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(TwinMode.DomainUserTemplate2TwinMode.HIDE)) {
+            domainService.loadDomainUserTemplateTwin(srcCollection);
+        }
     }
 
 }
