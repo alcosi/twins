@@ -19,11 +19,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
 
-    private FieldTyperAttachmentInvisible fieldTyper;
+    private FieldTyperAttachmentSimple fieldTyper;
 
     @BeforeEach
     void setUp() {
-        fieldTyper = new FieldTyperAttachmentInvisible();
+        fieldTyper = new FieldTyperAttachmentSimple();
     }
 
     private TwinField twinField(TwinEntity twin, TwinClassFieldEntity classField) {

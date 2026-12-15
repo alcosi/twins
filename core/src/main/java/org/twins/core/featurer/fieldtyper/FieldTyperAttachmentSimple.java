@@ -17,9 +17,9 @@ import java.util.Properties;
 @Component
 @RequiredArgsConstructor
 @Featurer(id = FeaturerTwins.ID_1316,
-        name = "Attachment",
+        name = "Attachment simple",
         description = "Allow the field to have an attachment")
-public class FieldTyperAttachmentInvisible extends FieldTyperAttachment<FieldValueAttachment> {
+public class FieldTyperAttachmentSimple extends FieldTyperAttachment<FieldValueAttachment> {
     @Deprecated
     @Override
     protected void serializeValue(Properties properties, TwinEntity twin, FieldValueAttachment value, TwinChangesCollector twinChangesCollector) throws ServiceException {
