@@ -108,7 +108,7 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
             throw new ServiceException(ErrorCodeTwins.DOMAIN_KEY_UNAVAILABLE);
         loadDomainType(domainEntity);
         domainEntity.setDomainStatusId(DomainStatus.ACTIVE);
-        DomainInitiator domainInitiator = featurerService.getFeaturer(domainEntity.getDomainTypeEntity().getDomainInitiatorFeaturer(), DomainInitiator.class);
+        DomainInitiator domainInitiator = featurerService.getFeaturer(domainEntity.getDomainTypeEntity().getDomainInitiatorFeaturerId(), DomainInitiator.class);
         domainEntity = domainInitiator.init(domainEntity);
         ApiUser apiUser = authService.getApiUser()
                 .setDomainResolver(new DomainResolverGivenId(domainEntity.getId())); // welcome to new domain!
@@ -263,7 +263,7 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
 
     public OwnerType checkDomainSupportedTwinClassOwnerType(DomainEntity domainEntity, OwnerType ownerType) throws ServiceException {
         DomainTypeEntity domainTypeEntity = loadDomainType(domainEntity);
-        DomainInitiator domainInitiator = featurerService.getFeaturer(domainTypeEntity.getDomainInitiatorFeaturer(), DomainInitiator.class);
+        DomainInitiator domainInitiator = featurerService.getFeaturer(domainTypeEntity.getDomainInitiatorFeaturerId(), DomainInitiator.class);
         if (ownerType != null) {
             if (!domainInitiator.isSupportedTwinClassOwnerType(ownerType)) {
                 log.warn(domainEntity.logNormal() + " Unsupported ownerType[" + ownerType + "]. Using default");

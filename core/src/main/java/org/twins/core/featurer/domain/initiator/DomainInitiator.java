@@ -86,8 +86,7 @@ public abstract class DomainInitiator extends FeaturerTwins {
         Properties properties = featurerService.extractProperties(this, domainTypeEntity.getDomainInitiatorParams());
         domainEntity
                 .setCreatedAt(Timestamp.from(Instant.now()))
-                .setIdentityProvider(domainTypeEntity.getDefaultIdentityProvider())
-                .setIdentityProviderId(domainTypeEntity.getDefaultIdentityProvider().getId())
+                .setIdentityProviderId(domainTypeEntity.getDefaultIdentityProviderId())
                 .setUserGroupManagerFeaturerId(domainTypeEntity.getDefaultUserGroupManagerFeaturerId())
                 .setUserGroupManagerParams(domainTypeEntity.getDefaultUserGroupManagerParams())
                 .setAttachmentsStorageUsedSize(0L)
