@@ -1,10 +1,13 @@
 package org.twins.face.mappers.rest.navbar.nb001;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.cambium.common.exception.ServiceException;
 import org.cambium.featurer.FeaturerService;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.stringifier.Stringifier;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
@@ -21,7 +24,9 @@ import org.twins.face.dto.rest.navbar.nb001.FaceNB001BreadcrumbsItemDTOv1;
 import org.twins.face.service.navbar.FaceNB001BreadcrumbsItemService;
 
 import java.util.Collection;
+import java.util.UUID;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB001BreadcrumbsItemEntity, FaceNB001BreadcrumbsItemDTOv1> {
@@ -38,9 +43,9 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
     @Override
     public void map(FaceNB001BreadcrumbsItemEntity src, FaceNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceNB001BreadcrumbsItemService.loadIconResources(src);
-        TwinEntity twin = faceService.getRequestFacePointers().getCurrentTwin() == null
-                ? null
-                : faceTwinPointerService.getPointer(src.getTargetTwinPointerId());
+        // Contract: an unresolved breadcrumb pointer yields targetTwinId=null (and i18n label),
+        // it must not fail the whole NB001 response (see ai/handoff/nb001-breadcrumbs-fe-migration.md).
+        TwinEntity twin = resolveTargetTwinOrNull(src.getTargetTwinPointerId());
 
         // label priority: the stringifier featurer (twin-derived) wins over the static i18n
         // label; a null stringifier result (or no target twin resolved) falls back to i18n
@@ -82,5 +87,21 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
                 && mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.HIDE))
             faceNB001BreadcrumbsItemService.loadTargetTwinPointers(srcCollection);
+    }
+
+    private TwinEntity resolveTargetTwinOrNull(UUID targetTwinPointerId) throws Exception {
+        if (faceService.getRequestFacePointers().getCurrentTwin() == null || targetTwinPointerId == null) {
+            return null;
+        }
+        try {
+            return faceTwinPointerService.getPointer(targetTwinPointerId);
+        } catch (ServiceException e) {
+            if (e.getErrorCode() == ErrorCodeTwins.POINTER_ON_NULL.getCode()
+                    || e.getErrorCode() == ErrorCodeTwins.POINTER_NON_SINGLE.getCode()) {
+                log.warn("Breadcrumb pointer[{}] unresolved for current twin: {}", targetTwinPointerId, e.getMessage());
+                return null;
+            }
+            throw e;
+        }
     }
 }

@@ -19,16 +19,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 
-class TwinValidatorTwinOfTwinClassTest extends BaseUnitTest {
+class TwinValidatorTwinOfTwinClassExistsTest extends BaseUnitTest {
 
     @Mock
     private TwinSearchService twinSearchService;
 
-    private TwinValidatorTwinOfTwinClass validator;
+    private TwinValidatorTwinOfTwinClassExists validator;
 
     @BeforeEach
     void setUp() throws Exception {
-        validator = new TwinValidatorTwinOfTwinClass();
+        validator = new TwinValidatorTwinOfTwinClassExists();
         setField(validator, "twinSearchService", twinSearchService);
     }
 
