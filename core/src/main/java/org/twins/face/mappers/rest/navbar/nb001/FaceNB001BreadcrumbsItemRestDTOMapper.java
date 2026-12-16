@@ -2,12 +2,10 @@ package org.twins.face.mappers.rest.navbar.nb001;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.cambium.common.exception.ServiceException;
 import org.cambium.featurer.FeaturerService;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.stringifier.Stringifier;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
@@ -89,19 +87,15 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
             faceNB001BreadcrumbsItemService.loadTargetTwinPointers(srcCollection);
     }
 
-    private TwinEntity resolveTargetTwinOrNull(UUID targetTwinPointerId) throws Exception {
+    private TwinEntity resolveTargetTwinOrNull(UUID targetTwinPointerId) {
         if (faceService.getRequestFacePointers().getCurrentTwin() == null || targetTwinPointerId == null) {
             return null;
         }
         try {
             return faceTwinPointerService.getPointer(targetTwinPointerId);
-        } catch (ServiceException e) {
-            if (e.getErrorCode() == ErrorCodeTwins.POINTER_ON_NULL.getCode()
-                    || e.getErrorCode() == ErrorCodeTwins.POINTER_NON_SINGLE.getCode()) {
-                log.warn("Breadcrumb pointer[{}] unresolved for current twin: {}", targetTwinPointerId, e.getMessage());
-                return null;
-            }
-            throw e;
+        } catch (Exception e) {
+            log.warn("Breadcrumb pointer[{}] unresolved for current twin: {}", targetTwinPointerId, e.getMessage());
+            return null;
         }
     }
 }
