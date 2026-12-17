@@ -36,7 +36,6 @@ import org.twins.core.enums.action.TwinAction;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.status.StatusType;
 import org.twins.core.enums.twin.LoadState;
-import org.twins.core.enums.twin.TwinAliasType;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.service.twinlink.TwinLinkService;
 
@@ -101,6 +100,14 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
 
     @Column(name = "external_id")
     private String externalId;
+
+    /**
+     * The alias produced by the twin class alias generator featurer. Set once before the INSERT at creation
+     * (the generator is not re-run on class change yet). The same value is stored in twin_alias: either as the
+     * system alias it is copied from (D/C/B/S/K/T) or as an extra row of type M.
+     */
+    @Column(name = "main_alias")
+    private String mainAlias;
 
     @Column(name = "owner_business_account_id")
     private UUID ownerBusinessAccountId;
@@ -568,22 +575,19 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @ToString.Exclude
     private Kit<DataListOptionEntity, UUID> twinTagKit;
 
+    /**
+     * All alias rows of the twin (archived included, see TwinAliasCollectionFilterArchivedMode), keyed by alias id.
+     * One twin may have several rows of the same type (an archived one + the current one), so the type is not a key.
+     */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<TwinAliasEntity, TwinAliasType> twinAliases;
+    private Kit<TwinAliasEntity, UUID> twinAliases;
 
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Kit<TwinEntity, UUID> segments;
-
-    @Transient
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    // we use kitGrouped, because during moving twin to other space or even during class change a new alias will be created,
-    // but old aliases also should be accessible for correct url processing
-    private KitGrouped<TwinAliasEntity, UUID, TwinAliasType> twinAliasesArchive;
 
     @Transient
     @EqualsAndHashCode.Exclude
@@ -683,6 +687,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
         ID(Fields.id, SystemIds.TwinClassField.Base.ID, TwinEntity::getId, true, false, false),
         ALIAS_SPACE_ID(Fields.aliasSpaceId, SystemIds.TwinClassField.Base.ALIASES, TwinEntity::getAliasSpaceId, true, false, false),
         SORT_ORDER(Fields.sortOrder, SystemIds.TwinClassField.Base.SORT_ORDER, TwinEntity::getSortOrder, true, false, true),
+        MAIN_ALIAS(Fields.mainAlias, SystemIds.TwinClassField.Base.MAIN_ALIAS, TwinEntity::getMainAlias, true, false, true),
         TAGS(Fields.twinTagKit, SystemIds.TwinClassField.Base.TAGS, TwinEntity::getTwinTagKit, false, true, false),
         MARKERS(Fields.twinMarkerKit, SystemIds.TwinClassField.Base.MARKERS, TwinEntity::getTwinMarkerKit, false, true, false);
 
@@ -809,7 +814,6 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
 
         // Aliases / segments
         twinAliases = null;
-        twinAliasesArchive = null;
         segments = null;
 
         // Actions / counters

@@ -97,7 +97,7 @@ public enum ErrorCodeTwins implements ErrorCode {
     HEAD_TWIN_ID_NOT_ALLOWED(10702, "given twin is not allowed for given class"),
     HEAD_TWIN_NOT_SPECIFIED(10703, "head twin must be specified"),
     HEAD_TWIN_SEGMENT_NOT_UNIQ(10704, "head is already linked to other segment"),
-    TWIN_ALIAS_UNKNOWN(10801, "alias is unknown"),
+    TWIN_ALIAS_UNKNOWN(10801, "alias is unknown", HttpStatus.NOT_FOUND),
     UNSUPPORTED_ALIAS_TYPE(10802, "unsupported alias type"),
     ERROR_TWIN_ALIASES_CREATION(10803, "Aliases creation error for twins."),
     TWIN_LINK_INCORRECT(10901, "twins can not be linkend"),

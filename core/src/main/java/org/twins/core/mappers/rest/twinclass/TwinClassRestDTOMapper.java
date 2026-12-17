@@ -123,6 +123,8 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
                         .setCreatedAt(src.getCreatedAt().toLocalDateTime())
                         .setHeadHunterFeaturerId(src.getHeadHunterFeaturerId())
                         .setHeadHunterParams(src.getHeadHunterParams())
+                        .setAliasGeneratorFeaturerId(src.getAliasGeneratorFeaturerId())
+                        .setAliasGeneratorParams(src.getAliasGeneratorParams())
                         .setViewPermissionId(src.getViewPermissionId())
                         .setCreatePermissionId(src.getCreatePermissionId())
                         .setNameI18nId(src.getNameI18NId())
@@ -252,6 +254,8 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
         if (mapperContext.hasModeButNot(FeaturerMode.TwinClass2FeaturerMode.HIDE)) {
             dst.setHeadHunterFeaturerId(src.getHeadHunterFeaturerId());
             featurerParametrizedRestDTOMapper.postpone(src.getHeadHunterFeaturerId(), src.getHeadHunterParams(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(FeaturerMode.TwinClass2FeaturerMode.SHORT)));
+            dst.setAliasGeneratorFeaturerId(src.getAliasGeneratorFeaturerId());
+            featurerParametrizedRestDTOMapper.postpone(src.getAliasGeneratorFeaturerId(), src.getAliasGeneratorParams(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(FeaturerMode.TwinClass2FeaturerMode.SHORT)));
         }
         if (mapperContext.hasModeButNot(FaceMode.TwinClassPage2FaceMode.HIDE)) {
             twinClassService.loadFaces(src);

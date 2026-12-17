@@ -95,6 +95,7 @@ public final class SystemIds {
             public static final UUID MARKERS          = UUID.fromString("00000000-0000-0000-0011-000000000016");
             public static final UUID FLAVOR_ID = UUID.fromString("00000000-0000-0000-0011-000000000017");
             public static final UUID SORT_ORDER = UUID.fromString("00000000-0000-0000-0011-000000000018");
+            public static final UUID MAIN_ALIAS = UUID.fromString("00000000-0000-0000-0011-000000000019");
             /**
              * All TwinClassField UUIDs that belong to system TwinClasses (USER / GLOBAL_ANCESTOR /
              * TWINS_GLOSSARY). Enumerated explicitly to keep this class self-contained — no
@@ -115,7 +116,7 @@ public final class SystemIds {
                     CREATED_AT,
                     ID,
                     TWIN_CLASS_ID,
-                    ALIASES,
+                    MAIN_ALIAS,
                     TAGS,
                     MARKERS,
                     FLAVOR_ID
@@ -793,6 +794,7 @@ public final class SystemIds {
             public static final UUID TAGS_NAME                  = UUID.fromString("00000000-0000-0000-0012-000000000030");
             public static final UUID MARKERS_NAME               = UUID.fromString("00000000-0000-0000-0012-000000000031");
             public static final UUID FLAVOR_NAME                = UUID.fromString("00000000-0000-0000-0012-000000000053");
+            public static final UUID MAIN_ALIAS_NAME             = UUID.fromString("00000000-0000-0000-0012-000000000056");
 
             public static final UUID NAME_DESCRIPTION           = UUID.fromString("00000000-0000-0000-0012-000000000014");
             public static final UUID DESCRIPTION_DESCRIPTION    = UUID.fromString("00000000-0000-0000-0012-000000000015");
@@ -809,6 +811,7 @@ public final class SystemIds {
             public static final UUID TAGS_DESCRIPTION           = UUID.fromString("00000000-0000-0000-0012-000000000035");
             public static final UUID MARKERS_DESCRIPTION        = UUID.fromString("00000000-0000-0000-0012-000000000036");
             public static final UUID FLAVOR_DESCRIPTION         = UUID.fromString("00000000-0000-0000-0012-000000000054");
+            public static final UUID MAIN_ALIAS_DESCRIPTION      = UUID.fromString("00000000-0000-0000-0012-000000000057");
         }
 
         public static final class UserStatus {
