@@ -32,11 +32,6 @@ public class SimplePaginationParamsOperationCustomizer implements OperationCusto
                         .in("query")
                         .schema(new Schema<>().type("integer")._default(paginationParams.limit())));
 
-                parameters.add(new Parameter()
-                        .name(SimplePagination.SORT_ASC)
-                        .in("query")
-                        .schema(new Schema<>().type("boolean")._default(paginationParams.sortAsc())));
-
                 if (null == operation.getParameters()) operation.setParameters(new ArrayList<>());
                 operation.getParameters().addAll(parameters);
                 break;

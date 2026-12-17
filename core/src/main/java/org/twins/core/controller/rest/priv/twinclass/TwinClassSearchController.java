@@ -68,7 +68,7 @@ public class TwinClassSearchController extends ApiController {
     @PostMapping(value = "/private/twin_class/search/v1")
     public ResponseEntity<?> twinClassSearchV1(
             @MapperContextBinding(roots = TwinClassRestDTOMapper.class, response = TwinClassSearchRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortField = TwinClassEntity.Fields.key) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody TwinClassSearchRqDTOv1 request) {
         TwinClassSearchRsDTOv1 rs = new TwinClassSearchRsDTOv1();
         try {
@@ -96,7 +96,7 @@ public class TwinClassSearchController extends ApiController {
     @PostMapping(value = "/private/twin_class/search/v2")
     public ResponseEntity<?> twinClassSearchV2(
             @MapperContextBinding(roots = TwinClassRestDTOMapper.class, response = TwinClassSearchRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortField = TwinClassEntity.Fields.key) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody TwinClassSearchRqDTOv2 request) {
         TwinClassSearchRsDTOv1 rs = new TwinClassSearchRsDTOv1();
         try {
@@ -125,7 +125,7 @@ public class TwinClassSearchController extends ApiController {
     @PostMapping(value = "/private/twin_class/search/{searchId}/v1")
     public ResponseEntity<?> twinClassSearchConfiguredV1(
             @MapperContextBinding(roots = TwinClassRestDTOMapper.class, response = TwinClassSearchRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortField = TwinClassEntity.Fields.key) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @Parameter(example = DTOExamples.SEARCH_ID) @PathVariable UUID searchId,
             @RequestBody @Valid TwinClassSearchConfiguredRqDTOv1 request) {
         TwinClassSearchRsDTOv1 rs = new TwinClassSearchRsDTOv1();

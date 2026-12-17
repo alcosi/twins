@@ -28,8 +28,10 @@ import org.twins.core.service.EntitySearchService;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
 
@@ -140,7 +142,16 @@ public class DataListOptionSearchService extends EntitySearchService
 
     @Override
     protected DataListOptionSortField defaultSortField() {
-        return DataListOptionSortField.createdAt;
+        return DataListOptionSortField.option;
+    }
+
+    /** Matches the historical endpoint default: option ASC, then externalId ASC. */
+    @Override
+    protected Map<DataListOptionSortField, SortDirection> defaultSortMap() {
+        Map<DataListOptionSortField, SortDirection> sorts = new LinkedHashMap<>();
+        sorts.put(DataListOptionSortField.option, SortDirection.ASC);
+        sorts.put(DataListOptionSortField.externalId, SortDirection.ASC);
+        return sorts;
     }
 
     @Override
@@ -153,6 +164,8 @@ public class DataListOptionSearchService extends EntitySearchService
                     toSortSpecification(ascending, DataListOptionEntity.Fields.option);
             case externalId ->
                     toSortSpecification(ascending, DataListOptionEntity.Fields.externalId);
+            case order ->
+                    toSortSpecification(ascending, DataListOptionEntity.Fields.order);
             case status ->
                     toSortSpecification(ascending, DataListOptionEntity.Fields.status);
             case optionName ->

@@ -133,18 +133,16 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
 
     /**
      * Applies the configured twin_search_sort rows (each via its own TwinSorter featurer) when sorting
-     * is forced or the client did not request a sort (neither request-body sorts nor the pagination
-     * query sort); client sorts are TwinSort key→direction maps applied via the base
-     * {@link #addClientSorting}. Replaces the base sorter-featurer resolution, which does not exist
-     * for twin searches. Sort precedence: client sorts > configured sorts (unless force_sorting) >
-     * pagination query sort > entity default.
+     * is forced or the client did not request a sort; client sorts are TwinSort key→direction maps
+     * applied via the base {@link #addClientSorting}. Replaces the base sorter-featurer resolution,
+     * which does not exist for twin searches. Sort precedence: client sorts > configured sorts
+     * (unless force_sorting) > entity default.
      */
     @Override
     protected Specification<TwinEntity> addConfiguredSorting(BasicSearch mainSearch, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination, Specification<TwinEntity> spec) throws ServiceException {
         TwinSearchEntity searchEntity = mainSearch.getConfiguredSearch();
         boolean hasClientSorts = MapUtils.isNotEmpty(clientSorts);
-        boolean hasPaginationSort = pagination != null && pagination.getSort() != null;
-        if (searchEntity != null && (Boolean.TRUE.equals(searchEntity.getForceSorting()) || (!hasClientSorts && !hasPaginationSort))) {
+        if (searchEntity != null && (Boolean.TRUE.equals(searchEntity.getForceSorting()) || !hasClientSorts)) {
             twinSearchSortService.loadSorts(searchEntity);
             if (KitUtils.isNotEmpty(searchEntity.getSortKit())) {
                 // hibernate directions stay as-is here: the TwinSorter featurer API takes them
@@ -160,8 +158,6 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
                     if (sortFunction != null) {
                         spec = sortFunction.apply(spec);
                         sortApplied = true;
-                        if (pagination != null)
-                            pagination.setSort(null);
                     }
                 }
                 if (sortApplied)
@@ -169,15 +165,13 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
             }
         }
         if (hasClientSorts) {
-            return addClientSorting(clientSorts, pagination, spec); // clears the pagination query sort inside
+            return addClientSorting(clientSorts, pagination, spec);
         }
         // No configured sort applied and the client did not request one: entity default sort keeps
         // offset pagination deterministic.
-        if (!hasPaginationSort) {
-            Specification<TwinEntity> defaultSort = createDefaultSortSpecification(authService.getApiUser().getLocale());
-            if (defaultSort != null)
-                spec = spec.and(defaultSort);
-        }
+        Specification<TwinEntity> defaultSort = createDefaultSortSpecification(authService.getApiUser().getLocale());
+        if (defaultSort != null)
+            spec = spec.and(defaultSort);
         return spec;
     }
 

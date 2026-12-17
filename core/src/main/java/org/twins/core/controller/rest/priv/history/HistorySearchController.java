@@ -55,7 +55,7 @@ public class HistorySearchController extends ApiController {
     @PostMapping(value = "/private/twin_history/search/v1")
     public ResponseEntity<?> historySearchV1(
             @MapperContextBinding(roots = HistoryDTOMapperV1.class, response = HistorySearchRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortAsc = false, sortField = HistoryEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody HistorySearchRqDTOv1 request) {
         HistorySearchRsDTOv1 rs = new HistorySearchRsDTOv1();
         try {

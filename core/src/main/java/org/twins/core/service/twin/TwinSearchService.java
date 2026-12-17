@@ -16,6 +16,7 @@ import org.cambium.common.util.PaginationUtils;
 import org.cambium.featurer.FeaturerService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Service;
@@ -70,7 +71,7 @@ import static org.twins.core.dao.specifications.twin.TwinSpecification.*;
  * hook (the upfront DBU system-class check), the CREATED_AT DESC entity default, {@link TwinSort}
  * sort keys with batch-preloaded field metadata and the {@link #pageable} seam accepting unaligned
  * offsets (concat executor child windows). The only extra execution is the temporal multi-search
- * merge ({@link #findTwins(List, SimplePagination)}). Search objects stay sort-free: sorting is
+ * merge ({@link #findTwins(List, Map, SimplePagination)}). Search objects stay sort-free: sorting is
  * always an explicit execution parameter (the same object drives count queries, where ORDER BY is
  * meaningless).</p>
  *
@@ -170,7 +171,7 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
 
     /**
      * Twin listings are newest-first: the entity default sort is CREATED_AT DESC (matches the
-     * historical createdAt-desc endpoint default, now independent of the pagination query sort).
+     * historical createdAt-desc endpoint default).
      */
     @Override
     protected SortDirection defaultSortDirection() {
@@ -193,7 +194,7 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     @Override
     protected Pageable pageable(SimplePagination pagination) throws ServiceException {
         PaginationUtils.validatePagination(pagination);
-        return new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), pagination.getSort());
+        return new OffsetLimitPageRequest(pagination.getOffset(), pagination.getLimit(), Sort.unsorted());
     }
 
     /**
@@ -386,22 +387,23 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     //***********************************************************************//
 
     //todo THIS IS TEMPORAL SOLUTION FOR WORKING TWIN SEARCH V3
-    // without sorting
-    public PaginationResult<TwinEntity> findTwins(List<BasicSearch> basicSearches, SimplePagination pagination) throws ServiceException {
+    // a single search runs the standard pipeline; several searches are merged and sorted in memory
+    public PaginationResult<TwinEntity> findTwins(List<BasicSearch> basicSearches, Map<TwinSort, SortDirection> sorts, SimplePagination pagination) throws ServiceException {
         if (basicSearches.size() == 1) {
-            return search(basicSearches.getFirst(), pagination);
+            return search(basicSearches.getFirst(), pagination, sorts);
         }
+        Comparator<TwinEntity> comparator = mergedSearchComparator(sorts);
         Set<TwinEntity> alreadyLoaded = new LinkedHashSet<>();
         for (BasicSearch basicSearch : basicSearches) {
             prepareSearch(basicSearch);
             Specification<TwinEntity> spec = createTwinEntitySearchSpecification(basicSearch);
-            // no per-search sorting: the merged result is sorted in memory below (createdAt desc)
+            // no per-search sorting: the merged result is sorted in memory below
             List<TwinEntity> ret = twinRepository.findAll(spec);
             alreadyLoaded.addAll(ret);
         }
         pagination.setTotalElements(alreadyLoaded.size());
         List<TwinEntity> all = alreadyLoaded.stream()
-                .sorted(Comparator.comparing(TwinEntity::getCreatedAt).reversed())
+                .sorted(comparator)
                 .collect(Collectors.toList());
         PaginationUtils.validPagination(pagination);
         int offset = pagination.getOffset();
@@ -410,6 +412,32 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         int toIndex = Math.min(offset + limit, all.size());
         List<TwinEntity> pageContent = all.subList(fromIndex, toIndex);
         return PaginationUtils.convertInPaginationResult(pageContent, pagination);
+    }
+
+    /**
+     * In-memory order for the merged multi-search result. Only own twin columns can be compared
+     * here (no sorter featurer runs in memory); nulls go last. Without sorts the entity default
+     * (CREATED_AT DESC) applies; the id closes the order like the SQL tie breaker.
+     */
+    static Comparator<TwinEntity> mergedSearchComparator(Map<TwinSort, SortDirection> sorts) throws ServiceException {
+        Map<TwinSort, SortDirection> effective = sorts == null || sorts.isEmpty()
+                ? Map.of(new TwinSort().setTwinClassFieldId(SystemIds.TwinClassField.Base.CREATED_AT), SortDirection.DESC)
+                : sorts;
+        Comparator<TwinEntity> comparator = null;
+        for (Map.Entry<TwinSort, SortDirection> entry : effective.entrySet()) {
+            UUID twinClassFieldId = entry.getKey().getTwinClassFieldId();
+            TwinEntity.BasicField field = TwinEntity.BasicField.convertOrNull(twinClassFieldId);
+            if (field == null || !field.isTwinColumn() || !field.isSortable())
+                throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT,
+                        "Field " + twinClassFieldId + " is not sortable for a multi-search query");
+            Comparator<Comparable> valueOrder = entry.getValue() == SortDirection.DESC
+                    ? Comparator.<Comparable>reverseOrder()
+                    : Comparator.<Comparable>naturalOrder();
+            Comparator<TwinEntity> fieldComparator = Comparator.comparing(
+                    twin -> (Comparable) field.getRawValue(twin), Comparator.nullsLast(valueOrder));
+            comparator = comparator == null ? fieldComparator : comparator.thenComparing(fieldComparator);
+        }
+        return comparator.thenComparing(TwinEntity::getId);
     }
 
     public <GT> Map<GT, Long> countGroupBy(BasicSearch basicSearch, String groupFieldName) throws ServiceException {

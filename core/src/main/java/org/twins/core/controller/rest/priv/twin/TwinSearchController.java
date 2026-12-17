@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
+import org.cambium.common.util.CollectionUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +26,7 @@ import org.twins.core.dto.rest.twin.TwinSearchConfiguredRqDTOv1;
 import org.twins.core.dto.rest.twin.TwinSearchRqDTOv1;
 import org.twins.core.dto.rest.twin.TwinSearchRqDTOv2;
 import org.twins.core.dto.rest.twin.TwinSearchRsDTOv2;
+import org.twins.core.dto.rest.twin.TwinSortDTOv1;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.pagination.PaginationMapper;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
@@ -66,7 +68,7 @@ public class TwinSearchController extends ApiController {
     @Loggable(rsBodyThreshold = 2000)
     public ResponseEntity<?> twinSearchV2(
             @MapperContextBinding(roots = TwinRestDTOMapperV2.class, response = TwinSearchRsDTOv2.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody TwinSearchRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
@@ -97,14 +99,18 @@ public class TwinSearchController extends ApiController {
     @Loggable(rsBodyThreshold = 2000)
     public ResponseEntity<?> twinSearchV3(
             @MapperContextBinding(roots = TwinRestDTOMapperV2.class, response = TwinSearchRsDTOv2.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody List<TwinSearchRqDTOv1> request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
             List<BasicSearch> basicSearches = new ArrayList<>();
-            for (TwinSearchRqDTOv1 dto : request)
+            List<TwinSortDTOv1> sorts = null;
+            for (TwinSearchRqDTOv1 dto : request) {
                 basicSearches.add(twinSearchExtendedDTOReverseMapper.convert(dto));
-            PaginationResult<TwinEntity> twins = twinSearchService.findTwins(basicSearches, pagination);
+                if (sorts == null && CollectionUtils.isNotEmpty(dto.getSorts()))
+                    sorts = dto.getSorts();
+            }
+            PaginationResult<TwinEntity> twins = twinSearchService.findTwins(basicSearches, twinSortDTOReverseMapper.convert(sorts), pagination);
             rs
                     .setTwinList(twinRestDTOMapperV2.convertCollection(twins.getList(), mapperContext))
                     .setPagination(paginationMapper.convert(twins))
@@ -130,7 +136,7 @@ public class TwinSearchController extends ApiController {
     public ResponseEntity<?> twinSearchByAliasV1(
             @MapperContextBinding(roots = TwinRestDTOMapperV2.class, response = TwinSearchRsDTOv2.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.SEARCH_ALIAS) @PathVariable String searchAlias,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid TwinSearchConfiguredRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {
@@ -158,7 +164,7 @@ public class TwinSearchController extends ApiController {
     @Loggable(rsBodyThreshold = 2000)
     public ResponseEntity<?> twinSearchByIdV1(
             @MapperContextBinding(roots = TwinRestDTOMapperV2.class, response = TwinSearchRsDTOv2.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @Parameter(example = DTOExamples.SEARCH_ID) @PathVariable UUID searchId,
             @RequestBody @Valid TwinSearchConfiguredRqDTOv1 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
@@ -187,7 +193,7 @@ public class TwinSearchController extends ApiController {
     @Loggable(rsBodyThreshold = 2000)
     public ResponseEntity<?> twinSearchV4(
             @MapperContextBinding(roots = TwinRestDTOMapperV2.class, response = TwinSearchRsDTOv2.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid TwinSearchRqDTOv2 request) {
         TwinSearchRsDTOv2 rs = new TwinSearchRsDTOv2();
         try {

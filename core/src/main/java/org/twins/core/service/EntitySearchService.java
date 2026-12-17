@@ -93,7 +93,7 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
             sortFields = defaultSortMap();
         Specification<E> spec = addClientSorting(sortFields, pagination, createFilterSpecification(search));
         spec = addSortTieBreaker(spec);
-        Page<E> page = jpaSpecificationExecutor().findAll(spec, pageable(pagination.setSort(null)));
+        Page<E> page = jpaSpecificationExecutor().findAll(spec, pageable(pagination));
         return PaginationUtils.convertInPaginationResult(page, pagination);
     }
 
@@ -227,8 +227,8 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     /**
      * Client-requested sorts via {@link #createSortSpecification} (Specification-based — never
      * Pageable sort, see docs/api_sorting_architecture.md); map iteration order defines ORDER BY
-     * precedence. The pagination query sort is cleared when sorts are applied — the two sort
-     * sources must not conflict (Spring Data JPA #2253). Empty sorts are a no-op.
+     * precedence. Empty sorts are a no-op. {@code pagination} is unused (kept for call-site
+     * compatibility with configured search).
      */
     protected Specification<E> addClientSorting(Map<SF, SortDirection> clientSorts, SimplePagination pagination, Specification<E> specification) throws ServiceException {
         if (MapUtils.isEmpty(clientSorts))
@@ -240,8 +240,6 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
             if (sortSpec != null)
                 specification = Specification.allOf(specification, sortSpec);
         }
-        if (pagination != null)
-            pagination.setSort(null);
         return specification;
     }
 
