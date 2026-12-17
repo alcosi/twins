@@ -9,6 +9,7 @@ import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
 import org.cambium.common.util.PaginationUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.history.HistoryEntity;
@@ -33,7 +34,8 @@ public class HistorySearchService {
 
     public PaginationResult<HistoryEntity> findHistory(HistorySearch search, SimplePagination pagination) throws ServiceException {
         Specification<HistoryEntity> spec = createHisotrySearchSpecification(search);
-        Page<HistoryEntity> ret = historyRepository.findAll(spec, PaginationUtils.pageableOffset(pagination));
+        Page<HistoryEntity> ret = historyRepository.findAll(spec,
+                PaginationUtils.pageableOffset(pagination, Sort.by(Sort.Direction.DESC, HistoryEntity.Fields.createdAt)));
         return PaginationUtils.convertInPaginationResult(ret, pagination);
     }
 

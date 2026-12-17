@@ -163,35 +163,27 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
     }
 
     /**
-     * Applies the configured sorter when it is forced or the client did not request a sort (neither
-     * request-body {@code sorts} nor the pagination query sort). Sort precedence:
-     * client sorts > configured sorter (unless force_sorting) > pagination query sort > entity default.
+     * Applies the configured sorter when it is forced or the client did not request a sort.
+     * Sort precedence: client sorts > configured sorter (unless force_sorting) > entity default.
      */
     protected Specification<E> addConfiguredSorting(R mainSearch, Map<SF, SortDirection> clientSorts, SimplePagination pagination, Specification<E> spec) throws ServiceException {
         S searchEntity = mainSearch.getConfiguredSearch();
         boolean hasClientSorts = MapUtils.isNotEmpty(clientSorts);
-        boolean hasPaginationSort = pagination != null && pagination.getSort() != null;
-        if (searchEntity != null && (Boolean.TRUE.equals(searchEntity.getForceSorting()) || (!hasClientSorts && !hasPaginationSort))) {
+        if (searchEntity != null && (Boolean.TRUE.equals(searchEntity.getForceSorting()) || !hasClientSorts)) {
             SearchSorter<E> sorter = featurerService.getFeaturer(searchEntity.getSorterFeaturerId(), sorterClass());
             var sortFunction = sorter.createSort(searchEntity.getSorterParams());
             if (sortFunction != null) {
-                spec = sortFunction.apply(spec);
-                if (pagination != null) {
-                    pagination.setSort(null);
-                }
-                return spec;
+                return sortFunction.apply(spec);
             }
         }
         if (hasClientSorts) {
-            return addClientSorting(clientSorts, pagination, spec); // clears the pagination query sort inside
+            return addClientSorting(clientSorts, pagination, spec);
         }
         // No configured sort applied and the client did not request one: fall back to the entity
         // default sort to keep offset pagination deterministic.
-        if (!hasPaginationSort) {
-            Specification<E> defaultSort = createDefaultSortSpecification(authService.getApiUser().getLocale());
-            if (defaultSort != null) {
-                spec = spec.and(defaultSort);
-            }
+        Specification<E> defaultSort = createDefaultSortSpecification(authService.getApiUser().getLocale());
+        if (defaultSort != null) {
+            spec = spec.and(defaultSort);
         }
         return spec;
     }
@@ -199,7 +191,7 @@ public abstract class ConfiguredSearchService<S extends ConfiguredSearch, P exte
     /**
      * Client-requested sorts, applied by the free-search service (Specification-based — never
      * Pageable sort, see docs/api_sorting_architecture.md); map iteration order defines ORDER BY
-     * precedence. The pagination query sort is cleared inside when sorts are applied.
+     * precedence.
      */
     protected Specification<E> addClientSorting(Map<SF, SortDirection> clientSorts, SimplePagination pagination, Specification<E> spec) throws ServiceException {
         return entitySearchService().addClientSorting(clientSorts, pagination, spec);

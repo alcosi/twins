@@ -19,6 +19,7 @@ import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -140,7 +141,8 @@ public class CommentService extends EntitySecureFindServiceImpl<TwinCommentEntit
     }
 
     public PaginationResult<TwinCommentEntity> findComment(UUID twinId, SimplePagination pagination) throws ServiceException {
-        Page<TwinCommentEntity> commentList = commentRepository.findAllByTwinId(twinId, PaginationUtils.pageableOffset(pagination));
+        Page<TwinCommentEntity> commentList = commentRepository.findAllByTwinId(twinId,
+                PaginationUtils.pageableOffset(pagination, Sort.by(Sort.Direction.DESC, TwinCommentEntity.Fields.createdAt)));
         return PaginationUtils.convertInPaginationResult(commentList, pagination);
     }
 
