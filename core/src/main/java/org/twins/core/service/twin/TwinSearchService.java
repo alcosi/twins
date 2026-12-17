@@ -16,6 +16,7 @@ import org.cambium.common.util.PaginationUtils;
 import org.cambium.featurer.FeaturerService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Service;
@@ -160,6 +161,17 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     }
 
     /**
+     * Request-body sorts win; without them the query-string sort ({@code sortField}/{@code sortAsc})
+     * is the client order, and only then the entity default (CREATED_AT DESC) applies.
+     */
+    @Override
+    public PaginationResult<TwinEntity> search(BasicSearch search, SimplePagination pagination, Map<TwinSort, SortDirection> sortFields) throws ServiceException {
+        if (sortFields == null || sortFields.isEmpty())
+            sortFields = sortsFromPagination(pagination);
+        return super.search(search, pagination, sortFields);
+    }
+
+    /**
      * Free-search hook: the DBU system-class check runs upfront, even for DOMAIN_TWINS_VIEW_ALL
      * holders (system USER/BUSINESS_ACCOUNT twins must be excluded from a classless free search).
      */
@@ -170,7 +182,7 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
 
     /**
      * Twin listings are newest-first: the entity default sort is CREATED_AT DESC (matches the
-     * historical createdAt-desc endpoint default, now independent of the pagination query sort).
+     * historical createdAt-desc endpoint default); used when neither body nor query sort is given.
      */
     @Override
     protected SortDirection defaultSortDirection() {
@@ -386,22 +398,26 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     //***********************************************************************//
 
     //todo THIS IS TEMPORAL SOLUTION FOR WORKING TWIN SEARCH V3
-    // without sorting
+    // multi-search merge still sorts in memory; a single search goes through the standard pipeline
     public PaginationResult<TwinEntity> findTwins(List<BasicSearch> basicSearches, SimplePagination pagination) throws ServiceException {
         if (basicSearches.size() == 1) {
             return search(basicSearches.getFirst(), pagination);
         }
+        Map<TwinSort, SortDirection> paginationSorts = sortsFromPagination(pagination);
         Set<TwinEntity> alreadyLoaded = new LinkedHashSet<>();
         for (BasicSearch basicSearch : basicSearches) {
             prepareSearch(basicSearch);
             Specification<TwinEntity> spec = createTwinEntitySearchSpecification(basicSearch);
-            // no per-search sorting: the merged result is sorted in memory below (createdAt desc)
+            // no per-search sorting: the merged result is sorted in memory below
             List<TwinEntity> ret = twinRepository.findAll(spec);
             alreadyLoaded.addAll(ret);
         }
         pagination.setTotalElements(alreadyLoaded.size());
+        Comparator<TwinEntity> byCreatedAt = Comparator.comparing(TwinEntity::getCreatedAt);
+        if (createdAtDirection(paginationSorts) != SortDirection.ASC)
+            byCreatedAt = byCreatedAt.reversed();
         List<TwinEntity> all = alreadyLoaded.stream()
-                .sorted(Comparator.comparing(TwinEntity::getCreatedAt).reversed())
+                .sorted(byCreatedAt)
                 .collect(Collectors.toList());
         PaginationUtils.validPagination(pagination);
         int offset = pagination.getOffset();
@@ -410,6 +426,36 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         int toIndex = Math.min(offset + limit, all.size());
         List<TwinEntity> pageContent = all.subList(fromIndex, toIndex);
         return PaginationUtils.convertInPaginationResult(pageContent, pagination);
+    }
+
+    /**
+     * Query-string sort ({@code sortField}/{@code sortAsc}) translated into twin sort keys.
+     * Only base columns are recognized; an unknown property is skipped. Empty when the
+     * pagination carries no sort, so the caller keeps the entity default.
+     */
+    static Map<TwinSort, SortDirection> sortsFromPagination(SimplePagination pagination) {
+        if (pagination == null || pagination.getSort() == null || pagination.getSort().isUnsorted())
+            return Collections.emptyMap();
+        Map<TwinSort, SortDirection> sorts = new LinkedHashMap<>();
+        for (Sort.Order order : pagination.getSort()) {
+            for (TwinEntity.BasicField field : TwinEntity.BasicField.values()) {
+                if (!field.getName().equals(order.getProperty()) || !field.isSortable())
+                    continue;
+                sorts.put(new TwinSort().setTwinClassFieldId(field.getId()),
+                        order.isAscending() ? SortDirection.ASC : SortDirection.DESC);
+                break;
+            }
+        }
+        return sorts;
+    }
+
+    /** Direction of the createdAt key, or DESC when the query sort does not name it. */
+    static SortDirection createdAtDirection(Map<TwinSort, SortDirection> paginationSorts) {
+        if (paginationSorts == null || paginationSorts.isEmpty())
+            return SortDirection.DESC;
+        SortDirection direction = paginationSorts.get(
+                new TwinSort().setTwinClassFieldId(SystemIds.TwinClassField.Base.CREATED_AT));
+        return direction != null ? direction : SortDirection.DESC;
     }
 
     public <GT> Map<GT, Long> countGroupBy(BasicSearch basicSearch, String groupFieldName) throws ServiceException {
