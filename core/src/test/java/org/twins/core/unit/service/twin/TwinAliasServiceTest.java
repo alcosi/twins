@@ -174,12 +174,12 @@ class TwinAliasServiceTest extends BaseUnitTest {
             verify(twinAliasCounterDao).reserveDomainNumbers(DOMAIN_ID, 4);
             verify(twinAliasCounterDao, never()).reserveClassNumbers(eq(SYS_CLASS_ID), anyInt());
 
-            // DOMAIN -> S (not reserved), C, D
+            // DOMAIN -> S (no alias space on the twin), C, D
             assertEquals("TOOL-C6", tool1.getMainAlias());
             assertEquals("TOOL-C7", tool2.getMainAlias());
-            // DOMAIN_BUSINESS_ACCOUNT -> K (not reserved), B, C
+            // DOMAIN_BUSINESS_ACCOUNT -> S (no alias space), B, C
             assertEquals("PROJ-B3", proj1.getMainAlias());
-            // DOMAIN_USER -> T (not reserved), D
+            // DOMAIN_USER -> S (no alias space), D
             assertEquals("WNR-D10", task1.getMainAlias());
             // unsupported owner type: no aliases at all
             assertNull(sys1.getMainAlias());
@@ -278,9 +278,49 @@ class TwinAliasServiceTest extends BaseUnitTest {
         @Test
         void defaultGeneratorPreference_followsOwnerType() {
             assertEquals(List.of(TwinAliasType.S, TwinAliasType.C, TwinAliasType.D), AliasGeneratorDefault.preference(OwnerType.DOMAIN));
-            assertEquals(List.of(TwinAliasType.K, TwinAliasType.B, TwinAliasType.C), AliasGeneratorDefault.preference(OwnerType.DOMAIN_BUSINESS_ACCOUNT));
-            assertEquals(List.of(TwinAliasType.T, TwinAliasType.D), AliasGeneratorDefault.preference(OwnerType.DOMAIN_USER));
+            assertEquals(List.of(TwinAliasType.S, TwinAliasType.B, TwinAliasType.C), AliasGeneratorDefault.preference(OwnerType.DOMAIN_BUSINESS_ACCOUNT));
+            assertEquals(List.of(TwinAliasType.S, TwinAliasType.D), AliasGeneratorDefault.preference(OwnerType.DOMAIN_USER));
             assertTrue(AliasGeneratorDefault.preference(OwnerType.SYSTEM).isEmpty());
+        }
+
+        @Test
+        void spaceAlias_oneRegisterPerSpace_regardlessOfOwnerType() throws Exception {
+            stubDefaultGenerator();
+            UUID spaceTwinId = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+            UUID missingSpaceId = UUID.fromString("00000000-0000-0000-0000-0000000000a2"); // dangling alias_space_id
+            when(twinAliasCounterDao.reserveSpaceNumbers(spaceTwinId, 2)).thenReturn(new CounterBlock("tws", 9));
+            when(twinAliasCounterDao.reserveSpaceNumbers(missingSpaceId, 1)).thenReturn(null);
+            when(twinAliasCounterDao.reserveClassNumbers(TOOL_CLASS_ID, 2)).thenReturn(new CounterBlock("tool", 5));
+            when(twinAliasCounterDao.reserveClassNumbers(PROJ_CLASS_ID, 1)).thenReturn(new CounterBlock("proj", 6));
+            when(twinAliasCounterDao.reserveBusinessAccountNumbers(BUSINESS_ACCOUNT_ID, PROJ_CLASS_ID, 1)).thenReturn(3L);
+            when(twinAliasCounterDao.reserveDomainNumbers(DOMAIN_ID, 4)).thenReturn(new CounterBlock("wnr", 10));
+            TwinEntity inside1 = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setAliasSpaceId(spaceTwinId);
+            TwinEntity inside2 = twin(twinClass(PROJ_CLASS_ID, "PROJ", OwnerType.DOMAIN_BUSINESS_ACCOUNT)).setAliasSpaceId(spaceTwinId);
+            TwinEntity dangling = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setAliasSpaceId(missingSpaceId);
+            TwinEntity spaceTwinItself = twin(twinClass(TASK_CLASS_ID, "TASK", OwnerType.DOMAIN_USER));
+            spaceTwinItself.setAliasSpaceId(spaceTwinItself.getId()); // a space twin pointing at itself: no S alias
+
+            List<TwinAliasEntity> rows = twinAliasService.defineMainAliases(stage(inside1, inside2, dangling, spaceTwinItself));
+
+            // one block per space, the owner type of the class does not matter
+            verify(twinAliasCounterDao).reserveSpaceNumbers(spaceTwinId, 2);
+            verify(twinAliasCounterDao).reserveSpaceNumbers(missingSpaceId, 1);
+            // S wins over C/B/D of any owner type
+            assertEquals("TWS-S8", inside1.getMainAlias());
+            assertEquals("TWS-S9", inside2.getMainAlias());
+            // dangling space row: S is skipped, the rest of the aliases is still created
+            assertEquals("TOOL-C5", dangling.getMainAlias());
+            assertNull(byType(rows, dangling.getId()).get(TwinAliasType.S));
+            // the space twin itself is not inside its own space
+            assertEquals("WNR-D10", spaceTwinItself.getMainAlias());
+            assertNull(byType(rows, spaceTwinItself.getId()).get(TwinAliasType.S));
+
+            Map<TwinAliasType, TwinAliasEntity> inside1Aliases = byType(rows, inside1.getId());
+            assertEquals("TWS-S8", inside1Aliases.get(TwinAliasType.S).getAlias());
+            assertEquals(8, inside1Aliases.get(TwinAliasType.S).getCounter());
+            assertNull(inside1Aliases.get(TwinAliasType.S).getBusinessAccountId()); // domain scope, like D/C
+            assertEquals(DOMAIN_ID, inside1Aliases.get(TwinAliasType.S).getDomainId());
+            assertEquals("TWS-S9", byType(rows, inside2.getId()).get(TwinAliasType.S).getAlias());
         }
     }
 

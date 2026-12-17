@@ -21,8 +21,8 @@ public class TwinAliasCounterDao {
     private final AdvancedEntityManager advancedEntityManager;
 
     /**
-     * Reserved block of a counter: {@code key} of the counter owner (domain / twin class) and the last allocated
-     * number, the block covers {@code lastNumber - size + 1 .. lastNumber}.
+     * Reserved block of a counter: {@code key} of the counter owner (domain / twin class / space) and the last
+     * allocated number, the block covers {@code lastNumber - size + 1 .. lastNumber}.
      */
     public record CounterBlock(String key, long lastNumber) {
     }
@@ -47,6 +47,22 @@ public class TwinAliasCounterDao {
                         "where id = ? returning key, domain_alias_counter",
                 (rs, rowNum) -> new CounterBlock(rs.getString("key"), rs.getLong("domain_alias_counter")),
                 count, twinClassId);
+    }
+
+    /**
+     * Reserves {@code count} S-numbers of the space identified by its twin id (the space row is locked until the
+     * transaction ends). The space register is one per space ({@code space.alias_counter}): every twin inside the
+     * space takes the next number, regardless of its class owner type.
+     *
+     * @return null when there is no space row for the twin id (dangling {@code twin.alias_space_id}): the caller
+     * skips the S aliases instead of failing the creation
+     */
+    public CounterBlock reserveSpaceNumbers(UUID spaceTwinId, int count) {
+        return jdbcTemplate.queryForObject(
+                "update space set alias_counter = coalesce(alias_counter, 0) + ? " +
+                        "where twin_id = ? returning key, alias_counter",
+                (rs, rowNum) -> new CounterBlock(rs.getString("key"), rs.getLong("alias_counter")),
+                count, spaceTwinId);
     }
 
     /**

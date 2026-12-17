@@ -685,7 +685,11 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
         TWIN_STATUS_ID(Fields.twinStatusId, SystemIds.TwinClassField.Base.STATUS_ID, TwinEntity::getTwinStatusId, true, true, true),
         CREATED_AT(Fields.createdAt, SystemIds.TwinClassField.Base.CREATED_AT, TwinEntity::getCreatedAt, true, false, true),
         ID(Fields.id, SystemIds.TwinClassField.Base.ID, TwinEntity::getId, true, false, false),
-        ALIAS_SPACE_ID(Fields.aliasSpaceId, SystemIds.TwinClassField.Base.ALIASES, TwinEntity::getAliasSpaceId, true, false, false),
+        // materialized space columns, no twin_class_field DB row (see SystemIds.TwinClassField.Base)
+        ALIAS_SPACE_ID(Fields.aliasSpaceId, SystemIds.TwinClassField.Base.ALIAS_SPACE_ID, TwinEntity::getAliasSpaceId, true, false, false),
+        PERMISSION_SCHEMA_SPACE_ID(Fields.permissionSchemaSpaceId, SystemIds.TwinClassField.Base.PERMISSION_SCHEMA_SPACE_ID, TwinEntity::getPermissionSchemaSpaceId, true, false, false),
+        TWINFLOW_SCHEMA_SPACE_ID(Fields.twinflowSchemaSpaceId, SystemIds.TwinClassField.Base.TWINFLOW_SCHEMA_SPACE_ID, TwinEntity::getTwinflowSchemaSpaceId, true, false, false),
+        TWIN_CLASS_SCHEMA_SPACE_ID(Fields.twinClassSchemaSpaceId, SystemIds.TwinClassField.Base.TWIN_CLASS_SCHEMA_SPACE_ID, TwinEntity::getTwinClassSchemaSpaceId, true, false, false),
         SORT_ORDER(Fields.sortOrder, SystemIds.TwinClassField.Base.SORT_ORDER, TwinEntity::getSortOrder, true, false, true),
         MAIN_ALIAS(Fields.mainAlias, SystemIds.TwinClassField.Base.MAIN_ALIAS, TwinEntity::getMainAlias, true, false, true),
         TAGS(Fields.twinTagKit, SystemIds.TwinClassField.Base.TAGS, TwinEntity::getTwinTagKit, false, true, false),

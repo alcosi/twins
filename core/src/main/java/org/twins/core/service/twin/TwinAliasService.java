@@ -136,13 +136,15 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
      * and before they are saved:
      * <ol>
      *   <li>C (twin class) and B (business account + twin class) counters are reserved in blocks inside the creation transaction;</li>
+     *   <li>S (space) numbers are reserved in blocks from {@code space.alias_counter} for the twins with a non-null
+     *       {@code alias_space_id}: one register per space, the class owner type does not matter. The space twin
+     *       itself is not inside its own space and gets no S alias;</li>
      *   <li>D (domain) counter is reserved in blocks in a short separate transaction ({@link #reserveDomainNumbers}),
      *       so the hot {@code domain} row is not locked for the whole stage;</li>
      *   <li>the alias generator of each twin class is run once with all reserved numbers and its result is set as
      *       {@code twin.mainAlias}, so the twin INSERT already carries it.</li>
      * </ol>
-     * Lock order is twin_class -> business account counter -> domain everywhere.
-     * S/K/T (space) counters are not reserved yet: spaces are created outside of the application today.
+     * Lock order is twin_class -> business account counter -> space counter -> domain everywhere.
      *
      * @return alias rows to insert with {@link #createAliases(List, Collection)} after the twins are saved
      * (twin_alias.twin_id is an FK), never null
@@ -151,6 +153,7 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
         List<TwinEntity> twins = new ArrayList<>();
         Map<UUID, List<TwinEntity>> twinsByClass = new LinkedHashMap<>();
         Map<BusinessAccountClass, List<TwinEntity>> twinsByBusinessAccountClass = new LinkedHashMap<>();
+        Map<UUID, List<TwinEntity>> twinsBySpace = new LinkedHashMap<>();
         Map<UUID, List<TwinEntity>> twinsByDomain = new LinkedHashMap<>();
         Map<UUID, Map<TwinAliasType, ReservedAlias>> allocatedByTwin = new HashMap<>();
         for (TwinEntity twin : stage.getEntities()) {
@@ -166,9 +169,12 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
                 twinsByClass.computeIfAbsent(twin.getTwinClassId(), k -> new ArrayList<>()).add(twin);
             if (ownerType == OwnerType.DOMAIN_BUSINESS_ACCOUNT && twin.getOwnerBusinessAccountId() != null)
                 twinsByBusinessAccountClass.computeIfAbsent(new BusinessAccountClass(twin.getOwnerBusinessAccountId(), twin.getTwinClassId()), k -> new ArrayList<>()).add(twin);
+            // one S register per space, whatever the class owner type is; a space twin pointing at itself is skipped
+            if (twin.getAliasSpaceId() != null && !twin.getAliasSpaceId().equals(twin.getId()))
+                twinsBySpace.computeIfAbsent(twin.getAliasSpaceId(), k -> new ArrayList<>()).add(twin);
             twinsByDomain.computeIfAbsent(twinClass.getDomainId(), k -> new ArrayList<>()).add(twin);
         }
-        List<TwinAliasEntity> rows = new ArrayList<>(twins.size() * 3);
+        List<TwinAliasEntity> rows = new ArrayList<>(twins.size() * 4);
         if (twins.isEmpty())
             return rows;
 
@@ -186,10 +192,20 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
             String classKey = counterTwins.getFirst().getTwinClass().getKey();
             assignNumbers(counterTwins, B, new CounterBlock(classKey, lastNumber), allocatedByTwin, rows);
         }
-        // 3. domain counters (D), short separate transaction
+        // 3. space counters (S), creation transaction. A missing space row means a dangling alias_space_id:
+        //    the S aliases are skipped, the rest of the aliases is still created
+        for (Map.Entry<UUID, List<TwinEntity>> entry : twinsBySpace.entrySet()) {
+            CounterBlock block = twinAliasCounterDao.reserveSpaceNumbers(entry.getKey(), entry.getValue().size());
+            if (block == null) {
+                log.warn("No space row for alias space[{}], S aliases are skipped for [{}] twins", entry.getKey(), entry.getValue().size());
+                continue;
+            }
+            assignNumbers(entry.getValue(), S, block, allocatedByTwin, rows);
+        }
+        // 4. domain counters (D), short separate transaction
         self.reserveDomainNumbers(twinsByDomain, allocatedByTwin, rows);
 
-        // 4. generators
+        // 5. generators
         Map<Integer, AliasGenerator> generators = new HashMap<>();
         for (TwinEntity twin : twins) {
             TwinClassEntity twinClass = twin.getTwinClass();

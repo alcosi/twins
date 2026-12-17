@@ -64,7 +64,7 @@ public abstract class AliasGenerator extends FeaturerTwins {
     /**
      * @param twin      the twin being created (not saved yet)
      * @param twinClass twin class with the generator parameters
-     * @param allocated system aliases reserved for the twin by type (D/C/B today, S/K/T once spaces are supported)
+     * @param allocated system aliases reserved for the twin by type (D/C/B, plus S when the twin is inside an alias space)
      */
     public record AliasContext(TwinEntity twin, TwinClassEntity twinClass, Map<TwinAliasType, ReservedAlias> allocated) {
     }

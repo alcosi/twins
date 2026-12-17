@@ -2,10 +2,13 @@
 --
 -- twin.main_alias            : the alias produced by the twin class alias generator featurer (also in SHORT mode of the twin DTO)
 -- twin_class.alias_generator_featurer_id : AliasGenerator featurer (mandatory), params in alias_generator_params (hstore)
--- twin_alias.counter         : the number allocated by the counter for this alias (D: domain, C: twin_class, B: BA+class, S/K/T: space)
+-- twin_alias.counter         : the number allocated by the counter for this alias (D: domain, C: twin_class, B: BA+class, S: space)
 -- twin_alias type 'M'        : row storing a custom main alias value when it differs from every allocated system alias
 --                             (stored under twin_alias_d_c_s, i.e. unique per domain; the main alias itself may be any
---                             system alias value, so its uniqueness scope follows the source alias: B/K - domain + BA, T - domain + user)
+--                             system alias value, so its uniqueness scope follows the source alias: B - domain + BA, D/C/S - domain)
+-- space alias                : single S register per space (space.alias_counter), every twin inside the space gets the
+--                             next number regardless of the class owner type; the space twin itself gets no S alias.
+--                             T/K types are retired (single register makes the per-owner-type scopes unnecessary)
 
 -- 1. columns
 alter table twin add column if not exists main_alias varchar(255);
@@ -22,7 +25,7 @@ ON CONFLICT ON CONSTRAINT featurer_type_pk DO NOTHING;
 INSERT INTO featurer (id, featurer_type_id, class, name, description, deprecated)
 VALUES (6401::integer, 64::integer,
         'org.twins.core.featurer.alias.AliasGeneratorDefault', 'Default',
-        'Main alias = the first suitable system alias by owner type: DOMAIN -> S, C, D; DOMAIN_BUSINESS_ACCOUNT -> K, B, C; DOMAIN_USER -> T, D',
+        'Main alias = the first suitable system alias: S (twin in an alias space), then DOMAIN -> C, D; DOMAIN_BUSINESS_ACCOUNT -> B, C; DOMAIN_USER -> D',
         DEFAULT)
 ON CONFLICT (id) DO NOTHING;
 
@@ -31,9 +34,10 @@ INSERT INTO twin_alias_type (alias_type_id, description)
 VALUES ('M', 'Row storing a main alias value produced by the twin class alias generator when it differs from every allocated system alias (unique per domain, stored together with D/C/S)')
 ON CONFLICT ON CONSTRAINT twin_alias_type_pk DO NOTHING;
 
--- K/T descriptions were swapped
-UPDATE twin_alias_type SET description = 'Space alias for owner type domainBusinessAccount (unique per domain + business account)' WHERE alias_type_id = 'K';
-UPDATE twin_alias_type SET description = 'Space alias for owner type domainUser (unique per domain + user)' WHERE alias_type_id = 'T';
+UPDATE twin_alias_type SET description = 'Space alias: one sequential register per space (space.alias_counter), every twin inside the space gets the next number regardless of the class owner type (unique per domain)' WHERE alias_type_id = 'S';
+
+-- T/K are retired with the single S register; the rows stay because of the twin_alias FK on possible legacy rows
+UPDATE twin_alias_type SET description = 'Retired: the space alias uses the single S register (row kept for legacy data)' WHERE alias_type_id IN ('T', 'K');
 
 -- 4. twin_alias.counter backfill: the allocated number is the numeric tail of every alias value
 UPDATE twin_alias
@@ -49,22 +53,35 @@ WHERE t.id = a.twin_id
   AND a.twin_alias_type_id = 'B'
   AND a.domain_id IS NULL;
 
--- 6. M aliases share the per-domain uniqueness with D/C/S
+-- 6. space alias register: the legacy domain_alias_counter was the S register, so it seeds space.alias_counter;
+--    the two legacy per-owner-type counters are dropped (one register, the owner type does not matter)
+UPDATE space SET alias_counter = GREATEST(coalesce(alias_counter, 0), coalesce(domain_alias_counter, 0));
+
+alter table space drop column if exists domain_alias_counter;
+alter table space drop column if exists business_account_alias_counter;
+
+-- 7. M aliases share the per-domain uniqueness with D/C/S; T/K indexes are gone with the types
 DROP INDEX IF EXISTS twin_alias_d_c_s;
 CREATE UNIQUE INDEX twin_alias_d_c_s ON twin_alias (domain_id, alias_value)
     WHERE twin_alias_type_id IN ('D', 'C', 'S', 'M');
 
--- 7. twin.main_alias backfill by the rules of the default generator:
---    the first non-archived alias by owner type preference (DOMAIN -> S, C, D;
---    DOMAIN_BUSINESS_ACCOUNT -> K, B, C; DOMAIN_USER -> T, D; other owner types have no aliases).
+DROP INDEX IF EXISTS twin_alias_t;
+
+DROP INDEX IF EXISTS twin_alias_b_k;
+CREATE UNIQUE INDEX twin_alias_b_k ON twin_alias (domain_id, business_account_id, alias_value)
+    WHERE twin_alias_type_id = 'B';
+
+-- 8. twin.main_alias backfill by the rules of the default generator:
+--    the first non-archived alias by preference (S first for every owner type, then DOMAIN -> C, D;
+--    DOMAIN_BUSINESS_ACCOUNT -> B, C; DOMAIN_USER -> D; other owner types have no aliases).
 --    The preference is computed in a CTE: the UPDATE target alias can not be referenced from FROM items.
 WITH alias_preference AS (
     SELECT a.twin_id,
            a.alias_value,
            array_position(CASE c.twin_class_owner_type_id
                               WHEN 'domain' THEN ARRAY['S', 'C', 'D']::varchar[]
-                              WHEN 'domainBusinessAccount' THEN ARRAY['K', 'B', 'C']::varchar[]
-                              WHEN 'domainUser' THEN ARRAY['T', 'D']::varchar[]
+                              WHEN 'domainBusinessAccount' THEN ARRAY['S', 'B', 'C']::varchar[]
+                              WHEN 'domainUser' THEN ARRAY['S', 'D']::varchar[]
                               ELSE ARRAY[]::varchar[] END,
                           a.twin_alias_type_id) AS preference
     FROM twin_alias a
@@ -84,7 +101,7 @@ FROM best_alias b
 WHERE b.twin_id = t.id
   AND t.main_alias IS NULL;
 
--- 8. every class gets the default generator
+-- 9. every class gets the default generator
 UPDATE twin_class
 SET alias_generator_featurer_id = 6401
 WHERE alias_generator_featurer_id IS NULL;
@@ -95,17 +112,13 @@ ALTER TABLE twin_class
     ADD CONSTRAINT twin_class_alias_generator_featurer_id_fk
         FOREIGN KEY (alias_generator_featurer_id) REFERENCES featurer (id) ON UPDATE CASCADE;
 
--- 9. base field seed (GLOBAL_ANCESTOR class, inherited by every class) so clients can reference
---    twin.main_alias as a twin_class_field id (sort/search); typer 1329 (BaseMainAlias), twin sorter 4107 -
---    same as base_name. The application bootstrap upserts the same row (i18n included) at startup
-INSERT INTO twin_class_field (id, twin_class_id, key, name_i18n_id, description_i18n_id, field_typer_featurer_id, field_typer_params, twin_sorter_featurer_id, field_initializer_featurer_id, view_permission_id, edit_permission_id, required)
-VALUES ('00000000-0000-0000-0011-000000000019'::uuid, '00000000-0000-0000-0001-000000000004'::uuid, 'base_main_alias'::varchar(100), null::uuid, null::uuid, 1329::integer, null::hstore, 4107::integer, 5301::integer, null::uuid, null::uuid, false::boolean)
-ON CONFLICT (id) DO NOTHING;
-
--- 10. the old base_aliases system field (aliases collection as a field value) is replaced by base_main_alias:
---     its typer 1329 is now FieldTyperBaseMainAlias, so the row has lost its meaning and is deleted
---     (the startup bootstrap does not delete stale rows)
-DELETE FROM twin_class_field WHERE id = '00000000-0000-0000-0011-000000000014'::uuid;
+-- 10. the base_aliases system field (00000000-0000-0000-0011-000000000014, GLOBAL_ANCESTOR, inherited by every
+--     class) is retargeted in place to the twin main alias: key renamed, sorter 4107 as for base_name;
+--     typer 1329 stays - FieldTyperBaseAliasesField was renamed to FieldTyperBaseMainAlias with the same featurer id.
+--     Name/description i18n text is refreshed by the startup bootstrap
+UPDATE twin_class_field
+SET key = 'base_main_alias', twin_sorter_featurer_id = 4107, field_initializer_featurer_id = 5301
+WHERE id = '00000000-0000-0000-0011-000000000014'::uuid;
 
 -- 11. breadcrumbs stringifier: StringifierAlias + type M is replaced by the dedicated StringifierMainAlias
 INSERT INTO featurer (id, featurer_type_id, class, name, description, deprecated)
@@ -118,3 +131,7 @@ ON CONFLICT (id) DO NOTHING;
 UPDATE face_nb001_breadcrumbs_item
 SET stringifier_featurer_id = 6304, stringifier_params = null
 WHERE stringifier_featurer_id = 6303;
+
+-- 12. menu item business key is dropped: FE builds the navigation link from twinDTO.mainAlias
+--     of the postponed target twin (see FaceNB001MenuItem2TwinMode)
+alter table face_nb001_menu_item drop column if exists key;

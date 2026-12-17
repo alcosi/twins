@@ -8,6 +8,7 @@ import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.permission.PermissionDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
+import org.twins.core.dto.rest.twin.TwinDTOv2;
 
 import java.util.List;
 import java.util.UUID;
@@ -18,9 +19,6 @@ import java.util.UUID;
 public class FaceNB001MenuItemDTOv1 {
     @Schema(description = "item id", example = DTOExamples.FACE_ID)
     public UUID id;
-
-    @Schema(description = "uniq menu item key")
-    public String key;
 
     @Schema(description = "UI label for item")
     public String label;
@@ -45,7 +43,8 @@ public class FaceNB001MenuItemDTOv1 {
     @RenderedConfig
     public List<FaceNB001MenuItemDTOv1> children;
 
-    @Schema(description = "target twin id")
+    @RelatedObject(type = TwinDTOv2.class, name = "targetTwin")
+    @Schema(description = "target twin id - the twin DTO (with mainAlias, FE builds the navigation link from it) rides the related objects")
     private UUID targetTwinId;
 
     @Schema(description = "saved twin search id for the counter badge", example = DTOExamples.SEARCH_ID)

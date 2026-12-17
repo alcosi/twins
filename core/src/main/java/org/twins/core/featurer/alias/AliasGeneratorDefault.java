@@ -11,15 +11,15 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * Main alias = the first suitable system alias of the twin by owner type:
- * DOMAIN -> S, C, D; DOMAIN_BUSINESS_ACCOUNT -> K, B, C; DOMAIN_USER -> T, D.
+ * Main alias = the first suitable system alias of the twin: S (when the twin is inside an alias space),
+ * then by owner type: DOMAIN -> C, D; DOMAIN_BUSINESS_ACCOUNT -> B, C; DOMAIN_USER -> D.
  * Copies the chosen system alias, so no extra M row is created.
  */
 @Slf4j
 @Component
 @Featurer(id = FeaturerTwins.ID_6401,
         name = "Default",
-        description = "Main alias = the first suitable system alias by owner type: DOMAIN -> S, C, D; DOMAIN_BUSINESS_ACCOUNT -> K, B, C; DOMAIN_USER -> T, D")
+        description = "Main alias = the first suitable system alias: S (twin in an alias space), then DOMAIN -> C, D; DOMAIN_BUSINESS_ACCOUNT -> B, C; DOMAIN_USER -> D")
 public class AliasGeneratorDefault extends AliasGenerator {
 
     @Override
@@ -47,14 +47,15 @@ public class AliasGeneratorDefault extends AliasGenerator {
     }
 
     /**
-     * Alias types in order of preference for the main alias of the owner type. Space types (S/K/T) come first but
-     * are only present when a space counter was reserved for the twin.
+     * Alias types in order of preference for the main alias of the owner type. S comes first for every owner
+     * type, but is only present when a space counter was reserved for the twin (the twin is inside an alias
+     * space; the register is one per space and the owner type does not matter).
      */
     public static List<TwinAliasType> preference(OwnerType ownerType) {
         return switch (ownerType) {
             case DOMAIN -> List.of(TwinAliasType.S, TwinAliasType.C, TwinAliasType.D);
-            case DOMAIN_BUSINESS_ACCOUNT -> List.of(TwinAliasType.K, TwinAliasType.B, TwinAliasType.C);
-            case DOMAIN_USER -> List.of(TwinAliasType.T, TwinAliasType.D);
+            case DOMAIN_BUSINESS_ACCOUNT -> List.of(TwinAliasType.S, TwinAliasType.B, TwinAliasType.C);
+            case DOMAIN_USER -> List.of(TwinAliasType.S, TwinAliasType.D);
             default -> List.of();
         };
     }

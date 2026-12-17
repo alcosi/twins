@@ -90,12 +90,25 @@ public final class SystemIds {
             public static final UUID CREATED_AT       = UUID.fromString("00000000-0000-0000-0011-000000000011");
             public static final UUID ID               = UUID.fromString("00000000-0000-0000-0011-000000000012");
             public static final UUID TWIN_CLASS_ID    = UUID.fromString("00000000-0000-0000-0011-000000000013");
-            public static final UUID ALIASES          = UUID.fromString("00000000-0000-0000-0011-000000000014");
+            /**
+             * Born as the "base_aliases" system field (TWINS-362), retargeted in place to the twin main alias
+             * by the twin main alias feature: same id, key renamed to {@code base_main_alias}, typer 1329
+             * (FieldTyperBaseMainAlias, renamed from FieldTyperBaseAliasesField).
+             */
+            public static final UUID MAIN_ALIAS       = UUID.fromString("00000000-0000-0000-0011-000000000014");
             public static final UUID TAGS             = UUID.fromString("00000000-0000-0000-0011-000000000015");
             public static final UUID MARKERS          = UUID.fromString("00000000-0000-0000-0011-000000000016");
             public static final UUID FLAVOR_ID = UUID.fromString("00000000-0000-0000-0011-000000000017");
             public static final UUID SORT_ORDER = UUID.fromString("00000000-0000-0000-0011-000000000018");
-            public static final UUID MAIN_ALIAS = UUID.fromString("00000000-0000-0000-0011-000000000019");
+            /**
+             * Basic fields without a {@code twin_class_field} DB row (like {@code SORT_ORDER}): they are
+             * referenced by id from featurer params / basic-field logic, never configured per class.
+             * The four UUID columns are materialized on the twin by the DB hierarchy functions.
+             */
+            public static final UUID ALIAS_SPACE_ID            = UUID.fromString("00000000-0000-0000-0011-000000000019");
+            public static final UUID PERMISSION_SCHEMA_SPACE_ID = UUID.fromString("00000000-0000-0000-0011-000000000020");
+            public static final UUID TWINFLOW_SCHEMA_SPACE_ID   = UUID.fromString("00000000-0000-0000-0011-000000000021");
+            public static final UUID TWIN_CLASS_SCHEMA_SPACE_ID = UUID.fromString("00000000-0000-0000-0011-000000000022");
             /**
              * All TwinClassField UUIDs that belong to system TwinClasses (USER / GLOBAL_ANCESTOR /
              * TWINS_GLOSSARY). Enumerated explicitly to keep this class self-contained — no
@@ -790,11 +803,10 @@ public final class SystemIds {
             public static final UUID CREATED_AT_NAME            = UUID.fromString("00000000-0000-0000-0012-000000000011");
             public static final UUID ID_NAME                    = UUID.fromString("00000000-0000-0000-0012-000000000027");
             public static final UUID TWIN_CLASS_ID_NAME         = UUID.fromString("00000000-0000-0000-0012-000000000028");
-            public static final UUID ALIASES_NAME               = UUID.fromString("00000000-0000-0000-0012-000000000029");
+            public static final UUID MAIN_ALIAS_NAME            = UUID.fromString("00000000-0000-0000-0012-000000000029");
             public static final UUID TAGS_NAME                  = UUID.fromString("00000000-0000-0000-0012-000000000030");
             public static final UUID MARKERS_NAME               = UUID.fromString("00000000-0000-0000-0012-000000000031");
             public static final UUID FLAVOR_NAME                = UUID.fromString("00000000-0000-0000-0012-000000000053");
-            public static final UUID MAIN_ALIAS_NAME             = UUID.fromString("00000000-0000-0000-0012-000000000056");
 
             public static final UUID NAME_DESCRIPTION           = UUID.fromString("00000000-0000-0000-0012-000000000014");
             public static final UUID DESCRIPTION_DESCRIPTION    = UUID.fromString("00000000-0000-0000-0012-000000000015");
@@ -807,11 +819,10 @@ public final class SystemIds {
             public static final UUID CREATED_AT_DESCRIPTION     = UUID.fromString("00000000-0000-0000-0012-000000000022");
             public static final UUID ID_DESCRIPTION             = UUID.fromString("00000000-0000-0000-0012-000000000032");
             public static final UUID TWIN_CLASS_ID_DESCRIPTION  = UUID.fromString("00000000-0000-0000-0012-000000000033");
-            public static final UUID ALIASES_DESCRIPTION        = UUID.fromString("00000000-0000-0000-0012-000000000034");
+            public static final UUID MAIN_ALIAS_DESCRIPTION     = UUID.fromString("00000000-0000-0000-0012-000000000034");
             public static final UUID TAGS_DESCRIPTION           = UUID.fromString("00000000-0000-0000-0012-000000000035");
             public static final UUID MARKERS_DESCRIPTION        = UUID.fromString("00000000-0000-0000-0012-000000000036");
             public static final UUID FLAVOR_DESCRIPTION         = UUID.fromString("00000000-0000-0000-0012-000000000054");
-            public static final UUID MAIN_ALIAS_DESCRIPTION      = UUID.fromString("00000000-0000-0000-0012-000000000057");
         }
 
         public static final class UserStatus {

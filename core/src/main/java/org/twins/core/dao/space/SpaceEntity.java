@@ -31,11 +31,9 @@ public class SpaceEntity {
     @Column(name = "twin_class_schema_id")
     private UUID twinClassSchemaId;
 
-    @Column(name = "domain_alias_counter")
+    // the single space alias register: every twin inside the space takes the next number (S aliases)
+    @Column(name = "alias_counter")
     private Integer aliasCounter;
-
-    @Column(name = "business_account_alias_counter")
-    private Integer businessAccountAliasCounter;
 
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
