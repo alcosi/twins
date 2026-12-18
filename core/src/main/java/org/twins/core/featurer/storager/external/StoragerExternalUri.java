@@ -63,17 +63,12 @@ public class StoragerExternalUri extends StoragerAbstractChecked {
     @Override
     public InputStreamResponse getFileAsStream(String fileKey, HashMap<String, String> params) throws ServiceException {
         try {
-            Response response = getInputStreamHttpResponse(toURI(fileKey), params);
-            InputStream inputStream = response.body().byteStream();
             String fileName = Arrays.stream(fileKey.split("\\/")).toList().getLast();
-            return InputStreamResponseExtensionKt.toInputStreamResponse(
-                    inputStream,
-                    fileName,
-                    null,
-                    true,
-                    ContentDispositionType.INLINE,
-                    true,
-                    null
+            InputStream inputStream = getInputStreamHttpResponse(toURI(fileKey), params).body().byteStream();
+            return wrapFileStream(inputStream,
+                    () -> InputStreamResponseExtensionKt.toInputStreamResponse(
+                            inputStream, fileName, null, true, ContentDispositionType.INLINE, true, null
+                    )
             );
         } catch (Throwable t) {
             throw new ServiceException(ErrorCodeCommon.ENTITY_INVALID, "Unable to get file");

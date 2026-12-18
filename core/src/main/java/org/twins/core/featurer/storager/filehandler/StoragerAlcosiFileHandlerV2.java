@@ -1,6 +1,8 @@
 package org.twins.core.featurer.storager.filehandler;
 
+import io.github.breninsul.springHttpMessageConverter.inputStream.ContentDispositionType;
 import io.github.breninsul.springHttpMessageConverter.inputStream.InputStreamResponse;
+import io.github.breninsul.springHttpMessageConverter.inputStream.InputStreamResponseExtensionKt;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +11,7 @@ import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
+import org.cambium.featurer.exception.ErrorCodeFeaturer;
 import org.cambium.featurer.params.FeaturerParamInt;
 import org.cambium.featurer.params.FeaturerParamMap;
 import org.cambium.featurer.params.FeaturerParamString;
@@ -34,6 +37,7 @@ import org.twins.core.featurer.storager.AddedFileKey;
 import org.twins.core.featurer.storager.StoragerAbstractChecked;
 
 import javax.naming.LimitExceededException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ConnectException;
@@ -137,7 +141,36 @@ public class StoragerAlcosiFileHandlerV2 extends StoragerAbstractChecked {
 
     @Override
     public InputStreamResponse getFileAsStream(String fileKey, HashMap<String, String> params) throws ServiceException {
-        throw new ServiceException(ErrorCodeCommon.ENTITY_INVALID, "File handler service is not configured to store file bytes!");
+        try {
+            var storageUri = resolveStorageFileUri(fileKey, extractProperties(params, false));
+            var path = storageUri.getPath();
+            var fileName = path.substring(path.lastIndexOf('/') + 1);
+            var stream = getInputStreamHttpResponse(storageUri, params).body().byteStream();
+            return wrapFileStream(stream,
+                    () -> InputStreamResponseExtensionKt.toInputStreamResponse(
+                            stream, fileName, null, true, ContentDispositionType.INLINE, true, null
+                    )
+            );
+        } catch (IOException | IllegalArgumentException e) {
+            throw new ServiceException(ErrorCodeCommon.ENTITY_INVALID, "Unable to get file from storage");
+        }
+    }
+
+    private URI resolveStorageFileUri(String fileKey, Properties properties) throws ServiceException {
+        var entries = basePathReplaceMap.extract(properties).entrySet().iterator();
+        if (entries.hasNext()) {
+            var entry = entries.next();
+            var publicBase = entry.getValue();
+            var storageBase = entry.getKey();
+            if (publicBase != null && !publicBase.isBlank() && !storageBase.isBlank()) {
+                var publicPrefix = addSlashAtTheEndIfNeeded(publicBase);
+                if (fileKey.startsWith(publicPrefix)) {
+                    return URI.create(addSlashAtTheEndIfNeeded(storageBase) + fileKey.substring(publicPrefix.length()));
+                }
+            }
+        }
+
+        throw new ServiceException(ErrorCodeFeaturer.INCORRECT_CONFIGURATION, "No matching first entry in basePathReplaceMap");
     }
 
     @Override

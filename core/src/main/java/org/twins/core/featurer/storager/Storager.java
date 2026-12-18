@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.cambium.common.util.UrlUtils.toURI;
 
@@ -92,6 +93,19 @@ public abstract class Storager extends FeaturerTwins {
      */
     abstract public InputStreamResponse getFileAsStream(String fileKey, HashMap<String, String> params) throws ServiceException;
 
+    protected InputStreamResponse wrapFileStream(InputStream stream, Supplier<InputStreamResponse> wrap) throws IOException {
+        boolean success = false;
+        try {
+            InputStreamResponse response = wrap.get();
+            success = true;
+            return response;
+        } finally {
+            if (!success) {
+                stream.close();
+            }
+        }
+    }
+
     /**
      * Retrieves the contents of a file as a byte array.
      *
@@ -155,7 +169,9 @@ public abstract class Storager extends FeaturerTwins {
      */
     @SneakyThrows
     public AddedFileKey addExternalUrlFile(UUID fileId, String externalUrl, HashMap<String, String> params) throws ServiceException {
-        return addFile(fileId, getInputStreamHttpResponse(toURI(externalUrl), params).body().byteStream(), params);
+        try (var response = getInputStreamHttpResponse(toURI(externalUrl), params)) {
+            return addFile(fileId, response.body().byteStream(), params);
+        }
     }
 
     /**

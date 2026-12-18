@@ -40,12 +40,9 @@ public class TwinSorterBooleanField extends TwinSorter {
                 List<Order> orders = new ArrayList<>();
                 // Get or create JOIN
                 Join<TwinEntity, TwinFieldBooleanEntity> tfJoin = TwinSpecification.getOrCreateFieldJoin(root, cb, fieldId, TwinEntity.Fields.fieldsBooleanSpecOnly);
-                // Get boolean value for sorting
+                // Get boolean value for sorting (nulls placed per the sorter's NullsLast param)
                 Expression<Boolean> value = tfJoin.get(TwinFieldBooleanEntity.Fields.value);
-                // Ensure NULL values are placed at the end
-                addNullsPositionOrder(orders, cb, tfJoin, TwinFieldBooleanEntity.Fields.value, properties);
-                // Sort by boolean value
-                addValueAndCombineOrders(orders, cb, query, value, direction);
+                addValueAndCombineOrders(orders, cb, query, value, direction, nullsLast.extract(properties));
             }
             return basePredicate;
         };

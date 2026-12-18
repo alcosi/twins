@@ -1,7 +1,7 @@
 package org.twins.core.featurer.storager.local;
 
 import io.github.breninsul.springHttpMessageConverter.inputStream.ContentDispositionType;
-import io.github.breninsul.springHttpMessageConverter.inputStream.ContentTypeResolvingInputStreamResponseKt;
+import io.github.breninsul.springHttpMessageConverter.inputStream.ContentTypeResolvingInputStreamResponse;
 import io.github.breninsul.springHttpMessageConverter.inputStream.InputStreamResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ErrorCodeCommon;
@@ -17,6 +17,7 @@ import org.twins.core.featurer.storager.AddedFileKey;
 import org.twins.core.featurer.storager.StoragerAbstractChecked;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -92,7 +93,13 @@ public class StoragerLocalStatic extends StoragerAbstractChecked {
     public InputStreamResponse getFileAsStream(String fileKey, HashMap<String, String> params) throws ServiceException {
         String filePath = fileKey;
         try {
-            return ContentTypeResolvingInputStreamResponseKt.toFileResource(new File(filePath), null, true, ContentDispositionType.INLINE, true);
+            var file = new File(filePath);
+            var stream = new FileInputStream(file);
+            return wrapFileStream(stream,
+                    () -> new ContentTypeResolvingInputStreamResponse(
+                            stream, file.getName(), file.length(), null, true, ContentDispositionType.INLINE, true
+                    )
+            );
         } catch (Exception e) {
             log.error("Error while retrieving file as stream: {}", filePath, e);
             throw new ServiceException(ErrorCodeCommon.UUID_UNKNOWN, "Unable to get resource");

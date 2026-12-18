@@ -170,10 +170,12 @@ class StoragerLocalStaticTest extends BaseUnitTest {
             var params = new HashMap<String, String>();
 
             var result = storager.getFileAsStream(testFile.toString(), params);
-
-            assertNotNull(result);
-            Files.deleteIfExists(testFile);
-            Files.deleteIfExists(tempDir);
+            try (var stream = result.getContentStream()) {
+                assertArrayEquals(Files.readAllBytes(testFile), stream.readAllBytes());
+            } finally {
+                Files.deleteIfExists(testFile);
+                Files.deleteIfExists(tempDir);
+            }
         }
     }
 

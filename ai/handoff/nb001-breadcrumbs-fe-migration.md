@@ -39,7 +39,7 @@ Breadcrumbs are only available through NB001 now (below).
 | Field | Notes |
 |---|---|
 | `id`, `order` | config identity + position |
-| `twinId` | the twin the user navigates to on click, resolved via the item's target twin pointer (`null` if the pointer resolves to nothing) |
+| `twinId` / `targetTwinId` | the twin the user navigates to on click, resolved via the item's target twin pointer (`null` if the pointer resolves to nothing — including non-optional pointers that would otherwise throw `POINTER_ON_NULL`; one broken crumb must not fail the whole NB001 response) |
 | `label` | **derived**: stringifier featurer result if configured and non-null, otherwise the static i18n label (see §5) |
 | `iconUrl` | resolved icon resource URI |
 | `faceNB001BreadcrumbsId`, `targetTwinPointerId`, `iconResourceId` | MANAGED face mode only (raw config) |
