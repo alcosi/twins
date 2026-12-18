@@ -50,6 +50,9 @@ public class ApiUser {
     private LocaleResolver localeResolver;
     private ZoneId timeZone;
     private TimeZoneResolver timeZoneResolver;
+    private Boolean adminArea;
+    private AdminAreaResolver adminAreaResolver;
+    private Boolean remoteRequest;
     private BusinessAccountResolver businessAccountResolver;
     private UserResolver userResolver;
     private MachineBusinessAccountResolver machineBusinessAccountResolver;
@@ -118,6 +121,11 @@ public class ApiUser {
 
     public ApiUser setLocaleResolver(LocaleResolver localeResolver) {
         this.localeResolver = localeResolver;
+        return this;
+    }
+
+    public ApiUser setAdminAreaResolver(AdminAreaResolver adminAreaResolver) {
+        this.adminAreaResolver = adminAreaResolver;
         return this;
     }
 
@@ -193,6 +201,36 @@ public class ApiUser {
             log.error("Resolve locale exception:", e);
         }
         log.info("resolved locale[{}]", locale);
+    }
+
+    /**
+     * True when the request was issued from the FE admin zone ({@code AdminArea} header).
+     * Gates the domain-wide visibility bypasses (e.g. DOMAIN_TWINS_VIEW_ALL) so they apply
+     * only to admin-area requests. Resolves lazily and caches per request; in non-request
+     * threads (schedulers, async) the default header resolver safely yields false.
+     * <p><b>Not a security boundary:</b> the header is client-controlled — any holder of the
+     * gated permission can set it. Never use this flag as the sole basis for a security decision.
+     */
+    public boolean isAdminArea() {
+        if (adminArea != null)
+            return adminArea;
+        if (adminAreaResolver == null)
+            adminAreaResolver = apiUserResolverService.getAdminAreaResolverHeaders();
+        adminArea = adminAreaResolver.resolveAdminArea();
+        log.debug("resolved adminArea[{}]", adminArea);
+        return adminArea;
+    }
+
+    /**
+     * True when the current thread serves an HTTP request (a request context is bound to it);
+     * false in scheduler/async background threads. Resolved lazily and cached — the binding
+     * cannot change during the ApiUser lifetime.
+     */
+    public boolean isRemoteRequest() {
+        if (remoteRequest != null)
+            return remoteRequest;
+        remoteRequest = apiUserResolverService.getHttpRequestService().isRequestBound();
+        return remoteRequest;
     }
 
     private void resolveDomainId() {

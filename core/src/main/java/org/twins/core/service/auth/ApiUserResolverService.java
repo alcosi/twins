@@ -17,13 +17,11 @@ import org.twins.core.dao.businessaccount.BusinessAccountUserRepository;
 import org.twins.core.dao.domain.*;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.dao.user.UserRepository;
-import org.twins.core.domain.apiuser.DomainResolverHeaders;
-import org.twins.core.domain.apiuser.LocaleResolverDomainUser;
-import org.twins.core.domain.apiuser.LocaleResolverHeader;
-import org.twins.core.domain.apiuser.MainResolverAuthToken;
+import org.twins.core.domain.apiuser.*;
 import org.twins.core.domain.apiuser.TimeZoneResolverHeader;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.service.HttpRequestService;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -50,6 +48,10 @@ public class ApiUserResolverService {
     long activityThrottleMinutes;
     @Getter
     final DomainResolverHeaders domainResolverHeaders;
+    @Getter
+    final AdminAreaResolverHeaders adminAreaResolverHeaders;
+    @Getter
+    final HttpRequestService httpRequestService;
     @Getter
     final LocaleResolverDomainUser localeResolverDomainUser;
     @Getter
