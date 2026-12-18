@@ -26,9 +26,10 @@ import java.util.*;
 import java.util.function.Function;
 
 /**
- * WT001 create forms ({@code face_wt001_create_form} / {@code face_wt001_create_form_field}): the owner of everything
- * concerning the create forms of a WT001 widget — loading the collection into the widget config and resolving the
- * request-dependent form data (head twin, draft twins, presets, editability) for mapping.
+ * WT001 create forms ({@code face_wt001_create_form}): the owner of everything concerning the create forms of a
+ * WT001 widget at the form level — loading the collection into the widget config, the fields kit of a form and
+ * the request-dependent form data for mapping (twin class, head twin, draft twin). The field-level data of the
+ * draft twin (editability, presets) belongs to {@link FaceWT001CreateFormFieldService}.
  */
 @Slf4j
 @Service
@@ -36,13 +37,9 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT001CreateFormEntity> {
     /**
-     * Request cache prefix (FaceWT001CreateFormEntity namespace) for the data of a create form resolved for the current request.
+     * Request cache prefix (FaceWT001CreateFormEntity namespace) for the draft twin of a create form resolved for the current request.
      */
     private static final String DATA_CACHE_PREFIX = "data:";
-    /**
-     * Request cache prefix (FaceWT001CreateFormFieldEntity namespace) for the preset of a create form field.
-     */
-    private static final String FIELD_PRESET_CACHE_PREFIX = "preset:";
 
     private final FaceWT001CreateFormRepository faceWT001CreateFormRepository;
     private final FaceWT001CreateFormFieldRepository faceWT001CreateFormFieldRepository;
@@ -135,7 +132,10 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
         loadDraftTwin(Collections.singletonList(src));
     }
 
-
+    /**
+     * Creates the draft twin for every form of the collection that has none yet in this request
+     * (idempotent — both conversion paths of the mapper call it).
+     */
     public void loadDraftTwin(Collection<FaceWT001CreateFormEntity> srcCollection) throws ServiceException {
         List<FaceWT001CreateFormEntity> pendingForms = new ArrayList<>();
         for (FaceWT001CreateFormEntity form : srcCollection) {
@@ -179,10 +179,9 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
     }
 
     /**
-     * Create form data resolved by {@link #loadDraftTwin(Collection)} in this request. There is no
-     * single-entity fallback here (the draft twins of all forms of the response are checked in one
-     * {@code loadFieldEditability} call): the create form mapper prepares the forms in both conversion paths
-     * of the WT001 mapper.
+     * Draft twin of the form loaded by {@link #loadDraftTwin(Collection)} in this request. Throws when it was
+     * not loaded: the form level (the create form mapper, or the field service on behalf of the fields) always
+     * loads the draft before reading it.
      */
     public TwinEntity getCreateFormTwinDraftSafe(FaceWT001CreateFormEntity form) throws ServiceException {
         TwinEntity twin = getCreateFormTwinDraft(form);

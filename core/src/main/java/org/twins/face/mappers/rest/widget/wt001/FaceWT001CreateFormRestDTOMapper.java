@@ -14,7 +14,6 @@ import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
-import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001CreateFormDTOv1;
 import org.twins.face.service.widget.FaceWT001CreateFormFieldService;
 import org.twins.face.service.widget.FaceWT001CreateFormService;
@@ -22,12 +21,10 @@ import org.twins.face.service.widget.FaceWT001CreateFormService;
 import java.util.Collection;
 
 /**
- * Maps a WT001 create form. The WT001 mapper does not work with the create form service itself: it uses the
- * entry points of this mapper — {@link #prepareCreateForms(Collection)} on its bulk path and
- * {@link #convertCreateForms(FaceWT001Entity, MapperContext)} per widget. They load the forms of the widget(s)
- * and resolve their request data ({@code FaceWT001CreateFormService.resolveCreateFormData}), so a form comes to
- * {@link #map} with its fields kit already filtered (rules, editability) and sorted, and the head twin is read
- * from the request cache ({@link FaceWT001CreateFormService#getCreateFormHeadTwin}).
+ * Maps a WT001 create form. Works with the form service only: the twin class, the fields kit and the draft
+ * twin of the form ({@code FaceWT001CreateFormService.loadDraftTwin}) are loaded in {@link #map} and on the
+ * collection path; the head twin is read from the draft. The fields are filtered (validator rules) and sorted
+ * through the field service and converted by the field mapper, which loads the rest of the draft twin data itself.
  */
 @Component
 @RequiredArgsConstructor
@@ -57,7 +54,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
                 .setTwinClassId(src.getTwinClassId())
                 .setHeadTwinId(headTwin != null ? headTwin.getId() : null)
                 .setFields(faceWT001CreateFormFieldRestDTOMapper
-                        .convertCollection(faceWT001CreateFormFieldService.filterVariants(src.getFields()), mapperContext));
+                        .convertCollection(faceWT001CreateFormFieldService.filterVariantsSorted(src.getFields()), mapperContext));
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.HIDE)) {
             twinClassRestDTOMapper.postpone(src.getTwinClass(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.SHORT));

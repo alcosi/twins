@@ -16,14 +16,14 @@ import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMa
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001CreateFormFieldDTOv1;
 import org.twins.face.service.widget.FaceWT001CreateFormFieldService;
-import org.twins.face.service.widget.FaceWT001CreateFormService;
 
 import java.util.Collection;
 
 /**
- * Maps a WT001 create form field. Relies on the WT001 mapper having resolved the create form data of the
- * current request ({@code FaceWT001CreateFormService.resolveCreateFormData}): the entity comes with its twin class field
- * and the preset value is read from the request cache ({@link FaceWT001CreateFormService#getCreateFormFieldPresetValue}).
+ * Maps a WT001 create form field. Works with the field service only: the twin class field of the entity and
+ * the field-level data of the draft twin of its form (editability, preset —
+ * {@code FaceWT001CreateFormFieldService.loadDraftTwinFields}), both loaded in {@link #map} and on the collection
+ * path. The draft twin itself is created at the form level ({@code FaceWT001CreateFormService.loadDraftTwin}).
  */
 @Component
 @RequiredArgsConstructor
@@ -34,7 +34,6 @@ public class FaceWT001CreateFormFieldRestDTOMapper extends RestSimpleDTOMapper<F
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final TwinFieldValueRestDTOMapperV2 twinFieldValueRestDTOMapperV2;
     private final FaceWT001CreateFormFieldService faceWT001CreateFormFieldService;
-    private final FaceWT001CreateFormService faceWT001CreateFormService;
 
     @Override
     public void map(FaceWT001CreateFormFieldEntity src, FaceWT001CreateFormFieldDTOv1 dst, MapperContext mapperContext) throws Exception {
