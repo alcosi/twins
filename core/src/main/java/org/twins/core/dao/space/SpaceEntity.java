@@ -36,9 +36,6 @@ public class SpaceEntity implements Identifiable<UUID> {
     @Column(name = "alias_counter", insertable = false, updatable = false)
     private Integer aliasCounter;
 
-    @Column(name = "business_account_alias_counter")
-    private Integer businessAccountAliasCounter;
-
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
