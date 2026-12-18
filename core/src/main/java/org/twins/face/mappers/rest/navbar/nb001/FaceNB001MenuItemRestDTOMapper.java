@@ -10,6 +10,7 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.permission.PermissionRestDTOMapper;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
+import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001MenuItemDTOv1;
@@ -29,6 +30,8 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
     private final PermissionRestDTOMapper permissionRestDTOMapper;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
+    @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001MenuItem2TwinMode.class)
+    private final TwinRestDTOMapperV2 twinRestDTOMapper;
 
     @Override
     public void map(FaceNB001MenuItemEntity src, FaceNB001MenuItemDTOv1 dst, MapperContext mapperContext) throws Exception {
@@ -41,7 +44,6 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
         faceNB001MenuItemService.aggregateCounter(src); // after children counters are filled
         dst
                 .setId(src.getId())
-                .setKey(src.getKey())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId()))
                 .setDescription(I18nCacheHolder.addId(src.getDescriptionI18nId()))
                 .setDisabled(src.getStatus() == FaceNB001MenuItemEntity.Status.DISABLED) //todo
@@ -55,6 +57,11 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
                 .setCounter(src.getCounter() != null && src.getCounter() > 0 ? src.getCounter() : null)
                 .setChildren(children);
 
+        // the twin DTO carries mainAlias - FE builds the navigation link from it (SHORT by default)
+        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2TwinMode.HIDE)) {
+            faceNB001MenuItemService.loadTargetTwins(src);
+            twinRestDTOMapper.postpone(src.getTargetTwin(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001MenuItem2TwinMode.SHORT));
+        }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2PermissionMode.HIDE)) {
             faceNB001MenuItemService.loadPermissions(src);
             permissionRestDTOMapper.postpone(src.getPermission(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001MenuItem2PermissionMode.SHORT));
@@ -76,6 +83,9 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
         faceNB001MenuItemService.loadChildren(srcCollection);
         faceNB001MenuItemService.loadIconResources(srcCollection);
         faceNB001MenuItemService.loadCounters(srcCollection);
+        if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2TwinMode.HIDE)) {
+            faceNB001MenuItemService.loadTargetTwins(srcCollection);
+        }
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2PermissionMode.HIDE)) {
             faceNB001MenuItemService.loadPermissions(srcCollection);
         }

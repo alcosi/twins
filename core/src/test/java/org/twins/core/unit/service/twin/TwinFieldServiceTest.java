@@ -109,7 +109,7 @@ class TwinFieldServiceTest extends BaseUnitTest {
 
     @Test
     void aliasSystemFieldIsNotGroupable() throws Exception {
-        TwinClassFieldEntity field = twinStorageField(SystemIds.TwinClassField.Base.ALIASES);
+        TwinClassFieldEntity field = twinStorageField(SystemIds.TwinClassField.Base.MAIN_ALIAS);
         ServiceException exception = assertThrows(ServiceException.class, () -> twinFieldService.checkGroupable(field));
         assertEquals(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT.getCode(), exception.getErrorCode());
     }

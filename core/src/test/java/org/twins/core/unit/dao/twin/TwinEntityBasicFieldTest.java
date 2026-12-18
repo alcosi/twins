@@ -72,7 +72,8 @@ class TwinEntityBasicFieldTest extends BaseUnitTest {
                 TwinEntity.BasicField.CREATED_AT, TwinEntity.BasicField.FLAVOR_DATA_LIST_OPTION_ID,
                 TwinEntity.BasicField.TWIN_CLASS_ID, TwinEntity.BasicField.TWIN_STATUS_ID,
                 TwinEntity.BasicField.OWNER_USER_ID, TwinEntity.BasicField.ASSIGNEE_USER_ID,
-                TwinEntity.BasicField.CREATOR_USER_ID);
+                TwinEntity.BasicField.CREATOR_USER_ID,
+                TwinEntity.BasicField.MAIN_ALIAS); // base_main_alias is sorted by its column, sorter 4107 as for base_name
 
         for (TwinEntity.BasicField field : TwinEntity.BasicField.values()) {
             assertEquals(sortable.contains(field), field.isSortable(), field.name());

@@ -31,9 +31,6 @@ public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity {
     @Column(name = "twin_pointer_validator_rule_id")
     private UUID twinPointerValidatorRuleId;
 
-    @Column(name = "key")
-    private String key;
-
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
 

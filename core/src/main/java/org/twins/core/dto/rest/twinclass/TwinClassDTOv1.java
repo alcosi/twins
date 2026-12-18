@@ -112,6 +112,12 @@ public class TwinClassDTOv1 {
     @Schema(description = "head hunter featurer params")
     public Map<String, String> headHunterParams;
 
+    @Schema(description = "alias generator featurer id (mandatory, default = Default)")
+    public Integer aliasGeneratorFeaturerId;
+
+    @Schema(description = "alias generator featurer params")
+    public Map<String, String> aliasGeneratorParams;
+
     @RelatedObject(type = PermissionDTOv1.class, name = "viewPermission")
     @Schema(description = "view permission id")
     public UUID viewPermissionId;

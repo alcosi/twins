@@ -13,6 +13,7 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
+import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceTwinPointerService;
@@ -35,6 +36,8 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
     private final FeaturerService featurerService;
     @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.class)
     private final TwinPointerRestDTOMapper twinPointerRestDTOMapper;
+    @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.class)
+    private final TwinRestDTOMapperV2 twinRestDTOMapper;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
@@ -59,6 +62,11 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
                 .setTargetTwinId(twin != null ? twin.getId() : null)
                 .setLabel(stringifiedLabel != null ? stringifiedLabel : I18nCacheHolder.addId(src.getLabelI18nId()))
                 .setIconUrl(resourceService.getResourceUri(src.getIconResource()));
+        // the twin DTO carries mainAlias - FE builds the link from it (SHORT by default); the twin is already
+        // resolved above for the label, no extra loading
+        if (twin != null && mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.HIDE)) {
+            twinRestDTOMapper.postpone(twin, mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.SHORT));
+        }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceNB001BreadcrumbsId(src.getFaceNB001BreadcrumbsId())

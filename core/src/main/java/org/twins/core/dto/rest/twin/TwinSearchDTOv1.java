@@ -78,6 +78,9 @@ public class TwinSearchDTOv1 {
     @Schema(description = "External id exclude list")
     public Set<String> externalIdExcludeList;
 
+    @Schema(description = "Main alias list (case-insensitive, LIKE with % wildcards, exact match otherwise)")
+    public Set<String> mainAliasList;
+
     @Schema(description = "Include dst twins with given links. OR join")
     public List<TwinSearchByLinkDTOv1> linksAnyOfList;
 
@@ -256,6 +259,11 @@ public class TwinSearchDTOv1 {
 
     public TwinSearchDTOv1 addExternalIdListItem(String item) {
         this.externalIdList = CollectionUtils.safeAdd(this.externalIdList, item);
+        return this;
+    }
+
+    public TwinSearchDTOv1 addMainAliasListItem(String item) {
+        this.mainAliasList = CollectionUtils.safeAdd(this.mainAliasList, item);
         return this;
     }
 
