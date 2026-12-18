@@ -65,6 +65,7 @@ import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.recompute.TwinRecomputeService;
+import org.twins.core.service.space.SpaceService;
 import org.twins.core.service.twinclass.TwinClassFreezeService;
 import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
@@ -145,6 +146,8 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     private final TwinTagService twinTagService;
     @Lazy
     private final TwinAliasService twinAliasService;
+    @Lazy
+    private final SpaceService spaceService;
     @Lazy
     private final TwinFieldAttributeService twinFieldAttributeService;
     @Lazy
@@ -450,24 +453,99 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     }
 
     /**
+     * Loads the materialized {@code alias_space_id} of already saved twins in one query. Used by the alias
+     * creation path to predict the alias space of new twins before their INSERT ({@code hierarchydetecttree}
+     * computes the stored value only on insert).
+     */
+    public Map<UUID, UUID> loadAliasSpaceIds(Collection<UUID> twinIds) {
+        if (twinIds == null || twinIds.isEmpty())
+            return Map.of();
+        Map<UUID, UUID> result = new HashMap<>();
+        for (TwinRepository.TwinAliasSpaceView view : twinRepository.findAliasSpaceViewByIdIn(twinIds))
+            result.put(view.getId(), view.getAliasSpaceId());
+        return result;
+    }
+
+    /**
+     * Loads the {@code space} register rows referenced by {@link TwinEntity#getAliasSpaceId()} into
+     * {@link TwinEntity#getAliasSpace()} with one query. Every space twin gets its row at creation
+     * ({@link SpaceService#createSpaces}), so a missing row is a data error and fails like any other dangling
+     * reference of the generic load.
+     */
+    public void loadAliasSpace(TwinEntity src) throws ServiceException {
+        loadAliasSpace(Collections.singletonList(src));
+    }
+
+    public void loadAliasSpace(Collection<TwinEntity> srcCollection) throws ServiceException {
+        spaceService.load(srcCollection,
+                TwinEntity::getAliasSpaceId,
+                TwinEntity::getAliasSpace,
+                TwinEntity::setAliasSpace);
+    }
+
+    /**
      * Saves the prepared stage of twins together with their aliases (inside the transaction of the caller):
-     * alias numbers are reserved and {@code twin.mainAlias} is set before the INSERT, the alias rows are inserted
-     * right after it. Twins of owner types without system aliases are saved without aliases.
+     * alias numbers are reserved and {@code twin.mainAlias} is set before the INSERT, the space register rows of the
+     * new space twins are collected into the changes collector (saved right after the twins), the alias rows are
+     * inserted after the twins. Twins of owner types without system aliases are saved without aliases.
      *
      * @return saved twins, each with {@link TwinEntity#getTwinAliases()} filled
      */
     private List<TwinEntity> saveStageWithAliases(TwinCreateStage stage, TwinChangesCollector twinChangesCollector) throws ServiceException {
-        List<TwinAliasEntity> aliasRows = twinAliasService.defineMainAliases(stage);
+        List<TwinAliasEntity> aliasRows;
+        try {
+            aliasRows = twinAliasService.defineMainAliases(stage);
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            // e.g. a duplicate alias value of a custom generator: fail with the dedicated code instead of a raw 500
+            log.error("Alias number reservation failed for the stage", e);
+            throw new ServiceException(ErrorCodeTwins.ERROR_TWIN_ALIASES_CREATION, "Alias number reservation failed: " + e.getMessage());
+        }
+        // register rows of the new space twins: saved by applyChanges right after the twins, so the next stages
+        // already find them when they reserve the S numbers of the children of the space
+        spaceService.createSpaces(stage.getEntities(), aliasRows, twinChangesCollector);
         TwinChangesApplyResult result = twinChangesService.applyChanges(twinChangesCollector);
         List<TwinEntity> twins = new ArrayList<>();
         for (TwinCreate twinCreate : stage)
             twins.add(result.getById(TwinEntity.class, TwinEntity::getId, twinCreate.getTwinId()));
-        twinAliasService.createAliases(aliasRows, twins);
+        try {
+            twinAliasService.createAliases(aliasRows, twins);
+        } catch (Exception e) {
+            log.error("Alias row insertion failed for the stage", e);
+            throw new ServiceException(ErrorCodeTwins.ERROR_TWIN_ALIASES_CREATION,
+                    "Alias row insertion failed: " + e.getMessage() + " " + failedAliasTwins(aliasRows, e));
+        }
         for (TwinEntity twinEntity : twins)
             twinStatusTriggerService.runTwinStatusTriggers(twinEntity, null, twinEntity.getTwinStatus(), twinChangesCollector);
         twinChangesService.savePostponedTriggers(twinChangesCollector.getPostponedTriggers());
         //todo mark all uncommited drafts as out-of-dated if they have current twin head deletion
         return twins;
+    }
+
+    /**
+     * Twins to name in the error of a failed alias insert. The DB error quotes the rejected row (e.g.
+     * {@code Key (domain_id, alias_value)=(..., TOOL-C50) already exists}), so the report is narrowed to the twins
+     * carrying the quoted alias value or twin id; when nothing matches, every twin of the insert is named.
+     */
+    public static String failedAliasTwins(List<TwinAliasEntity> aliasRows, Exception e) {
+        StringBuilder errorText = new StringBuilder();
+        for (Throwable cause = e; cause != null; cause = cause.getCause())
+            if (cause.getMessage() != null)
+                errorText.append(cause.getMessage()).append('\n');
+        Set<UUID> failedTwinIds = new LinkedHashSet<>();
+        Set<UUID> allTwinIds = new LinkedHashSet<>();
+        for (TwinAliasEntity row : aliasRows) {
+            allTwinIds.add(row.getTwinId());
+            // the quoted values come as a bracketed list: "=(value_1, value_2)", so a value is matched whole
+            boolean quoted = errorText.indexOf("(" + row.getTwinId() + ")") >= 0
+                    || (row.getAlias() != null
+                        && (errorText.indexOf("(" + row.getAlias() + ",") >= 0
+                            || errorText.indexOf(", " + row.getAlias() + ")") >= 0));
+            if (quoted)
+                failedTwinIds.add(row.getTwinId());
+        }
+        return "(twins: " + (failedTwinIds.isEmpty() ? allTwinIds : failedTwinIds) + ")";
     }
 
     @Transactional(rollbackFor = Throwable.class)

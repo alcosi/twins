@@ -8,9 +8,9 @@ import java.util.Properties;
 
 @FeaturerParamType(
         id = "STRING:TWINS:ALIAS_TYPE",
-        description = "twin alias type (D, C, B, S, T, K or M). M is the twin main alias - it is read from twin.main_alias, no alias row lookup",
+        description = "twin alias type (D, C, B, S or M). M is the twin main alias - it is read from twin.main_alias, no alias row lookup",
         regexp = "D|C|B|S|M",
-        example = "K")
+        example = "D")
 public class FeaturerParamStringTwinsAliasType extends FeaturerParam<TwinAliasType> {
     public FeaturerParamStringTwinsAliasType(String key) {
         super(key);

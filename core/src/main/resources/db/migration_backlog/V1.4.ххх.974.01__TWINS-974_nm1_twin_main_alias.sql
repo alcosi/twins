@@ -9,6 +9,7 @@
 -- space alias                : single S register per space (space.alias_counter), every twin inside the space gets the
 --                             next number regardless of the class owner type; the space twin itself gets no S alias.
 --                             T/K types are retired (single register makes the per-owner-type scopes unnecessary)
+-- space rows                 : backfilled for the space twins that already exist (nothing created them before)
 
 -- 1. columns
 alter table twin add column if not exists main_alias varchar(255);
@@ -101,7 +102,41 @@ FROM best_alias b
 WHERE b.twin_id = t.id
   AND t.main_alias IS NULL;
 
--- 9. every class gets the default generator
+-- 9. space register rows of the space twins that already exist. Nothing created them before (that is why the S
+--    register never worked), while the application now relies on "every space twin has its row":
+--    SpaceService.createSpaces creates it together with the twin and TwinService.loadAliasSpace fails on a gap.
+--    A space twin is a twin of a class with alias_space = true (same rule as hierarchydetecttree).
+--    The key follows SpaceService.spaceKey: the main alias of the space twin when it is its D or C alias, else its
+--    D alias (not archived first), else the full id in hex. S aliases are unique per domain, so a B alias or a
+--    custom generator value can not be the key, and no slice of the id is unique either (v7 ids of one millisecond
+--    share their prefix, seeded id ranges differ in one segment only). alias_counter takes its default (0): no S
+--    alias could be allocated for a space without a register row. Idempotent: an existing row is kept as is
+INSERT INTO space (twin_id, key)
+SELECT t.id,
+       COALESCE(
+               CASE WHEN t.main_alias IN (d.alias_value, c.alias_value) THEN t.main_alias END,
+               d.alias_value,
+               upper(replace(t.id::text, '-', '')))
+FROM twin t
+         JOIN twin_class tc ON tc.id = t.twin_class_id
+         LEFT JOIN LATERAL (
+             SELECT a.alias_value
+             FROM twin_alias a
+             WHERE a.twin_id = t.id
+               AND a.twin_alias_type_id = 'D'
+             ORDER BY a.archived, a.created_at DESC
+             LIMIT 1) d ON true
+         LEFT JOIN LATERAL (
+             SELECT a.alias_value
+             FROM twin_alias a
+             WHERE a.twin_id = t.id
+               AND a.twin_alias_type_id = 'C'
+             ORDER BY a.archived, a.created_at DESC
+             LIMIT 1) c ON true
+WHERE tc.alias_space = true
+ON CONFLICT (twin_id) DO NOTHING;
+
+-- 10. every class gets the default generator
 UPDATE twin_class
 SET alias_generator_featurer_id = 6401
 WHERE alias_generator_featurer_id IS NULL;
@@ -112,7 +147,7 @@ ALTER TABLE twin_class
     ADD CONSTRAINT twin_class_alias_generator_featurer_id_fk
         FOREIGN KEY (alias_generator_featurer_id) REFERENCES featurer (id) ON UPDATE CASCADE;
 
--- 10. the base_aliases system field (00000000-0000-0000-0011-000000000014, GLOBAL_ANCESTOR, inherited by every
+-- 11. the base_aliases system field (00000000-0000-0000-0011-000000000014, GLOBAL_ANCESTOR, inherited by every
 --     class) is retargeted in place to the twin main alias: key renamed, sorter 4107 as for base_name;
 --     typer 1329 stays - FieldTyperBaseAliasesField was renamed to FieldTyperBaseMainAlias with the same featurer id.
 --     Name/description i18n text is refreshed by the startup bootstrap
@@ -120,7 +155,7 @@ UPDATE twin_class_field
 SET key = 'base_main_alias', twin_sorter_featurer_id = 4107, field_initializer_featurer_id = 5301
 WHERE id = '00000000-0000-0000-0011-000000000014'::uuid;
 
--- 11. breadcrumbs stringifier: StringifierAlias + type M is replaced by the dedicated StringifierMainAlias
+-- 12. breadcrumbs stringifier: StringifierAlias + type M is replaced by the dedicated StringifierMainAlias
 INSERT INTO featurer (id, featurer_type_id, class, name, description, deprecated)
 VALUES (6304::integer, 63::integer,
         'org.twins.core.featurer.stringifier.StringifierMainAlias', 'MainAlias',
@@ -132,6 +167,6 @@ UPDATE face_nb001_breadcrumbs_item
 SET stringifier_featurer_id = 6304, stringifier_params = null
 WHERE stringifier_featurer_id = 6303;
 
--- 12. menu item business key is dropped: FE builds the navigation link from twinDTO.mainAlias
+-- 13. menu item business key is dropped: FE builds the navigation link from twinDTO.mainAlias
 --     of the postponed target twin (see FaceNB001MenuItem2TwinMode)
 alter table face_nb001_menu_item drop column if exists key;

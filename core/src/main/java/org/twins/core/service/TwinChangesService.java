@@ -19,6 +19,8 @@ import org.twins.core.dao.attachment.TwinAttachmentModificationRepository;
 import org.twins.core.dao.attachment.TwinAttachmentRepository;
 import org.twins.core.dao.comment.TwinCommentEntity;
 import org.twins.core.dao.comment.TwinCommentRepository;
+import org.twins.core.dao.space.SpaceEntity;
+import org.twins.core.dao.space.SpaceRepository;
 import org.twins.core.dao.space.SpaceRoleUserEntity;
 import org.twins.core.dao.space.SpaceRoleUserRepository;
 import org.twins.core.dao.trigger.TwinTriggerTaskEntity;
@@ -61,6 +63,7 @@ public class TwinChangesService {
     private final TwinFieldAttributeRepository twinFieldAttributeRepository;
     private final TwinCommentRepository twinCommentRepository;
     private final SpaceRoleUserRepository spaceRoleUserRepository;
+    private final SpaceRepository spaceRepository;
     private final TwinFieldDecimalRepository twinFieldDecimalRepository;
     private final AdvancedEntityManager advancedEntityManager;
     private final EntitySmartService entitySmartService;
@@ -80,6 +83,8 @@ public class TwinChangesService {
         reconcileSingleValueTwinFieldDeletes(twinChangesCollector);
         //we have to flush new twins save because of "Not-null property references a transient value - transient instance must be saved before current operation" in other related entities
         saveTwinEntitiesAndFlush(twinChangesCollector, changesApplyResult);
+        // space.twin_id references twin: the register rows of the new space twins go right after the flushed twins
+        saveEntities(twinChangesCollector, SpaceEntity.class, spaceRepository, changesApplyResult);
         applyDecimalIncrements(twinChangesCollector);
         saveEntities(twinChangesCollector, TwinFieldSimpleEntity.class, twinFieldSimpleRepository, changesApplyResult);
         saveEntities(twinChangesCollector, TwinFieldSimpleNonIndexedEntity.class, twinFieldSimpleNonIndexedRepository, changesApplyResult);

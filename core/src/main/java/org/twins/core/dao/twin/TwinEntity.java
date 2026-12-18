@@ -24,6 +24,7 @@ import org.twins.core.dao.domain.DomainBusinessAccountEntity;
 import org.twins.core.dao.domain.DomainUserEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.permission.PermissionEntity;
+import org.twins.core.dao.space.SpaceEntity;
 import org.twins.core.dao.space.SpaceRoleUserEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinflow.TwinflowEntity;
@@ -147,6 +148,12 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @Generated(event = {EventType.INSERT, EventType.UPDATE})
     @Column(name = "alias_space_id")
     private UUID aliasSpaceId;
+
+    // the space register row (table space) of alias_space_id, loaded on demand: TwinService.loadAliasSpace
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private SpaceEntity aliasSpace;
 
     @Column(name = "twin_status_id")
     private UUID twinStatusId;
@@ -781,6 +788,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
         markersLoadState = LoadState.NOT_LOADED;
 
         spaceTwin = null;
+        aliasSpace = null;
         if (headTwin != null) {
             headTwin.resetTransientState();
             headTwin = null;

@@ -58,11 +58,14 @@ public class TwinAliasCounterDao {
      * skips the S aliases instead of failing the creation
      */
     public CounterBlock reserveSpaceNumbers(UUID spaceTwinId, int count) {
-        return jdbcTemplate.queryForObject(
+        // query (not queryForObject): an UPDATE ... RETURNING with no matching row returns an empty result,
+        // and queryForObject would throw EmptyResultDataAccessException instead of the promised null
+        List<CounterBlock> blocks = jdbcTemplate.query(
                 "update space set alias_counter = coalesce(alias_counter, 0) + ? " +
                         "where twin_id = ? returning key, alias_counter",
                 (rs, rowNum) -> new CounterBlock(rs.getString("key"), rs.getLong("alias_counter")),
                 count, spaceTwinId);
+        return blocks.isEmpty() ? null : blocks.getFirst();
     }
 
     /**

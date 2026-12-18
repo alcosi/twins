@@ -9,7 +9,7 @@ import org.twins.core.enums.twin.TwinAliasType;
 @Accessors(fluent = true)
 @Schema(name = "TwinAliasV1")
 public class TwinAliasDTOv1 {
-    @Schema(description = "Alias type: D domain, C twin class, B business account + twin class, S/K/T alias space, "
+    @Schema(description = "Alias type: D domain, C twin class, B business account + twin class, S alias space, "
             + "M main alias produced by a custom alias generator")
     public TwinAliasType type;
 
