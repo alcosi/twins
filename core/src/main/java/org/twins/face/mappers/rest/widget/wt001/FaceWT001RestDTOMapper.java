@@ -13,10 +13,7 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
-import org.twins.face.service.widget.FaceWT001ColumnService;
-import org.twins.face.service.widget.FaceWT001FilterService;
-import org.twins.face.service.widget.FaceWT001GroupingService;
-import org.twins.face.service.widget.FaceWT001Service;
+import org.twins.face.service.widget.*;
 
 import java.util.Collection;
 import java.util.List;
@@ -32,6 +29,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     protected final FaceWT001ColumnService faceWT001ColumnService;
     protected final FaceWT001GroupingService faceWT001GroupingService;
     protected final FaceWT001FilterService faceWT001FilterService;
+    protected final FaceWT001CreateFormService faceWT001CreateFormService;
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.class)
     protected final FaceWT001ColumnRestDTOMapper faceWT001ColumnRestDTOMapper;
@@ -42,8 +40,6 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.class)
     protected final FaceWT001FilterRestDTOMapper faceWT001FilterRestDTOMapper;
 
-    // the collection mode (FaceWT001CreateFormCollectionMode) is the class-level binding above; the nested
-    // pointer modes of the form / field mappers are registered by their own field annotations
     protected final FaceWT001CreateFormRestDTOMapper faceWT001CreateFormRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceMode.ModalFace2FaceMode.class)
@@ -69,9 +65,8 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
                         .setFilters(faceWT001FilterRestDTOMapper.convertCollection(faceWT001FilterService.filterVariantsSorted(config.getFilters()), mapperContext));
                 if (showCreateFormCollection(mapperContext)) {
-                    // the single-entity path: no beforeCollectionConversion ran, the forms of this widget are
-                    // loaded and resolved inside the create form mapper
-                    dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCreateForms(config, mapperContext));
+                    faceWT001CreateFormService.loadCreateForms(config);
+                    dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCollection(faceWT001CreateFormService.filterVariantsSorted(config.getCreateForms()), mapperContext));
                 }
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {
@@ -102,7 +97,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             faceWT001FilterService.loadFilters(configs);
             faceWT001Service.loadSearchParams(configs);
             if (showCreateFormCollection(mapperContext)) {
-                faceWT001CreateFormRestDTOMapper.prepareCreateForms(configs);
+                faceWT001CreateFormService.loadCreateForms(configs);
             }
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {

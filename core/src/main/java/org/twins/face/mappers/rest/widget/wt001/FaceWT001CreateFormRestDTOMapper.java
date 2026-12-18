@@ -1,7 +1,6 @@
 package org.twins.face.mappers.rest.widget.wt001;
 
 import lombok.RequiredArgsConstructor;
-import org.cambium.common.exception.ServiceException;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.dao.twin.TwinEntity;
@@ -17,11 +16,10 @@ import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMa
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001CreateFormDTOv1;
+import org.twins.face.service.widget.FaceWT001CreateFormFieldService;
 import org.twins.face.service.widget.FaceWT001CreateFormService;
 
 import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Maps a WT001 create form. The WT001 mapper does not work with the create form service itself: it uses the
@@ -44,34 +42,12 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final FaceWT001CreateFormFieldRestDTOMapper faceWT001CreateFormFieldRestDTOMapper;
     private final FaceWT001CreateFormService faceWT001CreateFormService;
-
-    /**
-     * Create forms of one WT001 widget ({@code FaceWT001DTOv1.createForms}): the forms are loaded and resolved
-     * here — a no-op when the bulk path ({@link #prepareCreateForms(Collection)}) has already done it — then
-     * the valid variants are filtered and converted.
-     */
-    public List<FaceWT001CreateFormDTOv1> convertCreateForms(FaceWT001Entity widget, MapperContext mapperContext) throws Exception {
-        prepareCreateForms(widget);
-        return convertCollection(faceWT001CreateFormService.filterVariantsSorted(widget.getCreateForms()), mapperContext);
-    }
-
-    /**
-     * Bulk path of the WT001 mapper ({@code beforeCollectionConversion}): loads the create forms of every
-     * widget and resolves their request data (head twins, draft twins, presets, editability) once for the
-     * whole response — e.g. one edit-permission check for the draft twins of all forms.
-     */
-    public void prepareCreateForms(FaceWT001Entity widget) throws ServiceException {
-        prepareCreateForms(Collections.singletonList(widget));
-    }
-
-    public void prepareCreateForms(Collection<FaceWT001Entity> widgets) throws ServiceException {
-        faceWT001CreateFormService.loadCreateForms(widgets);
-        faceWT001CreateFormService.resolveCreateFormData(widgets);
-    }
+    private final FaceWT001CreateFormFieldService faceWT001CreateFormFieldService;
 
     @Override
     public void map(FaceWT001CreateFormEntity src, FaceWT001CreateFormDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT001CreateFormService.loadTwinClasses(src);
+        faceWT001CreateFormService.loadFields(src);
         TwinEntity headTwin = faceWT001CreateFormService.getCreateFormHeadTwin(src);
         dst
                 .setId(src.getId())
@@ -79,7 +55,8 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
                 .setOrder(src.getOrder())
                 .setTwinClassId(src.getTwinClassId())
                 .setHeadTwinId(headTwin != null ? headTwin.getId() : null)
-                .setFields(faceWT001CreateFormFieldRestDTOMapper.convertCollection(src.getFields(), mapperContext));
+                .setFields(faceWT001CreateFormFieldRestDTOMapper
+                        .convertCollection(faceWT001CreateFormFieldService.filterVariants(src.getFields()), mapperContext));
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.HIDE)) {
             twinClassRestDTOMapper.postpone(src.getTwinClass(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.SHORT));
@@ -107,6 +84,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
     public void beforeCollectionConversion(Collection<FaceWT001CreateFormEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT001CreateFormService.loadTwinClasses(srcCollection);
+        faceWT001CreateFormService.loadFields(srcCollection);
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
                 faceWT001CreateFormService.loadTwinPointerValidatorRules(srcCollection);

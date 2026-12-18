@@ -38,9 +38,13 @@ import java.util.function.Function;
 @Lazy
 @RequiredArgsConstructor
 public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT001CreateFormEntity> {
-    /** Request cache prefix (FaceWT001CreateFormEntity namespace) for the data of a create form resolved for the current request. */
+    /**
+     * Request cache prefix (FaceWT001CreateFormEntity namespace) for the data of a create form resolved for the current request.
+     */
     private static final String DATA_CACHE_PREFIX = "data:";
-    /** Request cache prefix (FaceWT001CreateFormFieldEntity namespace) for the preset of a create form field. */
+    /**
+     * Request cache prefix (FaceWT001CreateFormFieldEntity namespace) for the preset of a create form field.
+     */
     private static final String FIELD_PRESET_CACHE_PREFIX = "preset:";
 
     private final FaceWT001CreateFormRepository faceWT001CreateFormRepository;
@@ -173,19 +177,15 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
      * </ol>
      * Must be called after {@link #loadCreateForms(Collection)}.
      */
-    public void resolveCreateFormData(Collection<FaceWT001Entity> srcCollection) throws ServiceException {
+    public void resolveCreateFormData(Collection<FaceWT001CreateFormEntity> srcCollection) throws ServiceException {
         List<PendingForm> pendingForms = new ArrayList<>();
-        for (FaceWT001Entity src : srcCollection) {
-            if (src.getCreateForms() == null)
+        for (FaceWT001CreateFormEntity form : srcCollection) {
+            if (getCreateFormDataQuietly(form) != null)
                 continue;
-            for (FaceWT001CreateFormEntity form : filterVariants(src.getCreateForms())) {
-                if (getCreateFormDataQuietly(form) != null)
-                    continue;
-                // no pointer => the head is not needed
-                TwinEntity headTwin = form.getHeadTwinPointerId() != null
-                        ? faceTwinPointerService.getPointer(form.getHeadTwinPointerId()) : null;
-                pendingForms.add(new PendingForm(form, headTwin, null));
-            }
+            // no pointer => the head is not needed
+            TwinEntity headTwin = form.getHeadTwinPointerId() != null
+                    ? faceTwinPointerService.getPointer(form.getHeadTwinPointerId()) : null;
+            pendingForms.add(new PendingForm(form, headTwin, null));
         }
         if (pendingForms.isEmpty())
             return;
