@@ -14,6 +14,7 @@ import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.enums.twin.TwinAliasType;
 import org.twins.core.enums.twinclass.OwnerType;
 import org.twins.core.featurer.alias.AliasGeneratorDefault;
+import org.twins.core.service.permission.PermissionSchemaService;
 import org.twins.core.service.space.SpaceService;
 
 import java.util.List;
@@ -33,11 +34,15 @@ class SpaceServiceTest extends BaseUnitTest {
     @Mock
     private SpaceRepository spaceRepository;
 
+    // SpaceService also hosts loadPermissionSchema (the @Transient permissionSchema leg of SpaceEntity): unused here
+    @Mock
+    private PermissionSchemaService permissionSchemaService;
+
     private SpaceService spaceService;
 
     @BeforeEach
     void setUp() {
-        spaceService = new SpaceService(spaceRepository);
+        spaceService = new SpaceService(spaceRepository, permissionSchemaService);
     }
 
     private static TwinClassEntity twinClass(UUID id, String key, boolean aliasSpace) {

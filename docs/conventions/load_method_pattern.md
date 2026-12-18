@@ -81,10 +81,29 @@ Rules:
 
 * Name it `load{Field}Unsafe`, place it next to the safe `load{Field}` on the parent entity's service
 * The per-task / request path keeps the safe load — that is where the isolation check belongs
-* Never call it from request-handling code
+* Never call it from request-handling code that runs inside a domain — the only request-thread exception is a
+  public cross-domain API (next section)
 * Cover the call site with a test on a real Spring context with a registered `request` scope and a
   domain-bound entity (`SchedulerAttachmentDeleteTaskRunnerScopeTest`) — a mocked service cannot see this
   class of bug, and a domain-less fixture does not trigger it
+
+Both base forms have an unsafe twin: the four-argument one above and the multi-field
+`loadUnsafe(src, LoadedField...)` (one read for all fields of all sources).
+
+### Variant A-unsafe on public cross-domain APIs
+
+A public endpoint that must work **without** a `DomainId` header — or for a domain other than the caller's —
+has no domain to compare against: `isDomainAccessDenied` gets `null` from `ApiUser.getDomainId()` and denies
+every domain-bound entity, failing the whole response. There the unsafe load is the correct tool on a request
+thread too: the read decision is made elsewhere, by a public flag of the endpoint's own contract.
+
+* Precedents: `ResourceService.loadStorage` (download guarded by `resource.public` in `findPublicResource`),
+  `DomainService.loadStorages`, `DomainService.loadIconResources` (consumer: the public domain search / view).
+* Test it with a **real** target service and an `ApiUser` without a domain
+  (`DomainServiceLoadIconResourcesTest`) — a mocked target service cannot see the read check.
+* Watch for this class of bug when a `@ManyToOne(LAZY)` leg is migrated to a load method: a lazy proxy is never
+  `null`, so a former hand-rolled loader (`if (getIcon() == null) needLoad.add(...)`) never reached its secure
+  find and the domain check never ran. The migrated load runs it for the first time.
 
 ### Variant B: Manual load with aggregation (count, sum, etc.)
 
@@ -260,7 +279,7 @@ public void loadMarkers(Collection<TwinEntity> twinEntityList) throws ServiceExc
 | Variant   | Scenario                                                     | Key Tools                                  | Example                                              |
 | --------- | ------------------------------------------------------------ | ------------------------------------------ | ---------------------------------------------------- |
 | A         | ManyToOne by FK                                              | `EntitySecureFindServiceImpl.load()`       | `loadTwinflowSchema`, `loadTwinClassSchema`           |
-| A-unsafe  | ManyToOne by FK on a thread without an ApiUser               | `EntitySecureFindServiceImpl.loadUnsafe()` | `loadStorageUnsafe`, `loadTwinUnsafe`                 |
+| A-unsafe  | ManyToOne by FK on a thread without an ApiUser, or on a public cross-domain API | `EntitySecureFindServiceImpl.loadUnsafe()` | `loadStorageUnsafe`, `loadTwinUnsafe`, `loadIconResources` |
 | B         | Aggregation (count/sum)                                      | `getNeedLoad()`, aggregating SQL           | `loadUserCount`, `loadTwinCount`                     |
 | C         | Non-UUID PK (manual)                                         | repository `findAllById` + map             | `loadI18nLocale`                                     |
 | D         | One-to-many                                                  | `Kit`, `KitGrouped`                        | `loadAttributes`, `loadTags`, `loadMarkers`          |
@@ -388,6 +407,7 @@ Precedents: `HistoryService.loadTwinUnsafe`, `HistoryNotificationTaskService.loa
 | `AttachmentDeleteTaskService`         | `loadStorageUnsafe`                                                   | A-unsafe      |
 | `HistoryService`                      | `loadTwinUnsafe`                                                      | A-unsafe      |
 | `HistoryNotificationTaskService`      | `loadHistory`                                                         | A-unsafe      |
+| `DomainService`                       | `loadIconResources` (public domain API, no `DomainId` header)         | A-unsafe      |
 | `AttachmentService`                   | `beforeReadChecks` (batch pre-load of `twin`)                          | hook          |
 | `PermissionService`                   | `beforeReadChecks` (batch pre-load of `permissionGroup`)              | hook          |
 | `SpaceRoleService`                    | `beforeReadChecks` (batch pre-load of `twinClass`)                    | hook          |

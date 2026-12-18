@@ -407,8 +407,17 @@ public class DomainService extends EntitySecureFindServiceImpl<DomainEntity> {
         loadIconResources(Collections.singletonList(domain));
     }
 
+    /**
+     * Loads the icon resources WITHOUT the read-permission (domain) check. The only consumer is the public
+     * domain API (anonymous, cross-domain by design: the domain picker and the by-key bootstrap are called
+     * before any {@code DomainId} header exists), so {@code ResourceService.isEntityReadDenied} would deny
+     * every icon and fail the whole public search / view. Isolation holds elsewhere: the ids come from the
+     * domain rows already returned by the public search, and the only value exposed is the public download
+     * URI, gated by the {@code resource.public} flag in {@link ResourceService#findPublicResource(UUID)}.
+     * Same pattern as {@link #loadStorages(Collection)} and {@code ResourceService#loadStorage(Collection)}.
+     */
     public void loadIconResources(Collection<DomainEntity> domains) throws ServiceException {
-        resourceService.load(domains,
+        resourceService.loadUnsafe(domains,
                 new LoadedField<>(DomainEntity::getIconDarkResourceId, DomainEntity::getIconDarkResource, DomainEntity::setIconDarkResource),
                 new LoadedField<>(DomainEntity::getIconLightResourceId, DomainEntity::getIconLightResource, DomainEntity::setIconLightResource));
     }
