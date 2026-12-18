@@ -43,7 +43,6 @@ import org.twins.core.service.EntitySearchService;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.domain.DBUService;
 import org.twins.core.service.permission.PermissionService;
-import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.core.service.usergroup.UserGroupService;
 
@@ -125,7 +124,10 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
         //todo create filter by basicSearch.getExtendsTwinClassIdList()
         Specification<TwinEntity> specification = createTwinEntityBasicSearchSpecification(search, userId);
 
-        if (permissionService.currentUserHasPermission(Permissions.DOMAIN_TWINS_VIEW_ALL) || !search.isCheckViewPermission()) {
+        // The DOMAIN_TWINS_VIEW_ALL bypass must be gated exactly like the per-entity read check
+        // (TwinService.isEntityReadDenied) and TwinAccessSpecificationFactory: an ungated bypass here
+        // returned twins of other business accounts, which the DTO mapping then failed to load.
+        if (permissionService.currentUserCanViewAllTwinsInDomain() || !search.isCheckViewPermission()) {
             specification = specification
                     .and(checkClassWithDomain(search.getTwinClassIdList(), apiUser));
         } else {
