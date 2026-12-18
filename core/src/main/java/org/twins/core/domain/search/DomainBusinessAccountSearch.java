@@ -3,10 +3,10 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import org.cambium.common.date.DataTimeRange;
 import org.cambium.common.math.IntegerRange;
 import org.cambium.common.util.SetUtils;
 import org.twins.core.dao.domain.DomainBusinessAccountEntity;
-import org.twins.core.domain.DataTimeRange;
 
 import java.util.Collection;
 import java.util.Set;

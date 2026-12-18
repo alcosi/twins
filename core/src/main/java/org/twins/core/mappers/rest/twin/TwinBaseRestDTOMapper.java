@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModeBinding;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
+import org.twins.core.dao.twin.TwinAliasEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dto.rest.twin.TwinBaseDTOv1;
@@ -22,10 +23,12 @@ import org.twins.core.service.twin.TwinAliasService;
 import org.twins.core.service.twin.TwinService;
 
 import java.util.Collection;
+import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
-@MapperModeBinding(modes = {TwinMode.class, RelationTwinMode.TwinByHeadMode.class})
+@MapperModeBinding(modes = {TwinMode.class, RelationTwinMode.TwinByHeadMode.class,
+        TwinAliasCollectionMode.class, TwinAliasCollectionFilterArchivedMode.class})
 public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinBaseDTOv1> {
     @MapperModePointerBinding(modes = {UserMode.Twin2UserMode.class})
     final UserRestDTOMapper userDTOMapper;
@@ -33,7 +36,7 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
     @MapperModePointerBinding(modes = {StatusMode.Twin2StatusMode.class})
     private final TwinStatusRestDTOMapper twinStatusRestDTOMapper;
 
-    @MapperModePointerBinding(modes = {TwinAliasMode.class})
+    @MapperModePointerBinding(modes = {TwinAliasCollectionMode.class, TwinAliasCollectionFilterArchivedMode.class})
     private final TwinAliasRestDTOMapper twinAliasRestDTOMapper;
 
     @MapperModePointerBinding(modes = {FaceMode.Twin2FaceMode.class})
@@ -70,8 +73,9 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
                         .ownerBusinessAccountId(src.getOwnerBusinessAccountId())
                         .ownerUserId(src.getOwnerUserId())
                         .createdAt(src.getCreatedAt() != null ? src.getCreatedAt().toLocalDateTime() : null)
+                        .worklogTotal(src.getWorklogTotal())
                         .pageFaceId(faceService.resolvePageFaceId(src))
-                        .breadCrumbsFaceId(faceService.resolveBreadCrumbsFaceId(src))
+                        .navbarFaceId(faceService.resolveNavbarFaceId(src))
                         .freeze(twinService.checkIsFreezeStatus(src));
             case SHORT ->
                 dst
@@ -79,7 +83,9 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
                         .name(src.getName())
                         .freeze(twinService.checkIsFreezeStatus(src));
         }
-        dst.sortOrder(src.getSortOrder());
+        dst
+                .sortOrder(src.getSortOrder())
+                .mainAlias(src.getMainAlias());
         if (mapperContext.hasModeButNot(StatusMode.Twin2StatusMode.HIDE)) {
             TwinStatusEntity statusEntity = twinService.getStatusOrFreeze(src);
             dst.statusId(statusEntity.getId());
@@ -107,17 +113,23 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
             dst.headTwinId(src.getHeadTwinId());
             this.convertOrPostpone(src.getHeadTwin(), mapperContext.forkOnPoint(RelationTwinMode.TwinByHeadMode.GREEN));  //head twin will be much less detail
         }
-        if (mapperContext.hasModeButNot(TwinAliasMode.HIDE)) {
+        if (mapperContext.hasModeButNot(TwinAliasCollectionMode.HIDE)) {
             twinAliasService.loadAliases(src);
-            dst.aliases(twinAliasRestDTOMapper.convert(src, mapperContext));
+            Stream<TwinAliasEntity> aliasesStream = src.getTwinAliases().getList().stream();
+            aliasesStream = switch (mapperContext.getModeOrUse(TwinAliasCollectionFilterArchivedMode.ONLY_NOT)) {
+                case ONLY -> aliasesStream.filter(TwinAliasEntity::isArchived);
+                case ONLY_NOT -> aliasesStream.filter(alias -> !alias.isArchived());
+                default -> aliasesStream;
+            };
+            dst.aliases(twinAliasRestDTOMapper.convertCollection(aliasesStream.toList(), mapperContext));
         }
         if (mapperContext.hasModeButNot(FaceMode.Twin2FaceMode.HIDE)) {
             twinService.loadFaces(src);
             dst
-                    .breadCrumbsFaceId(faceService.resolveBreadCrumbsFaceId(src))
+                    .navbarFaceId(faceService.resolveNavbarFaceId(src))
                     .pageFaceId(faceService.resolvePageFaceId(src));
             faceRestDTOMapper.postpone(src.getPageFace(), mapperContext.forkOnPoint(FaceMode.Twin2FaceMode.SHORT));
-            faceRestDTOMapper.postpone(src.getBreadCrumbsFace(), mapperContext.forkOnPoint(FaceMode.Twin2FaceMode.SHORT));
+            faceRestDTOMapper.postpone(src.getNavbarFace(), mapperContext.forkOnPoint(FaceMode.Twin2FaceMode.SHORT));
         }
         if (mapperContext.hasModeButNot(DataListOptionMode.TwinFlavor2DataListOptionMode.HIDE)) {
             dst.flavorDataListOptionId(src.getFlavorDataListOptionId());
@@ -139,7 +151,7 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
     @Override
     public void beforeCollectionConversion(Collection<TwinEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        if (mapperContext.hasModeButNot(TwinAliasMode.HIDE))
+        if (mapperContext.hasModeButNot(TwinAliasCollectionMode.HIDE))
             twinAliasService.loadAliases(srcCollection);
         if (mapperContext.hasModeButNot(RelationTwinMode.TwinByHeadMode.WHITE)) {
             twinService.loadHead(srcCollection);

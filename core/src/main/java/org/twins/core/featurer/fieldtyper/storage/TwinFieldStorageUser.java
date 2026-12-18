@@ -1,23 +1,28 @@
 package org.twins.core.featurer.fieldtyper.storage;
 
 import lombok.RequiredArgsConstructor;
+import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.KitGrouped;
+import org.cambium.featurer.FeaturerService;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinFieldUserEntity;
 import org.twins.core.dao.twin.TwinFieldUserRepository;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.dao.user.UserEntity;
+import org.twins.core.featurer.fieldtyper.FieldTyper;
+import org.twins.core.featurer.fieldtyper.FieldTyperUser;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Component
 @RequiredArgsConstructor
 public class TwinFieldStorageUser extends TwinFieldStorageMater<TwinFieldUserEntity> {
     private final TwinFieldUserRepository twinFieldUserRepository;
+    @Lazy
+    private final FeaturerService featurerService;
 
     @Override
     protected TwinFieldUserRepository repository() {
@@ -50,7 +55,25 @@ public class TwinFieldStorageUser extends TwinFieldStorageMater<TwinFieldUserEnt
     }
 
     @Override
-    public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) {
-        return null;
+    public GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) throws ServiceException {
+        return countGroupByColumn(field.getId(), TwinEntity.Fields.fieldsUserSpecOnly, TwinFieldUserEntity.Fields.userId, isMultiple(field));
+    }
+
+    @Override
+    public Class<?> getReferencedEntityType() {
+        return UserEntity.class;
+    }
+
+    /**
+     * A multiple user field stores one row per selected user, so the same twin matches the join
+     * more than once. Count that twin once inside each user group.
+     */
+    private boolean isMultiple(TwinClassFieldEntity field) throws ServiceException {
+        FieldTyper fieldTyper = featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class);
+        if (!(fieldTyper instanceof FieldTyperUser)) {
+            return false;
+        }
+        Properties properties = featurerService.extractProperties(fieldTyper, field.getFieldTyperParams());
+        return FieldTyperUser.multiple.extract(properties);
     }
 }

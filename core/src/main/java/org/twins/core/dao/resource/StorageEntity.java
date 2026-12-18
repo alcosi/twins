@@ -9,11 +9,11 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.util.UuidUtils;
-import org.twins.core.domain.Identifiable;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.Type;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.twins.core.dao.domain.DomainEntity;
+import org.twins.core.domain.Identifiable;
 
 import java.sql.Timestamp;
 import java.util.HashMap;
@@ -39,7 +39,7 @@ public class StorageEntity implements EasyLoggable, Identifiable<UUID> {
     private UUID domainId;
 
     @Column(name = "storager_featurer_id")
-    private Integer storageFeaturerId;
+    private Integer storagerFeaturerId;
 
     @Type(PostgreSQLHStoreType.class)
     @Column(name = "storager_params", columnDefinition = "hstore")
@@ -67,9 +67,9 @@ public class StorageEntity implements EasyLoggable, Identifiable<UUID> {
         return switch (level) {
             case SHORT -> "resourceStorage[id:" + id + "]";
             case NORMAL ->
-                    "resourceStorage[id:" + id + ", domain:" + domain + ", description:" + description + ", storageFeaturerId:" + storageFeaturerId + "]";
+                    "resourceStorage[id:" + id + ", domain:" + domain + ", description:" + description + ", storagerFeaturerId:" + storagerFeaturerId + "]";
             case DETAILED ->
-                    "resourceStorage[id:" + id + ", domain:" + domain + ", description:" + description + ", storageFeaturerId:" + storageFeaturerId + ", params:" + storagerParams.entrySet().stream().filter(it -> it.getValue() != null).map(Map.Entry::getKey).collect(Collectors.joining(",")) + "]";
+                    "resourceStorage[id:" + id + ", domain:" + domain + ", description:" + description + ", storagerFeaturerId:" + storagerFeaturerId + ", params:" + storagerParams.entrySet().stream().filter(it -> it.getValue() != null).map(Map.Entry::getKey).collect(Collectors.joining(",")) + "]";
         };
     }
 }

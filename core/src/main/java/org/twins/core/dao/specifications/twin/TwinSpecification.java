@@ -642,4 +642,18 @@ public class TwinSpecification extends AbstractTwinEntityBasicSearchSpecificatio
         }
         return tfJoin;
     }
+
+    /**
+     * Retrieves an existing JOIN or creates a new JOIN to a kit-backed collection (tags, markers).
+     * Unlike {@link #getOrCreateFieldJoin} no ON twinClassFieldId filter is added: those row types
+     * have no field discriminator — every row of the collection belongs to the single pseudo field.
+     *
+     * @param root       The root entity (TwinEntity)
+     * @param collection The collection attribute name (e.g., tagsSpecOnly, markersSpecOnly)
+     * @param joinType   INNER or LEFT
+     * @return The Join object
+     */
+    public static <T> Join<TwinEntity, T> getOrCreateCollectionJoin(Root<TwinEntity> root, String collection, JoinType joinType) {
+        return (Join<TwinEntity, T>) getOrCreateJoin(root, collection, joinType);
+    }
 }

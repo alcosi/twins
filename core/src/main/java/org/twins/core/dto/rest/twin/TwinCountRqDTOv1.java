@@ -10,10 +10,15 @@ import org.twins.core.dto.rest.Request;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * @deprecated kept for backward compatibility of the legacy grouped-count endpoint
+ * ({@code POST /private/twin/count/v1}); use {@code TwinGroupRqDTOv1} instead.
+ */
+@Deprecated
 @Data
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(name = "TwinCountRqV1")
+@Schema(name = "TwinCountRqV1", deprecated = true)
 public class TwinCountRqDTOv1 extends Request {
     @Schema(description = "Search params")
     public TwinSearchExtendedDTOv2 search;

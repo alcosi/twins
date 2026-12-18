@@ -131,6 +131,12 @@ public class TwinSearchRqDTOv1 extends TwinSearchExtendedDTOv1 {
     }
 
     @Override
+    public TwinSearchRqDTOv1 addMainAliasListItem(String item) {
+        this.mainAliasList = CollectionUtils.safeAdd(this.mainAliasList, item);
+        return this;
+    }
+
+    @Override
     public TwinSearchRqDTOv1 addExternalIdExcludeListItem(String item) {
         this.externalIdExcludeList = CollectionUtils.safeAdd(this.externalIdExcludeList, item);
         return this;

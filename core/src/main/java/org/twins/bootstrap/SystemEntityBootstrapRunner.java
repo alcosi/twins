@@ -2,7 +2,6 @@ package org.twins.bootstrap;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.cambium.common.exception.ServiceException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
@@ -41,7 +40,11 @@ public class SystemEntityBootstrapRunner implements ApplicationListener<Applicat
         try {
             bootstrapService.bootstrap();
             log.info("System entity bootstrap completed");
-        } catch (ServiceException e) {
+        } catch (Exception e) {
+            // Deliberately broad: bootstrap failure MUST NOT abort application startup (see javadoc).
+            // The grant reconciliation alone can throw RuntimeExceptions the previous ServiceException-only
+            // catch missed — e.g. DataIntegrityViolationException from the (user_group_id, permission_id)
+            // unique index when two nodes bootstrap concurrently during a rolling deploy.
             log.error("System entity bootstrap failed — system entities may be incomplete until next restart", e);
         }
     }

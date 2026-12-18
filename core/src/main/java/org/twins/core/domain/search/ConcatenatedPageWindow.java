@@ -1,6 +1,7 @@
 package org.twins.core.domain.search;
 
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.util.PaginationUtils;
 import org.twins.core.exception.ErrorCodeTwins;
 
 import java.util.ArrayList;
@@ -31,10 +32,7 @@ public final class ConcatenatedPageWindow {
      * @return overlapping segment windows, in concatenation order. Segments that do not overlap the page are omitted.
      */
     public static List<Slice> slices(long[] counts, int offset, int limit) throws ServiceException {
-        if (limit < 1)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_LIMIT_ERROR);
-        if (offset < 0)
-            throw new ServiceException(ErrorCodeTwins.PAGINATION_ERROR, "pagination offset cannot be negative");
+        PaginationUtils.validateOffsetLimit(offset, limit);
         List<Slice> slices = new ArrayList<>();
         long prefix = 0;
         long pageEnd = (long) offset + limit;

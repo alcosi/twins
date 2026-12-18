@@ -134,11 +134,11 @@ public class TwinClassSearchDTOv1 {
     @Schema(description = "has dynamic markers", example = DTOExamples.TERNARY)
     public Ternary hasDynamicMarkers;
 
-    @Schema(description = "bread crumbs face id list")
-    public Set<UUID> breadCrumbsFaceIdList;
+    @Schema(description = "navbar face id list")
+    public Set<UUID> navbarFaceIdList;
 
-    @Schema(description = "bread crumbs face id exclude list")
-    public Set<UUID> breadCrumbsFaceIdExcludeList;
+    @Schema(description = "navbar face id exclude list")
+    public Set<UUID> navbarFaceIdExcludeList;
 
     @Schema(description = "page face id list")
     public Set<UUID> pageFaceIdList;

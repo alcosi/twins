@@ -2,6 +2,7 @@ package org.cambium.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
+import org.cambium.common.PublicCloneable;
 import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.DuplicateKeyMode;
@@ -15,6 +16,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.CrudRepository;
+import org.twins.core.domain.EntityCUD;
 import org.twins.core.domain.usage.Usage;
 import org.twins.core.domain.usage.UsageHolder;
 import org.twins.core.domain.usage.UsageType;
@@ -109,6 +111,7 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
                                      EntitySmartService.ReadPermissionCheckMode permissionCheckMode,
                                      EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         Kit<T, UUID> kit = entitySmartService.findByIdIn(entityIds, entityRepository(), entityGetIdFunction(), findMode);
+        beforeReadChecks(kit, permissionCheckMode);
         Iterator<T> iterator = kit.iterator();
         while (iterator.hasNext()) {
             T entity = iterator.next();
@@ -119,6 +122,14 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
             validateEntityAndThrow(entity, entityValidateMode);
         }
         return kit;
+    }
+
+    /**
+     * Bulk hook between the batch fetch and the per-entity read-permission check loop: override to
+     * preload everything {@link #isEntityReadDenied} needs (e.g. parent entities) with ONE bulk
+     * query, so the per-entity check reads already-loaded data instead of querying per entity (N+1).
+     */
+    protected void beforeReadChecks(Kit<T, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
     }
 
     public String getValidationErrorMessage(T entity) throws ServiceException {
@@ -287,6 +298,44 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
                 EntitySmartService.ListFindMode.ifMissedThrows,
                 EntitySmartService.ReadPermissionCheckMode.none,
                 EntitySmartService.EntityValidateMode.none);
+    }
+
+    /**
+     * Loads db entities for the {@link EntityCUD#getUpdateListSafe() update list} (which usually holds
+     * client-provided deltas) into {@link EntityCUD#getDbEntityListSafe()}, skipping ids already
+     * present there. Incremental by design: every consumer of the db state calls it first, so the db
+     * is queried at most once per CUD instance (and served from the service cache, when on, beyond
+     * that). The CUD must hold this service's entity type.
+     */
+    @SuppressWarnings("unchecked")
+    public <E extends PublicCloneable<E>> void loadDBEntity(EntityCUD<E> cud) throws ServiceException {
+        if (cud == null) {
+            return;
+        }
+        List<E> updateList = cud.getUpdateListSafe();
+        if (updateList.isEmpty()) {
+            return;
+        }
+        Function<E, UUID> idFunction = (Function<E, UUID>) entityGetIdFunction();
+        List<E> dbEntityList = cud.getDbEntityListSafe();
+        Set<UUID> loadedIds = new HashSet<>();
+        for (E dbEntity : dbEntityList) {
+            loadedIds.add(idFunction.apply(dbEntity));
+        }
+        Set<UUID> missedIds = new LinkedHashSet<>();
+        for (E update : updateList) {
+            UUID id = idFunction.apply(update);
+            if (id != null && !loadedIds.contains(id)) {
+                missedIds.add(id);
+            }
+        }
+        if (missedIds.isEmpty()) {
+            return;
+        }
+        Kit<T, UUID> loaded = findEntitiesSafe(missedIds);
+        for (T entity : loaded.getCollection()) {
+            dbEntityList.add((E) entity);
+        }
     }
 
     public T checkEntityReadAllow(T entity) throws ServiceException {
@@ -460,6 +509,13 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
         setFunction.accept(dbEntity, (R) updateValue);
     }
 
+    /**
+     * Updates a featurer field (id + params) of an entity. Null/0 featurer id keeps the current
+     * featurer (params-only update); a null or empty params map is a no-op. checkValid runs only
+     * when the featurer id changes. On params-only updates, declared-encrypted params absent from
+     * newFeaturerParams are retained from the stored params (the read path strips them, so clients
+     * cannot echo them back) — see FeaturerService.retainAbsentEncryptedParams.
+     */
     protected <T> void updateEntityFeaturerField(
             T dbEntity,
             Integer newFeaturerId,
@@ -485,6 +541,9 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
         if (changesHelper.isChanged(featurerIdField, currentFeaturerId, newFeaturerId)) {
             featurerService.checkValid(newFeaturerId, newFeaturerParams, expectedClass);
             setFeaturerId.accept(dbEntity, newFeaturerId);
+        } else {
+            // same featurer: retain absent declared-encrypted keys instead of wiping stored secrets
+            newFeaturerParams = featurerService.retainAbsentEncryptedParams(currentFeaturerId, currentParams, newFeaturerParams);
         }
 
         featurerService.prepareForStore(newFeaturerId, newFeaturerParams);

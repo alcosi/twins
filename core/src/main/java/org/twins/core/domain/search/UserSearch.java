@@ -19,37 +19,37 @@ public class UserSearch extends EntitySearch<UserEntity> implements ConfiguredSe
     @SearchFilter
     private Set<UUID> userIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> userIdExcludeList;
 
     @SearchFilter
     private Set<String> userNameLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> userNameLikeExcludeList;
 
     @SearchFilter
     private Set<String> userEmailLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> userEmailLikeExcludeList;
 
     @SearchFilter
     private Set<String> userNameOrEmailLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> userNameOrEmailExcludeList;
 
     @SearchFilter
     private Set<UUID> userGroupIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> userGroupIdExcludeList;
 
     @SearchFilter
     private Set<UserStatus> statusIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UserStatus> statusIdExcludeList;
 
     private List<SpaceSearch> spaceList;

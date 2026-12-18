@@ -1,10 +1,6 @@
 package org.twins.core.featurer.fieldtyper.storage;
 
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.*;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.specifications.GroupExpressionProvider;
@@ -58,6 +54,17 @@ public abstract class TwinFieldStorage {
      */
     public abstract GroupExpressionProvider<TwinEntity> countGroup(TwinClassFieldEntity field) throws ServiceException;
 
+    /**
+     * Entity class this storage's count-group values REFER to, for reference storages only:
+     * the data list option / user / linked twin class. Used to wrap group values into EntityRef
+     * for the relatedObjects resolution. {@code null} (the default) means the group value is
+     * a scalar, not an entity reference — scalar storages must NOT return their row entity class
+     * here: the consumer treats any non-null result as the referenced entity class.
+     */
+    public Class<?> getReferencedEntityType() {
+        return null;
+    }
+
     protected final GroupExpressionProvider<TwinEntity> countGroupByColumn(UUID fieldId, String collection, String attribute) {
         return countGroupByColumn(fieldId, collection, attribute, false);
     }
@@ -67,6 +74,24 @@ public abstract class TwinFieldStorage {
             @Override
             public Expression<?> apply(Root<TwinEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
                 return TwinSpecification.getOrCreateFieldJoin(root, cb, fieldId, collection, JoinType.LEFT).get(attribute);
+            }
+
+            @Override
+            public boolean isDistinctGroup() {
+                return distinct;
+            }
+        };
+    }
+
+    /**
+     * GROUP BY expression over a kit-backed collection (tags, markers): those rows carry no
+     * twinClassFieldId discriminator, so the collection joins without the per-field ON filter.
+     */
+    protected final GroupExpressionProvider<TwinEntity> countGroupByCollection(String collection, String attribute, boolean distinct) {
+        return new GroupExpressionProvider<>() {
+            @Override
+            public Expression<?> apply(Root<TwinEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+                return TwinSpecification.getOrCreateCollectionJoin(root, collection, JoinType.LEFT).get(attribute);
             }
 
             @Override

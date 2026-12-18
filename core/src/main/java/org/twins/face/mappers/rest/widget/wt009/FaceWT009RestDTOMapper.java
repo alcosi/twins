@@ -11,6 +11,8 @@ import org.twins.face.dao.widget.wt009.FaceWT009Entity;
 import org.twins.face.dto.rest.widget.wt009.FaceWT009DTOv1;
 import org.twins.face.service.widget.FaceWT009Service;
 
+import java.util.Collection;
+
 @Component
 @RequiredArgsConstructor
 public class FaceWT009RestDTOMapper extends RestSimpleDTOMapper<PointedFace<FaceWT009Entity>, FaceWT009DTOv1> {
@@ -24,12 +26,22 @@ public class FaceWT009RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
 
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) {
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 faceWT009Service.loadActions(src.getConfig());
 
                 dst
                         .setActions(faceWT009ActionRestDTOMapper.convertCollection(src.getConfig().getActions()));
             }
+        }
+    }
+
+    @Override
+    public void beforeCollectionConversion(Collection<PointedFace<FaceWT009Entity>> srcCollection, MapperContext mapperContext) throws Exception {
+        super.beforeCollectionConversion(srcCollection, mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
+            faceWT009Service.loadActions(srcCollection.stream().map(PointedFace::getConfig).toList());
         }
     }
 }

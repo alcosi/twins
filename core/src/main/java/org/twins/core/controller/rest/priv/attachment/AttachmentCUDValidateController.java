@@ -40,7 +40,7 @@ import java.util.Map;
 @RestController
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RequiredArgsConstructor
-@ProtectedBy({Permissions.ATTACHMENT_MANAGE, Permissions.ATTACHMENT_VALIDATE})
+@ProtectedBy(Permissions.ATTACHMENT_VALIDATE)
 public class AttachmentCUDValidateController extends ApiController {
 
     private final AttachmentCUDValidateRestDTOReverseMapper attachmentCUDValidateRestDTOReverseMapper;
@@ -87,7 +87,7 @@ public class AttachmentCUDValidateController extends ApiController {
         AttachmentCUDValidateRsDTOv1 rs = new AttachmentCUDValidateRsDTOv1();
         try {
             attachmentCUDValidateRestDTOReverseMapper.preProcessAttachments(request.attachments, filesMap);
-            AttachmentCUDValidateResult result = attachmentRestrictionService.validateAttachments(request.getTwinId(), null, attachmentCUDValidateRestDTOReverseMapper.convert(request, mapperContext));
+            AttachmentCUDValidateResult result = attachmentRestrictionService.validateAttachments(request.getTwinId(), attachmentCUDValidateRestDTOReverseMapper.convert(request, mapperContext));
             rs = attachmentCUDValidateRestDTOMapper.convert(result, mapperContext);
             rs
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));

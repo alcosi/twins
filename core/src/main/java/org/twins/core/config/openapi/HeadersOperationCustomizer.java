@@ -22,6 +22,7 @@ public class HeadersOperationCustomizer implements OperationCustomizer {
             parameters.add(headerParameterDomainId());
             parameters.add(headerParameterAuthToken());
             parameters.add(headerParameterChannel());
+            parameters.add(headerParameterTimeZone());
             if (operation.getParameters() != null) {
                 parameters.addAll(operation.getParameters());
             }
@@ -112,5 +113,14 @@ public class HeadersOperationCustomizer implements OperationCustomizer {
                 .required(true)
                 .schema(new StringSchema())
                 .example(DTOExamples.CHANNEL);
+    }
+
+    private Parameter headerParameterTimeZone() {
+        return new HeaderParameter()
+                .name(HttpRequestService.HEADER_TIME_ZONE)
+                .required(false)
+                .schema(new StringSchema())
+                .description("optional client time zone used to resolve the current date for date-based saved searches: minutes offset from UTC, east positive (e.g. 180 for UTC+3), or ISO offset (+03:00), or IANA zone (Europe/Minsk)")
+                .example(DTOExamples.TIME_ZONE);
     }
 }

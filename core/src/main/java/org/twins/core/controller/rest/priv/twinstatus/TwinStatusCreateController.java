@@ -10,7 +10,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.file.FileData;
 import org.cambium.common.util.MultipartFileUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,8 +23,8 @@ import org.twins.core.controller.rest.annotation.Loggable;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.dao.i18n.I18nEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
+import org.twins.core.domain.twinstatus.TwinStatusSave;
 import org.twins.core.dto.rest.Response;
 import org.twins.core.dto.rest.twinstatus.TwinStatusCreateDTOv1;
 import org.twins.core.dto.rest.twinstatus.TwinStatusCreateRqDTOv1;
@@ -97,18 +96,18 @@ public class TwinStatusCreateController extends ApiController {
     protected ResponseEntity<? extends Response> processCreationRequest(TwinStatusCreateRqDTOv1 request, MapperContext mapperContext, Map<String, MultipartFile> filesMap) {
         TwinStatusListRsDTOv1 rs = new TwinStatusListRsDTOv1();
         try {
-            List<I18nEntity> namesI18n = new ArrayList<>(request.getStatuses().size());
-            List<I18nEntity> descriptionsI18n = new ArrayList<>(request.getStatuses().size());
-            List<FileData> lightIcons = new ArrayList<>(request.getStatuses().size());
-            List<FileData> darkIcons = new ArrayList<>(request.getStatuses().size());
-            for (TwinStatusCreateDTOv1 status : request.getStatuses()) {
-                namesI18n.add(i18NSaveRestDTOReverseMapper.convert(status.getNameI18n()));
-                descriptionsI18n.add(i18NSaveRestDTOReverseMapper.convert(status.getDescriptionI18n()));
-                lightIcons.add(MultipartFileUtils.resolveMultipartFile(status.getIconLightLink(), filesMap));
-                darkIcons.add(MultipartFileUtils.resolveMultipartFile(status.getIconDarkLink(), filesMap));
-            }
             List<TwinStatusEntity> twinStatusEntities = twinStatusCreateRestDTOReverseMapper.convertCollection(request.getStatuses());
-            List<TwinStatusEntity> createdStatuses = twinStatusService.createStatuses(twinStatusEntities, namesI18n, descriptionsI18n, lightIcons, darkIcons);
+            List<TwinStatusSave> statusSaves = new ArrayList<>(request.getStatuses().size());
+            for (int i = 0; i < request.getStatuses().size(); i++) {
+                TwinStatusCreateDTOv1 status = request.getStatuses().get(i);
+                statusSaves.add(new TwinStatusSave()
+                        .setTwinStatus(twinStatusEntities.get(i))
+                        .setNameI18n(i18NSaveRestDTOReverseMapper.convert(status.getNameI18n()))
+                        .setDescriptionI18n(i18NSaveRestDTOReverseMapper.convert(status.getDescriptionI18n()))
+                        .setIconLight(MultipartFileUtils.resolveMultipartFile(status.getIconLightLink(), filesMap))
+                        .setIconDark(MultipartFileUtils.resolveMultipartFile(status.getIconDarkLink(), filesMap)));
+            }
+            List<TwinStatusEntity> createdStatuses = twinStatusService.createStatuses(statusSaves);
             rs
                     .setStatuses(twinStatusRestDTOMapper.convertCollection(createdStatuses, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));

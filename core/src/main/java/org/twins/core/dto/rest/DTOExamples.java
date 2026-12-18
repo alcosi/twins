@@ -89,8 +89,10 @@ public interface DTOExamples {
     String PERMISSION_GRANT_TWIN_ROLE_ID = "22fd2df0-cae7-455f-a721-eaec415105a4";
     String INSTANT = "2023-09-13T09:32:08";
     String LINK_ID = "f6606fa2-c047-4ba9-a92c-84051df681ab";
+    String LOCAL_DATE = "2023-09-13";
     String ROLE_ID = "793e3120-e14a-4a22-ab09-060b9fedee35";
     String LOCALE = "en";
+    String TIME_ZONE = "180";
     String LAZY_RELATION_MODE_ON = " Will be filled only if lazyRelations mode is true";
     String LAZY_RELATION_MODE_OFF = " Will be filled only in lazyRelations mode is false";
     String SPACE_ID = "5d956a15-6858-40ba-b0aa-b123c54e250d";

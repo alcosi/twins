@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.pagination.SimplePagination;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -18,16 +17,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
-import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dto.rest.space.SpaceRoleCountRqDTOv1;
 import org.twins.core.dto.rest.space.SpaceRoleCountRsDTOv1;
-import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.pagination.PaginationMapper;
-import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
-import org.twins.core.mappers.rest.space.SpaceRoleCountRestDTOMapper;
 import org.twins.core.mappers.rest.space.SpaceRoleSearchDTOReverseMapper;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.space.SpaceRoleSearchService;
@@ -40,30 +33,20 @@ import org.twins.core.service.space.SpaceRoleSearchService;
 public class SpaceRoleCountController extends ApiController {
     private final SpaceRoleSearchService spaceRoleSearchService;
     private final SpaceRoleSearchDTOReverseMapper spaceRoleSearchDTOReverseMapper;
-    private final SpaceRoleCountRestDTOMapper spaceRoleCountRestDTOMapper;
-    private final PaginationMapper paginationMapper;
-    private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "spaceRoleCountV1", summary = "Return count of space roles grouped by specified fields")
+    @Operation(operationId = "spaceRoleCountV1", summary = "Total space roles count by search")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", content = {
+            @ApiResponse(responseCode = "200", description = "Space roles count", content = {
                     @Content(mediaType = "application/json", schema =
                     @Schema(implementation = SpaceRoleCountRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PostMapping(value = "/private/space_role/count/v1")
     public ResponseEntity<?> spaceRoleCountV1(
-            @MapperContextBinding(roots = SpaceRoleCountRestDTOMapper.class, response = SpaceRoleCountRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid SpaceRoleCountRqDTOv1 request) {
         SpaceRoleCountRsDTOv1 rs = new SpaceRoleCountRsDTOv1();
         try {
-            var results = spaceRoleSearchService
-                    .countByGroupFields(spaceRoleSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), pagination);
-            rs
-                    .setCounts(spaceRoleCountRestDTOMapper.convertCollection(results.getList(), mapperContext))
-                    .setPagination(paginationMapper.convert(results))
-                    .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
+            rs.setCount(spaceRoleSearchService.count(spaceRoleSearchDTOReverseMapper.convert(request.getSearch())));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

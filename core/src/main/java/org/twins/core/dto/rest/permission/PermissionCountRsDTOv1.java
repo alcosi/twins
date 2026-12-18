@@ -4,15 +4,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.dto.rest.ResponseCountDTOv1;
-
-import java.util.List;
+import org.twins.core.dto.rest.Response;
 
 @Data
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = true)
 @Schema(name = "PermissionCountRsV1")
-public class PermissionCountRsDTOv1 extends ResponseCountDTOv1 {
-    @Schema(description = "count results grouped by requested fields")
-    public List<PermissionCountDTOv1> counts;
+public class PermissionCountRsDTOv1 extends Response {
+    @Schema(description = "permissions count matching the search")
+    public Long count;
 }

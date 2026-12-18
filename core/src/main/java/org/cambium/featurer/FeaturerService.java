@@ -222,6 +222,30 @@ public class FeaturerService {
         return result;
     }
 
+    /**
+     * Returns a params map where declared-encrypted params ({@link FeaturerParamEncrypted}) absent
+     * from newParams are retained from currentParams. Complements {@link #filterEncryptedParams}:
+     * the read path strips encrypted params, so clients cannot echo them back — without this
+     * retention a params update would wipe the stored secrets. Returns newParams as-is when the
+     * featurer declares no encrypted params; returns a merged copy otherwise.
+     */
+    public HashMap<String, String> retainAbsentEncryptedParams(Integer featurerId, HashMap<String, String> currentParams, HashMap<String, String> newParams) {
+        if (newParams == null)
+            return null;
+        Set<String> encryptedParams = featurerId != null ? featurerWithEncryptedParamsMap.get(featurerId) : null;
+        if (CollectionUtils.isEmpty(encryptedParams))
+            return newParams;
+        HashMap<String, String> result = new HashMap<>(newParams);
+        for (String key : encryptedParams) {
+            if (!result.containsKey(key) && currentParams != null) {
+                String currentValue = currentParams.get(key);
+                if (currentValue != null)
+                    result.put(key, currentValue);
+            }
+        }
+        return result;
+    }
+
     @Cacheable("FeaturerEntityListCache")
     public List<FeaturerEntity> getFeaturerEntityList(Class<? extends Featurer> type) {
         FeaturerType featurerTypeAnnotation = type.getAnnotation(FeaturerType.class);

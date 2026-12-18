@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.UUID;
 
 @Repository
-public interface StorageRepository extends CrudRepository<StorageEntity, UUID>, JpaSpecificationExecutor<ResourceEntity> {
+public interface StorageRepository extends CrudRepository<StorageEntity, UUID>, JpaSpecificationExecutor<StorageEntity> {
 
     <T> T findById(UUID id, Class<T> type);
 

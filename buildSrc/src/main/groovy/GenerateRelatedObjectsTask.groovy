@@ -22,8 +22,11 @@ abstract class GenerateRelatedObjectsTask extends DefaultTask {
 
     @TaskAction
     void generate() {
-        def sourceDir = project.file('src/main/java/org/twins/core/dto/rest')
-        def outputDir = project.file('build/generated/sources/dto/java/main/org/twins/core/dto/rest')
+        def javaSourceRoot = project.file('src/main/java')
+        // core DTOs + face DTOs (face widgets/pages/navbars carry @RelatedObject too)
+        def sourceDirs = [project.file('src/main/java/org/twins/core/dto/rest'),
+                          project.file('src/main/java/org/twins/face/dto/rest')]
+        def outputRoot = project.file('build/generated/sources/dto/java/main')
         Map<String, String> supportedDtoTypes = [:]
         Set<String> classesWithRelatedAnnotation = [] as Set
 
@@ -31,8 +34,8 @@ abstract class GenerateRelatedObjectsTask extends DefaultTask {
             // Configure JavaParser with SymbolSolver
             CombinedTypeSolver typeSolver = new CombinedTypeSolver()
             typeSolver.add(new ReflectionTypeSolver())
-            typeSolver.add(new JavaParserTypeSolver(sourceDir))
-            typeSolver.add(new JavaParserTypeSolver(project.file('src/main/java')))
+            sourceDirs.each { typeSolver.add(new JavaParserTypeSolver(it)) }
+            typeSolver.add(new JavaParserTypeSolver(javaSourceRoot))
             ParserConfiguration parserConfig = new ParserConfiguration()
             parserConfig.setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21)
             parserConfig.setSymbolResolver(new JavaSymbolSolver(typeSolver))
@@ -41,31 +44,35 @@ abstract class GenerateRelatedObjectsTask extends DefaultTask {
             supportedDtoTypes = collectSupportedRelatedObjects()
             // Parse RelatedObjectsDTOv1 to extract supported DTO types from Map fields
             // --- collect names of classes that have @RelatedObject ---
-            Files.walk(sourceDir.toPath())
-                    .filter { it.toString().endsWith('.java') }
-                    .forEach { Path p ->
-                        def cuTmp = StaticJavaParser.parse(p.toFile())
-                        cuTmp.findAll(ClassOrInterfaceDeclaration).each { c ->
-                            def hasAnn = c.getFields().any { f ->
-                                f.getAnnotations().any { a -> a.nameAsString == 'RelatedObject' }
+            sourceDirs.each { sourceDir ->
+                Files.walk(sourceDir.toPath())
+                        .filter { it.toString().endsWith('.java') }
+                        .forEach { Path p ->
+                            def cuTmp = StaticJavaParser.parse(p.toFile())
+                            cuTmp.findAll(ClassOrInterfaceDeclaration).each { c ->
+                                def hasAnn = c.getFields().any { f ->
+                                    f.getAnnotations().any { a -> a.nameAsString == 'RelatedObject' }
+                                }
+                                if (hasAnn) classesWithRelatedAnnotation << c.nameAsString
                             }
-                            if (hasAnn) classesWithRelatedAnnotation << c.nameAsString
                         }
-                    }
+            }
 
         } catch (Exception e) {
             System.err.println("Failed to configure JavaParser or parse RelatedObjectsDTOv1: " + e.getMessage())
             throw e
         }
 
-        if (outputDir.exists()) {
-            outputDir.deleteDir()
-        }
-        outputDir.mkdirs()
+        sourceDirs.each { sourceDir ->
+            def outputDir = project.file("${outputRoot}/${javaSourceRoot.toPath().relativize(sourceDir.toPath())}")
+            if (outputDir.exists()) {
+                outputDir.deleteDir()
+            }
+            outputDir.mkdirs()
 
-        Files.walk(sourceDir.toPath())
-                .filter { it.toString().endsWith('.java') }
-                .forEach { Path sourcePath ->
+            Files.walk(sourceDir.toPath())
+                    .filter { it.toString().endsWith('.java') }
+                    .forEach { Path sourcePath ->
                     def sourceFile = sourcePath.toFile()
                     def relativePath = sourceDir.toPath().relativize(sourcePath).toString()
                     def outputFile = project.file("${outputDir}/${relativePath}")
@@ -394,6 +401,7 @@ abstract class GenerateRelatedObjectsTask extends DefaultTask {
                     // --- Write generated class to output directory ---
                     outputFile.text = cu.toString()
                 }
+        }
     }
 
     private Map<String, String> collectSupportedRelatedObjects() {

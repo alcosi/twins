@@ -29,13 +29,15 @@ import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.permission.PermissionGroupEntity;
 import org.twins.core.dao.permission.PermissionSchemaEntity;
 import org.twins.core.dao.projection.ProjectionTypeEntity;
-import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.projection.ProjectionTypeGroupEntity;
+import org.twins.core.dao.resource.ResourceEntity;
+import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.scheduler.SchedulerEntity;
 import org.twins.core.dao.space.SpaceRoleEntity;
 import org.twins.core.dao.trigger.TwinTriggerEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
+import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinclass.*;
 import org.twins.core.dao.twinflow.TwinflowEntity;
@@ -73,9 +75,10 @@ import org.twins.core.mappers.rest.permission.PermissionRestDTOMapper;
 import org.twins.core.mappers.rest.permission.PermissionSchemaRestDTOMapper;
 import org.twins.core.mappers.rest.projection.ProjectionTypeGroupRestDTOMapper;
 import org.twins.core.mappers.rest.projection.ProjectionTypeRestDTOMapper;
-import org.twins.core.mappers.rest.resource.StorageRestDTOMapper;
+import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.scheduler.SchedulerRestDTOMapperV1;
 import org.twins.core.mappers.rest.space.SpaceRoleDTOMapper;
+import org.twins.core.mappers.rest.storage.StorageRestDTOMapper;
 import org.twins.core.mappers.rest.system.EntityRefRestDTOMapper;
 import org.twins.core.mappers.rest.tier.TierRestDTOMapper;
 import org.twins.core.mappers.rest.trigger.TwinTriggerRestDTOMapper;
@@ -86,6 +89,7 @@ import org.twins.core.mappers.rest.twinflow.TwinflowBaseV1RestDTOMapper;
 import org.twins.core.mappers.rest.twinflow.TwinflowFactoryRestDTOMapperV1;
 import org.twins.core.mappers.rest.twinflow.TwinflowSchemaRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
+import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.core.mappers.rest.twinstatus.TwinStatusRestDTOMapper;
 import org.twins.core.mappers.rest.user.UserRestDTOMapper;
 import org.twins.core.mappers.rest.usergroup.UserGroupRestDTOMapper;
@@ -140,6 +144,7 @@ public class EntityRestMapperRegistry {
     private final FeaturerTypeRestDTOMapper featurerTypeRestDTOMapper;
     private final FaceRestDTOMapper faceRestDTOMapper;
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
+    private final TwinClassFieldSearchConfigRestDTOMapper twinClassFieldSearchConfigRestDTOMapper;
     private final CommentRestDTOMapper commentRestDTOMapper;
     private final I18nRestDTOMapper i18nRestDTOMapper;
     private final TierRestDTOMapper tierRestDTOMapper;
@@ -158,7 +163,9 @@ public class EntityRestMapperRegistry {
     private final HistoryTypeRestDTOMapper historyTypeRestDTOMapper;
     private final ActionRestrictionReasonRestDTOMapper actionRestrictionReasonRestDTOMapper;
     private final TwinPointerRestDTOMapper twinPointerRestDTOMapper;
+    private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final StorageRestDTOMapper storageRestDTOMapper;
+    private final ResourceRestDTOMapper resourceRestDTOMapper;
     private final FeaturerParametrizedRestDTOMapper featurerParametrizedRestDTOMapper;
     private final EntityRefRestDTOMapper entityRefRestDTOMapper;
 
@@ -201,6 +208,7 @@ public class EntityRestMapperRegistry {
         register(FeaturerTypeEntity.class, featurerTypeRestDTOMapper, FeaturerTypeMode.SHOW); // HIDE/SHOW mode enum
         register(FaceEntity.class, faceRestDTOMapper, FaceMode.DETAILED);
         register(TwinClassFieldEntity.class, twinClassFieldRestDTOMapper, TwinClassFieldMode.DETAILED);
+        register(TwinClassFieldSearchEntity.class, twinClassFieldSearchConfigRestDTOMapper, null); // config view mapper has no mode enum
         register(TwinCommentEntity.class, commentRestDTOMapper, CommentMode.DETAILED);
         register(I18nEntity.class, i18nRestDTOMapper, I18nMode.DETAILED);
         register(TierEntity.class, tierRestDTOMapper, TierMode.DETAILED);
@@ -219,7 +227,9 @@ public class EntityRestMapperRegistry {
         register(HistoryTypeEntity.class, historyTypeRestDTOMapper, HistoryTypeMode.DETAILED);
         register(ActionRestrictionReasonEntity.class, actionRestrictionReasonRestDTOMapper, ActionRestrictionReasonMode.DETAILED);
         register(TwinPointerEntity.class, twinPointerRestDTOMapper, TwinPointerMode.DETAILED);
+        register(TwinPointerValidatorRuleEntity.class, twinPointerValidatorRuleRestDTOMapper, TwinPointerValidatorRuleMode.DETAILED);
         register(StorageEntity.class, storageRestDTOMapper, StorageMode.DETAILED);
+        register(ResourceEntity.class, resourceRestDTOMapper, ResourceMode.DETAILED);
     }
 
     private void register(Class<?> entityClass, RestSimpleDTOMapper<?, ?> mapper, MapperMode defaultShowMode) {
@@ -231,8 +241,7 @@ public class EntityRestMapperRegistry {
     }
 
     /**
-     * Mapper serving the given entity class, or null if the class has no registered mapper
-     * (e.g. TwinClassFieldSearchEntity has no DTO/mapper yet).
+     * Mapper serving the given entity class, or null if the class has no registered mapper.
      */
     public RestSimpleDTOMapper<?, ?> getMapper(Class<?> entityClass) {
         return byEntityClass.get(entityClass);

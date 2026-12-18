@@ -9,8 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-import static org.twins.core.exception.ErrorCodeTwins.PAGINATION_ERROR;
-import static org.twins.core.exception.ErrorCodeTwins.PAGINATION_LIMIT_ERROR;
+import static org.twins.core.exception.ErrorCodeTwins.*;
 
 public class PaginationUtils {
     public static final int DEFAULT_VALUE_OFFSET = 0;
@@ -79,6 +78,22 @@ public class PaginationUtils {
             throw new ServiceException(PAGINATION_LIMIT_ERROR);
         if (pagination.getOffset() % pagination.getLimit() > 0)
             throw new ServiceException(PAGINATION_ERROR);
+    }
+
+    /**
+     * Basic offset/limit sanity for offset-based pagination (no page-index alignment check):
+     * negative offset → {@code PAGINATION_OFFSET_ERROR}, limit below 1 → {@code PAGINATION_LIMIT_ERROR}.
+     */
+    public static void validatePagination(SimplePagination pagination) throws ServiceException {
+        validateOffsetLimit(pagination.getOffset(), pagination.getLimit());
+    }
+
+    /** Same sanity check for raw offset/limit pairs. */
+    public static void validateOffsetLimit(int offset, int limit) throws ServiceException {
+        if (offset < 0)
+            throw new ServiceException(PAGINATION_OFFSET_ERROR);
+        if (limit < 1)
+            throw new ServiceException(PAGINATION_LIMIT_ERROR);
     }
 
     public static <T> PaginationResult<T> convertInPaginationResult(Page<T> page, SimplePagination pagination, Function<T, Boolean> filterFunction) {

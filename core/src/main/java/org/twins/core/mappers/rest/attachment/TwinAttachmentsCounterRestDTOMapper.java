@@ -3,7 +3,7 @@ package org.twins.core.mappers.rest.attachment;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.dto.rest.attachment.AttachmentsCountDTOv1;
+import org.twins.core.dto.rest.attachment.AttachmentsGroupDTOv1;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinAttachmentCountMode;
@@ -13,12 +13,12 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class TwinAttachmentsCounterRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, AttachmentsCountDTOv1> {
+public class TwinAttachmentsCounterRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, AttachmentsGroupDTOv1> {
 
     private final TwinService twinService;
 
     @Override
-    public void map(TwinEntity src, AttachmentsCountDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(TwinEntity src, AttachmentsGroupDTOv1 dst, MapperContext mapperContext) throws Exception {
         twinService.loadAttachmentsCount(src);
         switch (mapperContext.getModeOrUse(TwinAttachmentCountMode.DETAILED)) {
             case DETAILED:

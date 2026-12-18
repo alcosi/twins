@@ -14,6 +14,8 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
 import org.twins.face.service.widget.FaceWT001ColumnService;
+import org.twins.face.service.widget.FaceWT001FilterService;
+import org.twins.face.service.widget.FaceWT001GroupingService;
 import org.twins.face.service.widget.FaceWT001Service;
 
 import java.util.Collection;
@@ -28,9 +30,17 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     protected final FaceWidgetRestDTOMapper<FaceWT001Entity> faceWidgetRestDTOMapper;
     protected final FaceWT001Service faceWT001Service;
     protected final FaceWT001ColumnService faceWT001ColumnService;
+    protected final FaceWT001GroupingService faceWT001GroupingService;
+    protected final FaceWT001FilterService faceWT001FilterService;
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.class)
     protected final FaceWT001ColumnRestDTOMapper faceWT001ColumnRestDTOMapper;
+
+    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Grouping2TwinClassFieldMode.class)
+    protected final FaceWT001GroupingRestDTOMapper faceWT001GroupingRestDTOMapper;
+
+    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.class)
+    protected final FaceWT001FilterRestDTOMapper faceWT001FilterRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceMode.ModalFace2FaceMode.class)
     protected final FaceRestDTOMapper faceRestDTOMapper;
@@ -42,23 +52,31 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) { // perhaps we need some separate mode
             case SHORT -> dst
                     .setKey(config.getKey());
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 faceWT001ColumnService.loadColumns(config);
+                faceWT001GroupingService.loadGroupings(config);
+                faceWT001FilterService.loadFilters(config);
                 dst
                         .setKey(config.getKey())
                         .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
                         .setTwinClassId(config.getTwinClassId())
                         .setSearchId(config.getSearchId())
-                        .setShowCreateButton(config.isShowCreateButton())
-                        .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariants(config.getColumns()), mapperContext));
+                        .setShowCreateButton(config.getShowCreateButton())
+                        .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariantsSorted(config.getColumns()), mapperContext))
+                        .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
+                        .setFilters(faceWT001FilterRestDTOMapper.convertCollection(faceWT001FilterService.filterVariantsSorted(config.getFilters()), mapperContext));
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {
                     dst.setSearchParams(searchParams);
+                }
+                if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
+                    dst.setContextId(config.getContextId());
                 }
             }
         }
 
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
+            faceWT001Service.loadModalFaces(config);
             faceRestDTOMapper.postpone(config.getModalFace(), mapperContext.forkOnPoint(FaceMode.ModalFace2FaceMode.SHORT));
             dst.setModalFaceId(config.getModalFaceId());
         }
@@ -69,9 +87,15 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
         List<FaceWT001Entity> configs = srcCollection.stream().map(PointedFace::getConfig).toList();
-        faceWT001ColumnService.loadColumns(configs);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.DETAILED) {
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
+            faceWT001ColumnService.loadColumns(configs);
+            faceWT001GroupingService.loadGroupings(configs);
+            faceWT001FilterService.loadFilters(configs);
             faceWT001Service.loadSearchParams(configs);
+        }
+        if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
+            faceWT001Service.loadModalFaces(configs);
         }
     }
 }

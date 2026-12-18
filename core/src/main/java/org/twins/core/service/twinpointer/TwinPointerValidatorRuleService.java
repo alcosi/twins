@@ -17,6 +17,8 @@ import org.twins.core.dao.twin.TwinPointerValidatorRuleRepository;
 import org.twins.core.service.twinvalidator.TwinValidatorService;
 import org.twins.core.service.twinvalidator.TwinValidatorSetService;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -43,14 +45,16 @@ public class TwinPointerValidatorRuleService extends EntitySecureFindServiceImpl
     }
 
     @Override
-    public boolean isEntityReadDenied(TwinPointerValidatorRuleEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) {
+    public boolean isEntityReadDenied(TwinPointerValidatorRuleEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
+        loadTwinPointer(entity);
         return twinPointerService.isEntityReadDenied(entity.getTwinPointer());
     }
 
     @Override
-    public boolean validateEntity(TwinPointerValidatorRuleEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) {
+    public boolean validateEntity(TwinPointerValidatorRuleEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         if (entity.getId() == null)
             return logErrorAndReturnFalse(entity.logNormal() + " empty id");
+        loadTwinPointer(entity);
         if (entity.getTwinPointer() == null)
             return logErrorAndReturnFalse(entity.logNormal() + " empty faceTwinPointer");
         if (entity.getTwinValidatorSetId() == null)
@@ -63,5 +67,27 @@ public class TwinPointerValidatorRuleService extends EntitySecureFindServiceImpl
                 .orElseThrow(() -> new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION));
         TwinEntity pointedTwin = twinPointerService.getPointer(currentTwin, pointerValidatorRuleEntity.getTwinPointerId());
         return twinValidatorSetService.isValid(pointedTwin, pointerValidatorRuleEntity);
+    }
+
+    public void loadTwinPointer(TwinPointerValidatorRuleEntity src) throws ServiceException {
+        loadTwinPointer(Collections.singletonList(src));
+    }
+
+    public void loadTwinPointer(Collection<TwinPointerValidatorRuleEntity> srcCollection) throws ServiceException {
+        twinPointerService.load(srcCollection,
+                TwinPointerValidatorRuleEntity::getTwinPointerId,
+                TwinPointerValidatorRuleEntity::getTwinPointer,
+                TwinPointerValidatorRuleEntity::setTwinPointer);
+    }
+
+    public void loadTwinValidatorSet(TwinPointerValidatorRuleEntity src) throws ServiceException {
+        loadTwinValidatorSet(Collections.singletonList(src));
+    }
+
+    public void loadTwinValidatorSet(Collection<TwinPointerValidatorRuleEntity> srcCollection) throws ServiceException {
+        twinValidatorSetService.load(srcCollection,
+                TwinPointerValidatorRuleEntity::getTwinValidatorSetId,
+                TwinPointerValidatorRuleEntity::getTwinValidatorSet,
+                TwinPointerValidatorRuleEntity::setTwinValidatorSet);
     }
 }

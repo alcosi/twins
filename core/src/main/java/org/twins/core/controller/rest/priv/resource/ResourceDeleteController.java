@@ -30,7 +30,7 @@ import java.util.UUID;
 @RestController
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RequiredArgsConstructor
-@ProtectedBy({Permissions.RESOURCE_MANAGE, Permissions.RESOURCE_DELETE})
+@ProtectedBy(Permissions.RESOURCE_DELETE)
 public class ResourceDeleteController extends ApiController {
     private final ResourceService resourceService;
 

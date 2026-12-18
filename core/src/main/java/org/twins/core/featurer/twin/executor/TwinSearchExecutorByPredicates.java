@@ -10,7 +10,10 @@ import org.springframework.stereotype.Component;
 import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.domain.search.BasicSearch;
+import org.twins.core.domain.search.TwinSort;
+import org.twins.core.enums.SortDirection;
 import org.twins.core.featurer.FeaturerTwins;
+import org.twins.core.service.twin.TwinSearchConfigService;
 import org.twins.core.service.twin.TwinSearchService;
 
 import java.util.Map;
@@ -28,15 +31,19 @@ public class TwinSearchExecutorByPredicates extends TwinSearchExecutor {
 
     @Lazy
     private final TwinSearchService twinSearchService;
+    @Lazy
+    private final TwinSearchConfigService twinSearchConfigService;
 
     @Override
-    protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, SimplePagination pagination) throws ServiceException {
-        BasicSearch basicSearch = twinSearchService.toBasicSearch(search, namedParams, narrow);
-        return twinSearchService.findTwinsUnaligned(basicSearch, pagination);
+    protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination) throws ServiceException {
+        BasicSearch basicSearch = twinSearchConfigService.toBasicSearch(search, namedParams, narrow);
+        Map<TwinSort, SortDirection> sorts = twinSearchConfigService.resolveSorts(search, clientSorts);
+        // the twin pageable seam accepts unaligned offsets, so concat child windows fit the standard search
+        return twinSearchService.search(basicSearch, pagination, sorts);
     }
 
     @Override
     protected long doCount(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow) throws ServiceException {
-        return twinSearchService.count(twinSearchService.toBasicSearch(search, namedParams, narrow));
+        return twinSearchService.count(twinSearchConfigService.toBasicSearch(search, namedParams, narrow));
     }
 }

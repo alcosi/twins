@@ -69,6 +69,9 @@ public class TwinUpdateClassService {
 
         // Save the updated twin entity
         twinService.saveSafe(dbTwinEntity);
+        //todo aliases: no alias of the new class / alias space is generated here and twin.main_alias is not
+        // recalculated (planned AliasGenerator.onClassChange / onSpaceChange). The twin keeps its old aliases,
+        // they still resolve via findTwinByAlias.
     }
 
     private void changeHead(TwinEntity dbTwinEntity, TwinClassEntity newTwinClass, TwinChangeClass twinChangeClass, TwinChangesCollector twinChangesCollector) throws ServiceException {

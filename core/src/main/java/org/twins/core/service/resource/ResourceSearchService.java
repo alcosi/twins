@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.resource.ResourceRepository;
+import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.search.ResourceSearch;
 import org.twins.core.enums.SortDirection;
@@ -83,6 +84,8 @@ public class ResourceSearchService extends EntitySearchService <ResourceSearch, 
             case sizeInBytes -> toSortSpecification(ascending, ResourceEntity.Fields.sizeInBytes);
             case createdAt -> toSortSpecification(ascending, ResourceEntity.Fields.createdAt);
             case uploadedByUserName -> toSortSpecification(ascending, ResourceEntity.Fields.uploadedByUserSpecOnly, UserEntity.Fields.name);
+            case storageName -> toSortSpecification(ascending, ResourceEntity.Fields.storageSpecOnly, StorageEntity.Fields.description);
+            case isPublic -> toSortSpecification(ascending, ResourceEntity.Fields.isPublic);
         };
     }
 

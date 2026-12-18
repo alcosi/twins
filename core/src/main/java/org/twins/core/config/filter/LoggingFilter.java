@@ -71,7 +71,7 @@ public class LoggingFilter extends OncePerRequestFilter {
         }
 
         private void logRequest(ContentCachingRequestWrapper request, String rqId, byte[] multipartContent) {
-            logHeaders(request, List.of(HEADER_DOMAIN_ID, HEADER_CHANNEL, HEADER_BUSINESS_ACCOUNT_ID, HEADER_LOCALE));
+            logHeaders(request, List.of(HEADER_DOMAIN_ID, HEADER_CHANNEL, HEADER_BUSINESS_ACCOUNT_ID, HEADER_LOCALE, HEADER_TIME_ZONE));
             Loggable loggable = LoggingFilter.getLoggableMethodAnnotation(request);
             int maxBodySize = loggable != null ? loggable.rqBodyThreshold() : 0;
             byte[] content = extractRequestContent(request, maxBodySize, multipartContent);

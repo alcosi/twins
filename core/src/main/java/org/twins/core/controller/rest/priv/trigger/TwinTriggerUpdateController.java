@@ -37,7 +37,7 @@ import java.util.List;
 @RestController
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RequiredArgsConstructor
-@ProtectedBy({Permissions.TWIN_TRIGGER_MANAGE, Permissions.TWIN_TRIGGER_UPDATE})
+@ProtectedBy(Permissions.TWIN_TRIGGER_UPDATE)
 public class TwinTriggerUpdateController extends ApiController {
     private final TwinTriggerService twinTriggerService;
     private final TwinTriggerRestDTOMapper twinTriggerRestDTOMapper;

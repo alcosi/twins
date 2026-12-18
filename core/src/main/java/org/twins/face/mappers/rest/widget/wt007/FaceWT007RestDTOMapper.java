@@ -26,11 +26,11 @@ public class FaceWT007RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     public void map(PointedFace<FaceWT007Entity> src, FaceWT007DTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
         switch (mapperContext.getModeOrUse(FaceMode.SHORT)) { // perhaps we need some separate mode
-            case DETAILED -> {
+            case DETAILED, MANAGED -> {
                 faceWT007Service.loadButtons(src.getConfig());
                 dst
-                        .setGlue(src.getConfig().isGlue())
-                        .setAlignVertical(src.getConfig().isAlignVertical())
+                        .setGlue(src.getConfig().getGlue())
+                        .setAlignVertical(src.getConfig().getAlignVertical())
                         .setStyleClasses(StringUtils.splitToSet(src.getConfig().getStyleClasses(), " "))
                         .setButtons(faceWT007ButtonRestDTOMapper.convertCollection(src.getConfig().getButtons(), mapperContext));
             }
@@ -40,6 +40,10 @@ public class FaceWT007RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     @Override
     public void beforeCollectionConversion(Collection<PointedFace<FaceWT007Entity>> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWT007Service.loadButtons(srcCollection.stream().map(PointedFace::getConfig).toList());
+        faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
+            faceWT007Service.loadButtons(srcCollection.stream().map(PointedFace::getConfig).toList());
+        }
     }
 }

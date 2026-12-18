@@ -13,6 +13,7 @@ import org.twins.core.dto.rest.twinstatus.TwinStatusDTOv1;
 import org.twins.core.dto.rest.user.UserDTOv1;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
 
@@ -73,14 +74,21 @@ public class TwinBaseDTOv1 {
     @Schema(description = "page id")
     public UUID pageFaceId;
 
-    @Schema(description = "breadcrumbs face id")
-    public UUID breadCrumbsFaceId;
+    @Schema(description = "navbar face id")
+    public UUID navbarFaceId;
 
     @Schema(description = "freeze")
     public Boolean freeze;
 
-    @Schema(description = "aliases")
-    public Set<String> aliases;
+    @Schema(description = "total minutes logged on this twin (trigger-maintained, see worklog)", example = "270")
+    public Long worklogTotal;
+
+    @Schema(description = "The alias produced by the twin class alias generator featurer (always filled, in SHORT mode as well)")
+    public String mainAlias;
+
+    @Schema(description = "Twin aliases of all types. Shown with TwinAliasCollectionMode.SHOW; archived rows are " +
+            "filtered by TwinAliasCollectionFilterArchivedMode (non-archived only by default)")
+    public Collection<TwinAliasDTOv1> aliases;
 
     @Schema(description = "user defined order key (lexicographic)")
     public String sortOrder;

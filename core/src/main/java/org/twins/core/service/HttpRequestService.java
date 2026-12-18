@@ -25,6 +25,7 @@ public class HttpRequestService extends SessionLocaleResolver {
     public static final String HEADER_DOMAIN_ID = "DomainId";
     public static final String HEADER_BUSINESS_ACCOUNT_ID = "BusinessAccountId";
     public static final String HEADER_CHANNEL = "Channel";
+    public static final String HEADER_TIME_ZONE = "TimeZone";
     public static final String HEADER_ACT_AS_USER = "X-Act-As-User";
     public static final String HEADER_ADMIN_AREA = "AdminArea";
 
@@ -55,6 +56,10 @@ public class HttpRequestService extends SessionLocaleResolver {
 
     public String getChannelIdFromRequest() {
         return request.getHeader(HEADER_CHANNEL);
+    }
+
+    public String getTimeZoneFromRequest() {
+        return request.getHeader(HEADER_TIME_ZONE);
     }
 
     /**

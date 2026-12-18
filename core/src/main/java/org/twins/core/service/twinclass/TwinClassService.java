@@ -41,6 +41,8 @@ import org.twins.core.enums.domain.DomainType;
 import org.twins.core.enums.i18n.I18nType;
 import org.twins.core.enums.twinclass.OwnerType;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.featurer.alias.AliasGenerator;
+import org.twins.core.featurer.alias.AliasGeneratorDefault;
 import org.twins.core.featurer.headhunter.HeadHunter;
 import org.twins.core.featurer.headhunter.HeadHunterImpl;
 import org.twins.core.service.SystemIdLookup;
@@ -287,12 +289,12 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public TwinClassEntity createInDomainClass(TwinClassCreate twinClassCreate, FileData iconLight, FileData iconDark) throws ServiceException {
-        return createInDomainClass((List.of(twinClassCreate)), iconLight, iconDark).getFirst();
+    public TwinClassEntity createInDomainClass(TwinClassCreate twinClassCreate) throws ServiceException {
+        return createInDomainClass(List.of(twinClassCreate)).getFirst();
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public List<TwinClassEntity> createInDomainClass(List<TwinClassCreate> twinClassCreates, FileData iconLight, FileData iconDark) throws ServiceException {
+    public List<TwinClassEntity> createInDomainClass(List<TwinClassCreate> twinClassCreates) throws ServiceException {
         if (CollectionUtils.isEmpty(twinClassCreates)) {
             return Collections.emptyList();
         }
@@ -335,6 +337,13 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                 validateAndPrepareFeaturer(twinClass.getHeadHunterFeaturerId(), twinClass.getHeadHunterParams(), HeadHunter.class);
             }
 
+            if (twinClass.getAliasGeneratorFeaturerId() == null) {
+                twinClass
+                        .setAliasGeneratorFeaturerId(AliasGeneratorDefault.ID_6401)
+                        .setAliasGeneratorParams(null);
+            }
+            validateAndPrepareFeaturer(twinClass.getAliasGeneratorFeaturerId(), twinClass.getAliasGeneratorParams(), AliasGenerator.class);
+
             if (twinClass.getExtendsTwinClassId() != null) {
                 if (!twinClassRepository.existsByDomainIdAndId(apiUser.getDomainId(), twinClass.getExtendsTwinClassId())) {
                     throw new ServiceException(ErrorCodeTwins.TWIN_CLASS_ID_UNKNOWN, "Unknown extends twin class id: " + twinClass.getExtendsTwinClassId());
@@ -371,7 +380,7 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                     .setTwinCounter(0);
 
             validateEntityAndThrow(twinClass, EntitySmartService.EntityValidateMode.beforeSave);
-            processIcons(twinClass, iconLight, iconDark);
+            processIcons(twinClass, create.getIconLight(), create.getIconDark());
             classesToSave.add(twinClass);
         }
 
@@ -445,12 +454,12 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public TwinClassEntity updateTwinClasses(TwinClassUpdate twinClassUpdate, FileData iconLight, FileData iconDark) throws ServiceException {
-        return updateTwinClasses(List.of(twinClassUpdate), iconLight, iconDark).getFirst();
+    public TwinClassEntity updateTwinClasses(TwinClassUpdate twinClassUpdate) throws ServiceException {
+        return updateTwinClasses(List.of(twinClassUpdate)).getFirst();
     }
 
     @Transactional(rollbackFor = Throwable.class)
-    public List<TwinClassEntity> updateTwinClasses(List<TwinClassUpdate> twinClassUpdates, FileData iconLight, FileData iconDark) throws ServiceException {
+    public List<TwinClassEntity> updateTwinClasses(List<TwinClassUpdate> twinClassUpdates) throws ServiceException {
         if (CollectionUtils.isEmpty(twinClassUpdates)) {
             return Collections.emptyList();
         }
@@ -489,6 +498,7 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
 
 
             updateHeadHunterFeaturer(dbTwinClassEntity, twinClassUpdate.getTwinClass().getHeadHunterFeaturerId(), twinClassUpdate.getTwinClass().getHeadHunterParams(), changesHelper);
+            updateAliasGeneratorFeaturer(dbTwinClassEntity, twinClassUpdate.getTwinClass().getAliasGeneratorFeaturerId(), twinClassUpdate.getTwinClass().getAliasGeneratorParams(), changesHelper);
             i18nService.updateI18nFieldForEntity(twinClassUpdate.getNameI18n(), I18nType.TWIN_CLASS_NAME, dbTwinClassEntity, TwinClassEntity::getNameI18NId, TwinClassEntity::setNameI18NId, TwinClassEntity.Fields.nameI18NId, changesHelper);
             i18nService.updateI18nFieldForEntity(twinClassUpdate.getDescriptionI18n(), I18nType.TWIN_CLASS_DESCRIPTION, dbTwinClassEntity, TwinClassEntity::getDescriptionI18NId, TwinClassEntity::setDescriptionI18NId, TwinClassEntity.Fields.descriptionI18NId, changesHelper);
             updateTwinClassHeadTwinClass(dbTwinClassEntity, twinClassUpdate.getHeadTwinClassUpdate(), changesHelper);
@@ -496,7 +506,7 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
             updateTwinClassMarkerDataList(dbTwinClassEntity, twinClassUpdate.getMarkerDataListUpdate(), changesHelper);
             updateTwinClassTagDataList(dbTwinClassEntity, twinClassUpdate.getTagDataListUpdate(), changesHelper);
             updateTwinClassFlavorDataList(dbTwinClassEntity, twinClassUpdate.getFlavorDataListUpdate(), changesHelper);
-            updateTwinClassIcons(dbTwinClassEntity, iconLight, iconDark, changesHelper);
+            updateTwinClassIcons(dbTwinClassEntity, twinClassUpdate.getIconLight(), twinClassUpdate.getIconDark(), changesHelper);
 
             if (changesHelper.hasChanges()) {
                 changes.add(dbTwinClassEntity, changesHelper);
@@ -528,8 +538,8 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
             ResourceEntity newValue = saveIconResourceIfExist(iconDark);
             if (changesHelper.isChanged(TwinClassEntity.Fields.iconDarkResourceId, dbTwinClassEntity.getIconDarkResourceId(), newValue.getId())) {
                 dbTwinClassEntity
-                        .setIconLightResourceId(newValue.getId())
-                        .setIconLightResource(newValue);
+                        .setIconDarkResourceId(newValue.getId())
+                        .setIconDarkResource(newValue);
             }
         }
     }
@@ -540,6 +550,17 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                 TwinClassEntity::getHeadHunterParams, TwinClassEntity::setHeadHunterParams,
                 TwinClassEntity.Fields.headHunterFeaturerId, TwinClassEntity.Fields.headHunterParams,
                 HeadHunter.class, changesHelper);
+    }
+
+    /**
+     * The alias generator is mandatory on every class: a null/0 id keeps the current generator, params-only update.
+     */
+    public void updateAliasGeneratorFeaturer(TwinClassEntity dbTwinClassEntity, Integer newAliasGeneratorFeaturerId, HashMap<String, String> aliasGeneratorParams, ChangesHelper changesHelper) throws ServiceException {
+        updateEntityFeaturerField(dbTwinClassEntity, newAliasGeneratorFeaturerId, aliasGeneratorParams,
+                TwinClassEntity::getAliasGeneratorFeaturerId, TwinClassEntity::setAliasGeneratorFeaturerId,
+                TwinClassEntity::getAliasGeneratorParams, TwinClassEntity::setAliasGeneratorParams,
+                TwinClassEntity.Fields.aliasGeneratorFeaturerId, TwinClassEntity.Fields.aliasGeneratorParams,
+                AliasGenerator.class, changesHelper);
     }
 
     public void updateTwinClassTagDataList(TwinClassEntity dbTwinClassEntity, EntityRelinkOperation tagsRelinkOperation, ChangesHelper changesHelper) throws ServiceException {
@@ -895,9 +916,9 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                         TwinClassEntity::getPageFace,
                         TwinClassEntity::setPageFace),
                 new LoadedField<>(
-                        TwinClassEntity::getBreadCrumbsFaceId,
-                        TwinClassEntity::getBreadCrumbsFace,
-                        TwinClassEntity::setBreadCrumbsFace)
+                        TwinClassEntity::getNavbarFaceId,
+                        TwinClassEntity::getNavbarFace,
+                        TwinClassEntity::setNavbarFace)
         );
     }
 
@@ -925,6 +946,11 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
     }
 
 
+    /**
+     * Saves the icon as a new (public) resource. Creating a resource here is a deliberate side effect of the
+     * TWIN_CLASS_CREATE/UPDATE permission, without a separate RESOURCE_CREATE check: class icons must be
+     * publicly readable so clients can render them as plain {@code <img>} tags.
+     */
     private ResourceEntity saveIconResourceIfExist(FileData icon) throws ServiceException {
         if (icon != null) {
             return resourceService.addResource(icon.originalFileName(), icon.content());

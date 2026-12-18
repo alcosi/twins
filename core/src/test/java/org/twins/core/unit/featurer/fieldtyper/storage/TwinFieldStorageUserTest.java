@@ -57,7 +57,7 @@ class TwinFieldStorageUserTest extends BaseUnitTest {
     }
 
     private TwinFieldStorageUser loadableStorage() {
-        var storage = new TwinFieldStorageUser(twinFieldUserRepository);
+        var storage = new TwinFieldStorageUser(twinFieldUserRepository, null);
         setBaseField(storage, "twinService", twinService);
         setBaseField(storage, "twinClassFieldService", twinClassFieldService);
         return storage;

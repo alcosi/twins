@@ -130,6 +130,19 @@ public enum Permissions {
     RESOURCE_UPDATE(SystemIds.Permission.Resource.UPDATE),
     RESOURCE_DELETE(SystemIds.Permission.Resource.DELETE),
 
+    // STORAGE permissions (standalone storage create/update/search)
+    STORAGE_MANAGE(SystemIds.Permission.Storage.MANAGE),
+    STORAGE_CREATE(SystemIds.Permission.Storage.CREATE),
+    STORAGE_VIEW(SystemIds.Permission.Storage.VIEW),
+    STORAGE_UPDATE(SystemIds.Permission.Storage.UPDATE),
+
+    // WORKLOG permissions (time tracking on twins)
+    WORKLOG_MANAGE(SystemIds.Permission.Worklog.MANAGE),
+    WORKLOG_CREATE(SystemIds.Permission.Worklog.CREATE),
+    WORKLOG_VIEW(SystemIds.Permission.Worklog.VIEW),
+    WORKLOG_UPDATE(SystemIds.Permission.Worklog.UPDATE),
+    WORKLOG_DELETE(SystemIds.Permission.Worklog.DELETE),
+
     // USER permissions
     USER_MANAGE(SystemIds.Permission.User.MANAGE),
     USER_CREATE(SystemIds.Permission.User.CREATE),

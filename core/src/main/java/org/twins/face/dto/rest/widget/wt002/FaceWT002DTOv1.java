@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.List;
@@ -21,5 +22,6 @@ public class FaceWT002DTOv1 extends FaceWidgetDTOv1 {
     public Set<String> styleClasses;
 
     @Schema(description = "creat twin buttons array")
+    @RenderedConfig
     public List<FaceWT002ButtonDTOv1> buttons;
 }

@@ -10,7 +10,7 @@ import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.domain.TwinField;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorAttachment;
-import org.twins.core.featurer.fieldtyper.value.FieldValueInvisible;
+import org.twins.core.featurer.fieldtyper.value.FieldValueAttachment;
 
 import java.util.Properties;
 import java.util.UUID;
@@ -19,11 +19,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
 
-    private FieldTyperAttachmentInvisible fieldTyper;
+    private FieldTyperAttachmentSimple fieldTyper;
 
     @BeforeEach
     void setUp() {
-        fieldTyper = new FieldTyperAttachmentInvisible();
+        fieldTyper = new FieldTyperAttachmentSimple();
     }
 
     private TwinField twinField(TwinEntity twin, TwinClassFieldEntity classField) {
@@ -39,10 +39,24 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
 
         @Test
         void canSerialize_returnsFalse() throws ServiceException {
-            // Intended: the invisible attachment typer is read-only by design -> canSerialize is false.
+            // Intended: the fields api can not carry this value -> canSerialize is false
+            // (attachments are edited through the attachment api instead).
             var classField = new TwinClassFieldEntity();
 
             assertFalse(fieldTyper.canSerialize(classField));
+        }
+    }
+
+    @Nested
+    class IsImmutable {
+
+        @Test
+        void isImmutable_returnsFalse_despiteCanSerializeFalse() throws ServiceException {
+            // Intended: not immutable — editability must come from editPermissionId + action
+            // validation rules (loadFieldEditability), not from serializability.
+            var classField = new TwinClassFieldEntity();
+
+            assertFalse(fieldTyper.isImmutable(classField));
         }
     }
 
@@ -54,7 +68,7 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
             // Intended: serialize is a deprecated no-op; it must not touch the collector.
             var classField = new TwinClassFieldEntity().setId(UUID.randomUUID());
             var twin = new TwinEntity().setId(UUID.randomUUID());
-            var value = new FieldValueInvisible(classField);
+            var value = new FieldValueAttachment(classField);
             var collector = new TwinChangesCollector(false);
 
             fieldTyper.serializeValue(properties(), twin, value, collector);
@@ -67,15 +81,17 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
     class DeserializeValue {
 
         @Test
-        void deserializeValue_returnsEmptyInvisibleValue() throws ServiceException {
-            // Intended: deserialize yields a fresh FieldValueInvisible carrying no payload.
+        void deserializeValue_returnsEmptyAttachmentValue() throws ServiceException {
+            // Intended: deserialize yields a FieldValueAttachment marker (visible in fieldsMap,
+            // empty payload — binary content lives in twin_attachment).
             var classField = new TwinClassFieldEntity().setId(UUID.randomUUID());
             var twin = new TwinEntity().setId(UUID.randomUUID());
 
-            FieldValueInvisible result = fieldTyper.deserializeValue(properties(), twinField(twin, classField));
+            FieldValueAttachment result = fieldTyper.deserializeValue(properties(), twinField(twin, classField));
 
             assertNotNull(result);
             assertTrue(result.isUndefined());
+            assertTrue(result.isEmpty());
         }
     }
 

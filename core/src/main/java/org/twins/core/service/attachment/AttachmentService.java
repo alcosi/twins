@@ -6,6 +6,7 @@ import io.github.breninsul.springHttpMessageConverter.inputStream.InputStreamRes
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.kit.KitGrouped;
@@ -49,7 +50,7 @@ import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.core.service.twinflow.TwinflowTransitionService;
 import org.twins.core.service.user.UserService;
 
-import java.io.InputStream;
+import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.StructuredTaskScope;
 import java.util.function.Function;
@@ -138,6 +139,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
                     .distinct()
                     .toList();
             twinActionService.checkAllowed(twins, TwinAction.ATTACHMENT_ADD);
+            checkFieldFieldEditable(attachments);
 
             try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
                 // todo somehow rewrite thread-local logic for api user to use scoped values
@@ -200,6 +202,11 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
                     return new ServiceException(ErrorCodeTwins.ATTACHMENTS_NOT_VALID);
                 });
             }
+        } catch (ServiceException se) {
+            // rejections (permission/field editability/quota) must keep their error code -
+            // do not mask them as ATTACHMENTS_NOT_VALID
+            log.warn("Unable to add attachments: {}", se.getMessage());
+            throw se;
         } catch (Throwable t) {
             log.error("Exception: ", t);
             throw new ServiceException(ErrorCodeTwins.ATTACHMENTS_NOT_VALID, "Unable to add attachments");
@@ -210,7 +217,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         //Not just link, have to add file to storage
         loadStorage(attachmentEntity);
         StorageEntity storage = attachmentEntity.getStorage();
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         AddedFileKey addedFileKey;
         if (attachmentEntity.getAttachmentFile() != null) {
             addedFileKey = fileService.addFile(uuid, attachmentEntity.getAttachmentFile().content(), storage.getStoragerParams());
@@ -498,6 +505,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         storageService.detectStorage(attachmentEntityList);
         Kit<TwinAttachmentEntity, UUID> newAttachmentKit = new Kit<>(attachmentEntityList, TwinAttachmentEntity::getId);
         Kit<TwinAttachmentEntity, UUID> dbAttachmentKit = new Kit<>(twinAttachmentRepository.findByIdIn(newAttachmentKit.getIdSet()), TwinAttachmentEntity::getId);
+        checkFieldFieldEditable(dbAttachmentKit.getCollection());
         TwinAttachmentEntity dbAttachmentEntity;
         for (TwinAttachmentEntity attachmentEntity : attachmentEntityList) {
             dbAttachmentEntity = dbAttachmentKit.get(attachmentEntity.getId());
@@ -594,6 +602,8 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         if (CollectionUtils.isEmpty(attachmentDeleteList))
             return;
         loadTwin(attachmentDeleteList);
+        // deleting a field attachment changes the field content, so field editability is required
+        checkFieldFieldEditable(attachmentDeleteList);
         loadAttachmentModifications(attachmentDeleteList);
         for (TwinAttachmentEntity attachmentEntity : attachmentDeleteList) {
             if (!attachmentActionService.isAllowed(attachmentEntity, TwinAttachmentAction.DELETE)) {// N+1
@@ -648,7 +658,26 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
 
     @Override
     public boolean isEntityReadDenied(TwinAttachmentEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
-        return false;
+        // an attachment has no domain of its own - its visibility is the visibility of the twin it belongs to.
+        // Delegates to the twin read check (domain / business account / owner isolation), same level as TwinService.
+        // Bulk paths preload twins via beforeReadChecks, so loadTwin here hits the already-loaded shortcut
+        loadTwin(entity);
+        TwinEntity twin = entity.getTwin();
+        if (twin == null) {
+            // fail closed: an attachment without a resolvable twin must not be readable
+            EntitySmartService.entityReadDenied(readPermissionCheckMode, entity.logNormal() + " has no resolvable twin");
+            return true;
+        }
+        return twinService.isEntityReadDenied(twin, readPermissionCheckMode);
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<TwinAttachmentEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
+            return;
+        // one bulk twin load for the whole batch: the per-entity isEntityReadDenied then hits the
+        // already-loaded shortcut in loadTwin instead of issuing one query per attachment (N+1)
+        loadTwin(entities.getCollection());
     }
 
     @Override
@@ -662,14 +691,18 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
     }
 
 
+    /**
+     * Single file-read entry for both public and private download endpoints: the attachment is
+     * resolved via {@code findEntitySafe}, so the read decision is made entirely by
+     * {@link #isEntityReadDenied} (currently: the owner twin read check).
+     */
     @Transactional(readOnly = true)
     public InputStreamResponse getAttachmentFile(UUID attachmentId) throws ServiceException {
-        var attachment = findEntitySafe(attachmentId);
+        TwinAttachmentEntity attachment = findEntitySafe(attachmentId);
         loadStorage(attachment);
         StorageEntity storage = attachment.getStorage();
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
-        var stream = fileService.getFileAsStream(attachment.getStorageFileKey(), storage.getStoragerParams());
-        return stream;
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
+        return fileService.getFileAsStream(attachment.getStorageFileKey(), storage.getStoragerParams());
     }
 
 
@@ -684,10 +717,13 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         StorageEntity oldStorage = attachement.getStorage();
         StorageEntity newStorage = storageService.findEntitySafe(newStorageId);
 
-        Storager oldStorager = featurerService.getFeaturer(oldStorage.getStorageFeaturerId(), Storager.class);
-        Storager newStorager = featurerService.getFeaturer(newStorage.getStorageFeaturerId(), Storager.class);
-        InputStream fileStream = oldStorager.getFileAsStream(attachement.getStorageFileKey(), oldStorage.getStoragerParams()).getContentStream();
-        AddedFileKey addedFileKey = newStorager.addFile(newAttachementId, fileStream, newStorage.getStoragerParams());
+        Storager oldStorager = featurerService.getFeaturer(oldStorage.getStoragerFeaturerId(), Storager.class);
+        Storager newStorager = featurerService.getFeaturer(newStorage.getStoragerFeaturerId(), Storager.class);
+        AddedFileKey addedFileKey = copyFile(
+                oldStorager, attachement.getStorageFileKey(), oldStorage.getStoragerParams(),
+                newStorager, newAttachementId, newStorage.getStoragerParams()
+        );
+
         TwinAttachmentEntity newAttachement = attachement.clone();
         newAttachement.setId(attachmentId);
         newAttachement.setStorageId(newStorageId);
@@ -700,10 +736,36 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
         return newAttachement;
     }
 
+    /**
+     * Streams the file bytes from the source storager into the destination storager. Service-level
+     * orchestration on purpose: storagers stay storage primitives (addFile / getFileAsStream /
+     * deleteFile), and a cross-instance transfer is a use case of this service, not of a storager.
+     * Stream ownership: the source stream is always closed. A close failure after a successful
+     * upload is logged and does not fail the transfer; a failure before/during the upload is
+     * rethrown as UNEXPECTED_SERVER_EXCEPTION with the original cause.
+     */
+    AddedFileKey copyFile(Storager source, String sourceFileKey, HashMap<String, String> sourceParams,
+                          Storager destination, UUID destinationFileId, HashMap<String, String> destinationParams) throws ServiceException {
+        AddedFileKey addedFile = null;
+        try (var stream = source.getFileAsStream(sourceFileKey, sourceParams).getContentStream()) {
+            addedFile = destination.addFile(destinationFileId, stream, destinationParams);
+        } catch (IOException e) {
+            if (addedFile == null) {
+                var failure = new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION, "Unable to read source file during transfer");
+                failure.initCause(e);
+                throw failure;
+            }
+
+            log.warn("Unable to close source stream after copying file {}", destinationFileId, e);
+        }
+
+        return addedFile;
+    }
+
     public String getAttachmentUri(TwinAttachmentEntity attachment) throws ServiceException {
         if (attachment != null) {
             loadStorage(attachment);
-            var featurer = featurerService.getFeaturer(attachment.getStorage().getStorageFeaturerId(), Storager.class);
+            var featurer = featurerService.getFeaturer(attachment.getStorage().getStoragerFeaturerId(), Storager.class);
             return featurer.getFileUri(attachment.getId(), attachment.getStorageFileKey(), attachment.getStorage().getStoragerParams()).toString();
         }
         return null;
@@ -712,9 +774,71 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
     protected void deleteFile(TwinAttachmentEntity attachment) throws ServiceException {
         loadStorage(Collections.singletonList(attachment));
         StorageEntity storage = attachment.getStorage();
-        Storager fileService = featurerService.getFeaturer(storage.getStorageFeaturerId(), Storager.class);
+        Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
         fileService.tryDeleteFile(attachment.getStorageFileKey(), storage.getStoragerParams());
     }
 
+    /**
+     * Any field-scoped attachment change (create/update/delete) changes the field content,
+     * so it must respect field editability (editPermissionId + action validation rules).
+     */
+    public void checkFieldsEditable(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap) throws ServiceException {
+        if (fieldCudMap.isEmpty()) {
+            return;
+        }
+        List<TwinAttachmentEntity> fieldAttachments = new ArrayList<>();
+        for (EntityCUD<TwinAttachmentEntity> fieldCud : fieldCudMap.values()) {
+            fieldAttachments.addAll(fieldCud.getCreateListSafe());
+            fieldAttachments.addAll(fieldCud.getUpdateListSafe());
+            fieldAttachments.addAll(fieldCud.getDeleteListSafe());
+        }
+        for (TwinAttachmentEntity attachment : fieldAttachments) {
+            if (attachment.getTwin() == null) {
+                attachment.setTwin(twin);
+            }
+        }
+        checkFieldFieldEditable(fieldAttachments);
+    }
 
+    /**
+     * Field-scoped attachment changes (create/update/delete) change the field content, so they
+     * must respect field editability (editPermissionId + action validation rules). Attachments
+     * without twinClassFieldId are skipped. Bulk-safe: twinFieldEditability is loaded once
+     * for all affected twins.
+     * <p>
+     * System writes (attachments marked systemInitialized by factory fillers) are skipped:
+     * the operation (transition/factory) was already permission-checked as a whole -
+     * same bypass as FieldTyper.updateRestricted does for field values (see 10902).
+     */
+    public void checkFieldFieldEditable(Collection<TwinAttachmentEntity> attachments) throws ServiceException {
+        if (CollectionUtils.isEmpty(attachments)) {
+            return;
+        }
+        List<TwinAttachmentEntity> fieldScoped = attachments.stream()
+                .filter(attachment -> attachment.getTwinClassFieldId() != null)
+                .filter(attachment -> !attachment.isSystemInitialized())
+                .toList();
+        if (fieldScoped.isEmpty()) {
+            return;
+        }
+        loadTwin(fieldScoped);
+        loadTwinClassField(fieldScoped);
+
+        // one bulk load fills twinFieldEditability per twin (permission + action rules, batched
+        // per field); the per-attachment check below then works from the in-memory map
+        List<TwinEntity> twins = fieldScoped.stream()
+                .map(TwinAttachmentEntity::getTwin)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        twinService.loadFieldEditability(twins);
+        for (TwinAttachmentEntity attachment : fieldScoped) {
+            if (attachment.getTwin() == null || attachment.getTwinClassField() == null) {
+                // fail closed: an unresolvable field attachment must not skip the editability check
+                throw new ServiceException(ErrorCodeTwins.ATTACHMENTS_NOT_VALID,
+                        attachment.logShort() + " has no resolvable twin or twinClassField");
+            }
+            twinService.checkFieldEditable(attachment.getTwin(), attachment.getTwinClassField());
+        }
+    }
 }

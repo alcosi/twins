@@ -39,6 +39,12 @@ public class TwinClassUpdateDTOv1 {
     @Schema(description = "[optional] head hunter featurer params", example = "")
     public HashMap<String, String> headHunterParams;
 
+    @Schema(description = "[optional] an id of alias generator featurer (builds twin.main_alias). Default is used when empty", example = "")
+    public Integer aliasGeneratorFeaturerId;
+
+    @Schema(description = "[optional] alias generator featurer params", example = "")
+    public HashMap<String, String> aliasGeneratorParams;
+
     @Schema(description = "[optional] if true, then not twin of given class can be created. Abstract classes must be extended", example = "false")
     public Boolean abstractClass;
 
@@ -95,4 +101,10 @@ public class TwinClassUpdateDTOv1 {
 
     @Schema(description = "[optional] should be filled on change extends twins class id")
     public BasicUpdateOperationDTOv1 headTwinClassUpdate;
+
+    @Schema(description = "[optional] light icon multipart link. Use multipart://<part_name> to reference a file from the same multipart request")
+    public String iconLightLink;
+
+    @Schema(description = "[optional] dark icon multipart link. Use multipart://<part_name> to reference a file from the same multipart request")
+    public String iconDarkLink;
 }

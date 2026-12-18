@@ -3,8 +3,8 @@ package org.twins.core.domain.search;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.cambium.common.date.DataTimeRange;
 import org.twins.core.dao.domain.DomainBusinessAccountUserEntity;
-import org.twins.core.domain.DataTimeRange;
 
 import java.util.Set;
 import java.util.UUID;

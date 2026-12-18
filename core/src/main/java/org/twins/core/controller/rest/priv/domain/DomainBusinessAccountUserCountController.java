@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.pagination.SimplePagination;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -18,17 +17,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
-import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dto.rest.domain.DomainBusinessAccountUserCountRqDTOv1;
 import org.twins.core.dto.rest.domain.DomainBusinessAccountUserCountRsDTOv1;
-import org.twins.core.mappers.rest.domain.DomainBusinessAccountUserCountRestDTOMapper;
 import org.twins.core.mappers.rest.domain.DomainBusinessAccountUserSearchDTOReverseMapper;
-import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.pagination.PaginationMapper;
-import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.domain.DomainBusinessAccountUserSearchService;
 import org.twins.core.service.permission.Permissions;
 
@@ -40,31 +33,20 @@ import org.twins.core.service.permission.Permissions;
 public class DomainBusinessAccountUserCountController extends ApiController {
     private final DomainBusinessAccountUserSearchService domainBusinessAccountUserSearchService;
     private final DomainBusinessAccountUserSearchDTOReverseMapper domainBusinessAccountUserSearchDTOReverseMapper;
-    private final DomainBusinessAccountUserCountRestDTOMapper domainBusinessAccountUserCountRestDTOMapper;
-    private final PaginationMapper paginationMapper;
-    private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "domainBusinessAccountUserCountV1", summary = "Return count of domain business account users grouped by specified fields")
+    @Operation(operationId = "domainBusinessAccountUserCountV1", summary = "Total domain business account users count by search")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", content = {
+            @ApiResponse(responseCode = "200", description = "Domain business account users count", content = {
                     @Content(mediaType = "application/json", schema =
                     @Schema(implementation = DomainBusinessAccountUserCountRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PostMapping(value = "/private/domain/business_account_user/count/v1")
     public ResponseEntity<?> domainBusinessAccountUserCountV1(
-            @MapperContextBinding(roots = DomainBusinessAccountUserCountRestDTOMapper.class, response = DomainBusinessAccountUserCountRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid DomainBusinessAccountUserCountRqDTOv1 request) {
         DomainBusinessAccountUserCountRsDTOv1 rs = new DomainBusinessAccountUserCountRsDTOv1();
         try {
-            var results =
-                    domainBusinessAccountUserSearchService.countByGroupFields(domainBusinessAccountUserSearchDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), pagination);
-            rs
-                    .setCounts(domainBusinessAccountUserCountRestDTOMapper.convertCollection(results.getList(), mapperContext))
-                    .setPagination(paginationMapper.convert(results))
-                    .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
+            rs.setCount(domainBusinessAccountUserSearchService.count(domainBusinessAccountUserSearchDTOReverseMapper.convert(request.getSearch())));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

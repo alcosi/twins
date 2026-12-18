@@ -100,7 +100,7 @@ class TwinClassServiceDuplicateTest extends BaseUnitTest {
             UUID markerDataListId = UUID.randomUUID();
             UUID tagDataListId = UUID.randomUUID();
             UUID pageFaceId = UUID.randomUUID();
-            UUID breadCrumbsFaceId = UUID.randomUUID();
+            UUID navbarFaceId = UUID.randomUUID();
             UUID generalAttRestrictId = UUID.randomUUID();
             UUID commentAttRestrictId = UUID.randomUUID();
             UUID extendsTwinClassId = UUID.randomUUID();
@@ -132,7 +132,7 @@ class TwinClassServiceDuplicateTest extends BaseUnitTest {
                     .setHeadHunterFeaturerId(1701)
                     .setHeadHunterParams(headHunterParams)
                     .setPageFaceId(pageFaceId)
-                    .setBreadCrumbsFaceId(breadCrumbsFaceId)
+                    .setNavbarFaceId(navbarFaceId)
                     .setGeneralAttachmentRestrictionId(generalAttRestrictId)
                     .setCommentAttachmentRestrictionId(commentAttRestrictId)
                     .setExternalId("ext-cls-1")
@@ -170,7 +170,7 @@ class TwinClassServiceDuplicateTest extends BaseUnitTest {
             assertEquals(Integer.valueOf(1701), saved.getHeadHunterFeaturerId());
             assertEquals(headHunterParams, saved.getHeadHunterParams());
             assertEquals(pageFaceId, saved.getPageFaceId());
-            assertEquals(breadCrumbsFaceId, saved.getBreadCrumbsFaceId());
+            assertEquals(navbarFaceId, saved.getNavbarFaceId());
             assertEquals(generalAttRestrictId, saved.getGeneralAttachmentRestrictionId());
             assertEquals(commentAttRestrictId, saved.getCommentAttachmentRestrictionId());
             assertEquals("ext-cls-1", saved.getExternalId());

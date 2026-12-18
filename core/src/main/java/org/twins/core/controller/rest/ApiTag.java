@@ -25,6 +25,7 @@ public class ApiTag {
     public static final String SYSTEM = "system";
     public static final String FACTORY = "factory";
     public static final String RESOURCE = "resource";
+    public static final String STORAGE = "storage";
     public static final String TIER = "tier";
     public static final String I18N = "i18n";
     public static final String AUTH = "auth";
@@ -37,4 +38,5 @@ public class ApiTag {
     public static final String TRIGGER = "trigger";
     public static final String ACTION_RESTRICTION = "actionRestriction";
     public static final String TWIN_POINTER = "twinPointer";
+    public static final String WORKLOG = "worklog";
 }

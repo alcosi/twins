@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.pagination.SimplePagination;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -18,17 +17,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
-import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dto.rest.datalist.DataListSubsetCountRqDTOv1;
 import org.twins.core.dto.rest.datalist.DataListSubsetCountRsDTOv1;
-import org.twins.core.mappers.rest.datalist.DataListSubsetCountRestDTOMapper;
 import org.twins.core.mappers.rest.datalist.DataListSubsetSearchDTOReverseMapper;
-import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.pagination.PaginationMapper;
-import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.datalist.DataListSubsetSearchService;
 import org.twins.core.service.permission.Permissions;
 
@@ -40,30 +33,20 @@ import org.twins.core.service.permission.Permissions;
 public class DataListSubsetCountController extends ApiController {
     private final DataListSubsetSearchService dataListSubsetSearchService;
     private final DataListSubsetSearchDTOReverseMapper dataListSubsetSearchDTOReverseMapper;
-    private final DataListSubsetCountRestDTOMapper dataListSubsetCountRestDTOMapper;
-    private final PaginationMapper paginationMapper;
-    private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "dataListSubsetCountV1", summary = "Return count of data list subsets grouped by specified fields")
+    @Operation(operationId = "dataListSubsetCountV1", summary = "Total data list subsets count by search")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", content = {
+            @ApiResponse(responseCode = "200", description = "Data list subsets count", content = {
                     @Content(mediaType = "application/json", schema =
                     @Schema(implementation = DataListSubsetCountRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PostMapping(value = "/private/data_list_subset/count/v1")
     public ResponseEntity<?> dataListSubsetCountV1(
-            @MapperContextBinding(roots = DataListSubsetCountRestDTOMapper.class, response = DataListSubsetCountRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid DataListSubsetCountRqDTOv1 request) {
         DataListSubsetCountRsDTOv1 rs = new DataListSubsetCountRsDTOv1();
         try {
-            var results = dataListSubsetSearchService
-                    .countByGroupFields(dataListSubsetSearchDTOReverseMapper.convert(request.getSearch(), mapperContext), request.getGroupFields(), pagination);
-            rs
-                    .setCounts(dataListSubsetCountRestDTOMapper.convertCollection(results.getList(), mapperContext))
-                    .setPagination(paginationMapper.convert(results))
-                    .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
+            rs.setCount(dataListSubsetSearchService.count(dataListSubsetSearchDTOReverseMapper.convert(request.getSearch())));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

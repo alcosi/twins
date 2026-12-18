@@ -188,6 +188,16 @@ public class TwinAttachmentEntity implements PublicCloneable<TwinAttachmentEntit
     @EqualsAndHashCode.Exclude
     private boolean fileChanged = false;
 
+    /**
+     * Marks attachments produced by system writes (factory fillers) as opposed to client-payload
+     * ones. Mirrors FieldValue.systemInitialized: the field editability gate skips them - the
+     * operation (transition/factory) was already permission-checked as a whole (see 10902).
+     */
+    @Transient
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private boolean systemInitialized = false;
+
     @Transient
     @EqualsAndHashCode.Exclude
     private Kit<TwinAttachmentModificationEntity, String> modifications;
@@ -217,6 +227,7 @@ public class TwinAttachmentEntity implements PublicCloneable<TwinAttachmentEntit
                 .setTwinflowTransitionId(twinflowTransitionId)
                 .setViewPermission(viewPermission)
                 .setViewPermissionId(viewPermissionId)
+                .setSystemInitialized(systemInitialized)
                 .setSize(size)
                 .setOrder(order);
     }

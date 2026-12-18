@@ -23,7 +23,7 @@ public enum TwinClassSortField {
     viewPermissionName,
     assigneeRequired,
     hasDynamicMarkers,
-    breadCrumbsFaceName,
+    navbarFaceName,
     pageFaceName,
     createdByUserName
 }

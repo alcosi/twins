@@ -32,7 +32,6 @@ import org.twins.core.dao.validator.TwinClassFieldActionValidatorRuleEntity;
 import org.twins.core.dao.validator.TwinClassFieldValidatorEntity;
 import org.twins.core.dao.validator.TwinClassFieldValidatorRepository;
 import org.twins.core.domain.ApiUser;
-import org.twins.core.domain.search.TwinSort;
 import org.twins.core.domain.twinclass.TwinClassFieldSave;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.i18n.I18nType;
@@ -194,22 +193,6 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
         }
     }
 
-    public void loadTwinClassFieldsForTwinSorts(Collection<TwinSort> twinSorts) {
-        if (twinSorts == null || twinSorts.isEmpty()) return;
-
-        Set<UUID> fieldIdsToLoad = new HashSet<>();
-        for (TwinSort twinSort : twinSorts)
-            if (twinSort.getTwinClassField() == null && twinSort.getTwinClassFieldId() != null)
-                fieldIdsToLoad.add(twinSort.getTwinClassFieldId());
-
-        if (fieldIdsToLoad.isEmpty()) return;
-
-        Kit<TwinClassFieldEntity, UUID> loadedFields = new Kit<>(twinClassFieldRepository.findByIdIn(new ArrayList<>(fieldIdsToLoad)), TwinClassFieldEntity::getId);
-        for (TwinSort twinSort : twinSorts)
-            if (twinSort.getTwinClassField() == null)
-                twinSort.setTwinClassField(loadedFields.get(twinSort.getTwinClassFieldId()));
-    }
-
     public void loadRecomputeOnField(Collection<TwinClassFieldEntity> fields) {
         loadKit(
                 fields,
@@ -258,6 +241,15 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
      */
     public Class<? extends FieldValue> fieldValueType(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
         return fieldTyper(twinClassFieldEntity).getValueType(twinClassFieldEntity);
+    }
+
+    /**
+     * Entity class the field's count-group values refer to — see {@link TwinFieldStorage#getReferencedEntityType()}.
+     * The referenced entity class for reference storages (data list option / user / linked twin),
+     * {@code null} when group values do not identify any entity.
+     */
+    public Class<?> fieldReferencedEntityType(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {
+        return fieldTyper(twinClassFieldEntity).getStorage(twinClassFieldEntity).getReferencedEntityType();
     }
 
     /**
@@ -730,6 +722,16 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
     public boolean notSerializable(TwinClassFieldEntity twinClassField) throws ServiceException {
         var fieldTyper = featurerService.getFeaturer(twinClassField.getFieldTyperFeaturerId(), FieldTyper.class);
         return !fieldTyper.canSerialize(twinClassField);
+    }
+
+    /**
+     * Read-only fields are immutable through any api. Unlike {@link #notSerializable}, this is
+     * about editability, not serialization: a non-serializable field may still be editable
+     * through a side channel (e.g. invisible attachment fields via the attachment api).
+     */
+    public boolean isImmutable(TwinClassFieldEntity twinClassField) throws ServiceException {
+        var fieldTyper = featurerService.getFeaturer(twinClassField.getFieldTyperFeaturerId(), FieldTyper.class);
+        return fieldTyper.isImmutable(twinClassField);
     }
 
     public String getDateFieldPattern(TwinClassFieldEntity twinClassField) throws ServiceException {

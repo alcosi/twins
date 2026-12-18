@@ -111,8 +111,10 @@ class TwinActionServiceLoadActionsCollectionTest extends BaseUnitTest {
 
             twinActionService.loadActions(List.of(twin1, twin2));
 
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twin1.getActions().size());
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twin2.getActions().size());
+            Set<TwinAction> expected = EnumSet.allOf(TwinAction.class);
+            expected.removeIf(action -> !action.isDefaultAllow()); // deny-by-default actions are not granted without config
+            assertEquals(expected, twin1.getActions());
+            assertEquals(expected, twin2.getActions());
         }
 
         @Test
@@ -126,9 +128,11 @@ class TwinActionServiceLoadActionsCollectionTest extends BaseUnitTest {
 
             twinActionService.loadActions(List.of(twin1, twin2, twin3));
 
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twin1.getActions().size());
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twin2.getActions().size());
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twin3.getActions().size());
+            Set<TwinAction> expected = EnumSet.allOf(TwinAction.class);
+            expected.removeIf(action -> !action.isDefaultAllow());
+            assertEquals(expected, twin1.getActions());
+            assertEquals(expected, twin2.getActions());
+            assertEquals(expected, twin3.getActions());
         }
     }
 
@@ -250,8 +254,10 @@ class TwinActionServiceLoadActionsCollectionTest extends BaseUnitTest {
 
             twinActionService.loadActions(List.of(twin1, twin2));
 
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twin1.getActions().size());
-            assertEquals(EnumSet.allOf(TwinAction.class).size(), twin2.getActions().size());
+            Set<TwinAction> expected = EnumSet.allOf(TwinAction.class);
+            expected.removeIf(action -> !action.isDefaultAllow());
+            assertEquals(expected, twin1.getActions());
+            assertEquals(expected, twin2.getActions());
         }
     }
 }

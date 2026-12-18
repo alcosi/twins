@@ -19,61 +19,61 @@ public class DataListOptionSearch extends EntitySearch<DataListOptionEntity> imp
     @SearchFilter
     private Set<UUID> idList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> idExcludeList;
 
     @SearchFilter
     private Set<UUID> dataListIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> dataListIdExcludeList;
 
     @SearchFilter
     private Set<String> dataListKeyList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> dataListKeyExcludeList;
 
     @SearchFilter
     private Set<String> optionLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> optionNotLikeList;
 
     @SearchFilter
     private Set<String> optionI18nLikeList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> optionI18nNotLikeList;
 
     @SearchFilter
     private Set<String> externalIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> externalIdExcludeList;
 
     @SearchFilter
     private Set<UUID> businessAccountIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> businessAccountIdExcludeList;
 
     @SearchFilter
     private Set<UUID> dataListSubsetIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<UUID> dataListSubsetIdExcludeList;
 
     @SearchFilter
     private Set<String> dataListSubsetKeyList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<String> dataListSubsetKeyExcludeList;
 
     @SearchFilter
     private Set<DataListStatus> statusIdList;
 
-    @SearchFilter
+    @SearchFilter(exclude = true)
     private Set<DataListStatus> statusIdExcludeList;
 
     @SearchFilter

@@ -40,12 +40,11 @@ public class TwinSorterDataListField extends TwinSorter {
                 Join<TwinEntity, TwinFieldDataListEntity> tfJoin = TwinSpecification.getOrCreateFieldJoin(root, cb, fieldId, TwinEntity.Fields.fieldsListSpecOnly);
                 // Join to data_list_option to get order field
                 Join<TwinFieldDataListEntity, DataListOptionEntity> dloJoin = tfJoin.join(TwinFieldDataListEntity.Fields.dataListOption, JoinType.LEFT);
-                // Get order field for sorting
+                // Get order field for sorting (missing option / null order placed per the
+                // sorter's NullsLast param — null order co-occurs with null dataListOptionId)
                 Expression<Short> orderValue = dloJoin.get(DataListOptionEntity.Fields.order);
-                // Handle NULL position
-                addNullsPositionOrder(orders, cb, tfJoin, TwinFieldDataListEntity.Fields.dataListOptionId, properties);
                 // Sort by order value and combine with existing orders
-                addValueAndCombineOrders(orders, cb, query, orderValue, direction);
+                addValueAndCombineOrders(orders, cb, query, orderValue, direction, nullsLast.extract(properties));
             }
             return basePredicate;
         };

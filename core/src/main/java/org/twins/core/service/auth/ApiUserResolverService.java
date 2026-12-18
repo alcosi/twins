@@ -18,6 +18,7 @@ import org.twins.core.dao.domain.*;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.dao.user.UserRepository;
 import org.twins.core.domain.apiuser.*;
+import org.twins.core.domain.apiuser.TimeZoneResolverHeader;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.HttpRequestService;
@@ -57,6 +58,8 @@ public class ApiUserResolverService {
     final LocaleResolverHeader localeResolverHeader;
     @Getter
     final MainResolverAuthToken mainResolverAuthToken;
+    @Getter
+    final TimeZoneResolverHeader timeZoneResolverHeader;
 
     public DomainEntity findDomain(UUID domainId) throws ServiceException {
         return entitySmartService.findById(domainId, domainRepository, EntitySmartService.FindMode.ifEmptyThrows);

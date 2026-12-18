@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.pagination.SimplePagination;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -18,17 +17,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
-import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dto.rest.link.LinkCountRqDTOv1;
 import org.twins.core.dto.rest.link.LinkCountRsDTOv1;
-import org.twins.core.mappers.rest.link.LinkCountRestDTOMapper;
 import org.twins.core.mappers.rest.link.LinkSearchDTOReverseMapper;
-import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.pagination.PaginationMapper;
-import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.link.LinkSearchService;
 import org.twins.core.service.permission.Permissions;
 
@@ -40,31 +33,20 @@ import org.twins.core.service.permission.Permissions;
 public class LinkCountController extends ApiController {
     private final LinkSearchService linkSearchService;
     private final LinkSearchDTOReverseMapper linkSearchDTOReverseMapper;
-    private final LinkCountRestDTOMapper linkCountRestDTOMapper;
-    private final PaginationMapper paginationMapper;
-    private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "linkCountV1", summary = "Return count of links grouped by specified fields")
+    @Operation(operationId = "linkCountV1", summary = "Total links count by search")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", content = {
+            @ApiResponse(responseCode = "200", description = "Links count", content = {
                     @Content(mediaType = "application/json", schema =
                     @Schema(implementation = LinkCountRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @PostMapping(value = "/private/link/count/v1")
     public ResponseEntity<?> linkCountV1(
-            @MapperContextBinding(roots = LinkCountRestDTOMapper.class, response = LinkCountRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams SimplePagination pagination,
             @RequestBody @Valid LinkCountRqDTOv1 request) {
         LinkCountRsDTOv1 rs = new LinkCountRsDTOv1();
         try {
-            var results =
-                    linkSearchService.countByGroupFields(linkSearchDTOReverseMapper
-                            .convert(request.getSearch(), mapperContext), request.getGroupFields(), pagination);
-            rs
-                    .setCounts(linkCountRestDTOMapper.convertCollection(results.getList(), mapperContext))
-                    .setPagination(paginationMapper.convert(results))
-                    .setRelatedObjects(relatedObjectsRestDTOMapper.convert(mapperContext));
+            rs.setCount(linkSearchService.count(linkSearchDTOReverseMapper.convert(request.getSearch())));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
         } catch (Exception e) {

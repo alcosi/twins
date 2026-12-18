@@ -40,7 +40,6 @@ import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.util.*;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 import static org.cambium.common.util.InformationVolumeUtils.convertToGb;
@@ -121,42 +120,96 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         return allEntities;
     }
 
-    public AttachmentCUDValidateResult validateAttachments(UUID twinId, UUID twinClassId, EntityCUD<TwinAttachmentEntity> cud) throws ServiceException {
+    /**
+     * Validate attachment CUD for an existing twin. Besides restrictions, enforces
+     * field editability for field-scoped attachments.
+     */
+    public AttachmentCUDValidateResult validateAttachments(UUID twinId, EntityCUD<TwinAttachmentEntity> cud) throws ServiceException {
         AttachmentCUDValidateResult result = new AttachmentCUDValidateResult();
 
         AttachmentQuotas tierQuotas = domainService.getTierQuotas();
         validateTierQuotas(twinId, tierQuotas, cud, result);
 
-        TwinEntity twin = null;
-        TwinClassEntity twinClass;
-        if (twinId != null) {
-            twin = twinService.findEntitySafe(twinId);
-            twinClass = twin.getTwinClass();
-            twinService.loadAttachmentsCount(twin);
-            if (CollectionUtils.isNotEmpty(cud.getCreateList())) {
-                twinActionService.checkAllowed(twin, TwinAction.ATTACHMENT_ADD);
-            }
-        } else {
-            twinClass = twinClassService.findEntitySafe(twinClassId);
-            //todo check permission for class
+        TwinEntity twin = twinService.findEntitySafe(twinId);
+        twinService.loadAttachmentsCount(twin);
+        if (CollectionUtils.isNotEmpty(cud.getCreateList())) {
+            twinActionService.checkAllowed(twin, TwinAction.ATTACHMENT_ADD);
         }
+
         EntityCUD<TwinAttachmentEntity> generalCud = new EntityCUD<>();
         EntityCUD<TwinAttachmentEntity> commentCud = new EntityCUD<>();
         Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap = new HashMap<>();
+        bridgeUpdateListFieldIds(cud);
+        splitAttachmentsByType(cud, generalCud, commentCud, fieldCudMap);
 
+        TwinClassEntity twinClass = twin.getTwinClass();
+        if (!generalCud.isEmpty()) {
+            validateGeneralAttachments(twinClass, twin.getTwinAttachmentsCount().getDirect(), generalCud, result);
+        }
+        if (!commentCud.isEmpty()) {
+            validateCommentAttachments(twinClass, twin.getTwinAttachmentsCount().getFromComments(), commentCud, result);
+        }
+        if (!fieldCudMap.isEmpty()) {
+            validateFieldAttachmentsBatch(attachmentService.countByTwinAndFields(twin, fieldCudMap.keySet()), fieldCudMap, result);
+        }
+        // the editability gate goes last: restriction problems are accumulated into result,
+        // while the gate throws on first denial
+        attachmentService.checkFieldsEditable(twin, fieldCudMap);
+        return result;
+    }
+
+    /**
+     * AttachmentUpdateDTOv1 does not carry twinClassFieldId, so update-list items arrive without it
+     * and would be misclassified as general attachments (skipping field restrictions and the field
+     * editability gate). Bridge it from the db entities. Missing entities are skipped -
+     * validateTierQuotas already reported them.
+     */
+    private void bridgeUpdateListFieldIds(EntityCUD<TwinAttachmentEntity> cud) throws ServiceException {
+        List<TwinAttachmentEntity> updates = cud.getUpdateListSafe();
+        if (updates.isEmpty()) {
+            return;
+        }
+        attachmentService.loadDBEntity(cud);
+        Kit<TwinAttachmentEntity, UUID> existingEntities = new Kit<>(cud.getDbEntityListSafe(), TwinAttachmentEntity::getId);
+        for (TwinAttachmentEntity update : updates) {
+            TwinAttachmentEntity existingEntity = existingEntities.get(update.getId());
+            if (existingEntity != null) {
+                update.setTwinClassFieldId(existingEntity.getTwinClassFieldId());
+            }
+        }
+    }
+
+    /**
+     * Validate attachment CUD for a twin that does not exist yet (create flow).
+     * Field editability is not checked — there is no twin to evaluate field rules against.
+     */
+    public AttachmentCUDValidateResult validateAttachmentsForClass(UUID twinClassId, EntityCUD<TwinAttachmentEntity> cud) throws ServiceException {
+        AttachmentCUDValidateResult result = new AttachmentCUDValidateResult();
+
+        AttachmentQuotas tierQuotas = domainService.getTierQuotas();
+        validateTierQuotas(null, tierQuotas, cud, result);
+
+        TwinClassEntity twinClass = twinClassService.findEntitySafe(twinClassId);
+        //todo check permission for class
+
+        EntityCUD<TwinAttachmentEntity> generalCud = new EntityCUD<>();
+        EntityCUD<TwinAttachmentEntity> commentCud = new EntityCUD<>();
+        Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap = new HashMap<>();
         splitAttachmentsByType(cud, generalCud, commentCud, fieldCudMap);
 
         if (!generalCud.isEmpty()) {
-            validateGeneralAttachments(twin, twinClass, generalCud, result);
+            validateGeneralAttachments(twinClass, 0, generalCud, result);
         }
         if (!commentCud.isEmpty()) {
-            validateCommentAttachments(twin, twinClass, commentCud, result);
+            validateCommentAttachments(twinClass, 0, commentCud, result);
         }
         if (!fieldCudMap.isEmpty()) {
-            validateFieldAttachmentsBatch(twin, fieldCudMap, result);
+            validateFieldAttachmentsBatch(Collections.emptyMap(), fieldCudMap, result);
         }
         return result;
     }
+
+
 
     public Map<UUID, TwinAttachmentRestrictionEntity> getRestrictionsFromFieldTyper(Set<UUID> fieldIds) throws ServiceException {
         Map<UUID, UUID> fieldToRestrictionMap = getRestrictionIdsFromFieldTyper(fieldIds);
@@ -237,8 +290,10 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         if (CollectionUtils.isEmpty(updates) && CollectionUtils.isEmpty(creates))
             return;
 
-        List<UUID> updateIds = updates.stream().map(TwinAttachmentEntity::getId).collect(Collectors.toList());
-        Kit<TwinAttachmentEntity, UUID> existingEntities = attachmentService.findEntitiesSafe(updateIds);
+        // dbEntityList is the CUD-level cache: this method and classification bridges read db
+        // state from it instead of issuing their own findEntitiesSafe
+        attachmentService.loadDBEntity(cud);
+        Kit<TwinAttachmentEntity, UUID> existingEntities = new Kit<>(cud.getDbEntityListSafe(), TwinAttachmentEntity::getId);
 
         for (TwinAttachmentEntity update : updates) {
             TwinAttachmentEntity existingEntity = existingEntities.get(update.getId());
@@ -311,31 +366,25 @@ public class AttachmentRestrictionService extends EntitySecureFindServiceImpl<Tw
         }
     }
 
-    private void validateGeneralAttachments(TwinEntity twin, TwinClassEntity twinClass, EntityCUD<TwinAttachmentEntity> cud, AttachmentCUDValidateResult result) throws ServiceException {
+    private void validateGeneralAttachments(TwinClassEntity twinClass, int currentCount, EntityCUD<TwinAttachmentEntity> cud, AttachmentCUDValidateResult result) throws ServiceException {
         if (twinClass.getGeneralAttachmentRestrictionId() == null)
             return;
 
         TwinAttachmentRestrictionEntity generalRestriction = findEntitySafe(twinClass.getGeneralAttachmentRestrictionId());
-        int currentCount = twin == null ? 0 : twin.getTwinAttachmentsCount().getDirect();
         validateAttachmentRestrictions(currentCount, generalRestriction, cud, result);
     }
 
-    private void validateCommentAttachments(TwinEntity twin, TwinClassEntity twinClass, EntityCUD<TwinAttachmentEntity> cud, AttachmentCUDValidateResult result) throws ServiceException {
+    private void validateCommentAttachments(TwinClassEntity twinClass, int currentCount, EntityCUD<TwinAttachmentEntity> cud, AttachmentCUDValidateResult result) throws ServiceException {
         if (twinClass.getCommentAttachmentRestrictionId() == null)
             return;
 
         TwinAttachmentRestrictionEntity commentRestriction = findEntitySafe(twinClass.getCommentAttachmentRestrictionId());
-        int currentCount = twin == null ? 0 : twin.getTwinAttachmentsCount().getFromComments();
         validateAttachmentRestrictions(currentCount, commentRestriction, cud, result);
     }
 
-    private void validateFieldAttachmentsBatch(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap, AttachmentCUDValidateResult result) throws ServiceException {
+    private void validateFieldAttachmentsBatch(Map<UUID, Integer> currentCounts, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap, AttachmentCUDValidateResult result) throws ServiceException {
         Set<UUID> fieldIds = fieldCudMap.keySet();
-        if (fieldIds.isEmpty())
-            return;
-
         Kit<TwinClassFieldEntity, UUID> fieldsKit = twinClassFieldService.findEntitiesSafe(fieldIds);
-        Map<UUID, Integer> currentCounts = attachmentService.countByTwinAndFields(twin, fieldIds);
 
         Map<UUID, UUID> fieldToRestrictionMap = new HashMap<>();
         Set<UUID> restrictionIds = new HashSet<>();

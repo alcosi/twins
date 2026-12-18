@@ -4,19 +4,22 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.enums.consts.SystemIds;
+import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.resource.ResourceService;
-import org.twins.core.service.twin.TwinSearchServiceV3;
+import org.twins.core.service.twin.TwinSearchConfigService;
+import org.twins.core.service.twin.TwinService;
+import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemRepository;
+import org.twins.face.dao.navbar.nb001.FaceNB001Repository;
 
 import java.util.*;
 import java.util.function.Function;
@@ -25,13 +28,16 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB001MenuItemEntity> {
+public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001MenuItemEntity> {
     private final FaceNB001MenuItemRepository repository;
+    private final FaceNB001Repository faceNB001Repository;
     private final FaceService faceService;
     private final I18nService i18nService;
     private final PermissionService permissionService;
     private final ResourceService resourceService;
-    private final TwinSearchServiceV3 twinSearchServiceV3;
+    private final TwinSearchConfigService twinSearchConfigService;
+    @Lazy
+    private final TwinService twinService;
 
     @Override
     public CrudRepository<FaceNB001MenuItemEntity, UUID> entityRepository() {
@@ -40,7 +46,16 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
     @Override
     public Function<FaceNB001MenuItemEntity, UUID> entityGetIdFunction() {
-        return FaceNB001MenuItemEntity::getFaceId;
+        return FaceNB001MenuItemEntity::getId;
+    }
+
+    /**
+     * All menu items of the given navbar variant row (face_nb001.id), ordered - the variant
+     * semantics of {@link org.twins.core.service.face.FaceVariantsService} for this nested config.
+     */
+    @Override
+    public List<FaceNB001MenuItemEntity> getVariants(UUID of) {
+        return repository.findByFaceNB001IdOrderByOrderAsc(of);
     }
 
     @Override
@@ -50,48 +65,47 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
     @Override
     public boolean validateEntity(FaceNB001MenuItemEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
-        if (entity.getFaceId() == null)
-            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceId");
-        if (entity.getKey() == null)
-            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty key");
+        if (entity.getFaceNB001Id() == null)
+            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceNB001Id");
         if (entity.getLabelI18nId() == null)
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty labelI18nId");
 
         switch (entityValidateMode) {
             case beforeSave:
-                faceService.findEntitySafe(entity.getFaceId());
+                // the item belongs to a concrete navbar variant row; the face check goes through it
+                FaceNB001Entity ownerVariant = faceNB001Repository.findById(entity.getFaceNB001Id()).orElse(null);
+                if (ownerVariant == null)
+                    return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " owner faceNB001[" + entity.getFaceNB001Id() + "] not found");
+                faceService.findEntitySafe(ownerVariant.getFaceId());
                 i18nService.findEntitySafe(entity.getLabelI18nId());
                 if (entity.getDescriptionI18nId() != null)
                     i18nService.findEntitySafe(entity.getDescriptionI18nId());
-                if (entity.getTargetPageFaceId() != null && (entity.getTargetPageFace() == null || !entity.getTargetPageFace().getId().equals(entity.getTargetPageFaceId())))
-                    entity.setTargetPageFace(faceService.findEntitySafe(entity.getTargetPageFaceId()));
                 if (entity.getPermissionId() != null && (entity.getPermission() == null || !entity.getPermission().getId().equals(entity.getPermissionId())))
                     entity.setPermission(permissionService.findEntitySafe(entity.getPermissionId()));
                 if (entity.getCounterTwinSearchId() != null && !SystemIds.TwinSearch.UNLIMITED.equals(entity.getCounterTwinSearchId()))
-                    twinSearchServiceV3.findEntitySafe(entity.getCounterTwinSearchId());
+                    twinSearchConfigService.findEntitySafe(entity.getCounterTwinSearchId());
         }
         return true;
     }
 
-    public void loadChilds(FaceNB001MenuItemEntity src) {
-        loadChilds(Collections.singletonList(src));
-    }
-
-    public List<FaceNB001MenuItemEntity> sorted(Iterable<FaceNB001MenuItemEntity> items) {
-        List<FaceNB001MenuItemEntity> list = new ArrayList<>();
-        items.forEach(list::add);
-        list.sort(Comparator
-                .comparing(FaceNB001MenuItemEntity::getOrder, Comparator.nullsLast(Integer::compareTo))
-                .thenComparing(FaceNB001MenuItemEntity::getKey, Comparator.nullsLast(String::compareTo)));
+    /** Menu items are ordered by {@code order}; nulls sort last. */
+    @Override
+    public List<FaceNB001MenuItemEntity> sort(Collection<FaceNB001MenuItemEntity> items) {
+        List<FaceNB001MenuItemEntity> list = new ArrayList<>(items);
+        list.sort(Comparator.comparing(FaceNB001MenuItemEntity::getOrder, Comparator.nullsLast(Integer::compareTo)));
         return list;
     }
 
-    public void loadChilds(Collection<FaceNB001MenuItemEntity> srcList) {
+    public void loadChildren(FaceNB001MenuItemEntity src) {
+        loadChildren(Collections.singletonList(src));
+    }
+
+    public void loadChildren(Collection<FaceNB001MenuItemEntity> srcList) {
         loadKit(srcList,
                 FaceNB001MenuItemEntity::getId,
-                FaceNB001MenuItemEntity::getChilds,
-                FaceNB001MenuItemEntity::setChilds,
-                repository::findByParentFaceMenuItemIdInOrderByOrderAscKeyAsc,
+                FaceNB001MenuItemEntity::getChildren,
+                FaceNB001MenuItemEntity::setChildren,
+                repository::findByParentFaceMenuItemIdInOrderByOrderAsc,
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getParentFaceMenuItemId,
                 FaceNB001MenuItemEntity::setParentFaceMenuItem);
@@ -108,17 +122,6 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
                 FaceNB001MenuItemEntity::setIconResource);
     }
 
-    public void loadTargetPageFaces(FaceNB001MenuItemEntity src) throws ServiceException {
-        loadTargetPageFaces(Collections.singletonList(src));
-    }
-
-    public void loadTargetPageFaces(Collection<FaceNB001MenuItemEntity> srcList) throws ServiceException {
-        faceService.load(srcList,
-                FaceNB001MenuItemEntity::getTargetPageFaceId,
-                FaceNB001MenuItemEntity::getTargetPageFace,
-                FaceNB001MenuItemEntity::setTargetPageFace);
-    }
-
     public void loadPermissions(FaceNB001MenuItemEntity src) throws ServiceException {
         loadPermissions(Collections.singletonList(src));
     }
@@ -130,6 +133,17 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
                 FaceNB001MenuItemEntity::setPermission);
     }
 
+    public void loadTargetTwins(FaceNB001MenuItemEntity src) throws ServiceException {
+        loadTargetTwins(Collections.singletonList(src));
+    }
+
+    public void loadTargetTwins(Collection<FaceNB001MenuItemEntity> srcList) throws ServiceException {
+        twinService.load(srcList,
+                FaceNB001MenuItemEntity::getTargetTwinId,
+                FaceNB001MenuItemEntity::getTargetTwin,
+                FaceNB001MenuItemEntity::setTargetTwin);
+    }
+
     public void loadCounters(FaceNB001MenuItemEntity src) {
         loadCounters(Collections.singletonList(src));
     }
@@ -138,7 +152,8 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
      * Fills the transient counter badge for every item with counterTwinSearchId set. Each distinct
      * search is counted once through the configured pipeline (the header is resolved inside);
      * items without a configured search keep counter null. A failing search degrades to a null
-     * counter (logged) instead of failing the whole navbar request.
+     * counter (logged) instead of failing the whole navbar request. Items with counterAggregate
+     * are resolved separately by {@link #aggregateCounter}, after children counters are filled.
      */
     public void loadCounters(Collection<FaceNB001MenuItemEntity> srcList) {
         Map<UUID, Long> counts = new HashMap<>();
@@ -156,11 +171,36 @@ public class FaceNB001MenuItemService extends EntitySecureFindServiceImpl<FaceNB
 
     private Long countSafely(UUID searchId) {
         try {
-            return twinSearchServiceV3.countConfigured(searchId, null, null);
+            return twinSearchConfigService.countConfigured(searchId, null, null);
         } catch (Exception e) {
             log.warn("Counter badge failed for twin search {}: {}", searchId, e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Computes the counter badge as the sum of direct children counters, for items with
+     * counterAggregate enabled and no own counterTwinSearchId (an own search always wins).
+     * Must be called after children counters are already filled (i.e. after the childs
+     * collection was processed by the mapper), so no extra DB queries are needed here.
+     * The badge stays null when no child produced a counter.
+     */
+    public void aggregateCounter(FaceNB001MenuItemEntity src) {
+        if (src.getCounter() != null
+                || src.getCounterTwinSearchId() != null
+                || !Boolean.TRUE.equals(src.getCounterAggregate())
+                || src.getChildren() == null)
+            return;
+        long sum = 0;
+        boolean any = false;
+        for (FaceNB001MenuItemEntity child : src.getChildren()) {
+            if (child.getCounter() != null) {
+                sum += child.getCounter();
+                any = true;
+            }
+        }
+        if (any)
+            src.setCounter(sum);
     }
 
 }

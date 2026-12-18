@@ -13,10 +13,12 @@ import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.domain.search.ConcatenatedPageWindow;
 import org.twins.core.domain.search.ConcatenatedPageWindow.Slice;
+import org.twins.core.domain.search.TwinSort;
+import org.twins.core.enums.SortDirection;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.params.FeaturerParamUUIDListTwinsTwinSearchId;
-import org.twins.core.service.twin.TwinSearchService;
+import org.twins.core.service.twin.TwinSearchConfigService;
 
 import java.util.*;
 
@@ -42,16 +44,16 @@ public class TwinSearchExecutorConcat extends TwinSearchExecutor {
     public static final FeaturerParamUUIDListTwinsTwinSearchId childTwinSearchIds = new FeaturerParamUUIDListTwinsTwinSearchId("childTwinSearchIds");
 
     @Lazy
-    private final TwinSearchService twinSearchService;
+    private final TwinSearchConfigService twinSearchConfigService;
 
     @Override
-    protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, SimplePagination pagination) throws ServiceException {
+    protected PaginationResult<TwinEntity> doExecute(Properties properties, TwinSearchEntity search, Map<String, String> namedParams, BasicSearch narrow, Map<TwinSort, SortDirection> clientSorts, SimplePagination pagination) throws ServiceException {
         List<TwinSearchEntity> children = findChildrenTwinSearches(properties);
         long[] counts = counts(children, namedParams, narrow);
         List<TwinEntity> rows = new ArrayList<>();
         for (Slice slice : ConcatenatedPageWindow.slices(counts, pagination.getOffset(), pagination.getLimit())) {
             SimplePagination childPagination = new SimplePagination().setOffset(slice.offset()).setLimit(slice.limit());
-            rows.addAll(executeChild(children.get(slice.index()), namedParams, narrow, childPagination).getList());
+            rows.addAll(executeChild(children.get(slice.index()), namedParams, narrow, clientSorts, childPagination).getList());
         }
         PaginationResult<TwinEntity> result = new PaginationResult<TwinEntity>()
                 .setList(rows)
@@ -70,7 +72,7 @@ public class TwinSearchExecutorConcat extends TwinSearchExecutor {
         List<UUID> childrenTwinSearchIds = childTwinSearchIds.extract(properties);
         if (childrenTwinSearchIds.isEmpty())
             throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_CONFIG_INCORRECT, "concatenated search has no child searches");
-        return twinSearchService.getSearchById(childrenTwinSearchIds);
+        return twinSearchConfigService.getSearchById(childrenTwinSearchIds);
     }
 
     private long[] counts(List<TwinSearchEntity> children, Map<String, String> namedParams, BasicSearch narrow) throws ServiceException {

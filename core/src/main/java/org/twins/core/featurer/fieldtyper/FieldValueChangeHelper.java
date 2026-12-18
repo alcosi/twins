@@ -3,7 +3,6 @@ package org.twins.core.featurer.fieldtyper;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.twins.core.dao.datalist.DataListOptionEntity;
-import org.twins.core.dao.twin.TwinAliasEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinStatusEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
@@ -113,42 +112,10 @@ public class FieldValueChangeHelper {
             return sameIdMultiset(user.getItems(), ((FieldValueUser) incoming).getItems(), UserEntity::getId);
         if (stored instanceof FieldValueTwinClassList twinClasses)
             return sameIdMultiset(twinClasses.getItems(), ((FieldValueTwinClassList) incoming).getItems(), TwinClassEntity::getId);
-        if (stored instanceof FieldValueAliases)
-            return sameAliasKeys((FieldValueAliases) stored, (FieldValueAliases) incoming);
         return false;
     }
 
     private static <E> boolean sameItemId(E stored, E incoming, Function<E, UUID> getId) {
         return stored != null && incoming != null && Objects.equals(getId.apply(stored), getId.apply(incoming));
-    }
-
-    /**
-     * Aliases are compared by (type, value) pairs: the client resends alias strings, not row ids.
-     */
-    private static boolean sameAliasKeys(FieldValueAliases stored, FieldValueAliases incoming) {
-        if (stored.getItems().size() != incoming.getItems().size())
-            return false;
-        Map<String, Integer> counts = new HashMap<>();
-        for (TwinAliasEntity alias : stored.getItems()) {
-            if (alias == null)
-                return false;
-            counts.merge(aliasKey(alias), 1, Integer::sum);
-        }
-        for (TwinAliasEntity alias : incoming.getItems()) {
-            if (alias == null)
-                return false;
-            Integer count = counts.get(aliasKey(alias));
-            if (count == null)
-                return false;
-            if (count == 1)
-                counts.remove(aliasKey(alias));
-            else
-                counts.put(aliasKey(alias), count - 1);
-        }
-        return counts.isEmpty();
-    }
-
-    private static String aliasKey(TwinAliasEntity alias) {
-        return alias.getAliasTypeId() + "|" + alias.getAlias();
     }
 }

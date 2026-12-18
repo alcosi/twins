@@ -25,7 +25,7 @@ public class StorageDTOv1 {
 
     @Schema(description = "storager featurer id", example = DTOExamples.FEATURER_ID)
     @RelatedObject(type = FeaturerDTOv1.class, name = "storageFeaturer")
-    public Integer storageFeaturerId;
+    public Integer storagerFeaturerId;
 
     @Schema(description = "storager params")
     public Map<String, String> storagerParams;

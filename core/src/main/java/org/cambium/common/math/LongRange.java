@@ -10,4 +10,8 @@ import lombok.experimental.FieldNameConstants;
 public class LongRange {
     private Long from;
     private Long to;
+
+    public LongRange copy() {
+        return new LongRange().setFrom(from).setTo(to);
+    }
 }

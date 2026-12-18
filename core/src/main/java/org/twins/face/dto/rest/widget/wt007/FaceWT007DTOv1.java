@@ -3,6 +3,7 @@ package org.twins.face.dto.rest.widget.wt007;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.List;
@@ -26,5 +27,6 @@ public class FaceWT007DTOv1 extends FaceWidgetDTOv1 {
     public Set<String> styleClasses;
 
     @Schema(description = "show given columns from table and filter")
+    @RenderedConfig
     public List<FaceWT007ButtonDTOv1> buttons;
 }
