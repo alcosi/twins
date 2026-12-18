@@ -128,13 +128,12 @@ public class PermissionService extends TwinsEntitySecureFindService<PermissionEn
     }
 
     @Override
-    public void beforeValidateEntities(Collection<PermissionEntity> entities, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
-        if (!EntitySmartService.EntityValidateMode.afterRead.equals(entityValidateMode))
-            return; // beforeSave resolves the group per entity in validateEntity (ownership check stays there)
+    protected void beforeReadChecks(Kit<PermissionEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        // the base class skips this hook for the none mode (unsafe path): a secure load is safe here
         // permissionGroup used to be fetched EAGER by the @ManyToOne (one JOIN for the whole list). Pre-load it
         // here in ONE bulk query for the whole batch, so validateEntity(afterRead) below does not fall back to
         // a lazy load per entity (N+1: e.g. findPermissionsForUser = 1 + P queries, twin class list = 1 + L).
-        loadPermissionGroup(entities); // base load(): no-op for a null / empty batch and for already loaded groups
+        loadPermissionGroup(entities.getCollection()); // base load(): no-op for already loaded groups
     }
 
     public UUID checkPermissionSchemaAllowed(UUID domainId, UUID businessAccountId, UUID permissionSchemaId) throws ServiceException {

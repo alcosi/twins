@@ -52,7 +52,7 @@ Notes:
 - When using `validateEntitiesAndThrow` on batches, override `validateEntities(Collection, mode)`
   to validate the whole batch at once instead of inheriting the per-item loop.
 - If `isEntityReadDenied` / `validateEntity(afterRead)` needs a `@Transient` runtime leg of the entity
-  itself, do **not** rely on the per-entity `load*` call alone — override `beforeValidateEntities`
+  itself, do **not** rely on the per-entity `load*` call alone — override `beforeReadChecks`
   to resolve it with one bulk load per batch (see Load methods below).
 
 ## What you get for free
@@ -102,10 +102,16 @@ The base class provides the machinery; the conventions doc defines the shape. Ke
   it, so the bug is data-dependent. Never call it from request-handling code. Precedents:
   `HistoryService.loadTwinUnsafe`, `HistoryNotificationTaskService.loadHistory`,
   `AttachmentDeleteTaskService.loadStorageUnsafe`.
-- `beforeValidateEntities(Collection, mode)` — batch hook called once per `findEntities` batch
-  (and per `validateEntities` call) before the per-entity checks; default no-op. Override it when
-  `isEntityReadDenied` / `validateEntity(afterRead)` needs a `@Transient` leg — one bulk load per
-  batch instead of N+1 (`PermissionService`, `SpaceRoleService`).
+- `beforeReadChecks(Kit<T, UUID>, ReadPermissionCheckMode)` — protected batch hook called once per
+  `findEntities` batch (for cached services: for the cache misses only), after the bulk fetch and
+  before the per-entity checks; default no-op (TWINS-969). Override it when `isEntityReadDenied` /
+  `validateEntity(afterRead)` needs a `@Transient` leg — one bulk load per batch instead of N+1
+  (`AttachmentService`, `PermissionService`, `SpaceRoleService`). The base class does **not** call the
+  hook for `ReadPermissionCheckMode.none` (`findEntitiesUnsafe` passes it: no ApiUser on scheduler threads,
+  a secure load would throw `ScopeNotActiveException`) — the guard lives at the call site, once, so an
+  override performs its secure bulk load without repeating it.
+  `beforeValidateEntities(Collection, mode)` is the save-path hook of `validateEntities`;
+  `findEntities` does not call it.
 
 ## Batch write idiom (mandatory)
 

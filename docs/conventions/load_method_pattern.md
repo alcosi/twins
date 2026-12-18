@@ -264,7 +264,7 @@ public void loadMarkers(Collection<TwinEntity> twinEntityList) throws ServiceExc
 | B         | Aggregation (count/sum)                                      | `getNeedLoad()`, aggregating SQL           | `loadUserCount`, `loadTwinCount`                     |
 | C         | Non-UUID PK (manual)                                         | repository `findAllById` + map             | `loadI18nLocale`                                     |
 | D         | One-to-many                                                  | `Kit`, `KitGrouped`                        | `loadAttributes`, `loadTags`, `loadMarkers`          |
-| hook      | `@Transient` leg needed by the entity's own read check / validation | `beforeValidateEntities`             | `PermissionService`, `SpaceRoleService`              |
+| hook      | `@Transient` leg needed by the entity's own read check / validation | `beforeReadChecks`                   | `AttachmentService`, `PermissionService`, `SpaceRoleService` |
 
 ## Naming Conventions
 
@@ -309,48 +309,47 @@ The parent service's load method calls the target service's `.load()` under the 
 
 **When the parent entity has no service of its own**, the load method can live on the target service as a fallback. The method then takes the parent entity collection and uses its FK/runtime getters and setter. This is a pragmatic deviation — prefer creating or using the parent service when possible.
 
-## Read-Path Batch Hook: `beforeValidateEntities`
+## Read-Path Batch Hook: `beforeReadChecks`
 
 When the entity's **own** `isEntityReadDenied` / `validateEntity(afterRead)` needs a `@Transient` leg that used
 to be fetched EAGER, a per-entity `load{Field}(entity)` inside those methods turns every list read into N+1
-(`findEntitiesSafe` → per entity → one query). Override the batch hook instead: the base class calls it **once**
-for the whole loaded batch, right before the per-entity loop.
+(`findEntitiesSafe` → per entity → one query). Override the batch hook instead: `EntitySecureFindServiceImpl`
+calls it **once** for the whole loaded batch, right after the bulk fetch and before the per-entity loop
+(added on main by TWINS-969; first override: `AttachmentService`).
 
 ```java
 // PermissionService
 @Override
-public void beforeValidateEntities(Collection<PermissionEntity> entities, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
-    if (!EntitySmartService.EntityValidateMode.afterRead.equals(entityValidateMode))
-        return; // beforeSave resolves the group per entity in validateEntity (ownership check stays there)
-    if (CollectionUtils.isEmpty(entities))
-        return;
-    List<PermissionEntity> needLoad = new ArrayList<>(entities.size());
-    for (PermissionEntity permission : entities) {
-        if (permission != null)
-            needLoad.add(permission);
-    }
-    if (needLoad.isEmpty())
-        return;
-    loadPermissionGroup(needLoad); // no-op for permissions whose group is already loaded
+protected void beforeReadChecks(Kit<PermissionEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+    loadPermissionGroup(entities.getCollection()); // ONE bulk query; no-op for already loaded groups
 }
 ```
 
 Contract:
 
-* Called from `EntitySecureFindServiceImpl.findEntities` — the single bulk find behind `findEntitiesSafe`
-  (for cached services: for the cache misses only) — and from `validateEntities`.
-* Not called when the read check mode is `none`, when the validation mode is `none`, or when nothing was
-  loaded — exactly the cases where the per-entity loop skips its checks.
-* The per-entity load in `isEntityReadDenied` / `validateEntity` stays as a fallback: it short-circuits in
-  the base `load()` when the field is already set, so it costs no SQL.
-* An override must do nothing for modes it does not care about. No null / empty guards are needed when it just
-  delegates to the base `load(...)`: that returns early for a null or empty collection, and the batch comes
-  from the bulk find, so it has no null elements.
+* Declared in `EntitySecureFindServiceImpl` as
+  `protected void beforeReadChecks(Kit<T, UUID> entities, ReadPermissionCheckMode permissionCheckMode) throws ServiceException`;
+  default no-op. Called from `findEntities` — the single bulk find behind `findEntitiesSafe` (for cached
+  services: for the cache misses only) — after `findByIdIn` and before the per-entity loop.
+* **Not called for `ReadPermissionCheckMode.none`.** The base class guards it once, at the call site: no
+  per-entity check follows in this mode, and `findEntitiesUnsafe` (behind `loadUnsafe`) passes exactly `none`.
+  That is what makes an override's secure load safe: on a scheduler / background thread there is no ApiUser,
+  and a secure load there throws `ScopeNotActiveException` (see "Scheduler Threads" below). **An override must
+  not repeat the `none` guard** — it is dead code in a child.
+* It also runs for an empty batch (nothing loaded) and before denied entities are removed: an override must
+  tolerate an empty kit and must not assume that every entity of the kit survives the checks. It never sees a
+  partial batch in the `ifMissedThrows` mode — the throw happens in `findByIdIn`, before the hook.
+* The single-entity path (`findEntity` → `checkResult`) has no hook: keep the per-entity `load{Field}(entity)`
+  in `isEntityReadDenied` / `validateEntity` as the fallback. It costs no SQL after the batch load — the base
+  `load()` returns before any query when the field is already set.
+* No null / empty guards are needed when the override just delegates to the base `load(...)`: that returns
+  early for a null or empty collection, and the batch comes from the bulk find, so it has no null elements.
 * Hook exceptions propagate as-is: a `ServiceException` fails the whole read, same as a validation failure.
+* `beforeValidateEntities(Collection, mode)` is a different hook: it belongs to the save path
+  (`validateEntities`) and is not called by `findEntities`.
 
-Reference implementations: `PermissionService` (afterRead only), `SpaceRoleService` (every mode — its
-`isEntityReadDenied` needs the leg). Tests: `EntitySecureFindServiceImplBeforeValidateHookTest`,
-`BeforeValidateBatchLoadTest`.
+Reference implementations: `AttachmentService`, `PermissionService`, `SpaceRoleService`. Tests:
+`EntitySecureFindServiceImplBeforeReadChecksTest` (hook contract), `BeforeReadChecksBatchLoadTest` (consumers).
 
 ## Scheduler Threads: Only Unsafe Loads
 
@@ -389,8 +388,9 @@ Precedents: `HistoryService.loadTwinUnsafe`, `HistoryNotificationTaskService.loa
 | `AttachmentDeleteTaskService`         | `loadStorageUnsafe`                                                   | A-unsafe      |
 | `HistoryService`                      | `loadTwinUnsafe`                                                      | A-unsafe      |
 | `HistoryNotificationTaskService`      | `loadHistory`                                                         | A-unsafe      |
-| `PermissionService`                   | `beforeValidateEntities` (batch pre-load of `permissionGroup`)        | hook          |
-| `SpaceRoleService`                    | `beforeValidateEntities` (batch pre-load of `twinClass`)              | hook          |
+| `AttachmentService`                   | `beforeReadChecks` (batch pre-load of `twin`)                          | hook          |
+| `PermissionService`                   | `beforeReadChecks` (batch pre-load of `permissionGroup`)              | hook          |
+| `SpaceRoleService`                    | `beforeReadChecks` (batch pre-load of `twinClass`)                    | hook          |
 | `FactoryMultiplierService`            | `loadFactoryMultipliers`, `loadFactoryMultiplierFilters`              | D             |
 | `FactoryPipelineService`              | `loadFactoryPipelines`                                                | D             |
 | `FactoryPipelineStepService`          | `loadFactoryPipelineSteps`                                            | D             |

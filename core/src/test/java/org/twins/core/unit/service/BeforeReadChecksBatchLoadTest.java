@@ -8,7 +8,6 @@ import org.cambium.service.EntitySmartService.EntityValidateMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.permission.PermissionGroupEntity;
 import org.twins.core.dao.permission.PermissionRepository;
@@ -25,24 +24,35 @@ import java.lang.reflect.Constructor;
 import java.util.*;
 import java.util.function.BiConsumer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.mockito.Mockito.eq;
 
 /**
- * Consumers of the batch pre-validation hook (TWINS-836 review): {@link PermissionService} and
- * {@link SpaceRoleService} resolve a @Transient leg that used to be fetched EAGER by its @ManyToOne. Their
- * per-entity {@code isEntityReadDenied} / {@code validateEntity(afterRead)} would issue one query per entity
- * (N+1); the {@code beforeValidateEntities} overrides must resolve it with ONE bulk {@code load} per batch.
+ * Consumers of the bulk read hook {@link EntitySecureFindServiceImpl#beforeReadChecks} (TWINS-836 review):
+ * {@link PermissionService} and {@link SpaceRoleService} resolve a @Transient leg that used to be fetched EAGER
+ * by its @ManyToOne. Their per-entity {@code validateEntity(afterRead)} / {@code isEntityReadDenied} would
+ * issue one query per entity (N+1); the {@code beforeReadChecks} overrides must resolve the whole batch with
+ * ONE bulk {@code load} — and must never run on the unsafe path: the base class does not call the hook in the
+ * {@code none} mode (schedulers run without an ApiUser: a secure load there fails).
  * <p>
  * The services are built by hand with mocked collaborators (no Spring context); the real {@link EntitySmartService}
  * and the real base-class read path are used, so the tests exercise the actual {@code findEntities} flow.
  */
-class BeforeValidateBatchLoadTest {
+class BeforeReadChecksBatchLoadTest {
 
     private static final int N = 7;
+
+    /**
+     * One call of the target service's base {@code load}: how many rows it got and how many of them were still
+     * unresolved. Only a call with unresolved rows reaches a query in production — the real base {@code load}
+     * returns before any SQL when the reference is already set.
+     */
+    record LoadCall(int rows, int unresolved) {
+        boolean queries() {
+            return unresolved > 0;
+        }
+    }
 
     @Nested
     class PermissionServiceBatchLoad {
@@ -52,6 +62,7 @@ class BeforeValidateBatchLoadTest {
         private final EntitySmartService entitySmartService = new EntitySmartService();
         private final Map<UUID, PermissionGroupEntity> groups = new HashMap<>();
         private final List<PermissionEntity> permissions = new ArrayList<>();
+        private final List<LoadCall> groupLoads = new ArrayList<>();
         private PermissionService service;
 
         @BeforeEach
@@ -79,6 +90,7 @@ class BeforeValidateBatchLoadTest {
             doAnswer(invocation -> {
                 Collection<PermissionEntity> src = invocation.getArgument(0);
                 BiConsumer<PermissionEntity, PermissionGroupEntity> setter = invocation.getArgument(3);
+                groupLoads.add(new LoadCall(src.size(), (int) src.stream().filter(p -> p.getPermissionGroup() == null).count()));
                 for (PermissionEntity permission : src)
                     setter.accept(permission, groups.get(permission.getPermissionGroupId()));
                 return null;
@@ -87,37 +99,49 @@ class BeforeValidateBatchLoadTest {
         }
 
         @Test
-        void findPermissionsForUser_loadsGroupsInOneBulkQuery() throws Exception {
-            UserEntity user = new UserEntity().setId(UUID.randomUUID())
-                    .setPermissions(new HashSet<>(permissions.stream().map(PermissionEntity::getId).toList()));
-
-            KitGroupedObj<PermissionEntity, UUID, UUID, PermissionGroupEntity> ret = service.findPermissionsForUser(user);
+        void findPermissionsForUser_resolvesGroupsWithOneBulkQuery() throws Exception {
+            KitGroupedObj<PermissionEntity, UUID, UUID, PermissionGroupEntity> ret = service.findPermissionsForUser(userWithAllPermissions());
 
             assertEquals(N, ret.size());
             assertTrue(permissions.stream().allMatch(p -> p.getPermissionGroup() != null), "every permission must get its group");
-            // without the batch hook: validateEntity(afterRead) loads the group per entity → N calls of size 1
-            verify(permissionGroupService, times(1)).load(anyCollection(), any(), any(), any());
-            verify(permissionGroupService, times(1)).load(argThat((Collection<PermissionEntity> c) -> c.size() == N), any(), any(), any());
+            // one load for the whole batch = 1 + 1 queries. Without the hook validateEntity(afterRead) falls back
+            // to the lazy load per entity: N calls of one unresolved row = 1 + N queries
+            assertEquals(List.of(new LoadCall(N, N)), groupLoads);
         }
 
         @Test
-        @SuppressWarnings("unchecked")
-        void hook_getsWholeBatchOnce_withAfterReadMode() throws Exception {
-            service.findPermissionsForUser(new UserEntity().setId(UUID.randomUUID())
-                    .setPermissions(new HashSet<>(permissions.stream().map(PermissionEntity::getId).toList())));
+        void batchIsResolvedBeforeThePerEntityValidation() throws Exception {
+            service.findPermissionsForUser(userWithAllPermissions());
 
-            ArgumentCaptor<Collection<PermissionEntity>> captor = ArgumentCaptor.forClass(Collection.class);
-            verify(permissionGroupService).load(captor.capture(), any(), any(), any());
-            assertEquals(N, captor.getValue().size());
-            verify(permissionGroupService, times(N)).validateEntity(any(), eq(EntityValidateMode.afterRead));
+            // every per-entity validation finds the group already loaded and checks the resolved instance
+            verify(permissionGroupService, times(N)).validateEntity(argThat(groups::containsValue), eq(EntityValidateMode.afterRead));
         }
 
         @Test
-        void hook_beforeSave_doesNotPreloadGroups() throws Exception {
-            // the save path resolves the group per entity in validateEntity (ownership check stays there)
-            service.beforeValidateEntities(permissions, EntityValidateMode.beforeSave);
+        void singleEntityRead_hasNoBatchHook_resolvesTheGroupLazily() throws Exception {
+            PermissionEntity permission = permissions.get(0);
+            when(permissionRepository.findById(permission.getId())).thenReturn(Optional.of(permission));
 
+            assertSame(permission, service.findEntitySafe(permission.getId()));
+
+            // the lazy per-entity load stays as the fallback for the non-batch paths
+            assertEquals(List.of(new LoadCall(1, 1)), groupLoads);
+        }
+
+        @Test
+        void loadUnsafe_noGroupLoad() throws Exception {
+            List<Ref<PermissionEntity>> refs = permissions.stream().map(p -> new Ref<PermissionEntity>(p.getId())).toList();
+
+            service.loadUnsafe(refs, ref -> ref.id, ref -> ref.entity, (ref, entity) -> ref.entity = entity);
+
+            // findEntitiesUnsafe runs in the none mode: the hook is not called, no secure group load there
             verifyNoInteractions(permissionGroupService);
+            assertTrue(refs.stream().allMatch(ref -> ref.entity != null && ref.entity.getPermissionGroup() == null));
+        }
+
+        private UserEntity userWithAllPermissions() {
+            return new UserEntity().setId(UUID.randomUUID())
+                    .setPermissions(new HashSet<>(permissions.stream().map(PermissionEntity::getId).toList()));
         }
     }
 
@@ -129,6 +153,7 @@ class BeforeValidateBatchLoadTest {
         private final EntitySmartService entitySmartService = new EntitySmartService();
         private final Map<UUID, TwinClassEntity> twinClasses = new HashMap<>();
         private final List<SpaceRoleEntity> spaceRoles = new ArrayList<>();
+        private final List<LoadCall> classLoads = new ArrayList<>();
         private SpaceRoleService service;
 
         @BeforeEach
@@ -153,6 +178,7 @@ class BeforeValidateBatchLoadTest {
             doAnswer(invocation -> {
                 Collection<SpaceRoleEntity> src = invocation.getArgument(0);
                 BiConsumer<SpaceRoleEntity, TwinClassEntity> setter = invocation.getArgument(3);
+                classLoads.add(new LoadCall(src.size(), (int) src.stream().filter(r -> r.getTwinClass() == null).count()));
                 for (SpaceRoleEntity spaceRole : src)
                     setter.accept(spaceRole, twinClasses.get(spaceRole.getTwinClassId()));
                 return null;
@@ -164,21 +190,37 @@ class BeforeValidateBatchLoadTest {
             Kit<SpaceRoleEntity, UUID> kit = service.findEntitiesSafe(spaceRoles.stream().map(SpaceRoleEntity::getId).toList());
 
             assertEquals(N, kit.size());
-            // isEntityReadDenied needs the twin class of EVERY entity (domain check) — without the batch hook
-            // it would be loaded per entity: N calls of size 1
-            verify(twinClassService, times(1)).load(argThat((Collection<SpaceRoleEntity> c) -> c.size() == N), any(), any(), any());
             assertTrue(spaceRoles.stream().allMatch(r -> r.getTwinClass() != null), "every space role must get its twin class");
+            // isEntityReadDenied asks for the class of EVERY entity. Exactly one load may carry unresolved rows
+            // (= one SQL); the per-entity re-checks find the class already loaded — no query for those.
+            // Without the hook every re-check carries one unresolved row: N queries
+            assertEquals(List.of(new LoadCall(N, N)), classLoads.stream().filter(LoadCall::queries).toList());
+            assertEquals(N + 1, classLoads.size()); // the batch + one already-resolved re-check per entity
         }
 
         @Test
-        void hook_runsInEveryMode_readCheckNeedsTheClassRegardlessOfMode() throws Exception {
-            service.beforeValidateEntities(spaceRoles, EntityValidateMode.beforeSave);
+        void loadUnsafe_noTwinClassLoad() throws Exception {
+            List<Ref<SpaceRoleEntity>> refs = spaceRoles.stream().map(r -> new Ref<SpaceRoleEntity>(r.getId())).toList();
 
-            verify(twinClassService, times(1)).load(argThat((Collection<SpaceRoleEntity> c) -> c.size() == N), any(), any(), any());
+            service.loadUnsafe(refs, ref -> ref.id, ref -> ref.entity, (ref, entity) -> ref.entity = entity);
+
+            // findEntitiesUnsafe runs in the none mode: the hook is not called, no secure class load there
+            verifyNoInteractions(twinClassService);
+            assertTrue(refs.stream().allMatch(ref -> ref.entity != null && ref.entity.getTwinClass() == null));
         }
     }
 
     // ===== helpers =====
+
+    /** A row holding a raw FK to an entity plus the resolved reference (the SpecOnly shape). */
+    private static class Ref<E> {
+        final UUID id;
+        E entity;
+
+        Ref(UUID id) {
+            this.id = id;
+        }
+    }
 
     private static Map<Class<?>, Object> deps(Object... typeInstancePairs) {
         Map<Class<?>, Object> ret = new HashMap<>();

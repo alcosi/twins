@@ -101,10 +101,11 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
     }
 
     @Override
-    public void beforeValidateEntities(Collection<SpaceRoleEntity> entities, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
+    protected void beforeReadChecks(Kit<SpaceRoleEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        // the base class skips this hook for the none mode (unsafe path): a secure load is safe here
         // twinClass used to be fetched EAGER by the @ManyToOne. isEntityReadDenied needs it for EVERY entity, so
         // resolve it here in ONE bulk query for the whole batch — the per-entity load above then short-circuits.
-        loadTwinClass(entities); // base load(): no-op for a null / empty batch and for already loaded classes
+        loadTwinClass(entities.getCollection()); // base load(): no-op for already loaded classes
     }
 
     @Override

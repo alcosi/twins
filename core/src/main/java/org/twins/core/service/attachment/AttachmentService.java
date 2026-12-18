@@ -673,8 +673,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
 
     @Override
     protected void beforeReadChecks(Kit<TwinAttachmentEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
-        if (EntitySmartService.ReadPermissionCheckMode.none == permissionCheckMode)
-            return;
+        // the base class skips this hook for the none mode (unsafe path): a secure load is safe here
         // one bulk twin load for the whole batch: the per-entity isEntityReadDenied then hits the
         // already-loaded shortcut in loadTwin instead of issuing one query per attachment (N+1)
         loadTwin(entities.getCollection());

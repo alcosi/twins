@@ -54,7 +54,7 @@ public class SchedulerService extends EntitySecureFindServiceImpl<SchedulerEntit
     }
 
     @Override
-    public void beforeValidateEntity(SchedulerEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
+    public void beforeValidateEntity(SchedulerEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) {
         super.beforeValidateEntity(entity, entityValidateMode);
     }
 

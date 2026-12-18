@@ -111,15 +111,8 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
                                      EntitySmartService.ReadPermissionCheckMode permissionCheckMode,
                                      EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         Kit<T, UUID> kit = entitySmartService.findByIdIn(entityIds, entityRepository(), entityGetIdFunction(), findMode);
-        if (kit.isNotEmpty()
-                && !EntitySmartService.ReadPermissionCheckMode.none.equals(permissionCheckMode)
-                && !EntitySmartService.EntityValidateMode.none.equals(entityValidateMode)) {
-            // Batch pre-load hook (e.g. @Transient legs that used to be EAGER): runs once for the whole loaded
-            // batch, before the per-entity loop below, so isEntityReadDenied / validateEntity don't degrade
-            // into a lazy load per entity (N+1). Skipped when the loop would skip the checks anyway.
-            beforeValidateEntities(kit.getCollection(), entityValidateMode);
-        }
-        beforeReadChecks(kit, permissionCheckMode);
+        if (EntitySmartService.ReadPermissionCheckMode.none != permissionCheckMode)
+            beforeReadChecks(kit, permissionCheckMode);
         Iterator<T> iterator = kit.iterator();
         while (iterator.hasNext()) {
             T entity = iterator.next();
@@ -136,6 +129,11 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
      * Bulk hook between the batch fetch and the per-entity read-permission check loop: override to
      * preload everything {@link #isEntityReadDenied} needs (e.g. parent entities) with ONE bulk
      * query, so the per-entity check reads already-loaded data instead of querying per entity (N+1).
+     * <p>
+     * Not called for {@link EntitySmartService.ReadPermissionCheckMode#none}: no per-entity check follows in this
+     * mode, and the unsafe path ({@code findEntitiesUnsafe} behind {@code loadUnsafe}, e.g. scheduler threads
+     * without an ApiUser) passes exactly it. The guard lives here, in the caller — an override may do secure
+     * loads as-is.
      */
     protected void beforeReadChecks(Kit<T, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
     }
@@ -389,15 +387,8 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
         return true;
     }
 
-    /**
-     * {@inheritDoc}
-     * <p>
-     * Default no-op. Overriding services get the whole batch loaded by {@link #findEntities} (and by
-     * {@link #findEntitiesSafe} for the cache misses) in one call, so a dependent entity can be resolved with
-     * a single bulk {@code load(...)} instead of one query per entity.
-     */
     @Override
-    public void beforeValidateEntities(Collection<T> entities, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
+    public void beforeValidateEntities(Collection<T> entities, EntitySmartService.EntityValidateMode entityValidateMode) {
 
     }
 

@@ -1,5 +1,6 @@
 package org.cambium.service;
 
+import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.service.EntitySmartService.EntityValidateMode;
 import org.cambium.service.EntitySmartService.ListFindMode;
@@ -20,15 +21,19 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Contract of the batch pre-validation hook {@link EntitySecureFindService#beforeValidateEntities} on the read
- * path (TWINS-836 review): {@link EntitySecureFindServiceImpl#findEntities} calls it ONCE for the whole loaded
- * batch, before the per-entity read-check / validation loop, so a dependent entity (e.g. a @Transient leg that
- * used to be fetched EAGER) can be resolved with a single bulk load instead of one query per entity (N+1).
+ * Contract of the bulk read hook {@link EntitySecureFindServiceImpl#beforeReadChecks} (TWINS-969):
+ * {@link EntitySecureFindServiceImpl#findEntities} calls it ONCE for the whole loaded batch — right after the
+ * batch fetch and BEFORE the per-entity read-permission / validation loop — so everything
+ * {@code isEntityReadDenied} / {@code validateEntity(afterRead)} needs from another entity (e.g. a parent that
+ * used to be fetched EAGER by its @ManyToOne) is resolved with ONE bulk query instead of one query per entity
+ * (N+1). Consumers: {@code AttachmentService}, {@code PermissionService}, {@code SpaceRoleService}.
  * <p>
- * The hook must stay invisible for every caller that skips the per-entity checks: no hook when the read check
- * mode is {@code none}, when the validation mode is {@code none}, or when nothing was loaded.
+ * The hook is NOT called for the {@code none} read-check mode — the guard lives in the base class, once, so an
+ * override never repeats it: no per-entity check follows in that mode, and {@code findEntitiesUnsafe} (the
+ * {@code loadUnsafe} path of schedulers / background jobs that run without an ApiUser) passes exactly that mode —
+ * an override's secure bulk load must not run there.
  */
-class EntitySecureFindServiceImplBeforeValidateHookTest {
+class EntitySecureFindServiceImplBeforeReadChecksTest {
 
     private final Map<UUID, TestEntity> db = new HashMap<>();
     private CrudRepository<TestEntity, UUID> repository;
@@ -64,7 +69,7 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
             Kit<TestEntity, UUID> kit = service.findEntities(List.of(a.getId(), b.getId(), c.getId()),
                     ListFindMode.ifMissedThrows, ReadPermissionCheckMode.ifDeniedThrows, EntityValidateMode.afterRead);
 
-            assertEquals(List.of("hook:3:afterRead"), service.events.subList(0, 1));
+            assertEquals(List.of("hook:3:ifDeniedThrows"), service.events.subList(0, 1));
             List<String> expected = new ArrayList<>(List.of(
                     "readCheck:" + a.getId(), "readCheck:" + b.getId(), "readCheck:" + c.getId(),
                     "validate:" + a.getId() + ":afterRead", "validate:" + b.getId() + ":afterRead", "validate:" + c.getId() + ":afterRead"));
@@ -76,27 +81,46 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
         }
 
         @Test
-        void readPermissionCheckNone_skipsHookAndValidation() throws Exception {
+        void hookSeesTheWholeLoadedBatch_beforeDeniedAreRemoved() throws Exception {
             TestEntity a = inDb(new TestEntity(UUID.randomUUID()));
             TestEntity b = inDb(new TestEntity(UUID.randomUUID()));
+            TestEntity c = inDb(new TestEntity(UUID.randomUUID()));
+            service.denied.add(b.getId());
 
-            service.findEntities(List.of(a.getId(), b.getId()),
-                    ListFindMode.ifMissedThrows, ReadPermissionCheckMode.none, EntityValidateMode.afterRead);
+            Kit<TestEntity, UUID> kit = service.findEntities(List.of(a.getId(), b.getId(), c.getId()),
+                    ListFindMode.ifMissedThrows, ReadPermissionCheckMode.ifDeniedLog, EntityValidateMode.afterRead);
 
-            // the per-entity loop skips everything in this mode — the hook must not become the only query left
-            assertTrue(service.events.isEmpty());
+            // the hook gets every loaded entity, including the ones the loop below is about to drop
+            assertEquals("hook:3:ifDeniedLog", service.events.get(0));
+            assertEquals(3, service.events.stream().filter(e -> e.startsWith("readCheck:")).count());
+            assertEquals(2, kit.size());
         }
 
         @Test
-        void validateModeNone_skipsHook_keepsReadChecks() throws Exception {
+        void readPermissionCheckNone_noHook_noPerEntityChecks() throws Exception {
+            TestEntity a = inDb(new TestEntity(UUID.randomUUID()));
+            TestEntity b = inDb(new TestEntity(UUID.randomUUID()));
+
+            Kit<TestEntity, UUID> kit = service.findEntities(List.of(a.getId(), b.getId()),
+                    ListFindMode.ifMissedThrows, ReadPermissionCheckMode.none, EntityValidateMode.afterRead);
+
+            // the base class guards the hook once: nothing to preload for a mode that skips the whole per-entity
+            // loop (read checks AND validation) — an override's secure bulk load never sees this mode
+            assertEquals(2, kit.size());
+            assertTrue(service.events.isEmpty(), service.events.toString());
+        }
+
+        @Test
+        void validateModeNone_hookRuns_readChecksKept() throws Exception {
             TestEntity a = inDb(new TestEntity(UUID.randomUUID()));
             TestEntity b = inDb(new TestEntity(UUID.randomUUID()));
 
             service.findEntities(List.of(a.getId(), b.getId()),
                     ListFindMode.ifMissedThrows, ReadPermissionCheckMode.ifDeniedThrows, EntityValidateMode.none);
 
-            assertEquals(2, service.events.size());
-            assertTrue(service.events.stream().allMatch(e -> e.startsWith("readCheck:")), service.events.toString());
+            assertEquals("hook:2:ifDeniedThrows", service.events.get(0));
+            assertEquals(3, service.events.size());
+            assertTrue(service.events.containsAll(List.of("readCheck:" + a.getId(), "readCheck:" + b.getId())), service.events.toString());
         }
 
         @Test
@@ -107,17 +131,29 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
             Kit<TestEntity, UUID> kit = service.findEntities(List.of(a.getId(), UUID.randomUUID(), c.getId()),
                     ListFindMode.ifMissedIgnore, ReadPermissionCheckMode.ifDeniedThrows, EntityValidateMode.afterRead);
 
-            assertEquals("hook:2:afterRead", service.events.get(0));
+            assertEquals("hook:2:ifDeniedThrows", service.events.get(0));
             assertEquals(2, kit.size());
         }
 
         @Test
-        void nothingLoaded_noHook() throws Exception {
+        void nothingLoaded_hookRunsForAnEmptyBatch() throws Exception {
             Kit<TestEntity, UUID> kit = service.findEntities(List.of(UUID.randomUUID()),
                     ListFindMode.ifMissedIgnore, ReadPermissionCheckMode.ifDeniedThrows, EntityValidateMode.afterRead);
 
-            assertTrue(service.events.isEmpty());
+            // an override must tolerate an empty kit (the base load() does: nothing to resolve)
+            assertEquals(List.of("hook:0:ifDeniedThrows"), service.events);
             assertTrue(kit.isEmpty());
+        }
+
+        @Test
+        void missedIdThrows_noHook() {
+            TestEntity a = inDb(new TestEntity(UUID.randomUUID()));
+
+            // a throw-mode batch is all-or-nothing: the hook never sees a partial one
+            assertThrows(ServiceException.class, () -> service.findEntities(List.of(a.getId(), UUID.randomUUID()),
+                    ListFindMode.ifMissedThrows, ReadPermissionCheckMode.ifDeniedThrows, EntityValidateMode.afterRead));
+
+            assertTrue(service.events.isEmpty());
         }
 
         @Test
@@ -129,6 +165,37 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
             service.findEntitySafe(a.getId());
 
             assertTrue(service.events.stream().noneMatch(e -> e.startsWith("hook:")), service.events.toString());
+            // the per-entity checks stay
+            assertEquals(List.of("readCheck:" + a.getId(), "validate:" + a.getId() + ":afterRead"), service.events);
+        }
+
+        @Test
+        void findEntitiesSafe_uncached_hookGetsIfDeniedThrows() throws Exception {
+            TestEntity a = inDb(new TestEntity(UUID.randomUUID()));
+            TestEntity b = inDb(new TestEntity(UUID.randomUUID()));
+
+            service.findEntitiesSafe(List.of(a.getId(), b.getId()));
+
+            // the safe path never passes none: an override may rely on it for its secure bulk load
+            assertEquals("hook:2:ifDeniedThrows", service.events.get(0));
+            assertTrue(service.events.contains("validate:" + a.getId() + ":afterRead"));
+            assertTrue(service.events.contains("validate:" + b.getId() + ":afterRead"));
+        }
+
+        @Test
+        void loadUnsafe_noHook_noPerEntityChecks() throws Exception {
+            TestEntity a = inDb(new TestEntity(UUID.randomUUID()));
+            TestEntity b = inDb(new TestEntity(UUID.randomUUID()));
+            Ref refA = new Ref(a.getId());
+            Ref refB = new Ref(b.getId());
+
+            service.loadUnsafe(List.of(refA, refB), ref -> ref.parentId, ref -> ref.parent, (ref, parent) -> ref.parent = parent);
+
+            // scheduler / background path: no ApiUser there — the hook is skipped, so no override can issue a
+            // secure load (which would fail outside of a request scope)
+            assertTrue(service.events.isEmpty(), service.events.toString());
+            assertSame(a, refA.parent);
+            assertSame(b, refB.parent);
         }
     }
 
@@ -164,7 +231,7 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
 
             assertEquals(2, kit.size());
             verify(repository, times(1)).findAllById(argThat(ids -> ids.iterator().next().equals(b.getId())));
-            assertEquals(List.of("hook:1:afterRead", "readCheck:" + b.getId(), "validate:" + b.getId() + ":afterRead"), service.events);
+            assertEquals(List.of("hook:1:ifDeniedThrows", "readCheck:" + b.getId(), "validate:" + b.getId() + ":afterRead"), service.events);
             assertSame(b, cacheStore.get(b.getId()));
         }
 
@@ -198,8 +265,19 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
         }
     }
 
+    /** A row holding a raw FK to a {@link TestEntity} plus the resolved reference (the SpecOnly shape). */
+    static class Ref {
+        final UUID parentId;
+        TestEntity parent;
+
+        Ref(UUID parentId) {
+            this.parentId = parentId;
+        }
+    }
+
     static class RecordingService extends EntitySecureFindServiceImpl<TestEntity> {
         final List<String> events = new ArrayList<>();
+        final Set<UUID> denied = new HashSet<>();
         CrudRepository<TestEntity, UUID> repository;
         CacheSupportType cacheSupportType = CacheSupportType.NONE;
 
@@ -221,7 +299,7 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
         @Override
         public boolean isEntityReadDenied(TestEntity entity, ReadPermissionCheckMode readPermissionCheckMode) {
             events.add("readCheck:" + entity.getId());
-            return false;
+            return denied.contains(entity.getId());
         }
 
         @Override
@@ -231,8 +309,8 @@ class EntitySecureFindServiceImplBeforeValidateHookTest {
         }
 
         @Override
-        public void beforeValidateEntities(Collection<TestEntity> entities, EntityValidateMode entityValidateMode) {
-            events.add("hook:" + entities.size() + ":" + entityValidateMode);
+        protected void beforeReadChecks(Kit<TestEntity, UUID> entities, ReadPermissionCheckMode permissionCheckMode) {
+            events.add("hook:" + entities.size() + ":" + permissionCheckMode);
         }
     }
 }
