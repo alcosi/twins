@@ -30,11 +30,20 @@ public class StringifierAlias extends Stringifier {
 
     @Override
     protected Map<UUID, String> stringify(Properties properties, Collection<TwinEntity> twins) throws ServiceException {
-        twinAliasService.loadAliases(twins); // one bulk query for the whole collection
         TwinAliasType type = aliasType.extract(properties);
+        if (type == TwinAliasType.M) { // the main alias rides the twin row, no alias loading needed
+            Map<UUID, String> result = new HashMap<>(twins.size());
+            for (TwinEntity twin : twins) {
+                String mainAlias = twin.getMainAlias();
+                if (mainAlias != null)
+                    result.put(twin.getId(), mainAlias);
+            }
+            return result;
+        }
+        twinAliasService.loadAliases(twins); // one bulk query for the whole collection
         Map<UUID, String> result = new HashMap<>(twins.size());
         for (TwinEntity twin : twins) {
-            TwinAliasEntity alias = twin.getTwinAliases() == null ? null : twin.getTwinAliases().get(type);
+            TwinAliasEntity alias = twinAliasService.getAlias(twin, type); // non-archived only
             if (alias != null) {
                 result.put(twin.getId(), alias.getAlias());
             }

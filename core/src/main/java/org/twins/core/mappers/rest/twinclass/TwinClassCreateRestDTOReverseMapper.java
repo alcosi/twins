@@ -33,6 +33,8 @@ public class TwinClassCreateRestDTOReverseMapper extends RestSimpleDTOMapper<Twi
                         .setTwinflowSchemaSpace(BooleanUtils.isTrue(src.getTwinflowSchemaSpace()))
                         .setHeadHunterFeaturerId(src.getHeadHunterFeaturerId())
                         .setHeadHunterParams(src.getHeadHunterParams())
+                        .setAliasGeneratorFeaturerId(src.getAliasGeneratorFeaturerId())
+                        .setAliasGeneratorParams(src.getAliasGeneratorParams())
                         .setViewPermissionId(src.getViewPermissionId())
                         .setCreatePermissionId(src.getCreatePermissionId())
                         .setOwnerType(src.getOwnerType())

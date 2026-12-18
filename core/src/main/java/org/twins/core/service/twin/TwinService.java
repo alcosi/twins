@@ -65,6 +65,7 @@ import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.recompute.TwinRecomputeService;
+import org.twins.core.service.space.SpaceService;
 import org.twins.core.service.twinclass.TwinClassFreezeService;
 import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
@@ -145,6 +146,8 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     private final TwinTagService twinTagService;
     @Lazy
     private final TwinAliasService twinAliasService;
+    @Lazy
+    private final SpaceService spaceService;
     @Lazy
     private final TwinFieldAttributeService twinFieldAttributeService;
     @Lazy
@@ -420,22 +423,19 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
 
     @Transactional(rollbackFor = Throwable.class)
     public TwinCreateResult createTwin(TwinCreate twinCreate) throws ServiceException {
+        TwinCreateStage stage = TwinCreateStage.of(twinCreate);
         TwinChangesCollector twinChangesCollector = new TwinChangesCollector();
-        createTwin(twinCreate, twinChangesCollector);
-        var result = twinChangesService.applyChanges(twinChangesCollector);
-        TwinEntity twinEntity = result.getById(TwinEntity.class, TwinEntity::getId, twinCreate.getTwinId());
-        twinStatusTriggerService.runTwinStatusTriggers(twinEntity, null, twinEntity.getTwinStatus(), twinChangesCollector);
-        twinChangesService.savePostponedTriggers(twinChangesCollector.getPostponedTriggers());
-        //todo mark all uncommited drafts as out-of-dated if they have current twin head deletion
+        createTwins(stage, twinChangesCollector);
+        TwinEntity twinEntity = saveStageWithAliases(stage, twinChangesCollector).getFirst();
         return new TwinCreateResult()
                 .setCreatedTwin(twinEntity)
-                .setTwinAliasEntityList(twinAliasService.createAliasesForTwin(twinEntity, true));
+                .setTwinAliasEntityList(new ArrayList<>(twinEntity.getTwinAliases().getList()));
     }
 
     //faster, but don't call it form method annotated by @transactional
     public TwinBatchCreateResult createTwinsAsync(List<TwinCreate> twinCreates) throws ServiceException {
         List<TwinEntity> twins = self.createTwins(twinCreates);
-        return generateTwinAliasesAndMakeCreationResult(twins);
+        return makeBatchCreateResult(twins);
     }
 
     @Transactional(rollbackFor = Throwable.class)
@@ -452,20 +452,93 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         return ret;
     }
 
+    /**
+     * Loads the {@code space} register rows referenced by {@link TwinEntity#getAliasSpaceId()} into
+     * {@link TwinEntity#getAliasSpace()} with one query. Every space twin gets its row at creation
+     * ({@link SpaceService#createSpaces}), so a missing row is a data error and fails like any other dangling
+     * reference of the generic load.
+     */
+    public void loadAliasSpace(TwinEntity src) throws ServiceException {
+        loadAliasSpace(Collections.singletonList(src));
+    }
+
+    public void loadAliasSpace(Collection<TwinEntity> srcCollection) throws ServiceException {
+        spaceService.load(srcCollection,
+                TwinEntity::getAliasSpaceId,
+                TwinEntity::getAliasSpace,
+                TwinEntity::setAliasSpace);
+    }
+
+    /**
+     * Saves the prepared stage of twins together with their aliases (inside the transaction of the caller):
+     * alias numbers are reserved and {@code twin.mainAlias} is set before the INSERT, the space register rows of the
+     * new space twins are collected into the changes collector (saved right after the twins), the alias rows are
+     * inserted after the twins. Twins of owner types without system aliases are saved without aliases.
+     *
+     * @return saved twins, each with {@link TwinEntity#getTwinAliases()} filled
+     */
+    private List<TwinEntity> saveStageWithAliases(TwinCreateStage stage, TwinChangesCollector twinChangesCollector) throws ServiceException {
+        List<TwinAliasEntity> aliasRows;
+        try {
+            aliasRows = twinAliasService.defineMainAliases(stage);
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            // e.g. a duplicate alias value of a custom generator: fail with the dedicated code instead of a raw 500
+            log.error("Alias number reservation failed for the stage", e);
+            throw new ServiceException(ErrorCodeTwins.ERROR_TWIN_ALIASES_CREATION, "Alias number reservation failed: " + e.getMessage());
+        }
+        // register rows of the new space twins: saved by applyChanges right after the twins, so the next stages
+        // already find them when they reserve the S numbers of the children of the space
+        spaceService.createSpaces(stage.getEntities(), aliasRows, twinChangesCollector);
+        TwinChangesApplyResult result = twinChangesService.applyChanges(twinChangesCollector);
+        List<TwinEntity> twins = new ArrayList<>();
+        for (TwinCreate twinCreate : stage)
+            twins.add(result.getById(TwinEntity.class, TwinEntity::getId, twinCreate.getTwinId()));
+        try {
+            twinAliasService.createAliases(aliasRows, twins);
+        } catch (Exception e) {
+            log.error("Alias row insertion failed for the stage", e);
+            throw new ServiceException(ErrorCodeTwins.ERROR_TWIN_ALIASES_CREATION,
+                    "Alias row insertion failed: " + e.getMessage() + " " + failedAliasTwins(aliasRows, e));
+        }
+        for (TwinEntity twinEntity : twins)
+            twinStatusTriggerService.runTwinStatusTriggers(twinEntity, null, twinEntity.getTwinStatus(), twinChangesCollector);
+        twinChangesService.savePostponedTriggers(twinChangesCollector.getPostponedTriggers());
+        //todo mark all uncommited drafts as out-of-dated if they have current twin head deletion
+        return twins;
+    }
+
+    /**
+     * Twins to name in the error of a failed alias insert. The DB error quotes the rejected row (e.g.
+     * {@code Key (domain_id, alias_value)=(..., TOOL-C50) already exists}), so the report is narrowed to the twins
+     * carrying the quoted alias value or twin id; when nothing matches, every twin of the insert is named.
+     */
+    public static String failedAliasTwins(List<TwinAliasEntity> aliasRows, Exception e) {
+        StringBuilder errorText = new StringBuilder();
+        for (Throwable cause = e; cause != null; cause = cause.getCause())
+            if (cause.getMessage() != null)
+                errorText.append(cause.getMessage()).append('\n');
+        Set<UUID> failedTwinIds = new LinkedHashSet<>();
+        Set<UUID> allTwinIds = new LinkedHashSet<>();
+        for (TwinAliasEntity row : aliasRows) {
+            allTwinIds.add(row.getTwinId());
+            // the quoted values come as a bracketed list: "=(value_1, value_2)", so a value is matched whole
+            boolean quoted = errorText.indexOf("(" + row.getTwinId() + ")") >= 0
+                    || (row.getAlias() != null
+                        && (errorText.indexOf("(" + row.getAlias() + ",") >= 0
+                            || errorText.indexOf(", " + row.getAlias() + ")") >= 0));
+            if (quoted)
+                failedTwinIds.add(row.getTwinId());
+        }
+        return "(twins: " + (failedTwinIds.isEmpty() ? allTwinIds : failedTwinIds) + ")";
+    }
+
     @Transactional(rollbackFor = Throwable.class)
     protected List<TwinEntity> createTwins(TwinCreateStage twinsCreateStage) throws ServiceException {
         TwinChangesCollector twinChangesCollector = new TwinChangesCollector();
         createTwins(twinsCreateStage, twinChangesCollector);
-        TwinChangesApplyResult result = twinChangesService.applyChanges(twinChangesCollector);
-        List<TwinEntity> twins = new ArrayList<>();
-        for (TwinCreate twinCreate : twinsCreateStage) {
-            TwinEntity twinEntity = result.getById(TwinEntity.class, TwinEntity::getId, twinCreate.getTwinId());
-            twins.add(twinEntity);
-            twinStatusTriggerService.runTwinStatusTriggers(twinEntity, null, twinEntity.getTwinStatus(), twinChangesCollector);
-        }
-        twinChangesService.savePostponedTriggers(twinChangesCollector.getPostponedTriggers());
-        //todo mark all uncommited drafts as out-of-dated if they have current twin head deletion
-        return twins;
+        return saveStageWithAliases(twinsCreateStage, twinChangesCollector);
     }
 
     public void createTwins(TwinCreateStage twinCreateStage, TwinChangesCollector twinChangesCollector) throws ServiceException {
@@ -535,25 +608,19 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         return twinEntities;
     }
 
-    public TwinBatchCreateResult generateTwinAliasesAndMakeCreationResult(List<TwinEntity> twins) throws ServiceException {
+    /**
+     * Wraps already saved twins (with aliases) into the batch result.
+     */
+    public TwinBatchCreateResult makeBatchCreateResult(List<TwinEntity> twins) {
         TwinBatchCreateResult twinBatchCreateResult = new TwinBatchCreateResult();
-        boolean returnResult = twins.size() == 1;
-        Map<UUID, List<TwinAliasEntity>> aliasesForTwins = null;
-        try {
-            aliasesForTwins = twinAliasService.createAliasesForTwins(twins, returnResult).get();
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-            throw new ServiceException(ErrorCodeTwins.ERROR_TWIN_ALIASES_CREATION, "failed to create aliases for twins: " + twins.stream().map(TwinEntity::logShort).collect(Collectors.joining(", ")));
-        }
         for (TwinEntity twin : twins)
             twinBatchCreateResult.getTwinCreateResultList().add(
                     new TwinCreateResult()
                             .setCreatedTwin(twin)
                             .setTwinAliasEntityList(
-                                    returnResult && null != aliasesForTwins ?
-                                            aliasesForTwins.get(twin.getId()) :
-                                            null
-                            ));
+                                    twin.getTwinAliases() == null ?
+                                            new ArrayList<>() :
+                                            new ArrayList<>(twin.getTwinAliases().getList())));
         return twinBatchCreateResult;
     }
 

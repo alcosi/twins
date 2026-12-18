@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
+import org.twins.core.dto.rest.twin.TwinDTOv2;
 import org.twins.core.dto.rest.twinpointer.TwinPointerDTOv1;
 
 import java.util.HashMap;
@@ -21,7 +22,8 @@ public class FaceNB001BreadcrumbsItemDTOv1 {
     @Schema(description = "order")
     private Integer order;
 
-    @Schema(description = "link target twin id")
+    @RelatedObject(type = TwinDTOv2.class, name = "targetTwin")
+    @Schema(description = "link target twin id - the twin DTO (with mainAlias, FE builds the link from it) rides the related objects")
     private UUID targetTwinId;
 
     @Schema(description = "label")

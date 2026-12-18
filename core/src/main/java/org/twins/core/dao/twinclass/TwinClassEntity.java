@@ -128,7 +128,11 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Type(value = LtreeUserType.class)
     private String extendsHierarchyTree;
 
-    @Column(name = "domain_alias_counter")
+    /**
+     * Read-only: reserved in blocks with {@code update twin_class set domain_alias_counter = ... returning} during twin
+     * creation, so the value in the persistence context may be stale and must never be written back.
+     */
+    @Column(name = "domain_alias_counter", insertable = false, updatable = false)
     private int domainAliasCounter;
 
     @Column(name = "marker_data_list_id")
@@ -156,6 +160,17 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Type(PostgreSQLHStoreType.class)
     @Column(name = "head_hunter_featurer_params", columnDefinition = "hstore")
     private HashMap<String, String> headHunterParams;
+
+    /**
+     * AliasGenerator featurer building the main alias of every twin of the class (mandatory, the default is
+     * AliasGeneratorDefault). Same shape as headHunterFeaturerId/headHunterParams, no inheritance through extends.
+     */
+    @Column(name = "alias_generator_featurer_id")
+    private Integer aliasGeneratorFeaturerId;
+
+    @Type(PostgreSQLHStoreType.class)
+    @Column(name = "alias_generator_params", columnDefinition = "hstore")
+    private HashMap<String, String> aliasGeneratorParams;
 
     @Column(name = "page_face_id")
     private UUID pageFaceId;
@@ -275,6 +290,14 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "head_hunter_featurer_id", insertable = false, updatable = false)
     private FeaturerEntity headHunterFeaturerSpecOnly;
+
+    @Deprecated //for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "alias_generator_featurer_id", insertable = false, updatable = false)
+    private FeaturerEntity aliasGeneratorFeaturerSpecOnly;
 
     @Deprecated //for specification only
     @Getter(AccessLevel.NONE)

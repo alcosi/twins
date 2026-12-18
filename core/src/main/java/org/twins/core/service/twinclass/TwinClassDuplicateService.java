@@ -115,6 +115,8 @@ public class TwinClassDuplicateService extends EntityDuplicateService<TwinClassD
                 .setFlavorDataListId(original.getFlavorDataListId())
                 .setHeadHunterFeaturerId(original.getHeadHunterFeaturerId())
                 .setHeadHunterParams(original.getHeadHunterParams())
+                .setAliasGeneratorFeaturerId(original.getAliasGeneratorFeaturerId())
+                .setAliasGeneratorParams(original.getAliasGeneratorParams())
                 .setHasDynamicMarkers(false)
                 .setPageFaceId(original.getPageFaceId())
                 .setNavbarFaceId(original.getNavbarFaceId())

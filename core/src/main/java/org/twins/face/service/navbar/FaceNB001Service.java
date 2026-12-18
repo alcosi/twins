@@ -87,7 +87,7 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
                 FaceNB001Entity::getId,
                 FaceNB001Entity::getMenuItems,
                 FaceNB001Entity::setMenuItems,
-                faceNB001MenuItemRepository::findByFaceNB001IdInAndParentFaceMenuItemIdIsNullOrderByOrderAscKeyAsc,
+                faceNB001MenuItemRepository::findByFaceNB001IdInAndParentFaceMenuItemIdIsNullOrderByOrderAsc,
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getFaceNB001Id,
                 FaceNB001MenuItemEntity::setFaceNB001);

@@ -15,6 +15,7 @@ import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.twin.TwinSearchConfigService;
+import org.twins.core.service.twin.TwinService;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemRepository;
@@ -35,6 +36,8 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
     private final PermissionService permissionService;
     private final ResourceService resourceService;
     private final TwinSearchConfigService twinSearchConfigService;
+    @Lazy
+    private final TwinService twinService;
 
     @Override
     public CrudRepository<FaceNB001MenuItemEntity, UUID> entityRepository() {
@@ -52,7 +55,7 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
      */
     @Override
     public List<FaceNB001MenuItemEntity> getVariants(UUID of) {
-        return repository.findByFaceNB001IdOrderByOrderAscKeyAsc(of);
+        return repository.findByFaceNB001IdOrderByOrderAsc(of);
     }
 
     @Override
@@ -64,8 +67,6 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
     public boolean validateEntity(FaceNB001MenuItemEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         if (entity.getFaceNB001Id() == null)
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty faceNB001Id");
-        if (entity.getKey() == null)
-            return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty key");
         if (entity.getLabelI18nId() == null)
             return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " empty labelI18nId");
 
@@ -87,13 +88,11 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
         return true;
     }
 
-    /** Menu items additionally tie-break on the business key when orders collide or are null. */
+    /** Menu items are ordered by {@code order}; nulls sort last. */
     @Override
     public List<FaceNB001MenuItemEntity> sort(Collection<FaceNB001MenuItemEntity> items) {
         List<FaceNB001MenuItemEntity> list = new ArrayList<>(items);
-        list.sort(Comparator
-                .comparing(FaceNB001MenuItemEntity::getOrder, Comparator.nullsLast(Integer::compareTo))
-                .thenComparing(FaceNB001MenuItemEntity::getKey, Comparator.nullsLast(String::compareTo)));
+        list.sort(Comparator.comparing(FaceNB001MenuItemEntity::getOrder, Comparator.nullsLast(Integer::compareTo)));
         return list;
     }
 
@@ -106,7 +105,7 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getChildren,
                 FaceNB001MenuItemEntity::setChildren,
-                repository::findByParentFaceMenuItemIdInOrderByOrderAscKeyAsc,
+                repository::findByParentFaceMenuItemIdInOrderByOrderAsc,
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getParentFaceMenuItemId,
                 FaceNB001MenuItemEntity::setParentFaceMenuItem);
@@ -132,6 +131,17 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
                 FaceNB001MenuItemEntity::getPermissionId,
                 FaceNB001MenuItemEntity::getPermission,
                 FaceNB001MenuItemEntity::setPermission);
+    }
+
+    public void loadTargetTwins(FaceNB001MenuItemEntity src) throws ServiceException {
+        loadTargetTwins(Collections.singletonList(src));
+    }
+
+    public void loadTargetTwins(Collection<FaceNB001MenuItemEntity> srcList) throws ServiceException {
+        twinService.load(srcList,
+                FaceNB001MenuItemEntity::getTargetTwinId,
+                FaceNB001MenuItemEntity::getTargetTwin,
+                FaceNB001MenuItemEntity::setTargetTwin);
     }
 
     public void loadCounters(FaceNB001MenuItemEntity src) {

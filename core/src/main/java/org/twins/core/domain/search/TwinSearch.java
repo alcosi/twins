@@ -34,6 +34,11 @@ public class TwinSearch extends EntitySearch<TwinEntity> implements ConfiguredSe
     private Set<String> externalIdList;
     @SearchFilter(exclude = true)
     private Set<String> externalIdExcludeList;
+    /**
+     * Case-insensitive LIKE patterns against {@code twin.main_alias} (equality unless the pattern has {@code %}).
+     */
+    @SearchFilter
+    private Set<String> mainAliasList;
     @SearchFilter(exclude = true)
     private Set<UUID> twinIdExcludeList;
     @SearchFilter
@@ -131,6 +136,7 @@ public class TwinSearch extends EntitySearch<TwinEntity> implements ConfiguredSe
                 CollectionUtils.isEmpty(twinDescriptionNotLikeList) &&
                 CollectionUtils.isEmpty(externalIdList) &&
                 CollectionUtils.isEmpty(externalIdExcludeList) &&
+                CollectionUtils.isEmpty(mainAliasList) &&
                 CollectionUtils.isEmpty(twinIdExcludeList) &&
                 CollectionUtils.isEmpty(twinClassIdList) &&
                 CollectionUtils.isEmpty(twinClassIdExcludeList) &&

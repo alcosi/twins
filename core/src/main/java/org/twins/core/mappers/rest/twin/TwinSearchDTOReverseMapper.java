@@ -46,6 +46,7 @@ public class TwinSearchDTOReverseMapper extends RestSimpleDTOMapper<TwinSearchDT
                 .setTwinIdList(convertToSetSafe(src.getTwinIdList()))
                 .setTwinIdExcludeList(convertToSetSafe(src.getTwinIdExcludeList()))
                 .setExternalIdList(src.getExternalIdList())
+                .setMainAliasList(convertToSetSafe(src.getMainAliasList()))
                 .setExternalIdExcludeList(src.getExternalIdExcludeList())
                 .setTwinNameLikeList(convertToSetSafe(src.getTwinNameLikeList()))
                 .setTwinNameNotLikeList(convertToSetSafe(src.getTwinNameNotLikeList()))

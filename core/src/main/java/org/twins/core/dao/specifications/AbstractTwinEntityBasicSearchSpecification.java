@@ -20,8 +20,8 @@ import java.util.*;
 
 import static org.cambium.common.util.ArrayUtils.concatArray;
 import static org.cambium.common.util.SpecificationUtils.getPredicate;
-import static org.twins.core.dao.specifications.twin.TwinSpecification.checkStatusIdWithFreeze;
 import static org.twins.core.dao.specifications.twin.TwinSpecification.checkSpaceRoleUsersMembership;
+import static org.twins.core.dao.specifications.twin.TwinSpecification.checkStatusIdWithFreeze;
 
 public abstract class AbstractTwinEntityBasicSearchSpecification<T> extends CommonSpecification<T> {
 
@@ -31,6 +31,7 @@ public abstract class AbstractTwinEntityBasicSearchSpecification<T> extends Comm
         String[] nameFieldPath = concatArray(twinsEntityFieldPath, TwinEntity.Fields.name);
         String[] descriptionFieldPath = concatArray(twinsEntityFieldPath, TwinEntity.Fields.description);
         String[] externalIdFieldPath = concatArray(twinsEntityFieldPath, TwinEntity.Fields.externalId);
+        String[] mainAliasFieldPath = concatArray(twinsEntityFieldPath, TwinEntity.Fields.mainAlias);
         String[] assignerUserIdFieldPath = concatArray(twinsEntityFieldPath, TwinEntity.Fields.assignerUserId);
         String[] assignerUserNameFieldPath = concatArray(twinsEntityFieldPath, TwinEntity.Fields.assignerUserSpecOnly, UserEntity.Fields.name);
         String[] createdByUserIdFieldPath = concatArray(twinsEntityFieldPath, TwinEntity.Fields.createdByUserId);
@@ -59,6 +60,7 @@ public abstract class AbstractTwinEntityBasicSearchSpecification<T> extends Comm
                 checkFieldLikeIn(twinSearch.getTwinDescriptionNotLikeList(), true, true, descriptionFieldPath),
                 checkFieldLikeIn(twinSearch.getExternalIdList(), false, true, externalIdFieldPath),
                 checkFieldLikeIn(twinSearch.getExternalIdExcludeList(), true, true, externalIdFieldPath),
+                checkFieldLikeIn(twinSearch.getMainAliasList(), false, true, mainAliasFieldPath),
                 checkUuidIn(twinSearch.getAssigneeUserIdList(), false, false, assignerUserIdFieldPath),
                 checkUuidIn(twinSearch.getAssigneeUserIdExcludeList(), true, true, assignerUserIdFieldPath),
                 checkFieldLikeIn(twinSearch.getAssigneeUserNameList(), false, true, assignerUserNameFieldPath),
