@@ -60,4 +60,20 @@ public class AttachmentDeleteTaskService extends EntitySecureFindServiceImpl<Att
                 AttachmentDeleteTaskEntity::getStorage,
                 AttachmentDeleteTaskEntity::setStorage);
     }
+
+    /**
+     * Unsafe batch storage load for the scheduler claim path ({@code SchedulerTaskRunner.afterCollect}): it runs
+     * on a scheduler thread inside the claim transaction, where no ApiUser / request context exists yet, so the
+     * secure {@link #loadStorage(Collection)} path fails on the request-scoped {@code ApiUser} proxy
+     * ({@code StorageService.isEntityReadDenied → AuthService.getApiUser()} throws {@code ScopeNotActiveException}
+     * for a storage bound to a domain). Same shape as {@code HistoryService.loadTwinUnsafe}.
+     * Data isolation is guaranteed by the task row itself: it is created by a DB trigger from the attachment
+     * being deleted, not from client input. The per-task path keeps the safe load as a fallback.
+     */
+    public void loadStorageUnsafe(Collection<AttachmentDeleteTaskEntity> srcCollection) throws ServiceException {
+        storageService.loadUnsafe(srcCollection,
+                AttachmentDeleteTaskEntity::getStorageId,
+                AttachmentDeleteTaskEntity::getStorage,
+                AttachmentDeleteTaskEntity::setStorage);
+    }
 }

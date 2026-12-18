@@ -51,6 +51,9 @@ Notes:
   (no DB queries); heavy checks belong in `validateEntity`.
 - When using `validateEntitiesAndThrow` on batches, override `validateEntities(Collection, mode)`
   to validate the whole batch at once instead of inheriting the per-item loop.
+- If `isEntityReadDenied` / `validateEntity(afterRead)` needs a `@Transient` runtime leg of the entity
+  itself, do **not** rely on the per-entity `load*` call alone — override `beforeValidateEntities`
+  to resolve it with one bulk load per batch (see Load methods below).
 
 ## What you get for free
 
@@ -91,8 +94,18 @@ The base class provides the machinery; the conventions doc defines the shape. Ke
 - `loadStart` / `loadFinish` / `loadError` — the `LoadState` recursion guard
   (`NOT_LOADED → LOADING → LOADED | LOAD_ERROR`); use for chains that can recurse (e.g. head →
   twin → head). A loader that can be re-entered while `LOADING` must no-op.
-- `loadUnsafe` variants exist for system paths without an `ApiUser` (scheduled jobs, system
-  notifications) — never call them from request-handling code.
+- `loadUnsafe(src, getId, get, set)` — the same engine on `findEntitiesUnsafe` (no read check, no
+  validation) for system paths without an `ApiUser`: scheduler threads, `@Async` jobs,
+  `SchedulerTaskRunner.afterCollect`. There `AuthService.getApiUser()` returns a request-scoped
+  proxy that throws `ScopeNotActiveException` (a `RuntimeException` — not caught by
+  `catch (ServiceException)`) on the first domain-bound entity; domain-less entities do not trigger
+  it, so the bug is data-dependent. Never call it from request-handling code. Precedents:
+  `HistoryService.loadTwinUnsafe`, `HistoryNotificationTaskService.loadHistory`,
+  `AttachmentDeleteTaskService.loadStorageUnsafe`.
+- `beforeValidateEntities(Collection, mode)` — batch hook called once per `findEntities` batch
+  (and per `validateEntities` call) before the per-entity checks; default no-op. Override it when
+  `isEntityReadDenied` / `validateEntity(afterRead)` needs a `@Transient` leg — one bulk load per
+  batch instead of N+1 (`PermissionService`, `SpaceRoleService`).
 
 ## Batch write idiom (mandatory)
 

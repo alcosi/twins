@@ -68,7 +68,11 @@ public class SchedulerAttachmentDeleteTaskRunner extends SchedulerTaskRunner<Att
     @Override
     protected void afterCollect(Collection<AttachmentDeleteTaskEntity> collectedEntities)  {
         try {
-            attachmentDeleteTaskService.loadStorage(collectedEntities);
+            // scheduler thread inside the claim transaction: no ApiUser / request context here — the secure
+            // storage load would fail on the request-scoped ApiUser proxy, so only the unsafe batch load is allowed.
+            // ServiceException = business problem (e.g. a dangling storage reference) → per-task fallback;
+            // anything else propagates and rolls the claim back (the batch is retried on the next tick).
+            attachmentDeleteTaskService.loadStorageUnsafe(collectedEntities);
         } catch (ServiceException e) {
             log.error("Batch storage load failed for {} attachment delete task(s), falling back to per-task load: {}", collectedEntities.size(), e.log());
         }

@@ -213,7 +213,7 @@ class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
             var result = runner.processTask(new Properties());
 
             assertEquals("1 task(s) from db was processed", result);
-            verify(attachmentDeleteTaskService).loadStorage(entities);
+            verify(attachmentDeleteTaskService).loadStorageUnsafe(entities);
             verify(applicationContext).getBean(AttachmentDeleteTask.class, entity);
             verify(taskExecutor).execute(task);
             assertEquals(AttachmentDeleteTaskStatus.IN_PROGRESS, entity.getStatus());
@@ -303,18 +303,21 @@ class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
     class AfterCollect {
 
         @Test
-        void afterCollect_batchLoadsStorage() throws Exception {
+        void afterCollect_batchLoadsStorageUnsafe_noSecureLoadOnSchedulerThread() throws Exception {
             var entities = List.of(buildEntity(UUID.randomUUID()));
 
             runner.afterCollect(entities);
 
-            verify(attachmentDeleteTaskService).loadStorage(entities);
+            // scheduler thread inside the claim transaction has no ApiUser: the secure load would fail on the
+            // request-scoped ApiUser proxy (see SchedulerAttachmentDeleteTaskRunnerScopeTest)
+            verify(attachmentDeleteTaskService).loadStorageUnsafe(entities);
+            verify(attachmentDeleteTaskService, never()).loadStorage(anyCollection());
         }
 
         @Test
         void afterCollect_loadFailure_degradesToPerTaskLoad() throws Exception {
             var entities = List.of(buildEntity(UUID.randomUUID()));
-            doThrow(new ServiceException(ErrorCodeTwins.UUID_IS_NULL)).when(attachmentDeleteTaskService).loadStorage(entities);
+            doThrow(new ServiceException(ErrorCodeTwins.UUID_IS_NULL)).when(attachmentDeleteTaskService).loadStorageUnsafe(entities);
 
             assertDoesNotThrow(() -> runner.afterCollect(entities));
         }
@@ -326,6 +329,7 @@ class SchedulerAttachmentDeleteTaskRunnerTest extends BaseUnitTest {
 
             runner.processTask(new Properties());
 
+            verify(attachmentDeleteTaskService, never()).loadStorageUnsafe(anyCollection());
             verify(attachmentDeleteTaskService, never()).loadStorage(anyCollection());
         }
     }

@@ -111,6 +111,14 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
                                      EntitySmartService.ReadPermissionCheckMode permissionCheckMode,
                                      EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         Kit<T, UUID> kit = entitySmartService.findByIdIn(entityIds, entityRepository(), entityGetIdFunction(), findMode);
+        if (kit.isNotEmpty()
+                && !EntitySmartService.ReadPermissionCheckMode.none.equals(permissionCheckMode)
+                && !EntitySmartService.EntityValidateMode.none.equals(entityValidateMode)) {
+            // Batch pre-load hook (e.g. @Transient legs that used to be EAGER): runs once for the whole loaded
+            // batch, before the per-entity loop below, so isEntityReadDenied / validateEntity don't degrade
+            // into a lazy load per entity (N+1). Skipped when the loop would skip the checks anyway.
+            beforeValidateEntities(kit.getCollection(), entityValidateMode);
+        }
         Iterator<T> iterator = kit.iterator();
         while (iterator.hasNext()) {
             T entity = iterator.next();
@@ -372,8 +380,15 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
         return true;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Default no-op. Overriding services get the whole batch loaded by {@link #findEntities} (and by
+     * {@link #findEntitiesSafe} for the cache misses) in one call, so a dependent entity can be resolved with
+     * a single bulk {@code load(...)} instead of one query per entity.
+     */
     @Override
-    public void beforeValidateEntities(Collection<T> entities, EntitySmartService.EntityValidateMode entityValidateMode) {
+    public void beforeValidateEntities(Collection<T> entities, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
 
     }
 
