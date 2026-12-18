@@ -54,9 +54,6 @@ public class FaceWT001Entity implements FacePointedEntity {
     @Column(name = "modal_face_id")
     private UUID modalFaceId;
 
-    @Column(name = "show_create_button", nullable = false)
-    private Boolean showCreateButton;
-
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -162,6 +159,11 @@ public class FaceWT001Entity implements FacePointedEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Kit<FaceWT001FilterEntity, UUID> filters;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FaceWT001CreateFormEntity, UUID> createForms;
 
     @Override
     public String easyLog(EasyLoggable.Level level) {

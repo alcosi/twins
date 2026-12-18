@@ -1,0 +1,54 @@
+package org.twins.face.dto.rest.widget.wt001;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
+import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.twin.TwinDTOv2;
+import org.twins.core.dto.rest.twinclass.TwinClassDTOv1;
+import org.twins.core.dto.rest.twinpointer.TwinPointerDTOv1;
+import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
+
+import java.util.List;
+import java.util.UUID;
+
+@Data
+@Accessors(chain = true)
+@Schema(name = "FaceWT001CreateFormV1")
+public class FaceWT001CreateFormDTOv1 {
+    @Schema(description = "id")
+    public UUID id;
+
+    @Schema(description = "label (i18n); when null the client falls back to the twin class name")
+    public String label;
+
+    @Schema(description = "order")
+    public Integer order;
+
+    @Schema(description = "twin class of the created twin (classId of the create call)")
+    @RelatedObject(type = TwinClassDTOv1.class, name = "twinClass")
+    public UUID twinClassId;
+
+    @Schema(description = "twin to send as headTwinId on create: the twin of the form head pointer. " +
+            "Null when the form has no head pointer, the pointer resolves to no twin or the twin class requires no head. " +
+            "In grouped mode the client sends the group twin instead")
+    @RelatedObject(type = TwinDTOv2.class, name = "headTwin")
+    public UUID headTwinId;
+
+    @Schema(description = "fields of the create form: the variants valid for the twin and editable by the current user, " +
+            "sorted by order. Empty list when the user can edit no field of the class")
+    @RenderedConfig
+    public List<FaceWT001CreateFormFieldDTOv1> fields;
+
+    @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")
+    public UUID faceWT001Id;
+
+    @Schema(description = "twin pointer validator rule id, selecting this form among variants (mapped only in MANAGED face mode)")
+    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
+    public UUID twinPointerValidatorRuleId;
+
+    @Schema(description = "twin pointer id the head twin is taken from (mapped only in MANAGED face mode)")
+    @RelatedObject(type = TwinPointerDTOv1.class, name = "headTwinPointer")
+    public UUID headTwinPointerId;
+}

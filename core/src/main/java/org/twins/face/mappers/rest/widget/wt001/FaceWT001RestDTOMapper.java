@@ -25,7 +25,7 @@ import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
-@MapperModeBinding(modes = {FaceMode.class})
+@MapperModeBinding(modes = {FaceMode.class, FaceWT001Modes.FaceWT001CreateFormCollectionMode.class})
 public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<FaceWT001Entity>, FaceWT001DTOv1> {
     protected final FaceWidgetRestDTOMapper<FaceWT001Entity> faceWidgetRestDTOMapper;
     protected final FaceWT001Service faceWT001Service;
@@ -41,6 +41,10 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.class)
     protected final FaceWT001FilterRestDTOMapper faceWT001FilterRestDTOMapper;
+
+    // the collection mode (FaceWT001CreateFormCollectionMode) is the class-level binding above; the nested
+    // pointer modes of the form / field mappers are registered by their own field annotations
+    protected final FaceWT001CreateFormRestDTOMapper faceWT001CreateFormRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceMode.ModalFace2FaceMode.class)
     protected final FaceRestDTOMapper faceRestDTOMapper;
@@ -61,10 +65,14 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
                         .setTwinClassId(config.getTwinClassId())
                         .setSearchId(config.getSearchId())
-                        .setShowCreateButton(config.getShowCreateButton())
                         .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariantsSorted(config.getColumns()), mapperContext))
                         .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
                         .setFilters(faceWT001FilterRestDTOMapper.convertCollection(faceWT001FilterService.filterVariantsSorted(config.getFilters()), mapperContext));
+                if (showCreateFormCollection(mapperContext)) {
+                    // the single-entity path: no beforeCollectionConversion ran, the forms of this widget are
+                    // loaded and resolved inside the create form mapper
+                    dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCreateForms(config, mapperContext));
+                }
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {
                     dst.setSearchParams(searchParams);
@@ -93,9 +101,24 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             faceWT001GroupingService.loadGroupings(configs);
             faceWT001FilterService.loadFilters(configs);
             faceWT001Service.loadSearchParams(configs);
+            if (showCreateFormCollection(mapperContext)) {
+                faceWT001CreateFormRestDTOMapper.prepareCreateForms(configs);
+            }
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
             faceWT001Service.loadModalFaces(configs);
         }
     }
+
+    /**
+     * Create forms are rendered in DETAILED/MANAGED face mode only, and the client can switch them off with
+     * showFaceWT001CreateFormCollectionMode=HIDE: nothing is loaded or resolved then (no draft twins, no
+     * initializer evaluation, no edit-permission checks).
+     */
+    private boolean showCreateFormCollection(MapperContext mapperContext) {
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        return (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED)
+                && mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateFormCollectionMode.HIDE);
+    }
+
 }

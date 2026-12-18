@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
@@ -35,9 +34,6 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @Schema(description = "Search named params values")
     public Map<String, String> searchParams;
 
-    @Schema(description = "show create button", example = DTOExamples.BOOLEAN_TRUE)
-    public boolean showCreateButton = true;
-
     @Schema(description = "show given columns from table and filter")
     @RenderedConfig
     public List<FaceWT001ColumnDTOv1> columns;
@@ -49,6 +45,10 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @Schema(description = "twin class fields, available in the filter panel")
     @RenderedConfig
     public List<FaceWT001FilterDTOv1> filters;
+
+    @Schema(description = "twin create forms of this table (one per creatable twin class): fields with required / preset flags")
+    @RenderedConfig
+    public List<FaceWT001CreateFormDTOv1> createForms;
 
     @Schema(description = "face modal id")
     @RelatedObject(type = FaceDTOv1.class, name = "modalFace")

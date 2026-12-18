@@ -104,7 +104,7 @@ called from mapper `beforeCollectionConversion` to avoid N+1).
 | Twin view page | `twin.page_face_id` → fallback `twin_class.page_face_id` → fallback `twin_class.inherited_page_face_id` (from the extends hierarchy). Exposed as `TwinBaseDTOv1.pageFaceId`. |
 | Twin navbar (menu + breadcrumbs) | same chain via `navbar_face_id` / `inherited_navbar_face_id`, then fallback to `domain.navbar_face_id` → `TwinBaseDTOv1.navbarFaceId`. |
 | Page widgets / tabs | page config (PG001/PG002) lists `widget_face_id` per widget slot — each slot points to another face (usually a WT* widget face). |
-| Modal forms | WT001/WT002 configs carry `modal_face_id` (e.g. a TC001 twin-create face opened in a modal). |
+| Modal forms | WT002 configs (and WT001 configs) carry `modal_face_id`: a face opened in a modal, e.g. a TC001 twin-create face. In WT001 it is a plain navigation link only — WT001-native creation is driven by the `createForms` collection (see §7), not by `modal_face_id`. |
 
 Resolution logic lives in `FaceService.resolvePageFaceId / resolveNavbarFaceId` (twin → class → inherited; navbar additionally falls back to the domain navbar face).
 
@@ -129,7 +129,9 @@ GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { wi
 - Response shape is controlled by the standard show-mode params, never by dedicated request flags:
   `showFaceNB001MenuItemCollectionMode=HIDE` skips the menu (cheap breadcrumbs-only reload when the FE
   navigates twin → twin inside the same section), `showFaceNB001BreadcrumbsCollectionMode=SHOW` maps the
-  breadcrumbs trail.
+  breadcrumbs trail. `showFaceWT001CreateFormCollectionMode=HIDE` skips the WT001 create forms (the default
+  `SHOW` maps them in `DETAILED`/`MANAGED` face mode only; `SHORT` never maps them) — nothing is resolved then:
+  no draft twins, no preset initializer evaluation, no per-field edit-permission checks.
 - DTO nesting rule: unlike core DTOs (flat ids + `@RelatedObject`/postpone, child entities of an aggregate
   are not reachable from the parent DTO), face component DTOs DO embed their child config — but only the
   config resolved for the request context (variant picked by the validator rule for the current twin,
@@ -157,7 +159,7 @@ Current registry (`face_component` rows + code under `org.twins.face`):
 | `PG001` | PAGE | Single-column page: widget slots in declaration order | `face_pg001`, `face_pg001_widget` |
 | `PG002` | PAGE | Multi-tab page: tabs → widget slots | `face_pg002`, `face_pg002_tab`, `face_pg002_widget` |
 | `TC001` | TWIN_CREATE | Twin create form/modal | `face_tc001`, `face_tc001_option` |
-| `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params.twinId = pointedTwinId` plus the config's `searchParams` merged into `params` | `face_wt001`, `face_wt001_column` |
+| `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params.twinId = pointedTwinId` plus the config's `searchParams` merged into `params`. Twin creation is WT001-native (TWINS-972): the DTO carries `createForms` (one form per creatable twin class, variant rows like columns) with per-field `required` / `presetValue` / `editable` / `visible`; the FE renders a "create" button when the collection is non-empty and sends `POST /private/twin/v2` with `classId`, `headTwinId` and `fields`. The form `headTwinPointerId` selects the head twin (`headTwinId` + related object `headTwin`; null — no head — when the form has no pointer or the class requires none); the preset is a `FieldInitializer` featurer evaluated per request on a draft twin | `face_wt001`, `face_wt001_column`, `face_wt001_create_form`, `face_wt001_create_form_field` |
 | `WT002` | WIDGET | Create-buttons panel (each button opens a modal face) | `face_wt002`, `face_wt002_button` |
 | `WT003` | WIDGET | Static message/banner (i18n title+message with `field.value` substitution) | `face_wt003` |
 | `WT004` | WIDGET | Image gallery of a twin (attachments field) | `face_wt004` |

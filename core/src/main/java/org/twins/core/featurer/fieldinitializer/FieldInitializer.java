@@ -14,9 +14,7 @@ import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.service.twin.TwinService;
 
 import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Properties;
+import java.util.*;
 
 
 @FeaturerType(id = FeaturerTwins.TYPE_53,
@@ -46,9 +44,19 @@ public abstract class FieldInitializer<D extends FieldDescriptor, T extends Fiel
     }
 
     public T tryToInitializeValue(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
-        Properties properties = featurerService.extractProperties(this, twinClassField.getFieldInitializerParams());
+        return tryToInitializeValue(twin, twinClassField, twinClassField.getFieldInitializerParams());
+    }
+
+    /**
+     * Same as {@link #tryToInitializeValue(TwinEntity, TwinClassFieldEntity)}, but the initializer params are
+     * supplied by the caller instead of the class field — for configs that define their own preset for a class
+     * field (e.g. WT001 create form fields).
+     */
+    public T tryToInitializeValue(TwinEntity twin, TwinClassFieldEntity twinClassField, Map<String, String> initializerParams) throws ServiceException {
+        Properties properties = featurerService.extractProperties(this, initializerParams == null ? null : new HashMap<>(initializerParams));
         var value = createFieldValue(properties, twin, twinClassField);
         if (value != null) {
+            checkValueType(twinClassField, value);
             initValue(properties, twin, value);
             value.setSystemInitialized(true);
         }
@@ -60,15 +68,23 @@ public abstract class FieldInitializer<D extends FieldDescriptor, T extends Fiel
     }
 
     public void tryToOverrideValue(TwinEntity twin, T value) throws ServiceException {
-        if (!valueType.isInstance(value)) {
-            throw new ServiceException(ErrorCodeTwins.CONFIGURATION_IS_INVALID, "{} incompatible field initiator value type", value.getTwinClassField().logNormal());
-        }
+        checkValueType(value.getTwinClassField(), value);
         if (value.isSystemInitialized())
             return;
         if (overrideSupported() || value.isUndefined()) {
             Properties properties = featurerService.extractProperties(this, value.getTwinClassField().getFieldInitializerParams());
             initValue(properties, twin, value);
             value.setSystemInitialized(true);
+        }
+    }
+
+    /**
+     * The value is created by the field typer of the class field: an initializer of another value type is a
+     * configuration error, detected here instead of a {@link ClassCastException} in the caller's bridge cast.
+     */
+    private void checkValueType(TwinClassFieldEntity twinClassField, FieldValue value) throws ServiceException {
+        if (!valueType.isInstance(value)) {
+            throw new ServiceException(ErrorCodeTwins.CONFIGURATION_IS_INVALID, "{} incompatible field initiator value type", twinClassField.logNormal());
         }
     }
 

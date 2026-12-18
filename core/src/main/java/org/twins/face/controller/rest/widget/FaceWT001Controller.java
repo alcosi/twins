@@ -37,7 +37,8 @@ public class FaceWT001Controller extends ApiController {
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOConverter;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "faceWT001ViewV1", summary = "Returns WT001 widget config: table of twins of given class")
+    @Operation(operationId = "faceWT001ViewV1", summary = "Returns WT001 widget config: table of twins of given class " +
+            "(create forms via showFaceWT001CreateFormCollectionMode, DETAILED/MANAGED face mode only)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "WT001 face config", content = {
                     @Content(mediaType = "application/json", schema =
