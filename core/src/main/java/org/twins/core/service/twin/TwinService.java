@@ -453,20 +453,6 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     }
 
     /**
-     * Loads the materialized {@code alias_space_id} of already saved twins in one query. Used by the alias
-     * creation path to predict the alias space of new twins before their INSERT ({@code hierarchydetecttree}
-     * computes the stored value only on insert).
-     */
-    public Map<UUID, UUID> loadAliasSpaceIds(Collection<UUID> twinIds) {
-        if (twinIds == null || twinIds.isEmpty())
-            return Map.of();
-        Map<UUID, UUID> result = new HashMap<>();
-        for (TwinRepository.TwinAliasSpaceView view : twinRepository.findAliasSpaceViewByIdIn(twinIds))
-            result.put(view.getId(), view.getAliasSpaceId());
-        return result;
-    }
-
-    /**
      * Loads the {@code space} register rows referenced by {@link TwinEntity#getAliasSpaceId()} into
      * {@link TwinEntity#getAliasSpace()} with one query. Every space twin gets its row at creation
      * ({@link SpaceService#createSpaces}), so a missing row is a data error and fails like any other dangling

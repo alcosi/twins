@@ -134,6 +134,15 @@ class TwinAliasServiceTest extends BaseUnitTest {
         when(twinAliasCounterDao.reserveDomainNumbers(DOMAIN_ID, 1)).thenReturn(new CounterBlock("wnr", 7));
     }
 
+    /**
+     * A saved twin with its DB-computed alias space in memory, as the creation flow loads it into {@code headTwin}.
+     */
+    private static TwinEntity savedTwinInSpace(TwinEntity spaceTwin) {
+        TwinEntity saved = twin(twinClass(TASK_CLASS_ID, "TASK", OwnerType.DOMAIN_USER));
+        saved.setAliasSpaceId(spaceTwin.getId());
+        return saved;
+    }
+
     private AliasGenerator customGenerator(java.util.function.Function<AliasContext, GeneratedAlias> onCreate) {
         AliasGenerator generator = new AliasGenerator() {
             @Override
@@ -287,25 +296,35 @@ class TwinAliasServiceTest extends BaseUnitTest {
         @Test
         void spaceAlias_oneRegisterPerSpace_regardlessOfOwnerType() throws Exception {
             stubDefaultGenerator();
-            UUID spaceTwinId = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
-            UUID missingSpaceId = UUID.fromString("00000000-0000-0000-0000-0000000000a2"); // dangling alias_space_id
-            when(twinAliasCounterDao.reserveSpaceNumbers(spaceTwinId, 2)).thenReturn(new CounterBlock("tws", 9));
-            when(twinAliasCounterDao.reserveSpaceNumbers(missingSpaceId, 1)).thenReturn(null);
+            // saved space twins (the S register is looked up by the alias space id) and saved heads inside them
+            TwinEntity spaceTwin = twin(twinClass(SITE_CLASS_ID, "SITE", OwnerType.DOMAIN_USER).setAliasSpace(true));
+            spaceTwin.setAliasSpaceId(spaceTwin.getId());
+            TwinEntity missingSpaceTwin = twin(twinClass(SITE_CLASS_ID, "SITE", OwnerType.DOMAIN_USER).setAliasSpace(true));
+            missingSpaceTwin.setAliasSpaceId(missingSpaceTwin.getId()); // no register row: a dangling alias space
+            TwinEntity head1 = savedTwinInSpace(spaceTwin);
+            TwinEntity head2 = savedTwinInSpace(spaceTwin);
+            TwinEntity danglingHead = savedTwinInSpace(missingSpaceTwin);
+            when(twinAliasCounterDao.reserveSpaceNumbers(spaceTwin.getId(), 2)).thenReturn(new CounterBlock("tws", 9));
+            when(twinAliasCounterDao.reserveSpaceNumbers(missingSpaceTwin.getId(), 1)).thenReturn(null);
             when(twinAliasCounterDao.reserveClassNumbers(TOOL_CLASS_ID, 2)).thenReturn(new CounterBlock("tool", 5));
             when(twinAliasCounterDao.reserveClassNumbers(PROJ_CLASS_ID, 1)).thenReturn(new CounterBlock("proj", 6));
             when(twinAliasCounterDao.reserveBusinessAccountNumbers(BUSINESS_ACCOUNT_ID, PROJ_CLASS_ID, 1)).thenReturn(3L);
             when(twinAliasCounterDao.reserveDomainNumbers(DOMAIN_ID, 4)).thenReturn(new CounterBlock("wnr", 10));
-            TwinEntity inside1 = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setAliasSpaceId(spaceTwinId);
-            TwinEntity inside2 = twin(twinClass(PROJ_CLASS_ID, "PROJ", OwnerType.DOMAIN_BUSINESS_ACCOUNT)).setAliasSpaceId(spaceTwinId);
-            TwinEntity dangling = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setAliasSpaceId(missingSpaceId);
-            TwinEntity spaceTwinItself = twin(twinClass(TASK_CLASS_ID, "TASK", OwnerType.DOMAIN_USER));
-            spaceTwinItself.setAliasSpaceId(spaceTwinItself.getId()); // a space twin pointing at itself: no S alias
+            TwinEntity inside1 = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setHeadTwinId(head1.getId()).setHeadTwin(head1);
+            TwinEntity inside2 = twin(twinClass(PROJ_CLASS_ID, "PROJ", OwnerType.DOMAIN_BUSINESS_ACCOUNT)).setHeadTwinId(head2.getId()).setHeadTwin(head2);
+            TwinEntity dangling = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setHeadTwinId(danglingHead.getId()).setHeadTwin(danglingHead);
+            TwinEntity spaceTwinItself = twin(twinClass(SITE_CLASS_ID, "SITE", OwnerType.DOMAIN_USER).setAliasSpace(true)); // a space twin: not inside its own space
 
             List<TwinAliasEntity> rows = twinAliasService.defineMainAliases(stage(inside1, inside2, dangling, spaceTwinItself));
 
+            // the space of every twin is the alias space of its head; one load call for the stage
+            verify(twinService).loadHead(argThat((Collection<TwinEntity> loaded) -> loaded.size() == 4));
+            assertEquals(spaceTwin.getId(), inside1.getAliasSpaceId());
+            assertEquals(spaceTwin.getId(), inside2.getAliasSpaceId());
+            assertEquals(missingSpaceTwin.getId(), dangling.getAliasSpaceId());
             // one block per space, the owner type of the class does not matter
-            verify(twinAliasCounterDao).reserveSpaceNumbers(spaceTwinId, 2);
-            verify(twinAliasCounterDao).reserveSpaceNumbers(missingSpaceId, 1);
+            verify(twinAliasCounterDao).reserveSpaceNumbers(spaceTwin.getId(), 2);
+            verify(twinAliasCounterDao).reserveSpaceNumbers(missingSpaceTwin.getId(), 1);
             // S wins over C/B/D of any owner type
             assertEquals("TWS-S8", inside1.getMainAlias());
             assertEquals("TWS-S9", inside2.getMainAlias());
@@ -313,6 +332,7 @@ class TwinAliasServiceTest extends BaseUnitTest {
             assertEquals("TOOL-C5", dangling.getMainAlias());
             assertNull(byType(rows, dangling.getId()).get(TwinAliasType.S));
             // the space twin itself is not inside its own space
+            assertEquals(spaceTwinItself.getId(), spaceTwinItself.getAliasSpaceId());
             assertEquals("WNR-D10", spaceTwinItself.getMainAlias());
             assertNull(byType(rows, spaceTwinItself.getId()).get(TwinAliasType.S));
 
@@ -325,38 +345,42 @@ class TwinAliasServiceTest extends BaseUnitTest {
         }
 
         @Test
-        void spaceAlias_predictedFromHeadHierarchy_beforeInsert() throws Exception {
+        void spaceAlias_spaceOfTheHead_isReadFromTheSavedHead() throws Exception {
             stubDefaultGenerator();
-            // a head saved before the stage: its materialized alias_space_id points at the saved space twin
-            UUID savedHeadId = UUID.fromString("00000000-0000-0000-0000-0000000000b1");
-            UUID savedSpaceTwinId = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
-            when(twinService.loadAliasSpaceIds(any())).thenReturn(Map.of(savedHeadId, savedSpaceTwinId));
+            // saved twins: a space twin with its register row, a head inside it, a head outside any space
+            TwinEntity savedSpaceTwin = twin(twinClass(SITE_CLASS_ID, "SITE", OwnerType.DOMAIN_USER).setAliasSpace(true));
+            savedSpaceTwin.setAliasSpaceId(savedSpaceTwin.getId());
+            TwinEntity savedHead = savedTwinInSpace(savedSpaceTwin);
+            TwinEntity savedRoot = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)); // no alias space
             TwinClassEntity siteClass = twinClass(SITE_CLASS_ID, "SITE", OwnerType.DOMAIN_USER).setAliasSpace(true);
-            TwinEntity childOfSavedHead = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setHeadTwinId(savedHeadId);
+            TwinEntity childOfSavedHead = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setHeadTwinId(savedHead.getId()).setHeadTwin(savedHead); // head already loaded by the creation flow
+            TwinEntity childOfSavedRoot = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setHeadTwinId(savedRoot.getId()); // head not loaded yet
+            TwinEntity orphan = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN));
             TwinEntity newSpaceTwin = twin(siteClass);
-            TwinEntity childOfNewSpace = twin(twinClass(TOOL_CLASS_ID, "TOOL", OwnerType.DOMAIN)).setHeadTwinId(newSpaceTwin.getId());
-            when(twinAliasCounterDao.reserveSpaceNumbers(savedSpaceTwinId, 1)).thenReturn(new CounterBlock("tws", 4));
-            // the space twin is created in the same stage, so it has no space row yet: S degrades to a skip
-            when(twinAliasCounterDao.reserveSpaceNumbers(newSpaceTwin.getId(), 1)).thenReturn(null);
-            when(twinAliasCounterDao.reserveClassNumbers(TOOL_CLASS_ID, 2)).thenReturn(new CounterBlock("tool", 5));
-            when(twinAliasCounterDao.reserveDomainNumbers(DOMAIN_ID, 3)).thenReturn(new CounterBlock("wnr", 9));
+            doAnswer(invocation -> {
+                childOfSavedRoot.setHeadTwin(savedRoot);
+                return null;
+            }).when(twinService).loadHead(anyCollection());
+            when(twinAliasCounterDao.reserveSpaceNumbers(savedSpaceTwin.getId(), 1)).thenReturn(new CounterBlock("tws", 4));
+            when(twinAliasCounterDao.reserveClassNumbers(TOOL_CLASS_ID, 3)).thenReturn(new CounterBlock("tool", 6));
+            when(twinAliasCounterDao.reserveDomainNumbers(DOMAIN_ID, 4)).thenReturn(new CounterBlock("wnr", 10));
 
-            List<TwinAliasEntity> rows = twinAliasService.defineMainAliases(stage(childOfSavedHead, newSpaceTwin, childOfNewSpace));
+            List<TwinAliasEntity> rows = twinAliasService.defineMainAliases(stage(childOfSavedHead, childOfSavedRoot, orphan, newSpaceTwin));
 
-            // one batch lookup of the materialized alias spaces of the external heads
-            verify(twinService).loadAliasSpaceIds(argThat(ids -> ids.size() == 1 && ids.contains(savedHeadId)));
-            // the prediction is written back to the twins: external head chain and in-stage chain
-            assertEquals(savedSpaceTwinId, childOfSavedHead.getAliasSpaceId());
+            // one load call for the stage: the loaded head and the twin without a head are skipped inside it
+            verify(twinService).loadHead(argThat((Collection<TwinEntity> loaded) -> loaded.size() == 4));
+            assertEquals(savedSpaceTwin.getId(), childOfSavedHead.getAliasSpaceId());
+            assertNull(childOfSavedRoot.getAliasSpaceId());
+            assertNull(orphan.getAliasSpaceId());
             assertEquals(newSpaceTwin.getId(), newSpaceTwin.getAliasSpaceId());
-            assertEquals(newSpaceTwin.getId(), childOfNewSpace.getAliasSpaceId());
-            // S reserved against the saved space register, skipped for the not-yet-saved one
-            verify(twinAliasCounterDao).reserveSpaceNumbers(savedSpaceTwinId, 1);
-            verify(twinAliasCounterDao).reserveSpaceNumbers(newSpaceTwin.getId(), 1);
-            assertEquals("TWS-S4", childOfSavedHead.getMainAlias()); // S of the saved space
-            assertNull(byType(rows, childOfNewSpace.getId()).get(TwinAliasType.S)); // no space row yet
-            assertEquals("TOOL-C5", childOfNewSpace.getMainAlias()); // degraded to the next preference
-            assertEquals("WNR-D8", newSpaceTwin.getMainAlias()); // a space twin gets no S of its own space
-            assertEquals(6, rows.size()); // S1 + C2 + D3, no M rows of the default generator
+            // S is reserved against the saved space register only
+            verify(twinAliasCounterDao).reserveSpaceNumbers(savedSpaceTwin.getId(), 1);
+            verify(twinAliasCounterDao, never()).reserveSpaceNumbers(eq(newSpaceTwin.getId()), anyInt());
+            assertEquals("TWS-S4", childOfSavedHead.getMainAlias());
+            assertEquals("TOOL-C5", childOfSavedRoot.getMainAlias());
+            assertEquals("TOOL-C6", orphan.getMainAlias());
+            assertEquals("WNR-D10", newSpaceTwin.getMainAlias()); // a space twin gets no S of its own space
+            assertEquals(3 + 2 + 2 + 1, rows.size()); // S, C, D / C, D / C, D / D - no M rows of the default generator
         }
     }
 

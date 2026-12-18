@@ -135,8 +135,9 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
      * Step 1 of alias creation. Called when the twins of the stage are fully prepared ({@code TwinService.createTwins(stage, collector)})
      * and before they are saved:
      * <ol>
-     *   <li>the alias space of every twin is predicted in memory ({@link #resolveAliasSpaces}), because the generator
-     *       needs it before the DB materializes {@code twin.alias_space_id} on insert;</li>
+     *   <li>the alias space of every twin is resolved in memory ({@link #resolveAliasSpaces}): the twin itself when
+     *       its class is an alias space, otherwise the space of its loaded head — the generator needs it before the DB
+     *       materializes {@code twin.alias_space_id} on insert;</li>
      *   <li>C (twin class) and B (business account + twin class) counters are reserved in blocks inside the creation transaction;</li>
      *   <li>S (space) numbers are reserved in blocks from {@code space.alias_counter} for the twins with a non-null
      *       {@code alias_space_id}: one register per space, the class owner type does not matter. The space twin
@@ -178,7 +179,7 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
             return rows;
 
         // one S register per space, whatever the class owner type is; a space twin pointing at itself is skipped
-        resolveAliasSpaces(stage, twins);
+        resolveAliasSpaces(twins);
         for (TwinEntity twin : twins)
             if (twin.getAliasSpaceId() != null && !twin.getAliasSpaceId().equals(twin.getId()))
                 twinsBySpace.computeIfAbsent(twin.getAliasSpaceId(), k -> new ArrayList<>()).add(twin);
@@ -237,74 +238,22 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
     }
 
     /**
-     * Predicts {@code twin.alias_space_id} of the stage twins in memory: the DB materializes the column only on
-     * insert (the {@code hierarchydetecttree()} walk), but the S reservation and the alias generators run before
-     * that and need the space. Mirrors the DB walk: the alias space of a twin is the closest ancestor-or-self whose
-     * twin class has {@code alias_space = true}; a value preset on the twin is an override and wins. Ancestors
-     * outside the stage are already saved, so their materialized {@code alias_space_id} is loaded in one query and
-     * reused as the walk result (the walk is composable: space(twin) = own flag ? twin : space(head)).
+     * Alias space of the stage twins before their INSERT: the DB computes {@code twin.alias_space_id} on insert only
+     * ({@code hierarchydetecttree}), while the S reservation and the alias generators run before it. Same rule as the
+     * DB: a twin of a class with {@code alias_space = true} is a space itself, any other twin is inside the space of
+     * its head. The head of a stage twin is never a twin of the same stage (it is a stage dependency, see
+     * {@code TwinService.splitOnStages}), it is a saved twin with the value already in memory, and the creation flow
+     * has loaded it into {@link TwinEntity#getHeadTwin()} ({@code TwinService.setHeadSafe}), so normally there is no
+     * query here.
      */
-    private void resolveAliasSpaces(TwinCreateStage stage, List<TwinEntity> twins) {
-        Map<UUID, TwinEntity> stageById = new HashMap<>();
-        for (TwinEntity stageTwin : stage.getEntities())
-            stageById.put(stageTwin.getId(), stageTwin);
-        // walk memo: after the walk every twin is in exactly one of the two maps
-        Map<UUID, UUID> finalById = new HashMap<>();    // twin id -> resolved space twin id (null = no space)
-        Map<UUID, UUID> externalById = new HashMap<>(); // twin id -> head twin id outside the stage
-        for (TwinEntity twin : twins)
-            resolveAliasSpace(twin, stageById, finalById, externalById, new HashSet<>());
-        Set<UUID> externalHeadIds = new LinkedHashSet<>(externalById.values());
-        Map<UUID, UUID> savedAliasSpaces = externalHeadIds.isEmpty()
-                ? Map.of()
-                : twinService.loadAliasSpaceIds(externalHeadIds);
+    private void resolveAliasSpaces(List<TwinEntity> twins) throws ServiceException {
+        twinService.loadHead(twins);
         for (TwinEntity twin : twins) {
-            UUID aliasSpaceId;
-            if (finalById.containsKey(twin.getId()))
-                aliasSpaceId = finalById.get(twin.getId());
-            else {
-                UUID externalHeadId = externalById.get(twin.getId());
-                if (savedAliasSpaces.containsKey(externalHeadId))
-                    aliasSpaceId = savedAliasSpaces.get(externalHeadId);
-                else {
-                    // dangling head reference: impossible for a saved twin (FK), this is a safety net
-                    log.warn("Head twin[{}] of twin[{}] not found, the twin gets no S alias", externalHeadId, twin.getId());
-                    aliasSpaceId = null;
-                }
-            }
-            twin.setAliasSpaceId(aliasSpaceId);
+            if (Boolean.TRUE.equals(twin.getTwinClass().getAliasSpace()))
+                twin.setAliasSpaceId(twin.getId()); // the twin is a space itself
+            else if (twin.getHeadTwin() != null)
+                twin.setAliasSpaceId(twin.getHeadTwin().getAliasSpaceId()); // inside the space of the head
         }
-    }
-
-    private void resolveAliasSpace(TwinEntity twin, Map<UUID, TwinEntity> stageById,
-                                   Map<UUID, UUID> finalById, Map<UUID, UUID> externalById, Set<UUID> visiting) {
-        if (finalById.containsKey(twin.getId()) || externalById.containsKey(twin.getId()))
-            return;
-        if (!visiting.add(twin.getId())) {
-            // a cycle in head_twin_id is corrupted data: stop the walk instead of stack overflowing
-            log.warn("Cycle in the head chain of twin[{}], its alias space is treated as none", twin.getId());
-            return;
-        }
-        if (twin.getAliasSpaceId() != null)
-            finalById.put(twin.getId(), twin.getAliasSpaceId());
-        else if (Boolean.TRUE.equals(twin.getTwinClass().getAliasSpace()))
-            finalById.put(twin.getId(), twin.getId());
-        else if (twin.getHeadTwinId() == null)
-            finalById.put(twin.getId(), null);
-        else {
-            TwinEntity head = stageById.get(twin.getHeadTwinId());
-            if (head == null)
-                externalById.put(twin.getId(), twin.getHeadTwinId());
-            else {
-                resolveAliasSpace(head, stageById, finalById, externalById, visiting);
-                if (finalById.containsKey(head.getId()))
-                    finalById.put(twin.getId(), finalById.get(head.getId()));
-                else if (externalById.containsKey(head.getId()))
-                    externalById.put(twin.getId(), externalById.get(head.getId()));
-                else // the head walk hit a cycle and stayed unresolved
-                    finalById.put(twin.getId(), null);
-            }
-        }
-        visiting.remove(twin.getId());
     }
 
     /**

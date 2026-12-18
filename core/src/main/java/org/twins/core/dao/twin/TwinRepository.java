@@ -31,16 +31,6 @@ public interface TwinRepository extends JpaRepository<TwinEntity, UUID>, JpaSpec
             "order by t.sortOrder asc nulls last, t.createdAt desc, t.id asc")
     List<TwinEntity> findHeadSiblingsOrdered(@Param("twinClassId") UUID twinClassId, @Param("headTwinId") UUID headTwinId);
 
-    // alias space prediction of the creation path: materialized alias_space_id of already saved twins in one query
-    @Query("select t.id as id, t.aliasSpaceId as aliasSpaceId from TwinEntity t where t.id in :ids")
-    List<TwinAliasSpaceView> findAliasSpaceViewByIdIn(@Param("ids") Collection<UUID> ids);
-
-    interface TwinAliasSpaceView {
-        UUID getId();
-
-        UUID getAliasSpaceId();
-    }
-
     // light reorder path: anchor keys only, no entity materialization
     @Query("select t.id as id, t.headTwinId as headTwinId, t.twinClassId as twinClassId, t.sortOrder as sortOrder from TwinEntity t where t.id in :ids")
     List<TwinSortOrderView> findSortOrderViewByIdIn(@Param("ids") Collection<UUID> ids);
