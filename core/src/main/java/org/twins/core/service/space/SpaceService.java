@@ -16,8 +16,10 @@ import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.enums.twin.TwinAliasType;
 import org.twins.core.service.TwinsEntitySecureFindService;
+import org.twins.core.service.permission.PermissionSchemaService;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -34,6 +36,9 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class SpaceService extends TwinsEntitySecureFindService<SpaceEntity> {
     private final SpaceRepository spaceRepository;
+
+    @Lazy
+    private final PermissionSchemaService permissionSchemaService;
 
     @Override
     public CrudRepository<SpaceEntity, UUID> entityRepository() {
@@ -103,5 +108,18 @@ public class SpaceService extends TwinsEntitySecureFindService<SpaceEntity> {
         if (domainAlias != null)
             return domainAlias;
         return spaceTwin.getId().toString().replace("-", "").toUpperCase();
+    }
+
+    public void loadPermissionSchema(SpaceEntity src) throws ServiceException {
+        if (src == null || src.getPermissionSchema() != null)
+            return;
+        loadPermissionSchema(Collections.singletonList(src));
+    }
+
+    public void loadPermissionSchema(Collection<SpaceEntity> srcCollection) throws ServiceException {
+        permissionSchemaService.load(srcCollection,
+                SpaceEntity::getPermissionSchemaId,
+                SpaceEntity::getPermissionSchema,
+                SpaceEntity::setPermissionSchema);
     }
 }

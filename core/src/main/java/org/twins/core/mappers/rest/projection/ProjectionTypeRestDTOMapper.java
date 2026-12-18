@@ -12,11 +12,16 @@ import org.twins.core.mappers.rest.mappercontext.modes.ProjectionTypeGroupMode;
 import org.twins.core.mappers.rest.mappercontext.modes.ProjectionTypeMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassMode;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
+import org.twins.core.service.projection.ProjectionTypeService;
+
+import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
 @MapperModeBinding(modes = ProjectionTypeMode.class)
 public class ProjectionTypeRestDTOMapper extends RestSimpleDTOMapper<ProjectionTypeEntity, ProjectionTypeDTOv1> {
+
+    private final ProjectionTypeService projectionTypeService;
 
     @MapperModePointerBinding(modes = TwinClassMode.ProjectionType2TwinClassMode.class)
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
@@ -43,12 +48,27 @@ public class ProjectionTypeRestDTOMapper extends RestSimpleDTOMapper<ProjectionT
 
         if (mapperContext.hasModeButNot(TwinClassMode.ProjectionType2TwinClassMode.HIDE)) {
             dst.setMembershipTwinClassId(src.getMembershipTwinClassId());
+            projectionTypeService.loadMembershipTwinClass(src); // self-contained single-load, no-op when already loaded
             twinClassRestDTOMapper.postpone(src.getMembershipTwinClass(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(TwinClassMode.ProjectionType2TwinClassMode.SHORT)));
         }
 
         if (mapperContext.hasMode(ProjectionTypeGroupMode.ProjectionType2ProjectionTypeGroupMode.SHOW)) {
             dst.setProjectionTypeGroupId(src.getProjectionTypeGroupId());
+            projectionTypeService.loadProjectionTypeGroup(src); // self-contained single-load, no-op when already loaded
             projectionTypeGroupRestDTOMapper.postpone(src.getProjectionTypeGroup(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(ProjectionTypeGroupMode.ProjectionType2ProjectionTypeGroupMode.SHOW)));
+        }
+    }
+
+    @Override
+    public void beforeCollectionConversion(Collection<ProjectionTypeEntity> srcCollection, MapperContext mapperContext) throws Exception {
+        if (srcCollection.isEmpty()) {
+            return;
+        }
+        if (mapperContext.hasModeButNot(TwinClassMode.ProjectionType2TwinClassMode.HIDE)) {
+            projectionTypeService.loadMembershipTwinClass(srcCollection);
+        }
+        if (mapperContext.hasMode(ProjectionTypeGroupMode.ProjectionType2ProjectionTypeGroupMode.SHOW)) {
+            projectionTypeService.loadProjectionTypeGroup(srcCollection);
         }
     }
 }

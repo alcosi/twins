@@ -133,7 +133,7 @@ public class DataListOptionEntity implements EasyLoggable, Identifiable<UUID> {
     @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @OneToMany(mappedBy = DataListSubsetOptionEntity.Fields.dataListOption, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = DataListSubsetOptionEntity.Fields.dataListOptionSpecOnly, fetch = FetchType.LAZY)
     private Set<DataListSubsetOptionEntity> subsetOptionsSpecOnly;
 
     public String easyLog(Level level) {

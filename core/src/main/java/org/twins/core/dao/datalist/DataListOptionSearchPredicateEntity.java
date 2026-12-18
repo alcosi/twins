@@ -2,9 +2,7 @@ package org.twins.core.dao.datalist;
 
 import io.hypersistence.utils.hibernate.type.basic.PostgreSQLHStoreType;
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
@@ -49,10 +47,17 @@ public class DataListOptionSearchPredicateEntity implements EasyLoggable, Config
         return optionFinderParams;
     }
 
-    @ManyToOne
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @JoinColumn(name = "data_list_option_search_id", insertable = false, updatable = false, nullable = false)
+    private DataListOptionSearchEntity dataListOptionSearchSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private DataListOptionSearchEntity dataListOptionSearch;
 
     @Override

@@ -14,15 +14,16 @@ import org.twins.core.mappers.rest.mappercontext.modes.BusinessAccountMode;
 import org.twins.core.mappers.rest.mappercontext.modes.SpaceRoleMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassMode;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
-import org.twins.core.service.i18n.I18nService;
+import org.twins.core.service.space.SpaceRoleService;
+
+import java.util.Collection;
 
 
 @Component
 @RequiredArgsConstructor
 @MapperModeBinding(modes = SpaceRoleMode.class)
 public class SpaceRoleDTOMapper extends RestSimpleDTOMapper<SpaceRoleEntity, SpaceRoleDTOv1> {
-
-    private final I18nService i18nService;
+    private final SpaceRoleService spaceRoleService;
 
     @MapperModePointerBinding(modes = TwinClassMode.SpaceRole2TwinClassMode.class)
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
@@ -49,11 +50,27 @@ public class SpaceRoleDTOMapper extends RestSimpleDTOMapper<SpaceRoleEntity, Spa
 
         if (mapperContext.hasModeButNot(TwinClassMode.SpaceRole2TwinClassMode.HIDE)) {
             dst.setTwinClassId(src.getTwinClassId());
+            spaceRoleService.loadTwinClass(src); // self-contained single-load, no-op when already loaded
             twinClassRestDTOMapper.postpone(src.getTwinClass(), mapperContext.forkOnPoint(TwinClassMode.SpaceRole2TwinClassMode.SHORT));
         }
         if (mapperContext.hasModeButNot(BusinessAccountMode.SpaceRole2BusinessAccountMode.HIDE)) {
             dst.setBusinessAccountId(src.getBusinessAccountId());
+            spaceRoleService.loadBusinessAccount(src); // self-contained single-load, no-op when already loaded
             businessAccountDTOMapper.postpone(src.getBusinessAccount(), mapperContext.forkOnPoint(BusinessAccountMode.SpaceRole2BusinessAccountMode.SHORT));
+        }
+    }
+
+    @Override
+    public void beforeCollectionConversion(Collection<SpaceRoleEntity> srcCollection, MapperContext mapperContext) throws Exception {
+        if (srcCollection.isEmpty()) {
+            return;
+        }
+        // batch N+1 optimization, no-op per entity when already loaded
+        if (mapperContext.hasModeButNot(TwinClassMode.SpaceRole2TwinClassMode.HIDE)) {
+            spaceRoleService.loadTwinClass(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(BusinessAccountMode.SpaceRole2BusinessAccountMode.HIDE)) {
+            spaceRoleService.loadBusinessAccount(srcCollection);
         }
     }
 

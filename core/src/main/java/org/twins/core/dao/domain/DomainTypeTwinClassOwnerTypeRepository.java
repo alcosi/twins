@@ -14,6 +14,6 @@ public interface DomainTypeTwinClassOwnerTypeRepository extends CrudRepository<D
     String CACHE_DOMAIN_OWNER_TYPE_ID = "DomainTypeTwinClassOwnerTypeRepository.findAllTwinClassOwnerTypesByDomainTypeId";
 
     @Cacheable(value = CACHE_DOMAIN_OWNER_TYPE_ID, key = "#domainType.id")
-    @Query("SELECT d.twinClassOwnerType FROM DomainTypeTwinClassOwnerTypeEntity d WHERE d.domainTypeId = :domainType")
+    @Query("SELECT d.twinClassOwnerTypeSpecOnly FROM DomainTypeTwinClassOwnerTypeEntity d WHERE d.domainTypeId = :domainType")
     Set<TwinClassOwnerTypeEntity> findAllTwinClassOwnerTypesByDomainTypeId(@Param("domainType") DomainType domainType);
 }

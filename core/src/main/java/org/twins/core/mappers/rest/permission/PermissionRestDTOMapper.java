@@ -12,18 +12,22 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.PermissionGroupMode;
 import org.twins.core.mappers.rest.mappercontext.modes.PermissionMode;
 import org.twins.core.service.i18n.I18nService;
+import org.twins.core.service.permission.PermissionService;
+
+import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
 @MapperModeBinding(modes = PermissionMode.class)
 public class PermissionRestDTOMapper extends RestSimpleDTOMapper<PermissionEntity, PermissionDTOv1> {
     private final I18nService i18nService;
+    private final PermissionService permissionService;
 
     @MapperModePointerBinding(modes = PermissionGroupMode.Permission2PermissionGroupMode.class)
     private final PermissionGroupRestDTOMapper permissionGroupRestDTOMapper;
 
     @Override
-    public void map(PermissionEntity src, PermissionDTOv1 dst, MapperContext mapperContext) {
+    public void map(PermissionEntity src, PermissionDTOv1 dst, MapperContext mapperContext) throws Exception {
         switch (mapperContext.getModeOrUse(PermissionMode.DETAILED)) {
             case DETAILED:
                 dst
@@ -41,7 +45,18 @@ public class PermissionRestDTOMapper extends RestSimpleDTOMapper<PermissionEntit
         }
         if (showPermissionGroup(mapperContext)) {
             dst.setGroupId(src.getPermissionGroupId());
+            permissionService.loadPermissionGroup(src); // self-contained single-load, no-op when already loaded
             permissionGroupRestDTOMapper.postpone(src.getPermissionGroup(), mapperContext.forkOnPoint(PermissionGroupMode.Permission2PermissionGroupMode.SHORT));
+        }
+    }
+
+    @Override
+    public void beforeCollectionConversion(Collection<PermissionEntity> srcCollection, MapperContext mapperContext) throws Exception {
+        if (srcCollection.isEmpty()) {
+            return;
+        }
+        if (showPermissionGroup(mapperContext)) {
+            permissionService.loadPermissionGroup(srcCollection);
         }
     }
 

@@ -23,7 +23,9 @@ import org.twins.core.dao.TypedParameterTwins;
 import org.twins.core.dao.i18n.I18nEntity;
 import org.twins.core.dao.i18n.I18nTranslationEntity;
 import org.twins.core.dao.permission.*;
-import org.twins.core.dao.space.*;
+import org.twins.core.dao.space.SpaceRoleUserEntity;
+import org.twins.core.dao.space.SpaceRoleUserGroupEntity;
+import org.twins.core.dao.space.SpaceRoleUserGroupRepository;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
@@ -32,13 +34,11 @@ import org.twins.core.dao.user.UserGroupEntity;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.permission.PermissionCheckForTwinOverviewResult;
 import org.twins.core.enums.consts.SystemIds;
-import org.twins.core.enums.domain.DomainType;
 import org.twins.core.enums.i18n.I18nType;
 import org.twins.core.enums.twin.TwinRole;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.TwinsEntitySecureFindService;
 import org.twins.core.service.auth.AuthService;
-import org.twins.core.service.domain.DomainBusinessAccountService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.space.SpaceRoleUserService;
 import org.twins.core.service.twin.TwinService;
@@ -65,7 +65,6 @@ public class PermissionService extends TwinsEntitySecureFindService<PermissionEn
     private final PermissionGrantSpaceRoleRepository permissionGrantSpaceRoleRepository;
     @Lazy
     private final PermissionGrantUserGroupService permissionGrantUserGroupService;
-    private final SpaceRepository spaceRepository;
     private final SpaceRoleUserService spaceRoleUserService;
     private final SpaceRoleUserGroupRepository spaceRoleUserGroupRepository;
     private final I18nService i18nService;
@@ -74,7 +73,6 @@ public class PermissionService extends TwinsEntitySecureFindService<PermissionEn
     private final TwinService twinService;
     @Lazy
     private final AuthService authService;
-    private final DomainBusinessAccountService domainBusinessAccountService;
     private final UserGroupService userGroupService;
     private final UserGroupFootprintService userGroupFootprintService;
     @Lazy
@@ -103,7 +101,7 @@ public class PermissionService extends TwinsEntitySecureFindService<PermissionEn
     @Override
     public BiFunction<UUID, String, Optional<PermissionEntity>> findByDomainIdAndKeyFunction() throws ServiceException {
         //todo that is not uniq safe! domain_id should be also added to permission entity
-        return permissionRepository::findByPermissionGroup_DomainIdAndKey;
+        return permissionRepository::findByPermissionGroupSpecOnly_DomainIdAndKey;
     }
 
     @Override
@@ -120,9 +118,22 @@ public class PermissionService extends TwinsEntitySecureFindService<PermissionEn
                     return logErrorAndReturnFalse(entity.easyLog(EasyLoggable.Level.NORMAL) + " is system group. No permission can be added to such group");
                 return permissionGroupService.validateEntity(entity.getPermissionGroup(), EntitySmartService.EntityValidateMode.afterRead); // this will check if domain correct
             case afterRead:
+                // permissionGroup used to be fetched EAGER by the @ManyToOne; now it is a @Transient
+                // runtime field — load it lazily before validation (no-op when already loaded)
+                if (entity.getPermissionGroup() == null && entity.getPermissionGroupId() != null)
+                    loadPermissionGroup(entity);
                 return permissionGroupService.validateEntity(entity.getPermissionGroup(), EntitySmartService.EntityValidateMode.afterRead);
         }
         return true;
+    }
+
+    @Override
+    protected void beforeReadChecks(Kit<PermissionEntity, UUID> entities, EntitySmartService.ReadPermissionCheckMode permissionCheckMode) throws ServiceException {
+        // the base class skips this hook for the none mode (unsafe path): a secure load is safe here
+        // permissionGroup used to be fetched EAGER by the @ManyToOne (one JOIN for the whole list). Pre-load it
+        // here in ONE bulk query for the whole batch, so validateEntity(afterRead) below does not fall back to
+        // a lazy load per entity (N+1: e.g. findPermissionsForUser = 1 + P queries, twin class list = 1 + L).
+        loadPermissionGroup(entities.getCollection()); // base load(): no-op for already loaded groups
     }
 
     public UUID checkPermissionSchemaAllowed(UUID domainId, UUID businessAccountId, UUID permissionSchemaId) throws ServiceException {
@@ -266,23 +277,18 @@ public class PermissionService extends TwinsEntitySecureFindService<PermissionEn
         return detectKeys;
     }
 
+    /**
+     * Twin permission schema is materialized on the twin row by DB triggers (TWINS-734:
+     * permission_schema_detect(permission_schema_space_id, owner_business_account_id, twin_class_id) —
+     * space -> business account -> domain). The materialized value is what the permission_check_mater
+     * routine consumes (see hasPermission), so this method reads it directly instead of re-resolving
+     * the chain from the current user context (which could disagree with the twin's own schema).
+     */
     public PermissionSchemaEntity getCurrentPermissionSchema(TwinEntity twin) throws ServiceException {
-        ApiUser apiUser = authService.getApiUser();
-        PermissionSchemaEntity permissionSchema = null;
-        SpaceEntity space = null;
-        if (null != twin.getPermissionSchemaSpaceId()) space = spaceRepository.findById(twin.getPermissionSchemaSpaceId()).orElse(null);
-        if (null != space) permissionSchema = space.getPermissionSchema();
-        if (null == permissionSchema) {
-            if (apiUser.getDomain().getDomainType() == DomainType.b2b && apiUser.isBusinessAccountSpecified()) {
-                var domainBusinessAccount = apiUser.getDomainBusinessAccount();
-                domainBusinessAccountService.loadPermissionSchema(domainBusinessAccount);
-                permissionSchema = domainBusinessAccount.getPermissionSchema();
-            } else {
-                permissionSchema = apiUser.getDomain().getPermissionSchema();
-            }
-            if (null == permissionSchema) throw new ServiceException(ErrorCodeTwins.PERMISSION_SCHEMA_NOT_SPECIFIED);
-        }
-        return permissionSchema;
+        twinService.loadPermissionSchema(twin); // no-op when already loaded
+        if (twin.getPermissionSchema() == null)
+            throw new ServiceException(ErrorCodeTwins.PERMISSION_SCHEMA_NOT_SPECIFIED);
+        return twin.getPermissionSchema();
     }
 
     @Transactional(rollbackFor = Throwable.class)

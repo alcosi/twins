@@ -166,10 +166,10 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                         && !dataListRepository.existsByIdAndDomainIdOrIdAndDomainIdIsNull(entity.getFlavorDataListId(), apiUser.getDomainId(), entity.getFlavorDataListId()))
                     throw new ServiceException(ErrorCodeTwins.DATALIST_LIST_UNKNOWN, "unknown flavor data list id[" + entity.getFlavorDataListId() + "]");
                 if (entity.getViewPermissionId() != null
-                        && !permissionRepository.existsByIdAndPermissionGroup_DomainId(entity.getViewPermissionId(), apiUser.getDomainId()))
+                        && !permissionRepository.existsByIdAndPermissionGroupSpecOnly_DomainId(entity.getViewPermissionId(), apiUser.getDomainId()))
                     throw new ServiceException(ErrorCodeTwins.PERMISSION_ID_UNKNOWN, "unknown view permission id[" + entity.getViewPermissionId() + "]");
                 if (entity.getCreatePermissionId() != null
-                        && !permissionRepository.existsByIdAndPermissionGroup_DomainId(entity.getCreatePermissionId(), apiUser.getDomainId()))
+                        && !permissionRepository.existsByIdAndPermissionGroupSpecOnly_DomainId(entity.getCreatePermissionId(), apiUser.getDomainId()))
                     throw new ServiceException(ErrorCodeTwins.PERMISSION_ID_UNKNOWN, "unknown create permission id[" + entity.getCreatePermissionId() + "]");
                 break;
             default:

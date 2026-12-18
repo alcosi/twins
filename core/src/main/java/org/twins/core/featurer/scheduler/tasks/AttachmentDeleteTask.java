@@ -13,6 +13,7 @@ import org.twins.core.dao.attachment.AttachmentDeleteTaskRepository;
 import org.twins.core.dao.resource.StorageEntity;
 import org.twins.core.enums.attachment.AttachmentDeleteTaskStatus;
 import org.twins.core.featurer.storager.Storager;
+import org.twins.core.service.attachment.AttachmentDeleteTaskService;
 import org.twins.core.service.auth.AuthService;
 
 @Component
@@ -28,6 +29,8 @@ public class AttachmentDeleteTask implements Runnable {
     private AttachmentDeleteTaskRepository attachmentDeleteTaskRepository;
     @Autowired
     private AuthService authService;
+    @Autowired
+    private AttachmentDeleteTaskService attachmentDeleteTaskService;
 
     public AttachmentDeleteTask(AttachmentDeleteTaskEntity attachmentDeleteTaskEntity) {
         this.attachmentDeleteTaskEntity = attachmentDeleteTaskEntity;
@@ -40,6 +43,7 @@ public class AttachmentDeleteTask implements Runnable {
             LoggerUtils.logController("attachmentDeleteTask$");
             LoggerUtils.logPrefix(STR."ATTACHMENT_DELETE_TASK[\{attachmentDeleteTaskEntity.getId()}]:");
             authService.setThreadLocalApiUser(attachmentDeleteTaskEntity.getDomainId(), attachmentDeleteTaskEntity.getTwinOwnerBusinessAccountId(), attachmentDeleteTaskEntity.getTwinCreatedByUserId());
+            attachmentDeleteTaskService.loadStorage(attachmentDeleteTaskEntity);
             StorageEntity storage = attachmentDeleteTaskEntity.getStorage();
             Storager fileService = featurerService.getFeaturer(storage.getStoragerFeaturerId(), Storager.class);
             fileService.tryDeleteFile(attachmentDeleteTaskEntity.getStorageFileKey(), storage.getStoragerParams());

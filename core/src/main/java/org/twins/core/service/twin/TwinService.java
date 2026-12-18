@@ -62,6 +62,7 @@ import org.twins.core.service.face.FaceService;
 import org.twins.core.service.history.ChangesRecorder;
 import org.twins.core.service.history.HistoryService;
 import org.twins.core.service.i18n.I18nService;
+import org.twins.core.service.permission.PermissionSchemaService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.recompute.TwinRecomputeService;
@@ -128,6 +129,8 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     private final TwinClassFreezeService twinClassFreezeService;
     @Lazy
     private final PermissionService permissionService;
+    @Lazy
+    private final PermissionSchemaService permissionSchemaService;
     @Lazy
     private final TwinHeadService twinHeadService;
     private final TwinStatusService twinStatusService;
@@ -1409,6 +1412,19 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::getHeadTwinId,
                 TwinEntity::getHeadTwin,
                 TwinEntity::setHeadTwin);
+    }
+
+    public void loadPermissionSchema(TwinEntity src) throws ServiceException {
+        if (src == null || src.getPermissionSchema() != null)
+            return;
+        loadPermissionSchema(Collections.singletonList(src));
+    }
+
+    public void loadPermissionSchema(Collection<TwinEntity> srcCollection) throws ServiceException {
+        permissionSchemaService.load(srcCollection,
+                TwinEntity::getPermissionSchemaId,
+                TwinEntity::getPermissionSchema,
+                TwinEntity::setPermissionSchema);
     }
 
     //todo think over concat logic with load method

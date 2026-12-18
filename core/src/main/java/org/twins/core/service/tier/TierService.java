@@ -23,9 +23,7 @@ import org.twins.core.service.twinflow.TwinflowSchemaService;
 
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 
 @Slf4j
@@ -51,6 +49,45 @@ public class TierService extends EntitySecureFindServiceImpl<TierEntity> {
     @Override
     public Function<TierEntity, UUID> entityGetIdFunction() {
         return TierEntity::getId;
+    }
+
+    public void loadPermissionSchema(TierEntity src) throws ServiceException {
+        if (src == null || src.getPermissionSchema() != null)
+            return;
+        loadPermissionSchema(Collections.singletonList(src));
+    }
+
+    public void loadPermissionSchema(Collection<TierEntity> srcCollection) throws ServiceException {
+        permissionSchemaService.load(srcCollection,
+                TierEntity::getPermissionSchemaId,
+                TierEntity::getPermissionSchema,
+                TierEntity::setPermissionSchema);
+    }
+
+    public void loadTwinflowSchema(TierEntity src) throws ServiceException {
+        if (src == null || src.getTwinflowSchema() != null)
+            return;
+        loadTwinflowSchema(Collections.singletonList(src));
+    }
+
+    public void loadTwinflowSchema(Collection<TierEntity> srcCollection) throws ServiceException {
+        twinflowSchemaService.load(srcCollection,
+                TierEntity::getTwinflowSchemaId,
+                TierEntity::getTwinflowSchema,
+                TierEntity::setTwinflowSchema);
+    }
+
+    public void loadTwinClassSchema(TierEntity src) throws ServiceException {
+        if (src == null || src.getTwinClassSchema() != null)
+            return;
+        loadTwinClassSchema(Collections.singletonList(src));
+    }
+
+    public void loadTwinClassSchema(Collection<TierEntity> srcCollection) throws ServiceException {
+        twinClassSchemaService.load(srcCollection,
+                TierEntity::getTwinClassSchemaId,
+                TierEntity::getTwinClassSchema,
+                TierEntity::setTwinClassSchema);
     }
 
     @Override

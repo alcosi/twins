@@ -78,12 +78,6 @@ public class PermissionEntity implements EasyLoggable, Identifiable<UUID> {
         // NOOP
     }
 
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    @ManyToOne
-    @JoinColumn(name = "permission_group_id", insertable = false, updatable = false, nullable = false)
-    private PermissionGroupEntity permissionGroup;
-
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -91,6 +85,11 @@ public class PermissionEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private PermissionGroupEntity permissionGroupSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private PermissionGroupEntity permissionGroup;
 
     @EqualsAndHashCode.Exclude
     @ToString.Exclude

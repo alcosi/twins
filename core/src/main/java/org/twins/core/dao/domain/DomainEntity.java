@@ -135,75 +135,160 @@ public class DomainEntity implements EasyLoggable {
     @Convert(converter = DomainTypeConverter.class)
     private DomainType domainType;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "icon_light_resource_id", insertable = false, updatable = false)
+    private ResourceEntity iconLightResourceSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private ResourceEntity iconLightResource;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "icon_dark_resource_id", insertable = false, updatable = false)
+    private ResourceEntity iconDarkResourceSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private ResourceEntity iconDarkResource;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "attachments_storage_id", insertable = false, updatable = false)
+    private StorageEntity attachmentsStorageSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private StorageEntity attachmentsStorage;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "resources_storage_id", insertable = false, updatable = false)
+    private StorageEntity resourcesStorageSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private StorageEntity resourcesStorage;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "navbar_face_id", insertable = false, updatable = false)
+    private FaceEntity navbarFaceSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private FaceEntity navbarFace;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "identity_provider_id", insertable = false, updatable = false)
+    private IdentityProviderEntity identityProviderSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private IdentityProviderEntity identityProvider;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "twin_class_schema_id", insertable = false, updatable = false)
+    private TwinClassSchemaEntity twinClassSchemaSpecOnly;
+
+    @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinClassSchemaEntity twinClassSchema;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "permission_schema_id", insertable = false, updatable = false)
+    private PermissionSchemaEntity permissionSchemaSpecOnly;
+
+    @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private PermissionSchemaEntity permissionSchema;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "business_account_template_twin_id", insertable = false, updatable = false)
+    private TwinEntity businessAccountTemplateTwinSpecOnly;
+
+    @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinEntity businessAccountTemplateTwin;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "default_tier_id", insertable = false, updatable = false)
+    private TierEntity defaultTierSpecOnly;
+
+    @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TierEntity defaultTier;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "domain_user_template_twin_id", insertable = false, updatable = false)
+    private TwinEntity domainUserTemplateTwinSpecOnly;
+
+    @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinEntity domainUserTemplateTwin;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "notification_schema_id", insertable = false, updatable = false)
+    private NotificationSchemaEntity notificationSchemaSpecOnly;
+
+    @Transient
     @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private NotificationSchemaEntity notificationSchema;
 
     @Deprecated // for specification only

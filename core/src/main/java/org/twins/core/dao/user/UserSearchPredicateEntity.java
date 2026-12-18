@@ -2,9 +2,7 @@ package org.twins.core.dao.user;
 
 import io.hypersistence.utils.hibernate.type.basic.PostgreSQLHStoreType;
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
@@ -29,10 +27,17 @@ public class UserSearchPredicateEntity implements EasyLoggable, ConfiguredSearch
     @Column(name = "user_finder_featurer_id")
     private Integer userFinderFeaturerId;
 
-    @ManyToOne
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @JoinColumn(name = "user_search_id", insertable = false, updatable = false, nullable = false)
+    private UserSearchEntity userSearchSpecOnly;
+
+    @Transient
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private UserSearchEntity userSearch;
 
     @Type(PostgreSQLHStoreType.class)

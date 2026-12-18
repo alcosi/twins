@@ -20,10 +20,7 @@ import org.twins.core.dao.projection.ProjectionTypeRepository;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twinclass.TwinClassService;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.StreamSupport;
 
@@ -52,6 +49,32 @@ public class ProjectionTypeService extends EntitySecureFindServiceImpl<Projectio
     @Override
     public boolean isEntityReadDenied(ProjectionTypeEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
         return false;
+    }
+
+    public void loadProjectionTypeGroup(ProjectionTypeEntity src) throws ServiceException {
+        if (src == null || src.getProjectionTypeGroup() != null)
+            return;
+        loadProjectionTypeGroup(Collections.singletonList(src));
+    }
+
+    public void loadProjectionTypeGroup(Collection<ProjectionTypeEntity> srcCollection) throws ServiceException {
+        projectionTypeGroupService.load(srcCollection,
+                ProjectionTypeEntity::getProjectionTypeGroupId,
+                ProjectionTypeEntity::getProjectionTypeGroup,
+                ProjectionTypeEntity::setProjectionTypeGroup);
+    }
+
+    public void loadMembershipTwinClass(ProjectionTypeEntity src) throws ServiceException {
+        if (src == null || src.getMembershipTwinClass() != null)
+            return;
+        loadMembershipTwinClass(Collections.singletonList(src));
+    }
+
+    public void loadMembershipTwinClass(Collection<ProjectionTypeEntity> srcCollection) throws ServiceException {
+        twinClassService.load(srcCollection,
+                ProjectionTypeEntity::getMembershipTwinClassId,
+                ProjectionTypeEntity::getMembershipTwinClass,
+                ProjectionTypeEntity::setMembershipTwinClass);
     }
 
     @Override

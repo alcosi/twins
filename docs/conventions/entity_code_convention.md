@@ -90,6 +90,21 @@ private UUID domainId;
 
 (Pre-existing `domainSpecOnly` usages inside the `dao.domain` package are aggregate-internal joins and are legitimate under §3.1.)
 
+### 3.5 Exception — featurer FK (`*_featurer_id`)
+
+Featurer FK columns (`Integer` id referencing the `featurer` table) never get the `@Transient` runtime field of the §5 triple — the pattern stops at the pair:
+
+- raw id: `@Column(name = "xxx_featurer_id") private Integer xxxFeaturerId;`
+- specification leg: `xxxFeaturerSpecOnly` — same §5 shape as any other relation (`LAZY`, readonly, `@Getter(AccessLevel.NONE)`)
+
+The runtime representation of a featurer is not `FeaturerEntity` but the configured `Featurer` bean instance, resolved from the raw id:
+
+```java
+featurerService.getFeaturer(entity.getXxxFeaturerId(), SomeFeaturer.class)
+```
+
+A `@Transient` runtime entity therefore has no consumer by design, and `load*` methods are never written for featurer legs. Params columns (`xxx_params` hstore) are plain columns and are read directly.
+
 ---
 
 ## 4. Naming Convention

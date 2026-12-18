@@ -97,6 +97,7 @@ public abstract class SchedulerTaskRunner<T extends Runnable, E extends EasyLogg
             if (CollectionUtils.isEmpty(collectedEntities)) {
                 return Collections.emptyList();
             }
+            afterCollect(collectedEntities);
             if (detachClaimed()) {
                 detachClaimed(collectedEntities);
             }
@@ -121,6 +122,27 @@ public abstract class SchedulerTaskRunner<T extends Runnable, E extends EasyLogg
      */
     protected boolean detachClaimed() {
         return false;
+    }
+
+    /**
+     * Hook between collect and the IN_PROGRESS claim, inside the claim transaction. Intended for
+     * per-claim preparation of collected entities, e.g. batch-loading @Transient runtime fields that
+     * stopped being fetched with the @ManyToOne once it went SpecOnly-LAZY. Runs inside a
+     * TransactionCallback, so it cannot throw checked exceptions; a thrown runtime exception rolls
+     * the claim back and the whole batch is retried on the next tick — for per-entity problems
+     * (broken references etc.) prefer graceful degradation: log and let the task fail on its own.
+     * Default no-op.
+     * <p>
+     * <b>No principal here:</b> the hook runs on the scheduler thread, without a request scope and without
+     * the thread-local ApiUser (that one is set per task, later, inside the task's own thread). Any secure
+     * load whose read check depends on ApiUser ({@code AuthService.getApiUser()} returns a request-scoped
+     * proxy here → {@code ScopeNotActiveException}, which is NOT a {@code ServiceException}) fails for
+     * entities bound to a domain. Therefore inside this hook use only {@code loadUnsafe} /
+     * {@code findEntitiesUnsafe}; the safe load belongs to the per-task path. Precedents:
+     * {@code HistoryService.loadTwinUnsafe}, {@code HistoryNotificationTaskService.loadHistory},
+     * {@code AttachmentDeleteTaskService.loadStorageUnsafe}.
+     */
+    protected void afterCollect(Collection<E> collectedEntities) {
     }
 
     private void detachClaimed(Collection<E> tasks) {

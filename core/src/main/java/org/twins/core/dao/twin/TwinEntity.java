@@ -24,6 +24,7 @@ import org.twins.core.dao.domain.DomainBusinessAccountEntity;
 import org.twins.core.dao.domain.DomainUserEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.permission.PermissionEntity;
+import org.twins.core.dao.permission.PermissionSchemaEntity;
 import org.twins.core.dao.space.SpaceEntity;
 import org.twins.core.dao.space.SpaceRoleUserEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
@@ -132,6 +133,19 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @Generated(event = {EventType.INSERT, EventType.UPDATE})
     @Column(name = "permission_schema_id", updatable = false, insertable = false)
     private UUID permissionSchemaId;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "permission_schema_id", insertable = false, updatable = false)
+    private PermissionSchemaEntity permissionSchemaSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private PermissionSchemaEntity permissionSchema;
 
     @Generated(event = {EventType.INSERT, EventType.UPDATE})
     @Column(name = "permission_schema_space_id")

@@ -17,7 +17,7 @@ public class PermissionGrantUserGroupSpecification extends CommonSpecification<P
     public static Specification<PermissionGrantUserGroupEntity> checkDomainId(UUID domainId) {
         Specification<PermissionGrantUserGroupEntity>  specification = Specification.allOf(
                 checkFieldUuid(domainId, PermissionGrantUserGroupEntity.Fields.permissionSchema, PermissionSchemaEntity.Fields.domainId),
-                (root, query, cb) -> createPredicateWithJoins(root, cb, domainId, (property, criteriaBuilder, filedValue) -> criteriaBuilder.or(criteriaBuilder.isNull(property), criteriaBuilder.equal(property, filedValue)), JoinType.INNER, PermissionGrantUserGroupEntity.Fields.permissionSpecOnly, PermissionEntity.Fields.permissionGroup, PermissionGroupEntity.Fields.domainId)
+                (root, query, cb) -> createPredicateWithJoins(root, cb, domainId, (property, criteriaBuilder, filedValue) -> criteriaBuilder.or(criteriaBuilder.isNull(property), criteriaBuilder.equal(property, filedValue)), JoinType.INNER, PermissionGrantUserGroupEntity.Fields.permissionSpecOnly, PermissionEntity.Fields.permissionGroupSpecOnly, PermissionGroupEntity.Fields.domainId)
         );
         return specification;
     }
