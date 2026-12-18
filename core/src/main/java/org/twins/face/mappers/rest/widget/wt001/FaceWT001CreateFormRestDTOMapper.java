@@ -48,6 +48,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
     public void map(FaceWT001CreateFormEntity src, FaceWT001CreateFormDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT001CreateFormService.loadTwinClasses(src);
         faceWT001CreateFormService.loadFields(src);
+        faceWT001CreateFormService.loadDraftTwin(src);
         TwinEntity headTwin = faceWT001CreateFormService.getCreateFormHeadTwin(src);
         dst
                 .setId(src.getId())
@@ -85,6 +86,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT001CreateFormService.loadTwinClasses(srcCollection);
         faceWT001CreateFormService.loadFields(srcCollection);
+        faceWT001CreateFormService.loadDraftTwin(srcCollection);
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
                 faceWT001CreateFormService.loadTwinPointerValidatorRules(srcCollection);

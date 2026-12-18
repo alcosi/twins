@@ -39,6 +39,7 @@ public class FaceWT001CreateFormFieldRestDTOMapper extends RestSimpleDTOMapper<F
     @Override
     public void map(FaceWT001CreateFormFieldEntity src, FaceWT001CreateFormFieldDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT001CreateFormFieldService.loadTwinClassFields(src);
+        faceWT001CreateFormFieldService.loadDraftTwinFields(src);
         TwinClassFieldEntity twinClassField = src.getTwinClassField();
         boolean visible = !Boolean.FALSE.equals(src.getVisible());
         dst
@@ -49,7 +50,7 @@ public class FaceWT001CreateFormFieldRestDTOMapper extends RestSimpleDTOMapper<F
                 .setRequired(Boolean.TRUE.equals(twinClassField.getRequired()) || Boolean.TRUE.equals(src.getForceRequired()))
                 .setVisible(visible)
                 .setEditable(visible && !Boolean.FALSE.equals(src.getEditable()));
-        FieldValue presetValue = faceWT001CreateFormService.getCreateFormFieldPresetValue(src);
+        FieldValue presetValue = faceWT001CreateFormFieldService.getCreateFormFieldPresetValue(src);
         if (presetValue != null) {
             dst.setPresetValue(twinFieldValueRestDTOMapperV2.convert(presetValue, mapperContext).getValue());
         }
@@ -74,6 +75,7 @@ public class FaceWT001CreateFormFieldRestDTOMapper extends RestSimpleDTOMapper<F
     public void beforeCollectionConversion(Collection<FaceWT001CreateFormFieldEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT001CreateFormFieldService.loadTwinClassFields(srcCollection);
+        faceWT001CreateFormFieldService.loadDraftTwinFields(srcCollection);
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
                 && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
             faceWT001CreateFormFieldService.loadTwinPointerValidatorRules(srcCollection);

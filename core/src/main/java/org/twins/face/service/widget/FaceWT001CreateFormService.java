@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.kit.Kit;
 import org.cambium.common.util.UuidUtils;
 import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySmartService;
@@ -13,8 +12,6 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
-import org.twins.core.featurer.fieldinitializer.FieldInitializer;
-import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.face.FaceMultiVariantsService;
@@ -134,99 +131,25 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 FaceWT001CreateFormEntity::setHeadTwinPointer);
     }
 
-    /**
-     * Data of a create form resolved for the current request (depends on the current twin and the current
-     * user, so it lives in the request cache — see {@link #resolveCreateFormData(Collection)} — never in
-     * entity fields).
-     *
-     * @param headTwin  twin to send as {@code headTwinId} on create: the twin of the form head pointer; null
-     *                  when the form has no pointer (the head is not needed), the pointer resolves to no twin
-     *                  or the twin class requires no head
-     * @param draftTwin transient twin the presets are evaluated on
-     */
-    public record CreateFormData(TwinEntity headTwin, TwinEntity draftTwin) {
+    public void loadDraftTwin(FaceWT001CreateFormEntity src) throws ServiceException {
+        loadDraftTwin(Collections.singletonList(src));
     }
 
-    /**
-     * Preset of a create form field: the initializer result; null when the field has no preset or the
-     * initializer failed.
-     */
-    public record CreateFormFieldPreset(FieldValue value) {
-    }
 
-    private record PendingForm(FaceWT001CreateFormEntity form, TwinEntity headTwin, TwinEntity draftTwin) {
-    }
-
-    public void resolveCreateFormData(FaceWT001Entity src) throws ServiceException {
-        resolveCreateFormData(Collections.singletonList(src));
-    }
-
-    /**
-     * Prepares the create forms of the widgets for mapping — once per form per request (the result is
-     * memoized in the request cache, see {@link #getCreateFormData}):
-     * <ol>
-     * <li>rule filtering of the form and field variants — the form kit keeps only the valid field variants, sorted;</li>
-     * <li>head twin of the form: the twin of the form head pointer, none when the form has no pointer;</li>
-     * <li>a draft twin per form (id generated, class with its field kit, head set exactly like the create flow
-     * does before its permission checks: {@code TwinService.createTwins} → {@code setHeadSafe} →
-     * {@code loadFieldEditability});</li>
-     * <li>editability: fields the current user can not edit are dropped from the form together with their
-     * preset — the create API would reject them anyway;</li>
-     * <li>presets: the form field initializer evaluated on the draft twin. A failed initializer logs an error
-     * and leaves the field without a preset — the widget response is not failed.</li>
-     * </ol>
-     * Must be called after {@link #loadCreateForms(Collection)}.
-     */
-    public void resolveCreateFormData(Collection<FaceWT001CreateFormEntity> srcCollection) throws ServiceException {
-        List<PendingForm> pendingForms = new ArrayList<>();
+    public void loadDraftTwin(Collection<FaceWT001CreateFormEntity> srcCollection) throws ServiceException {
+        List<FaceWT001CreateFormEntity> pendingForms = new ArrayList<>();
         for (FaceWT001CreateFormEntity form : srcCollection) {
-            if (getCreateFormDataQuietly(form) != null)
+            if (getCreateFormTwinDraft(form) != null)
                 continue;
-            // no pointer => the head is not needed
-            TwinEntity headTwin = form.getHeadTwinPointerId() != null
-                    ? faceTwinPointerService.getPointer(form.getHeadTwinPointerId()) : null;
-            pendingForms.add(new PendingForm(form, headTwin, null));
+            pendingForms.add(form);
         }
         if (pendingForms.isEmpty())
             return;
 
-        List<FaceWT001CreateFormEntity> forms = pendingForms.stream().map(PendingForm::form).toList();
-        loadTwinClasses(forms);
-        loadFields(forms);
-        List<FaceWT001CreateFormFieldEntity> fieldVariants = new ArrayList<>();
-        for (FaceWT001CreateFormEntity form : forms) {
-            List<FaceWT001CreateFormFieldEntity> formFields = faceWT001CreateFormFieldService.filterVariantsSorted(form.getFields());
-            form.setFields(new Kit<>(formFields, FaceWT001CreateFormFieldEntity::getId));
-            fieldVariants.addAll(formFields);
-        }
-        faceWT001CreateFormFieldService.loadTwinClassFields(fieldVariants);
-
-        List<TwinEntity> drafts = new ArrayList<>();
-        for (int i = 0; i < pendingForms.size(); i++) {
-            PendingForm pending = pendingForms.get(i);
-            TwinEntity draft = newDraftTwin(pending.form(), pending.headTwin());
-            drafts.add(draft);
-            pendingForms.set(i, new PendingForm(pending.form(), pending.headTwin(), draft));
-        }
-        twinService.loadFieldEditability(drafts);
-
-        for (PendingForm pending : pendingForms) {
-            FaceWT001CreateFormEntity form = pending.form();
-            Map<UUID, Boolean> editability = pending.draftTwin().getTwinFieldEditability();
-            List<FaceWT001CreateFormFieldEntity> editableFields = new ArrayList<>();
-            for (FaceWT001CreateFormFieldEntity field : form.getFields().getCollection()) {
-                if (!Boolean.TRUE.equals(editability.get(field.getTwinClassFieldId())))
-                    continue;
-                editableFields.add(field);
-                FieldValue preset = evaluatePreset(pending.draftTwin(), field);
-                EntityRequestCacheHolder.put(FaceWT001CreateFormFieldEntity.class, FIELD_PRESET_CACHE_PREFIX + field.getId(),
-                        new CreateFormFieldPreset(preset));
-            }
-            form.setFields(new Kit<>(editableFields, FaceWT001CreateFormFieldEntity::getId));
-            // the head is only meaningful for a class that requires one: for a headless class nothing is sent on create
-            TwinEntity headTwin = form.getTwinClass().getHeadTwinClassId() != null ? pending.headTwin() : null;
+        loadTwinClasses(pendingForms);
+        for (FaceWT001CreateFormEntity form : pendingForms) {
             EntityRequestCacheHolder.put(FaceWT001CreateFormEntity.class, DATA_CACHE_PREFIX + form.getId(),
-                    new CreateFormData(headTwin, pending.draftTwin()));
+                    newDraftTwin(form));
         }
     }
 
@@ -234,13 +157,15 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
      * Transient twin the create form data is evaluated on — the same state a twin has in the create flow
      * right before its edit-permission checks ({@code TwinService.createTwins}: class loaded, head set).
      */
-    private TwinEntity newDraftTwin(FaceWT001CreateFormEntity form, TwinEntity headTwin) throws ServiceException {
+    private TwinEntity newDraftTwin(FaceWT001CreateFormEntity form) throws ServiceException {
         TwinClassEntity twinClass = form.getTwinClass();
         TwinEntity draft = new TwinEntity()
                 .setId(UuidUtils.generate()) // loadFieldEditability keys its result by twin id
                 .setTwinClassId(form.getTwinClassId())
                 .setTwinClass(twinClass)
                 .setCreateElseUpdate(true);
+        TwinEntity headTwin = form.getHeadTwinPointerId() != null
+                ? faceTwinPointerService.getPointer(form.getHeadTwinPointerId()) : null;
         if (twinClass.getHeadTwinClassId() != null && headTwin != null) {
             TwinHeadService.setHead(draft, headTwin);
         } else {
@@ -249,41 +174,22 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
         return draft;
     }
 
-    /**
-     * Preset of the form field: its initializer evaluated on the draft twin. No initializer or an empty result
-     * means no preset; a failing initializer (wrong value type, missing param, empty head field, ...) is a
-     * configuration error — logged and treated as no preset, the widget response is not failed.
-     */
-    private FieldValue evaluatePreset(TwinEntity draftTwin, FaceWT001CreateFormFieldEntity field) {
-        if (field.getFieldInitializerFeaturerId() == null)
-            return null;
-        try {
-            FieldInitializer<?, ?> initializer = featurerService.getFeaturer(field.getFieldInitializerFeaturerId(), FieldInitializer.class);
-            FieldValue value = initializer.tryToInitializeValue(draftTwin, field.getTwinClassField(), field.getFieldInitializerParams());
-            return value != null && value.isNotEmpty() ? value : null;
-        } catch (Exception e) {
-            log.error("create form field preset initialization failed, the field is returned without a preset: {} / twinClassFieldId[{}]",
-                    field.logShort(), field.getTwinClassFieldId(), e);
-            return null;
-        }
-    }
-
-    private CreateFormData getCreateFormDataQuietly(FaceWT001CreateFormEntity form) {
+    private TwinEntity getCreateFormTwinDraft(FaceWT001CreateFormEntity form) {
         return EntityRequestCacheHolder.get(FaceWT001CreateFormEntity.class, DATA_CACHE_PREFIX + form.getId());
     }
 
     /**
-     * Create form data resolved by {@link #resolveCreateFormData(Collection)} in this request. There is no
+     * Create form data resolved by {@link #loadDraftTwin(Collection)} in this request. There is no
      * single-entity fallback here (the draft twins of all forms of the response are checked in one
      * {@code loadFieldEditability} call): the create form mapper prepares the forms in both conversion paths
      * of the WT001 mapper.
      */
-    public CreateFormData getCreateFormData(FaceWT001CreateFormEntity form) throws ServiceException {
-        CreateFormData data = getCreateFormDataQuietly(form);
-        if (data == null)
+    public TwinEntity getCreateFormTwinDraftSafe(FaceWT001CreateFormEntity form) throws ServiceException {
+        TwinEntity twin = getCreateFormTwinDraft(form);
+        if (twin == null)
             throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION,
-                    "create form data is not resolved in this request for " + form.logShort());
-        return data;
+                    "create form draft twin is not resolved in this request for " + form.logShort());
+        return twin;
     }
 
     /**
@@ -291,18 +197,7 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
      * no pointer, the pointer resolves to no twin or the form class requires no head.
      */
     public TwinEntity getCreateFormHeadTwin(FaceWT001CreateFormEntity form) throws ServiceException {
-        return getCreateFormData(form).headTwin();
+        return getCreateFormTwinDraftSafe(form).getHeadTwin();
     }
 
-    /**
-     * Preset value of the create form field, null when the field has none (see {@link #evaluatePreset}).
-     * Serialized to a string by the mapper — the string form of the twin field values.
-     */
-    public FieldValue getCreateFormFieldPresetValue(FaceWT001CreateFormFieldEntity field) throws ServiceException {
-        CreateFormFieldPreset preset = EntityRequestCacheHolder.get(FaceWT001CreateFormFieldEntity.class, FIELD_PRESET_CACHE_PREFIX + field.getId());
-        if (preset == null)
-            throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION,
-                    "create form field preset is not resolved in this request for " + field.logShort());
-        return preset.value();
-    }
 }
