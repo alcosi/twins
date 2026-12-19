@@ -651,6 +651,26 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
     // @SafeVarargs requires final/static/private, hence @SuppressWarnings here instead.
     @SuppressWarnings("unchecked")
     public <E> void load(Collection<E> srcCollection, LoadedField<E, T>... loadedFields) throws ServiceException {
+        load(srcCollection, false, loadedFields);
+    }
+
+    /**
+     * Multi-field counterpart of {@link #loadUnsafe(Collection, Function, Function, BiConsumer)}: every field of
+     * every source is resolved with ONE {@link #findEntitiesUnsafe} read — no read-permission check, no
+     * validation. Only where the secure {@link #load(Collection, LoadedField[])} cannot run or the read decision
+     * is made elsewhere: threads without an ApiUser (schedulers, task-claim hooks), or a public cross-domain API
+     * whose isolation is guarded by another flag (e.g. {@code resource.public}). Callers must guarantee data
+     * isolation by other means.
+     */
+    // Not final: CGLIB proxies (transaction/logging aspects) cannot override final methods.
+    // @SafeVarargs requires final/static/private, hence @SuppressWarnings here instead.
+    @SuppressWarnings("unchecked")
+    public <E> void loadUnsafe(Collection<E> srcCollection, LoadedField<E, T>... loadedFields) throws ServiceException {
+        load(srcCollection, true, loadedFields);
+    }
+
+    @SafeVarargs
+    private <E> void load(Collection<E> srcCollection, boolean unsafe, LoadedField<E, T>... loadedFields) throws ServiceException {
         if (CollectionUtils.isEmpty(srcCollection)) {
             return;
         }
@@ -672,7 +692,7 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
             return;
         }
 
-        Kit<T, UUID> loaded = findEntitiesSafe(groupingIds);
+        Kit<T, UUID> loaded = unsafe ? findEntitiesUnsafe(groupingIds) : findEntitiesSafe(groupingIds);
 
         for (E item : srcCollection) {
             for (LoadedField<E, T> field : loadedFields) {
