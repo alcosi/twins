@@ -16,10 +16,12 @@ import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
+import org.twins.core.controller.rest.annotation.ProtectedBy;
 import org.twins.core.domain.face.PointedFace;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
+import org.twins.core.service.permission.Permissions;
 import org.twins.face.dao.widget.wt002.FaceWT002Entity;
 import org.twins.face.dto.rest.widget.wt002.FaceWT002ViewRsDTOv1;
 import org.twins.face.mappers.rest.widget.wt002.FaceWT002RestDTOMapper;
@@ -31,6 +33,7 @@ import java.util.UUID;
 @RestController
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RequiredArgsConstructor
+@ProtectedBy({Permissions.FACE_MANAGE, Permissions.FACE_VIEW})
 public class FaceWT002Controller extends ApiController {
     private final FaceWT002Service faceWT002Service;
     private final FaceWT002RestDTOMapper faceWT002RestDTOMapper;

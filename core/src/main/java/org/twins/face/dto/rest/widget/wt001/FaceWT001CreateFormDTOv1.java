@@ -36,8 +36,8 @@ public class FaceWT001CreateFormDTOv1 {
     @RelatedObject(type = TwinDTOv2.class, name = "headTwin")
     public UUID headTwinId;
 
-    @Schema(description = "fields of the create form: the variants valid for the twin and editable by the current user, " +
-            "sorted by order. Empty list when the user can edit no field of the class")
+    @Schema(description = "fields of the create form: the variants valid for the twin, sorted by order. " +
+            "Sent regardless of the rights of the current user on the fields — see mode of a field")
     @RenderedConfig
     public List<FaceWT001CreateFormFieldDTOv1> fields;
 

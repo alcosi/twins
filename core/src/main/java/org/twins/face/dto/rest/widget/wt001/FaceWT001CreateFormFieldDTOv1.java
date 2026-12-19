@@ -6,6 +6,7 @@ import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
+import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 
 import java.util.Map;
 import java.util.UUID;
@@ -36,12 +37,13 @@ public class FaceWT001CreateFormFieldDTOv1 {
             "Null when the form defines no preset or the preset initializer failed (the server logs the error)")
     public String presetValue;
 
-    @Schema(description = "false when the user must not change the value: the form field is configured as not editable " +
-            "or is hidden (visible = false). Restricts the user only: the client still sends the value on create")
-    public boolean editable;
-
-    @Schema(description = "false when the field is not shown to the user: the client MUST send its presetValue on create")
-    public boolean visible;
+    @Schema(description = "how the client uses the field on create. HIDDEN - not rendered, presetValue is sent as is; " +
+            "EDITABLE - rendered as an input, the value is sent (prefilled with presetValue when there is one); " +
+            "TRANSIENT - rendered read-only with its presetValue, not sent; " +
+            "IMMUTABLE - rendered read-only (locked) with its presetValue, which is sent as is. " +
+            "Effective value: whatever is configured, a field the current user has no right to edit arrives as TRANSIENT " +
+            "(the create API would reject any value for it). Restricts the user only: the mode itself is not enforced on create")
+    public FaceWT001CreateFormFieldMode mode;
 
     @Schema(description = "parent create form config id (mapped only in MANAGED face mode)")
     public UUID faceWT001CreateFormId;

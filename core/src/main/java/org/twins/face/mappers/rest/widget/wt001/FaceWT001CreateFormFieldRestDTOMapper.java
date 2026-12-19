@@ -24,6 +24,8 @@ import java.util.Collection;
  * the field-level data of the draft twin of its form (editability, preset —
  * {@code FaceWT001CreateFormFieldService.loadDraftTwinFields}), both loaded in {@link #map} and on the collection
  * path. The draft twin itself is created at the form level ({@code FaceWT001CreateFormService.loadDraftTwin}).
+ * Every field variant valid for the twin is sent; {@code mode} is the effective one — the configured mode, or
+ * TRANSIENT when the current user cannot edit the twin class field (the create-flow check on the draft twin).
  */
 @Component
 @RequiredArgsConstructor
@@ -40,15 +42,13 @@ public class FaceWT001CreateFormFieldRestDTOMapper extends RestSimpleDTOMapper<F
         faceWT001CreateFormFieldService.loadTwinClassFields(src);
         faceWT001CreateFormFieldService.loadDraftTwinFields(src);
         TwinClassFieldEntity twinClassField = src.getTwinClassField();
-        boolean visible = !Boolean.FALSE.equals(src.getVisible());
         dst
                 .setId(src.getId())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : twinClassField.getNameI18nId()))
                 .setOrder(src.getOrder())
                 .setTwinClassFieldId(src.getTwinClassFieldId())
                 .setRequired(Boolean.TRUE.equals(twinClassField.getRequired()) || Boolean.TRUE.equals(src.getForceRequired()))
-                .setVisible(visible)
-                .setEditable(visible && !Boolean.FALSE.equals(src.getEditable()));
+                .setMode(faceWT001CreateFormFieldService.getCreateFormFieldMode(src));
         FieldValue presetValue = faceWT001CreateFormFieldService.getCreateFormFieldPresetValue(src);
         if (presetValue != null) {
             dst.setPresetValue(twinFieldValueRestDTOMapperV2.convert(presetValue, mapperContext).getValue());

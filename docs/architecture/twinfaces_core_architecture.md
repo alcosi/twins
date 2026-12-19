@@ -111,7 +111,12 @@ Resolution logic lives in `FaceService.resolvePageFaceId / resolveNavbarFaceId` 
 ## 6. REST API conventions
 
 All face config endpoints live under `/private/face/{component}/{faceId}/v{n}` and require auth
-(`@ParametersApiUserHeaders`); read security is domain-scoped (`FaceService.isEntityReadDenied`).
+(`@ParametersApiUserHeaders`). Every face component view controller is guarded at class level with
+`@ProtectedBy({Permissions.FACE_MANAGE, Permissions.FACE_VIEW})` — the read pair of the permission convention
+(OR): a user holding neither gets 403 (`NO_REQUIRED_PERMISSION`). `FACE_VIEW` is granted per user group; a backfill
+migration granted it to every user group that existed when the gate was introduced, so groups created later get it
+the regular way (edit group permissions). Beyond the gate, read security is domain-scoped
+(`FaceService.isEntityReadDenied`).
 
 ```
 GET /private/face/pg001/{faceId}/v1?twinId=...   → FacePG001ViewRsDTOv1   { page,    relatedObjects }
@@ -159,7 +164,7 @@ Current registry (`face_component` rows + code under `org.twins.face`):
 | `PG001` | PAGE | Single-column page: widget slots in declaration order | `face_pg001`, `face_pg001_widget` |
 | `PG002` | PAGE | Multi-tab page: tabs → widget slots | `face_pg002`, `face_pg002_tab`, `face_pg002_widget` |
 | `TC001` | TWIN_CREATE | Twin create form/modal | `face_tc001`, `face_tc001_option` |
-| `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params.twinId = pointedTwinId` plus the config's `searchParams` merged into `params`. Twin creation is WT001-native (TWINS-972): the DTO carries `createForms` (one form per creatable twin class, variant rows like columns) with per-field `required` / `presetValue` / `editable` / `visible`; the FE renders a "create" button when the collection is non-empty and sends `POST /private/twin/v2` with `classId`, `headTwinId` and `fields`. The form `headTwinPointerId` selects the head twin (`headTwinId` + related object `headTwin`; null — no head — when the form has no pointer or the class requires none); the preset is a `FieldInitializer` featurer evaluated per request on a draft twin | `face_wt001`, `face_wt001_column`, `face_wt001_create_form`, `face_wt001_create_form_field` |
+| `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params.twinId = pointedTwinId` plus the config's `searchParams` merged into `params`. Twin creation is WT001-native (TWINS-972): the DTO carries `createForms` (one form per creatable twin class, variant rows like columns) with per-field `required` / `presetValue` / `mode` (one value instead of separate flags: `HIDDEN` — not rendered, the preset is sent; `EDITABLE` — input, the value is sent; `TRANSIENT` — rendered read-only with its preset, not sent; `IMMUTABLE` — rendered read-only with its preset, which is sent; the value is effective — a field the current user has no right to edit arrives as `TRANSIENT`); the FE renders a "create" button when the collection is non-empty and sends `POST /private/twin/v2` with `classId`, `headTwinId` and `fields`. The form `headTwinPointerId` selects the head twin (`headTwinId` + related object `headTwin`; null — no head — when the form has no pointer or the class requires none); the preset is a `FieldInitializer` featurer evaluated per request on a draft twin | `face_wt001`, `face_wt001_column`, `face_wt001_create_form`, `face_wt001_create_form_field` |
 | `WT002` | WIDGET | Create-buttons panel (each button opens a modal face) | `face_wt002`, `face_wt002_button` |
 | `WT003` | WIDGET | Static message/banner (i18n title+message with `field.value` substitution) | `face_wt003` |
 | `WT004` | WIDGET | Image gallery of a twin (attachments field) | `face_wt004` |

@@ -43,7 +43,6 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
 
     private final FaceWT001CreateFormRepository faceWT001CreateFormRepository;
     private final FaceWT001CreateFormFieldRepository faceWT001CreateFormFieldRepository;
-    private final FaceWT001CreateFormFieldService faceWT001CreateFormFieldService;
     private final TwinClassService twinClassService;
     private final TwinPointerService twinPointerService;
     private final FaceTwinPointerService faceTwinPointerService;
@@ -156,6 +155,9 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
     /**
      * Transient twin the create form data is evaluated on — the same state a twin has in the create flow
      * right before its edit-permission checks ({@code TwinService.createTwins}: class loaded, head set).
+     * A draft without a head takes the permission schema detected for the current user (same as
+     * {@code TwinService.setHeadSafe} on create): the permissions are already loaded here — every face view
+     * controller is guarded with {@code @ProtectedBy}, and its check loads them before the mapping starts.
      */
     private TwinEntity newDraftTwin(FaceWT001CreateFormEntity form) throws ServiceException {
         TwinClassEntity twinClass = form.getTwinClass();

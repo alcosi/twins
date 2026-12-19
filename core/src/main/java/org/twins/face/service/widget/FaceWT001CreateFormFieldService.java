@@ -20,6 +20,7 @@ import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
+import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldRepository;
 
 import java.util.*;
@@ -166,6 +167,20 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
             throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION,
                     "create form field editability is not loaded in this request for " + field.logShort());
         return Boolean.TRUE.equals(draftTwin.getTwinFieldEditability().get(field.getTwinClassFieldId()));
+    }
+
+    /**
+     * Mode of the create form field sent to the client: the configured {@link FaceWT001CreateFormFieldMode}, or
+     * {@link FaceWT001CreateFormFieldMode#TRANSIENT TRANSIENT} (rendered read-only, not sent) when the current user
+     * cannot edit the twin class field ({@link #isEditable}) — the create API rejects any value of such a field, so
+     * the client must not send it, whatever is configured (EDITABLE, HIDDEN or IMMUTABLE alike). Requires
+     * {@link #loadDraftTwinFields(Collection)}.
+     */
+    public FaceWT001CreateFormFieldMode getCreateFormFieldMode(FaceWT001CreateFormFieldEntity field) throws ServiceException {
+        FaceWT001CreateFormFieldMode mode = field.getMode();
+        if (mode != null && mode != FaceWT001CreateFormFieldMode.TRANSIENT && !isEditable(field))
+            return FaceWT001CreateFormFieldMode.TRANSIENT;
+        return mode;
     }
 
     /**

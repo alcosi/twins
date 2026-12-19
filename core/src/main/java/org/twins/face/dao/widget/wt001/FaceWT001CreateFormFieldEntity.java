@@ -17,9 +17,8 @@ import java.util.UUID;
 /**
  * One row = settings of one twin class field inside a WT001 create form ({@code face_wt001_create_form}).
  * The preset value is a {@code FieldInitializer} featurer (the same columns as on {@code twin_class_field});
- * {@code forceRequired} can only make a class-optional field required for this form; {@code editable = false}
- * locks the preset for the user; {@code visible = false} hides the field from the form, its preset is still
- * sent on twin create.
+ * {@code forceRequired} can only make a class-optional field required for this form; {@link #mode} defines
+ * how the field takes part in the form (see {@link FaceWT001CreateFormFieldMode}).
  */
 @Getter
 @Setter
@@ -59,11 +58,9 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     @Column(name = "force_required")
     private Boolean forceRequired;
 
-    @Column(name = "editable")
-    private Boolean editable;
-
-    @Column(name = "visible")
-    private Boolean visible;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mode")
+    private FaceWT001CreateFormFieldMode mode;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

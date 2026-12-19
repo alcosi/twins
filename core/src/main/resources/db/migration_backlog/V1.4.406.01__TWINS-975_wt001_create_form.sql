@@ -8,9 +8,11 @@
 -- face_wt001_create_form_field: settings of one twin class field inside that form. The preset is a
 -- FieldInitializer featurer (field_initializer_featurer_id + field_initializer_params, the same
 -- columns as on twin_class_field). force_required can only turn a class-optional field into a
--- required one for this form (a class-required field is never released). editable = false locks the
--- preset for the user; visible = false hides the field from the form, its preset is still sent on
--- twin create.
+-- required one for this form (a class-required field is never released). mode is how the field takes
+-- part in the form (one value instead of the former editable / visible flags, so that a conflicting
+-- combination cannot be configured): EDITABLE - input, the value is sent on twin create; HIDDEN - not
+-- rendered, the preset is sent as is; TRANSIENT - rendered read-only with its preset, not sent;
+-- IMMUTABLE - rendered read-only (locked) with its preset, the preset is sent as is.
 --
 -- show_create_button is removed from face_wt001: the FE shows the create UI when createForms is
 -- non-empty. modal_face_id is kept, but no longer drives WT001 creation (navigation to an unrelated
@@ -85,8 +87,7 @@ create table if not exists face_wt001_create_form_field
     field_initializer_featurer_id  integer,
     field_initializer_params       hstore,
     force_required                 boolean default false not null,
-    editable                       boolean default true  not null,
-    visible                        boolean default true  not null
+    mode                           varchar(255) default 'EDITABLE' not null
 );
 
 create index if not exists idx_face_wt001_create_form_field_face_wt001_create_form_id
