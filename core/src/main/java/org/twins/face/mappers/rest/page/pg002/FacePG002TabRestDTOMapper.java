@@ -20,6 +20,7 @@ import org.twins.face.service.page.FacePG002TabService;
 import org.twins.face.service.page.FacePG002WidgetService;
 
 import java.util.Collection;
+import java.util.List;
 
 
 @Component
@@ -41,11 +42,24 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
             case SHORT -> dst
                     .setId(src.getId())
                     .setTitle(I18nCacheHolder.addId(src.getTitleI18nId()));
-            case DETAILED, MANAGED -> dst
-                    .setId(src.getId())
-                    .setStyleClasses(StringUtils.splitToSet(src.getStyleClasses(), " "))
-                    .setTitle(I18nCacheHolder.addId(src.getTitleI18nId()))
-                    .setOrder(src.getOrder());
+            case DETAILED, MANAGED -> {
+                dst
+                        .setId(src.getId())
+                        .setStyleClasses(StringUtils.splitToSet(src.getStyleClasses(), " "))
+                        .setTitle(I18nCacheHolder.addId(src.getTitleI18nId()))
+                        .setOrder(src.getOrder())
+                        .setParentFaceTabId(src.getParentFaceTabId())
+                        .setCounterTwinSearchId(src.getCounterTwinSearchId())
+                        .setCounterAggregate(Boolean.TRUE.equals(src.getCounterAggregate()));
+                facePG002TabService.loadChildren(src);
+                facePG002TabService.loadCounters(src);
+                // endless looping is impossible: parent cycles are rejected by the face_pg002_tab hierarchy tree triggers (V1.4.410.01)
+                List<FacePG002TabDTOv1> children = src.getChildren() == null ? null
+                        : convertCollection(facePG002TabService.filterVariantsSorted(src.getChildren()));
+                facePG002TabService.aggregateCounter(src); // after children counters are filled
+                dst.setChildren(children)
+                        .setCounter(src.getCounter() != null && src.getCounter() > 0 ? src.getCounter() : null);
+            }
         }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
@@ -70,6 +84,10 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
     @Override
     public void beforeCollectionConversion(Collection<FacePG002TabEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
+        if (mapperContext.getModeOrUse(FaceMode.SHORT) != FaceMode.SHORT) {
+            facePG002TabService.loadChildren(srcCollection);
+            facePG002TabService.loadCounters(srcCollection);
+        }
         if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002TabWidgetCollectionMode.HIDE)) {
             facePG002WidgetService.loadWidgets(srcCollection);
         }

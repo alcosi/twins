@@ -7,6 +7,7 @@ import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.resource.ResourceEntity;
+import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
 import java.util.UUID;
@@ -40,6 +41,15 @@ public class FacePG002TabEntity implements FaceMultiVariantEntity {
     @Column(name = "icon_resource_id")
     private UUID iconResourceId;
 
+    @Column(name = "counter_twin_search_id")
+    private UUID counterTwinSearchId;
+
+    @Column(name = "counter_aggregate")
+    private Boolean counterAggregate = true;
+
+    @Column(name = "parent_face_pg002_tab_id")
+    private UUID parentFaceTabId;
+
     @Column(name = "`order`")
     private Integer order;
 
@@ -72,10 +82,31 @@ public class FacePG002TabEntity implements FaceMultiVariantEntity {
     @ToString.Exclude
     private ResourceEntity iconResourceSpecOnly;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "counter_twin_search_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinSearchEntity counterTwinSearchSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_face_pg002_tab_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FacePG002TabEntity parentFaceTabSpecOnly;
+
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private ResourceEntity iconResource;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinSearchEntity counterTwinSearch;
 
     @Transient
     @EqualsAndHashCode.Exclude
@@ -85,7 +116,22 @@ public class FacePG002TabEntity implements FaceMultiVariantEntity {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
+    private Kit<FacePG002TabEntity, UUID> children;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private FacePG002Entity facePG002;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FacePG002TabEntity parentFaceTab;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Long counter;
 
     @Override
     public String easyLog(Level level) {
