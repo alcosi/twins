@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
+import org.twins.core.dao.face.FaceCounterBadgeOwner;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.search.TwinSearchEntity;
@@ -18,7 +19,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_pg002_tab")
-public class FacePG002TabEntity implements FaceMultiVariantEntity {
+public class FacePG002TabEntity implements FaceMultiVariantEntity, FaceCounterBadgeOwner {
     @Id
     @Column(name = "id")
     private UUID id;

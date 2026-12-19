@@ -1,4 +1,4 @@
-package org.twins.face.service.page;
+package org.twins.core.service.face;
 
 import org.cambium.common.kit.Kit;
 import org.junit.jupiter.api.BeforeEach;
@@ -6,10 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.twins.core.service.resource.ResourceService;
+import org.twins.core.dao.face.FaceCounterBadgeOwner;
 import org.twins.core.service.twin.TwinSearchConfigService;
 import org.twins.face.dao.page.pg002.FacePG002TabEntity;
-import org.twins.face.dao.page.pg002.FacePG002TabRepository;
 
 import java.util.List;
 import java.util.UUID;
@@ -21,26 +20,24 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 /**
- * Isolated unit tests for the counter badge logic of {@link FacePG002TabService} (TWINS-976):
- * the per-collection search dedup of {@code loadCounters}, its null-degradation on a failing
- * search, and the {@code aggregateCounter} contract (own search wins, sum of direct children,
- * disabled by flag, no-op without children). Repository/resource dependencies are unused by
- * the methods under test and left as plain mocks.
+ * Isolated unit tests for {@link FaceCounterBadgeService} (TWINS-976), the shared counter badge
+ * machinery of {@link FaceCounterBadgeOwner} configs: the per-collection search dedup of
+ * {@code loadCounters}, its null-degradation on a failing search, and the {@code aggregateCounter}
+ * contract (own search wins, sum of direct children, disabled by flag, no-op without children).
+ * {@link FacePG002TabEntity} is used as the concrete badge owner.
  */
 @ExtendWith(MockitoExtension.class)
-class FacePG002TabServiceTest {
+class FaceCounterBadgeServiceTest {
 
     private static final UUID SEARCH_ID = UUID.fromString("00000000-0000-0000-0014-000000000001");
 
-    @Mock private FacePG002TabRepository repository;
-    @Mock private ResourceService resourceService;
     @Mock private TwinSearchConfigService twinSearchConfigService;
 
-    private FacePG002TabService service;
+    private FaceCounterBadgeService service;
 
     @BeforeEach
     void setUp() {
-        service = new FacePG002TabService(repository, resourceService, twinSearchConfigService);
+        service = new FaceCounterBadgeService(twinSearchConfigService);
     }
 
     private FacePG002TabEntity tab(UUID searchId, Boolean aggregate) {

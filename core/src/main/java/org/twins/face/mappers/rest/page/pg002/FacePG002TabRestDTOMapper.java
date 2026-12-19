@@ -14,6 +14,7 @@ import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
+import org.twins.core.service.face.FaceCounterBadgeService;
 import org.twins.face.dao.page.pg002.FacePG002TabEntity;
 import org.twins.face.dto.rest.page.pg002.FacePG002TabDTOv1;
 import org.twins.face.service.page.FacePG002TabService;
@@ -31,6 +32,7 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
     protected final FacePG002WidgetRestDTOMapper facePG002WidgetRestDTOMapper;
     protected final FacePG002WidgetService facePG002WidgetService;
     protected final FacePG002TabService facePG002TabService;
+    protected final FaceCounterBadgeService faceCounterBadgeService;
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
@@ -52,11 +54,11 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
                         .setCounterTwinSearchId(src.getCounterTwinSearchId())
                         .setCounterAggregate(Boolean.TRUE.equals(src.getCounterAggregate()));
                 facePG002TabService.loadChildren(src);
-                facePG002TabService.loadCounters(src);
+                faceCounterBadgeService.loadCounters(src);
                 // endless looping is impossible: parent cycles are rejected by the face_pg002_tab hierarchy tree triggers
                 List<FacePG002TabDTOv1> children = src.getChildren() == null ? null
                         : convertCollection(facePG002TabService.filterVariantsSorted(src.getChildren()), mapperContext);
-                facePG002TabService.aggregateCounter(src); // after children counters are filled
+                faceCounterBadgeService.aggregateCounter(src); // after children counters are filled
                 dst.setChildren(children)
                         .setCounter(src.getCounter() != null && src.getCounter() > 0 ? src.getCounter() : null);
             }
@@ -87,7 +89,7 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
         FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
         if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             facePG002TabService.loadChildren(srcCollection);
-            facePG002TabService.loadCounters(srcCollection);
+            faceCounterBadgeService.loadCounters(srcCollection);
         }
         if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002TabWidgetCollectionMode.HIDE)) {
             facePG002WidgetService.loadWidgets(srcCollection);
