@@ -1,4 +1,4 @@
--- TWINS-961: nested tabs + counter badges for face_pg002_tab, mirroring face_nb001_menu_item
+-- TWINS-976: nested tabs + counter badges for face_pg002_tab, mirroring face_nb001_menu_item
 -- (counter search V1.4.395.01 + counter_aggregate V1.4.400.02 + parent hierarchy tree V1.4.400.03).
 
 -- Counter badge: the badge count is produced by executing the saved twin search referenced here.
@@ -30,6 +30,20 @@ alter table face_pg002_tab
 
 create index if not exists face_pg002_tab_parent_face_pg002_tab_id_idx
     on face_pg002_tab (parent_face_pg002_tab_id);
+
+-- Same-page guarantee: a parent tab must belong to the same page variant row (face_pg002_id).
+-- The composite FK turns cross-page nesting into a hard DB error for every writer (API, featurer,
+-- raw SQL); friendly Java-side validation (save + read) follows up on top of it (TWINS-976 todo).
+alter table face_pg002_tab drop constraint if exists face_pg002_tab_id_face_pg002_id_uk;
+alter table face_pg002_tab
+    add constraint face_pg002_tab_id_face_pg002_id_uk
+        unique (id, face_pg002_id);
+
+alter table face_pg002_tab drop constraint if exists face_pg002_tab_parent_face_pg002_tab_id_face_pg002_id_fk;
+alter table face_pg002_tab
+    add constraint face_pg002_tab_parent_face_pg002_tab_id_face_pg002_id_fk
+        foreign key (parent_face_pg002_tab_id, face_pg002_id)
+            references face_pg002_tab (id, face_pg002_id);
 
 -- parent_hierarchy_tree (ltree) for face_pg002_tab, mirroring face_nb001_menu_item.
 -- Goals (same as V1.4.400.03):

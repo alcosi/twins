@@ -53,9 +53,9 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
                         .setCounterAggregate(Boolean.TRUE.equals(src.getCounterAggregate()));
                 facePG002TabService.loadChildren(src);
                 facePG002TabService.loadCounters(src);
-                // endless looping is impossible: parent cycles are rejected by the face_pg002_tab hierarchy tree triggers (V1.4.410.01)
+                // endless looping is impossible: parent cycles are rejected by the face_pg002_tab hierarchy tree triggers
                 List<FacePG002TabDTOv1> children = src.getChildren() == null ? null
-                        : convertCollection(facePG002TabService.filterVariantsSorted(src.getChildren()));
+                        : convertCollection(facePG002TabService.filterVariantsSorted(src.getChildren()), mapperContext);
                 facePG002TabService.aggregateCounter(src); // after children counters are filled
                 dst.setChildren(children)
                         .setCounter(src.getCounter() != null && src.getCounter() > 0 ? src.getCounter() : null);
@@ -84,7 +84,8 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
     @Override
     public void beforeCollectionConversion(Collection<FacePG002TabEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) != FaceMode.SHORT) {
+        FaceMode faceMode = mapperContext.getModeOrUse(FaceMode.SHORT);
+        if (faceMode == FaceMode.DETAILED || faceMode == FaceMode.MANAGED) {
             facePG002TabService.loadChildren(srcCollection);
             facePG002TabService.loadCounters(srcCollection);
         }

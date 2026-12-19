@@ -132,7 +132,7 @@ public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEn
         try {
             return twinSearchConfigService.countConfigured(searchId, null, null);
         } catch (Exception e) {
-            log.warn("Counter badge failed for twin search {}: {}", searchId, e.getMessage());
+            log.warn("Counter badge failed for twin search {}", searchId, e);
             return null;
         }
     }
