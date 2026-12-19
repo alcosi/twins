@@ -19,6 +19,7 @@ import org.twins.face.service.widget.FaceWT001CreateFormFieldService;
 import org.twins.face.service.widget.FaceWT001CreateFormService;
 
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Maps a WT001 create form. Works with the form service only: the twin class, the fields kit and the draft
@@ -46,15 +47,23 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         faceWT001CreateFormService.loadTwinClasses(src);
         faceWT001CreateFormService.loadFields(src);
         faceWT001CreateFormService.loadDraftTwin(src);
+        faceWT001CreateFormService.loadChildren(src);
         TwinEntity headTwin = faceWT001CreateFormService.getCreateFormHeadTwin(src);
+        // the cascade create forms nest into their parent form (the face_nb001_menu_item children pattern);
+        // endless recursion is impossible - parent cycles are rejected by
+        // face_wt001_create_form_parent_cycle_guard_trigger (V1.4.406.03)
+        List<FaceWT001CreateFormDTOv1> children = src.getChildren() == null ? null
+                : convertCollection(faceWT001CreateFormService.filterVariantsSorted(src.getChildren()), mapperContext);
         dst
                 .setId(src.getId())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClass().getNameI18NId()))
                 .setOrder(src.getOrder())
                 .setTwinClassId(src.getTwinClassId())
                 .setHeadTwinId(headTwin != null ? headTwin.getId() : null)
+                .setParentFaceWT001CreateFormId(src.getParentFaceWT001CreateFormId())
                 .setFields(faceWT001CreateFormFieldRestDTOMapper
-                        .convertCollection(faceWT001CreateFormFieldService.filterVariantsSorted(src.getFields()), mapperContext));
+                        .convertCollection(faceWT001CreateFormFieldService.filterVariantsSorted(src.getFields()), mapperContext))
+                .setChildren(children);
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.HIDE)) {
             twinClassRestDTOMapper.postpone(src.getTwinClass(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.SHORT));
@@ -84,6 +93,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         faceWT001CreateFormService.loadTwinClasses(srcCollection);
         faceWT001CreateFormService.loadFields(srcCollection);
         faceWT001CreateFormService.loadDraftTwin(srcCollection);
+        faceWT001CreateFormService.loadChildren(srcCollection);
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
                 faceWT001CreateFormService.loadTwinPointerValidatorRules(srcCollection);

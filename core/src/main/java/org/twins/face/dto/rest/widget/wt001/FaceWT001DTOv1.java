@@ -46,7 +46,9 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @RenderedConfig
     public List<FaceWT001FilterDTOv1> filters;
 
-    @Schema(description = "twin create forms of this table (one per creatable twin class): fields with required / preset flags")
+    @Schema(description = "top-level twin create forms of this table (one per creatable twin class, no parent form " +
+            "set): fields with required / preset flags. Cascade create forms (a parent form set) are not listed " +
+            "here - they arrive only nested as children of their parent form")
     @RenderedConfig
     public List<FaceWT001CreateFormDTOv1> createForms;
 

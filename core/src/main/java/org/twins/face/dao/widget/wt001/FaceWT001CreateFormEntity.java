@@ -49,6 +49,10 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
     @Column(name = "head_twin_pointer_id")
     private UUID headTwinPointerId;
 
+    // null => a top-level form; the cascade forms opened from this form hang off it as children
+    @Column(name = "parent_face_wt001_create_form_id")
+    private UUID parentFaceWT001CreateFormId;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -100,6 +104,24 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinPointerEntity headTwinPointer;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_face_wt001_create_form_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001CreateFormEntity parentFaceWT001CreateFormSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001CreateFormEntity parentFaceWT001CreateForm;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FaceWT001CreateFormEntity, UUID> children;
 
     @Transient
     @EqualsAndHashCode.Exclude

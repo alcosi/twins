@@ -79,15 +79,39 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
         loadCreateForms(Collections.singletonList(src));
     }
 
+    /**
+     * Loads the top-level create forms of the widgets (no parent form set — the face_nb001_menu_item
+     * roots-only top list); the cascade forms hang off their parent form via {@link #loadChildren}.
+     */
     public void loadCreateForms(Collection<FaceWT001Entity> srcList) {
         loadKit(srcList,
                 FaceWT001Entity::getId,
                 FaceWT001Entity::getCreateForms,
                 FaceWT001Entity::setCreateForms,
-                faceWT001CreateFormRepository::findByFaceWT001IdIn,
+                faceWT001CreateFormRepository::findByFaceWT001IdInAndParentFaceWT001CreateFormIdIsNullOrderByOrderAsc,
                 FaceWT001CreateFormEntity::getId,
                 FaceWT001CreateFormEntity::getFaceWT001Id,
                 FaceWT001CreateFormEntity::setFaceWT001);
+    }
+
+    public void loadChildren(FaceWT001CreateFormEntity src) {
+        loadChildren(Collections.singletonList(src));
+    }
+
+    /**
+     * Bulk-loads the cascade create forms nested into each form (the children kit) and the back reference
+     * (the transient parent form). The chain is loop-free (DB trigger, V1.4.406.03), so the mapper can
+     * recurse over the children without a depth guard.
+     */
+    public void loadChildren(Collection<FaceWT001CreateFormEntity> srcList) {
+        loadKit(srcList,
+                FaceWT001CreateFormEntity::getId,
+                FaceWT001CreateFormEntity::getChildren,
+                FaceWT001CreateFormEntity::setChildren,
+                faceWT001CreateFormRepository::findByParentFaceWT001CreateFormIdInOrderByOrderAsc,
+                FaceWT001CreateFormEntity::getId,
+                FaceWT001CreateFormEntity::getParentFaceWT001CreateFormId,
+                FaceWT001CreateFormEntity::setParentFaceWT001CreateForm);
     }
 
     public void loadFields(FaceWT001CreateFormEntity src) {
