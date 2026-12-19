@@ -28,12 +28,19 @@ public class FaceWT001FilterRestDTOMapper extends RestSimpleDTOMapper<FaceWT001F
     @Override
     public void map(FaceWT001FilterEntity src, FaceWT001FilterDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT001FilterService.loadTwinClassFields(src);
+        // the cascade is a chain, not a tree: each filter has at most one nested filter, preloaded
+        // (with the whole chain) by FaceWT001FilterService.loadFilters. A variant-hidden chain filter
+        // cuts the rest of the chain - the narrowing below it loses its anchor.
+        FaceWT001FilterEntity chainFilterEntity = faceWT001FilterService.filterVariant(src.getChainFilter());
+        //endless looping is impossible: parent cycles are rejected by the face_wt001_filter hierarchy tree triggers
+        FaceWT001FilterDTOv1 chainFilter = chainFilterEntity == null ? null : convert(chainFilterEntity, mapperContext);
         dst
                 .setId(src.getId())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClassField().getNameI18nId()))
                 .setOrder(src.getOrder())
                 .setSearchId(src.getSearchId())
-                .setTwinClassFieldId(src.getTwinClassFieldId());
+                .setTwinClassFieldId(src.getTwinClassFieldId())
+                .setChainFilter(chainFilter);
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.HIDE)) {
             twinClassFieldRestDTOMapper.postpone(src.getTwinClassField(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.SHORT));
@@ -41,6 +48,7 @@ public class FaceWT001FilterRestDTOMapper extends RestSimpleDTOMapper<FaceWT001F
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceWT001Id(src.getFaceWT001Id())
+                    .setParentFaceFilterId(src.getParentFaceFilterId())
                     .setTwinPointerValidatorRuleId(src.getTwinPointerValidatorRuleId());
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
                 faceWT001FilterService.loadTwinPointerValidatorRules(src);
@@ -53,6 +61,8 @@ public class FaceWT001FilterRestDTOMapper extends RestSimpleDTOMapper<FaceWT001F
     public void beforeCollectionConversion(Collection<FaceWT001FilterEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT001FilterService.loadTwinClassFields(srcCollection);
+        // children need no batch loading here: the cascade chains are preloaded by
+        // FaceWT001FilterService.loadFilters at the widget level
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
                 && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
             faceWT001FilterService.loadTwinPointerValidatorRules(srcCollection);
