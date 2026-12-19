@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
+import org.twins.core.dao.face.FaceCounterBadgeOwner;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.resource.ResourceEntity;
@@ -20,7 +21,7 @@ import java.util.UUID;
 @Accessors(chain = true)
 @FieldNameConstants
 @Table(name = "face_nb001_menu_item")
-public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity {
+public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity, FaceCounterBadgeOwner {
     @Id
     @Column(name = "id")
     private UUID id;
