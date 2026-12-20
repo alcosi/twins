@@ -8,8 +8,8 @@ import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerDTOv1;
-import org.twins.face.dao.widget.wt003.FaceWT003Level;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
+import org.twins.face.enums.widget.FaceWT003Level;
 
 import java.util.Set;
 import java.util.UUID;

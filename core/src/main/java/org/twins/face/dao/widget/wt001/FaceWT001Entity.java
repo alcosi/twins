@@ -13,6 +13,7 @@ import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
+import org.twins.face.enums.widget.FaceWT001ViewMode;
 
 import java.util.UUID;
 
@@ -59,7 +60,7 @@ public class FaceWT001Entity implements FacePointedEntity {
 
     @Column(name = "default_view_mode", nullable = false)
     @Enumerated(EnumType.STRING)
-    private DefaultViewMode defaultViewMode;
+    private FaceWT001ViewMode defaultViewMode;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
@@ -192,13 +193,5 @@ public class FaceWT001Entity implements FacePointedEntity {
             default:
                 return "faceWT001[id:" + faceId + (face != null ? ", componentId:" + face.getFaceComponentId() : "") + "]";
         }
-    }
-
-    /**
-     * View the frontend renders the widget in by default (face_pg002_layout / face_wt003.level
-     * house style: plain varchar column, EnumType.STRING mapping).
-     */
-    public enum DefaultViewMode {
-        TABLE, CARD, PIE_CHART
     }
 }

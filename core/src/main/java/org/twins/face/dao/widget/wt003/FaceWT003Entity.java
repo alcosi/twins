@@ -10,6 +10,7 @@ import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.face.enums.widget.FaceWT003Level;
 
 import java.util.UUID;
 
