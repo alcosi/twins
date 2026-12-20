@@ -8,6 +8,7 @@ import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
+import org.twins.face.enums.widget.FaceWT001ViewMode;
 
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,9 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
 
     @Schema(description = "Search named params values")
     public Map<String, String> searchParams;
+
+    @Schema(description = "default view mode of the widget, TABLE if not configured")
+    public FaceWT001ViewMode defaultViewMode;
 
     @Schema(description = "show given columns from table and filter")
     @RenderedConfig

@@ -13,6 +13,7 @@ import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
+import org.twins.face.enums.widget.FaceWT001ViewMode;
 
 import java.util.UUID;
 
@@ -53,6 +54,10 @@ public class FaceWT001Entity implements FacePointedEntity {
 
     @Column(name = "modal_face_id")
     private UUID modalFaceId;
+
+    @Column(name = "default_view_mode", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private FaceWT001ViewMode defaultViewMode;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

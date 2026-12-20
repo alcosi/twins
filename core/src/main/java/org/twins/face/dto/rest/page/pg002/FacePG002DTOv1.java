@@ -8,7 +8,7 @@ import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
-import org.twins.face.dao.page.pg002.FacePG002Entity;
+import org.twins.face.enums.page.FacePG002Layout;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,7 +22,7 @@ public class FacePG002DTOv1 extends FaceDTOv1 {
     public String title;
 
     @Schema(description = "page layout")
-    public FacePG002Entity.Layout layout;
+    public FacePG002Layout layout;
 
     @Schema(description = "page widgets list")
     @RenderedConfig

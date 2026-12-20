@@ -63,6 +63,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
                         .setTwinClassId(config.getTwinClassId())
                         .setSearchId(config.getSearchId())
+                        .setDefaultViewMode(config.getDefaultViewMode())
                         .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(
                                 faceWT001ColumnService.filterVariantsSorted(config.getColumns()), mapperContext))
                         .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(

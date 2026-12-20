@@ -8,6 +8,7 @@ import org.cambium.common.kit.Kit;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FaceVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
+import org.twins.face.enums.page.FacePG002Layout;
 
 import java.util.UUID;
 
@@ -33,7 +34,7 @@ public class FacePG002Entity implements FaceVariantEntity {
 
     @Column(name = "face_pg002_layout_id")
     @Enumerated(EnumType.STRING)
-    private Layout layout;
+    private FacePG002Layout layout;
 
     @Column(name = "style_classes")
     private String styleClasses;
@@ -77,9 +78,5 @@ public class FacePG002Entity implements FaceVariantEntity {
             default:
                 return "facePG002[id:" + faceId + (face != null ? ", componentId:" + face.getFaceComponentId() : "") + "]";
         }
-    }
-
-    public enum Layout {
-        TOP, BOTTOM, LEFT, RIGHT
     }
 }
