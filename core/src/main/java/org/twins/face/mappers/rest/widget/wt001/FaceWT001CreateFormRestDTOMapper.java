@@ -94,7 +94,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
      * the twin context here ({@code filterVariant}, the chainFilter pattern of the filters) and converts what
      * passes through THIS mapper recursively (the chain form's own fields get their chain forms the same way).
      * Endless recursion is impossible: chain cycles are rejected by
-     * {@code face_wt001_create_form_chain_cycle_guard} (migration V1.4.xxx.975.03). A chain form whose variant
+     * {@code face_wt001_create_form_chain_cycle_guard} (migration V1.4.xxx.975.01). A chain form whose variant
      * rule is not valid for the twin is not sent.
      */
     private void nestChainCreateForms(List<FaceWT001CreateFormFieldEntity> fields, List<FaceWT001CreateFormFieldDTOv1> fieldDtos, MapperContext mapperContext) throws Exception {

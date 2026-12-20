@@ -148,7 +148,7 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
      * outside the widget path (no back-pointer) or without a loaded fields kit is skipped. STRICTLY STRUCTURAL:
      * no variant filtering here, the entities can be cached and must carry no request-dependent data — the form
      * mapper runs the twin-context check at mapping time ({@code filterVariant}). Idempotent: a form with an
-     * already built view is skipped. The chain graph is loop-free (DB trigger, migration V1.4.xxx.975.03), so
+     * already built view is skipped. The chain graph is loop-free (DB trigger, migration V1.4.xxx.975.01), so
      * the mapper can recurse over the nested chain forms without a depth guard.
      */
     public void collectChainCreateForms(Collection<FaceWT001CreateFormEntity> srcList) {
