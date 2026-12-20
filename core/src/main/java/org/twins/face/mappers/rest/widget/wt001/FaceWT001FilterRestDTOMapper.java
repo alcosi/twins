@@ -61,8 +61,6 @@ public class FaceWT001FilterRestDTOMapper extends RestSimpleDTOMapper<FaceWT001F
     public void beforeCollectionConversion(Collection<FaceWT001FilterEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT001FilterService.loadTwinClassFields(srcCollection);
-        // children need no batch loading here: the cascade chains are preloaded by
-        // FaceWT001FilterService.loadFilters at the widget level
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
                 && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
             faceWT001FilterService.loadTwinPointerValidatorRules(srcCollection);

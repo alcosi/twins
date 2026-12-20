@@ -49,6 +49,22 @@ public class KitUtils {
         return new Kit<>(roots, functionGetId);
     }
 
+    /**
+     * Collects the elements of the kits carried by the given src objects into one flat list:
+     * for every src the kit is resolved through the getter and its items (if any) are appended.
+     * Null-safe: null srcs, null kits and empty kits contribute nothing. Callers normally feed
+     * disjoint per-owner kits, so duplicates are not expected and not filtered.
+     */
+    public static <S, E, K> List<E> collectKitItems(Collection<S> srcCollection, Function<S, Kit<E, K>> functionGetKit) {
+        List<E> result = new ArrayList<>();
+        for (S src : srcCollection) {
+            Kit<E, K> kit = src == null ? null : functionGetKit.apply(src);
+            if (isNotEmpty(kit))
+                result.addAll(kit.getCollection());
+        }
+        return result;
+    }
+
     public static <E, K, GK, GE> KitGrouped<E, K, GK> createNeedLoadGrouped(
             Collection<E> srcCollection, Function<? super E, ? extends K> functionGetId,
             Function<? super E, ? extends GK> functionGetGroupingId,

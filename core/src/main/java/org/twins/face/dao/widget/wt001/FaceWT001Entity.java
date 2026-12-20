@@ -158,10 +158,27 @@ public class FaceWT001Entity implements FacePointedEntity {
     @ToString.Exclude
     private Kit<FaceWT001GroupingEntity, UUID> groupings;
 
+    /**
+     * ALL filter rows of this widget variant row (chain roots AND nested filters), loaded by
+     * {@link FaceWT001FilterService#loadFilters}. Rendering consumers should use
+     * {@link #rootFilters} instead - nested filters are served through the chainFilter
+     * transient of their parent.
+     */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Kit<FaceWT001FilterEntity, UUID> filters;
+
+    /**
+     * Chain roots only (parent_face_wt001_filter_id is null) - the rendering view of the
+     * cascade: nested filters ride the chainFilter transient of their parent and are not
+     * listed here. Filled by {@link FaceWT001FilterService#loadFilters} together with
+     * {@link #filters}.
+     */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FaceWT001FilterEntity, UUID> rootFilters;
 
     @Override
     public String easyLog(EasyLoggable.Level level) {

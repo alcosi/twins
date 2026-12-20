@@ -42,7 +42,7 @@ public class FaceWT001FilterDTOv1 {
     public UUID parentFaceFilterId;
 
     @Schema(description = "nested filter narrowing this filter's dropdown options " +
-            "(a cascade is a chain, not a tree: at most one nesting level per filter)")
+            "(a cascade is a chain, not a tree: at most one nested filter per filter; chains may be arbitrarily deep)")
     @RenderedConfig
     public FaceWT001FilterDTOv1 chainFilter;
 

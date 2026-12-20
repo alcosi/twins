@@ -14,7 +14,10 @@ import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterRepository;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Slf4j
@@ -44,8 +47,17 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
     public boolean validateEntity(FaceWT001FilterEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         switch (entityValidateMode) {
             case beforeSave:
-                if (entity.getParentFaceFilterId() == null)
+                if (entity.getParentFaceFilterId() == null) {
+                    // this root filter may already be a parent: switching its twinClassField away
+                    // from a link type would silently break the nested filter that narrows its
+                    // dropdown (the child's field lives on the class that link points to)
+                    if (faceWT001FilterRepository.existsByParentFaceFilterId(entity.getId())) {
+                        loadTwinClassFields(entity);
+                        if (twinClassFieldService.getConfiguredLink(entity.getTwinClassField()) == null)
+                            return logErrorAndReturnFalse(entity.logNormal() + " has a nested filter, so its twinClassField[" + entity.getTwinClassFieldId() + "] must point to a twin via a link");
+                    }
                     return true;
+                }
                 // all checks go through load* methods: preloaded transients (parentFaceFilter,
                 // twinClassField, chainFilter) are reused instead of re-fetched; a dangling
                 // parentFaceFilterId fails inside the secure load (ifMissedThrows)
@@ -68,25 +80,20 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
     }
 
     /**
-     * Loads the filters of the given widget variant rows (face_wt001.id) into the {@code filters}
-     * kit (base loadKit: one bulk query, grouping, back-pointers) and links the cascade chains
-     * onto the {@code chainFilter} transient of each filter, leaving only chain roots in the kit -
-     * nested filters ride the {@code chainFilter} of their parent. A nested filter always belongs
-     * to the same widget variant row (composite FK), so chains never cross widgets and are linked
-     * per widget in memory ({@link KitUtils#toChainRootsKit}) - no per-level loading.
+     * Loads ALL filter rows of the given widget variant rows (face_wt001.id) into the
+     * {@code filters} kit (base loadKit: one bulk query, grouping, back-pointers) and builds
+     * the {@code rootFilters} rendering view ({@link #loadRootFilters}). Transient batch
+     * loading (twinClassFields, validator rules) stays with the mapper: it collects the full
+     * set through the {@code faceWT001} back-pointer ({@link KitUtils#collectKitItems}) -
+     * nested filters are converted through single convert() recursion and bypass
+     * collection-level batches.
      */
     public void loadFilters(FaceWT001Entity src) {
         loadFilters(Collections.singletonList(src));
     }
 
     public void loadFilters(Collection<FaceWT001Entity> srcList) {
-        List<FaceWT001Entity> needLoad = new ArrayList<>();
-        for (FaceWT001Entity widget : srcList)
-            if (widget.getFilters() == null)
-                needLoad.add(widget);
-        if (needLoad.isEmpty())
-            return;
-        loadKit(needLoad,
+        loadKit(srcList,
                 FaceWT001Entity::getId,
                 FaceWT001Entity::getFilters,
                 FaceWT001Entity::setFilters,
@@ -94,15 +101,29 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
                 FaceWT001FilterEntity::getId,
                 FaceWT001FilterEntity::getFaceWT001Id,
                 FaceWT001FilterEntity::setFaceWT001);
-        // link the cascade chains and keep only roots in the widget kits; freshly loaded widgets
-        // only: toChainRootsKit sets chainFilter unconditionally, so re-linking an already
-        // roots-only kit would wipe its chainFilter transients
-        for (FaceWT001Entity widget : needLoad)
-            widget.setFilters(KitUtils.toChainRootsKit(widget.getFilters(),
+        loadRootFilters(srcList);
+    }
+
+    /**
+     * Links the cascade chains in memory (onto the {@code chainFilter} transient of each
+     * filter) and puts the chain roots into the {@code rootFilters} kit - the rendering view;
+     * nested filters ride the {@code chainFilter} of their parent. A nested filter always
+     * belongs to the same widget variant row (composite FK), so chains never cross widgets and
+     * are linked per widget ({@link KitUtils#toChainRootsKit}) - no per-level loading.
+     * Idempotent: widgets with an already built view or a not-yet-loaded kit are skipped.
+     */
+    public void loadRootFilters(Collection<FaceWT001Entity> srcList) {
+        for (FaceWT001Entity widget : srcList) {
+            if (widget.getRootFilters() != null || widget.getFilters() == null)
+                continue;
+            // runs on the FULL kit (roots + nested), so every row gets its chainFilter linked
+            // exactly once
+            widget.setRootFilters(KitUtils.toChainRootsKit(widget.getFilters(),
                     FaceWT001FilterEntity::getId,
                     FaceWT001FilterEntity::getParentFaceFilterId,
                     FaceWT001FilterEntity::setChainFilter,
                     FaceWT001FilterEntity::setParentFaceFilter));
+        }
     }
 
     public void loadTwinClassFields(FaceWT001FilterEntity src) throws ServiceException {
