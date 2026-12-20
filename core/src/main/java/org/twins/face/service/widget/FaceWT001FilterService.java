@@ -82,7 +82,7 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
     /**
      * Loads ALL filter rows of the given widget variant rows (face_wt001.id) into the
      * {@code filters} kit (base loadKit: one bulk query, grouping, back-pointers) and builds
-     * the {@code rootFilters} rendering view ({@link #loadRootFilters}). Transient batch
+     * the {@code rootFilters} rendering view ({@link #collectRootFilters}). Transient batch
      * loading (twinClassFields, validator rules) stays with the mapper: it collects the full
      * set through the {@code faceWT001} back-pointer ({@link KitUtils#collectKitItems}) -
      * nested filters are converted through single convert() recursion and bypass
@@ -101,7 +101,7 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
                 FaceWT001FilterEntity::getId,
                 FaceWT001FilterEntity::getFaceWT001Id,
                 FaceWT001FilterEntity::setFaceWT001);
-        loadRootFilters(srcList);
+        collectRootFilters(srcList);
     }
 
     /**
@@ -112,7 +112,7 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
      * are linked per widget ({@link KitUtils#toChainRootsKit}) - no per-level loading.
      * Idempotent: widgets with an already built view or a not-yet-loaded kit are skipped.
      */
-    public void loadRootFilters(Collection<FaceWT001Entity> srcList) {
+    public void collectRootFilters(Collection<FaceWT001Entity> srcList) {
         for (FaceWT001Entity widget : srcList) {
             if (widget.getRootFilters() != null || widget.getFilters() == null)
                 continue;
