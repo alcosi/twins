@@ -49,7 +49,7 @@ public class FaceWT001GroupingService extends FaceMultiVariantsService<FaceWT001
 
     @Override
     public List<FaceWT001GroupingEntity> getVariants(UUID faceWT001Id) {
-        return faceWT001GroupingRepository.findByFaceWT001Id(faceWT001Id);
+        return faceWT001GroupingRepository.findByFaceWT001IdAndActiveTrue(faceWT001Id);
     }
 
     public void loadGroupings(FaceWT001Entity src) {
@@ -61,7 +61,7 @@ public class FaceWT001GroupingService extends FaceMultiVariantsService<FaceWT001
                 FaceWT001Entity::getId,
                 FaceWT001Entity::getGroupings,
                 FaceWT001Entity::setGroupings,
-                faceWT001GroupingRepository::findByFaceWT001IdIn,
+                faceWT001GroupingRepository::findByFaceWT001IdInAndActiveTrue,
                 FaceWT001GroupingEntity::getId,
                 FaceWT001GroupingEntity::getFaceWT001Id,
                 FaceWT001GroupingEntity::setFaceWT001);

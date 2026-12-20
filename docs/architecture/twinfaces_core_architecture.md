@@ -60,6 +60,16 @@ public interface FacePointedEntity extends FaceVariantEntity {  // "config point
 Child collections of a config (WT001 columns, WT002 buttons, WT007 buttons, PG002 tabs…) are themselves
 `FaceVariantEntity` rows, so individual columns/buttons can be shown/hidden per twin via validator rules.
 
+**`active` kill switch (TWINS-979).** Every nested config table (child rows: menu items, breadcrumbs
+(+items), tabs, widget slots, columns, filters, groupings, buttons, options, create forms (+fields),
+accordion items, actions, form structure columns/sections/rows/fields) carries
+`active boolean NOT NULL DEFAULT true`. It is an ops-level switch: flipping a row to `false` removes it
+from the API output without deleting it. All enumeration queries (`getVariants` + bulk `loadKit` loaders)
+filter `active = true` at the DB level (`findBy…AndActiveTrue`, the `face_pg002_widget` precedent);
+by-id lookups (`findById`, `existsByParent…` validation checks) stay unfiltered. The flag is not exposed
+in DTOs and is toggled directly in the DB. Root config tables have no such column — deactivate the whole
+widget by deleting it from the layout instead.
+
 ## 4. Config resolution flow
 
 ```
@@ -232,8 +242,6 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
   and `optionLabel`; `FaceTC001Modes` is declared but not referenced by any mapper; the domain holder
   `FaceTC001Twin` has no consumers.
 - `PG002`: `FacePG002TabRestDTOMapper` never maps the tab `icon` (entity has `icon_resource_id`, DTO has the field).
-- `PG001` vs `PG002` inconsistency: PG002 widget slots are filtered by `active=true` in SQL, PG001 slots are not
-  (the `active` flag is only passed through to the DTO).
 - `NB001`: `targetPageFaceId` (direct face pointer) is deprecated in favor of `targetTwinId`; items with status
   `HIDDEN` are loaded and filtered client-side (only `disabled` is derived server-side).
 - `TC002` ("Create twin sketch modal widget") is registered in `face_component` but has no backend implementation yet.

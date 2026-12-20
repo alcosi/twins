@@ -66,7 +66,7 @@ public class FaceWT011Service extends FacePointedService<FaceWT011Entity> {
                 FaceWT011Entity::getId,
                 FaceWT011Entity::getColumns,
                 FaceWT011Entity::setColumns,
-                faceWT011ColumnRepository::findByFaceWT011IdIn,
+                faceWT011ColumnRepository::findByFaceWT011IdInAndActiveTrue,
                 FaceWT011ColumnEntity::getId,
                 FaceWT011ColumnEntity::getFaceWT011Id,
                 FaceWT011ColumnEntity::setFaceWT011);

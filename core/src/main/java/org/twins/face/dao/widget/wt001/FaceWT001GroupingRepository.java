@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public interface FaceWT001GroupingRepository extends CrudRepository<FaceWT001GroupingEntity, UUID>, JpaSpecificationExecutor<FaceWT001GroupingEntity> {
-    List<FaceWT001GroupingEntity> findByFaceWT001Id(UUID id);
+    List<FaceWT001GroupingEntity> findByFaceWT001IdAndActiveTrue(UUID id);
 
-    List<FaceWT001GroupingEntity> findByFaceWT001IdIn(Set<UUID> idSet);
+    List<FaceWT001GroupingEntity> findByFaceWT001IdInAndActiveTrue(Set<UUID> idSet);
 }

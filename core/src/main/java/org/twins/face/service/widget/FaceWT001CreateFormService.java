@@ -75,7 +75,7 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
 
     @Override
     public List<FaceWT001CreateFormEntity> getVariants(UUID faceWT001Id) {
-        return faceWT001CreateFormRepository.findByFaceWT001Id(faceWT001Id);
+        return faceWT001CreateFormRepository.findByFaceWT001IdAndActiveTrue(faceWT001Id);
     }
 
     public void loadCreateForms(FaceWT001Entity src) {
@@ -93,7 +93,7 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 FaceWT001Entity::getId,
                 FaceWT001Entity::getCreateForms,
                 FaceWT001Entity::setCreateForms,
-                faceWT001CreateFormRepository::findByFaceWT001IdIn,
+                faceWT001CreateFormRepository::findByFaceWT001IdInAndActiveTrue,
                 FaceWT001CreateFormEntity::getId,
                 FaceWT001CreateFormEntity::getFaceWT001Id,
                 FaceWT001CreateFormEntity::setFaceWT001);
@@ -132,7 +132,7 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 FaceWT001CreateFormEntity::getId,
                 FaceWT001CreateFormEntity::getFields,
                 FaceWT001CreateFormEntity::setFields,
-                faceWT001CreateFormFieldRepository::findByFaceWT001CreateFormIdIn,
+                faceWT001CreateFormFieldRepository::findByFaceWT001CreateFormIdInAndActiveTrue,
                 FaceWT001CreateFormFieldEntity::getId,
                 FaceWT001CreateFormFieldEntity::getFaceWT001CreateFormId,
                 FaceWT001CreateFormFieldEntity::setFaceWT001CreateForm);

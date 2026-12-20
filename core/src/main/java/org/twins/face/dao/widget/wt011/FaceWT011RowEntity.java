@@ -36,6 +36,9 @@ public class FaceWT011RowEntity implements FaceMultiVariantEntity {
     @Column(name = "style_classes")
     private String styleClasses;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

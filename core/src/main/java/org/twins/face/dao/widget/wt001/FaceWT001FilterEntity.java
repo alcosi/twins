@@ -57,6 +57,9 @@ public class FaceWT001FilterEntity implements FaceMultiVariantEntity {
     @Column(name = "parent_face_wt001_filter_id")
     private UUID parentFaceFilterId;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

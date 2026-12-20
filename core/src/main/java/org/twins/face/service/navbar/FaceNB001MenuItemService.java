@@ -55,7 +55,7 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
      */
     @Override
     public List<FaceNB001MenuItemEntity> getVariants(UUID of) {
-        return repository.findByFaceNB001IdOrderByOrderAsc(of);
+        return repository.findByFaceNB001IdAndActiveTrueOrderByOrderAsc(of);
     }
 
     @Override
@@ -105,7 +105,7 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getChildren,
                 FaceNB001MenuItemEntity::setChildren,
-                repository::findByParentFaceMenuItemIdInOrderByOrderAsc,
+                repository::findByParentFaceMenuItemIdInAndActiveTrueOrderByOrderAsc,
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getParentFaceMenuItemId,
                 FaceNB001MenuItemEntity::setParentFaceMenuItem);

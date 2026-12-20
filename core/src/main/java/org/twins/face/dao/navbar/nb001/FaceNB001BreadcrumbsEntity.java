@@ -35,6 +35,9 @@ public class FaceNB001BreadcrumbsEntity implements FaceVariantEntity {
     @Column(name = "active_face_nb001_menu_item_id")
     private UUID activeFaceNB001MenuItemId;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

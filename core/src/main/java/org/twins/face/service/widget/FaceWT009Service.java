@@ -65,7 +65,7 @@ public class FaceWT009Service extends FacePointedService<FaceWT009Entity> {
                 FaceWT009Entity::getId,
                 FaceWT009Entity::getActions,
                 FaceWT009Entity::setActions,
-                faceWT009ActionRepository::findByFaceWT009IdIn,
+                faceWT009ActionRepository::findByFaceWT009IdInAndActiveTrue,
                 FaceWT009ActionEntity::getId,
                 FaceWT009ActionEntity::getFaceWT009Id,
                 FaceWT009ActionEntity::setFaceWT009);

@@ -43,6 +43,9 @@ public class FaceWT002ButtonEntity implements FaceVariantEntity {
     @Column(name = "modal_face_id")
     private UUID modalFaceId;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

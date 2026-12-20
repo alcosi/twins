@@ -53,6 +53,9 @@ public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity {
     @Column(name = "stringifier_params", columnDefinition = "hstore")
     private HashMap<String, String> stringifierParams;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

@@ -76,7 +76,7 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
 
     @Override
     public List<FaceWT001FilterEntity> getVariants(UUID faceWT001Id) {
-        return faceWT001FilterRepository.findByFaceWT001Id(faceWT001Id);
+        return faceWT001FilterRepository.findByFaceWT001IdAndActiveTrue(faceWT001Id);
     }
 
     /**
@@ -97,7 +97,7 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
                 FaceWT001Entity::getId,
                 FaceWT001Entity::getFilters,
                 FaceWT001Entity::setFilters,
-                faceWT001FilterRepository::findByFaceWT001IdIn,
+                faceWT001FilterRepository::findByFaceWT001IdInAndActiveTrue,
                 FaceWT001FilterEntity::getId,
                 FaceWT001FilterEntity::getFaceWT001Id,
                 FaceWT001FilterEntity::setFaceWT001);

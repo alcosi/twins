@@ -48,7 +48,7 @@ public class FaceWT011FieldService extends FaceMultiVariantsService<FaceWT011Fie
 
     @Override
     public List<FaceWT011FieldEntity> getVariants(UUID faceWT011RowId) {
-        return faceWT011FieldRepository.findByFaceWT011RowId(faceWT011RowId);
+        return faceWT011FieldRepository.findByFaceWT011RowIdAndActiveTrue(faceWT011RowId);
     }
 
     public void loadTwinClassFields(FaceWT011FieldEntity src) throws ServiceException {

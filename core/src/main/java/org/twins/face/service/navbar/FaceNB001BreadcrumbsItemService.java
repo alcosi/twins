@@ -95,7 +95,7 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
 
     @Override
     public List<FaceNB001BreadcrumbsItemEntity> getVariants(UUID of) {
-        return repository.findByFaceNB001BreadcrumbsIdOrderByOrderAsc(of);
+        return repository.findByFaceNB001BreadcrumbsIdAndActiveTrueOrderByOrderAsc(of);
     }
 
     public void loadIconResources(FaceNB001BreadcrumbsItemEntity src) throws ServiceException {

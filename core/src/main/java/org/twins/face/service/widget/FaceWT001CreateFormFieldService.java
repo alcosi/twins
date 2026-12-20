@@ -66,7 +66,7 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
 
     @Override
     public List<FaceWT001CreateFormFieldEntity> getVariants(UUID faceWT001CreateFormId) {
-        return faceWT001CreateFormFieldRepository.findByFaceWT001CreateFormId(faceWT001CreateFormId);
+        return faceWT001CreateFormFieldRepository.findByFaceWT001CreateFormIdAndActiveTrue(faceWT001CreateFormId);
     }
 
     public void loadFaceWT001CreateForms(FaceWT001CreateFormFieldEntity src) throws ServiceException {

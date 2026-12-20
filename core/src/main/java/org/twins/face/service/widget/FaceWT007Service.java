@@ -65,7 +65,7 @@ public class FaceWT007Service extends FacePointedService<FaceWT007Entity> {
                 FaceWT007Entity::getId,
                 FaceWT007Entity::getButtons,
                 FaceWT007Entity::setButtons,
-                faceWT007ButtonRepository::findByFaceWT007IdIn,
+                faceWT007ButtonRepository::findByFaceWT007IdInAndActiveTrue,
                 FaceWT007ButtonEntity::getId,
                 FaceWT007ButtonEntity::getFaceWT007Id,
                 FaceWT007ButtonEntity::setFaceWT007);

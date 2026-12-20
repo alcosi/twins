@@ -10,5 +10,5 @@ import java.util.UUID;
 
 @Repository
 public interface FaceWT005AccordionItemRepository extends CrudRepository<FaceWT005AccordionItemEntity, UUID>, JpaSpecificationExecutor<FaceWT005AccordionItemEntity> {
-    Collection<FaceWT005AccordionItemEntity> findByFaceWT005IdIn(Set<UUID> idSet);
+    Collection<FaceWT005AccordionItemEntity> findByFaceWT005IdInAndActiveTrue(Set<UUID> idSet);
 }

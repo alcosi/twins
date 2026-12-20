@@ -11,9 +11,9 @@ import java.util.UUID;
 
 @Repository
 public interface FaceNB001MenuItemRepository extends CrudRepository<FaceNB001MenuItemEntity, UUID>, JpaSpecificationExecutor<FaceNB001MenuItemEntity> {
-    List<FaceNB001MenuItemEntity> findByFaceNB001IdOrderByOrderAsc(UUID id);
+    List<FaceNB001MenuItemEntity> findByFaceNB001IdAndActiveTrueOrderByOrderAsc(UUID id);
 
-    Collection<FaceNB001MenuItemEntity> findByFaceNB001IdInAndParentFaceMenuItemIdIsNullOrderByOrderAsc(Set<UUID> idSet);
+    Collection<FaceNB001MenuItemEntity> findByFaceNB001IdInAndParentFaceMenuItemIdIsNullAndActiveTrueOrderByOrderAsc(Set<UUID> idSet);
 
-    Collection<FaceNB001MenuItemEntity> findByParentFaceMenuItemIdInOrderByOrderAsc(Set<UUID> idSet);
+    Collection<FaceNB001MenuItemEntity> findByParentFaceMenuItemIdInAndActiveTrueOrderByOrderAsc(Set<UUID> idSet);
 }

@@ -49,7 +49,7 @@ public class FaceWT011ColumnService extends FaceMultiVariantsService<FaceWT011Co
 
     @Override
     public List<FaceWT011ColumnEntity> getVariants(UUID faceWT011Id) {
-        return faceWT011ColumnRepository.findByFaceWT011Id(faceWT011Id);
+        return faceWT011ColumnRepository.findByFaceWT011IdAndActiveTrue(faceWT011Id);
     }
 
     public void loadSections(FaceWT011ColumnEntity src) {
@@ -61,7 +61,7 @@ public class FaceWT011ColumnService extends FaceMultiVariantsService<FaceWT011Co
                 FaceWT011ColumnEntity::getId,
                 FaceWT011ColumnEntity::getSections,
                 FaceWT011ColumnEntity::setSections,
-                faceWT011SectionRepository::findByFaceWT011ColumnIdIn,
+                faceWT011SectionRepository::findByFaceWT011ColumnIdInAndActiveTrue,
                 FaceWT011SectionEntity::getId,
                 FaceWT011SectionEntity::getFaceWT011ColumnId,
                 FaceWT011SectionEntity::setFaceWT011Column);

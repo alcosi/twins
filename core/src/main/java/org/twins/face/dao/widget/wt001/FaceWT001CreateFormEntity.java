@@ -56,6 +56,9 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
     @Column(name = "chain_face_wt001_create_form_field_id")
     private UUID chainFaceWT001CreateFormFieldId;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

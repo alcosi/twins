@@ -10,7 +10,7 @@ import java.util.UUID;
 
 @Repository
 public interface FaceTC001OptionRepository extends CrudRepository<FaceTC001OptionEntity, UUID>, JpaSpecificationExecutor<FaceTC001OptionEntity> {
-    List<FaceTC001OptionEntity> findByFaceTC001Id(UUID id);
+    List<FaceTC001OptionEntity> findByFaceTC001IdAndActiveTrue(UUID id);
 
-    List<FaceTC001OptionEntity> findByFaceTC001IdIn(Set<UUID> idSet);
+    List<FaceTC001OptionEntity> findByFaceTC001IdInAndActiveTrue(Set<UUID> idSet);
 }

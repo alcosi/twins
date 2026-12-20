@@ -58,7 +58,7 @@ public class FaceWT002ButtonService extends FaceVariantsService<FaceWT002ButtonE
                 FaceWT002Entity::getId,
                 FaceWT002Entity::getButtons,
                 FaceWT002Entity::setButtons,
-                faceWT002ButtonRepository::findByFaceWT002IdIn,
+                faceWT002ButtonRepository::findByFaceWT002IdInAndActiveTrue,
                 FaceWT002ButtonEntity::getId,
                 FaceWT002ButtonEntity::getFaceWT002Id,
                 FaceWT002ButtonEntity::setFaceWT002);
@@ -66,7 +66,7 @@ public class FaceWT002ButtonService extends FaceVariantsService<FaceWT002ButtonE
 
     @Override
     public List<FaceWT002ButtonEntity> getVariants(UUID faceWT002Id) {
-        return faceWT002ButtonRepository.findByFaceWT002Id(faceWT002Id);
+        return faceWT002ButtonRepository.findByFaceWT002IdAndActiveTrue(faceWT002Id);
     }
 
     public void loadIconResources(FaceWT002ButtonEntity src) throws ServiceException {

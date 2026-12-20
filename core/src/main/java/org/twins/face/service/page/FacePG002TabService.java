@@ -57,7 +57,7 @@ public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEn
 
     @Override
     public List<FacePG002TabEntity> getVariants(UUID of) {
-        return facePG002TabRepository.findByFacePG002Id(of);
+        return facePG002TabRepository.findByFacePG002IdAndActiveTrue(of);
     }
 
     /**
@@ -74,7 +74,7 @@ public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEn
                 FacePG002Entity::getId,
                 FacePG002Entity::getTabs,
                 FacePG002Entity::setTabs,
-                facePG002TabRepository::findByFacePG002IdInAndParentFaceTabIdIsNullOrderByOrderAsc,
+                facePG002TabRepository::findByFacePG002IdInAndParentFaceTabIdIsNullAndActiveTrueOrderByOrderAsc,
                 FacePG002TabEntity::getId,
                 FacePG002TabEntity::getFacePG002Id,
                 FacePG002TabEntity::setFacePG002);
@@ -89,7 +89,7 @@ public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEn
                 FacePG002TabEntity::getId,
                 FacePG002TabEntity::getChildren,
                 FacePG002TabEntity::setChildren,
-                facePG002TabRepository::findByParentFaceTabIdInOrderByOrderAsc,
+                facePG002TabRepository::findByParentFaceTabIdInAndActiveTrueOrderByOrderAsc,
                 FacePG002TabEntity::getId,
                 FacePG002TabEntity::getParentFaceTabId,
                 FacePG002TabEntity::setParentFaceTab);

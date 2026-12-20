@@ -28,7 +28,7 @@ public class FaceTC001OptionService extends FaceVariantsService<FaceTC001OptionE
 
     @Override
     public List<FaceTC001OptionEntity> getVariants(UUID of) {
-        return facetTC001OptionRepository.findByFaceTC001Id(of);
+        return facetTC001OptionRepository.findByFaceTC001IdAndActiveTrue(of);
     }
 
     @Override

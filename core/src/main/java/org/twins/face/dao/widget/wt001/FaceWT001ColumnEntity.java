@@ -40,6 +40,9 @@ public class FaceWT001ColumnEntity implements FaceMultiVariantEntity {
     @Column(name = "show_by_default")
     private Boolean showByDefault;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

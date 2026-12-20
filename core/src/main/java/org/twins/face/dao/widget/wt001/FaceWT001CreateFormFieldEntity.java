@@ -62,6 +62,9 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     @Column(name = "mode")
     private FaceWT001CreateFormFieldMode mode;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

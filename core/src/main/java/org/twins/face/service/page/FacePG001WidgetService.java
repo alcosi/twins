@@ -57,7 +57,7 @@ public class FacePG001WidgetService extends FaceVariantsService<FacePG001WidgetE
                 FacePG001Entity::getId,
                 FacePG001Entity::getWidgets,
                 FacePG001Entity::setWidgets,
-                facePG001WidgetRepository::findByFacePG001IdIn,
+                facePG001WidgetRepository::findByFacePG001IdInAndActiveTrue,
                 FacePG001WidgetEntity::getId,
                 FacePG001WidgetEntity::getFacePG001Id,
                 FacePG001WidgetEntity::setFacePG001);
@@ -65,7 +65,7 @@ public class FacePG001WidgetService extends FaceVariantsService<FacePG001WidgetE
 
     @Override
     public List<FacePG001WidgetEntity> getVariants(UUID of) {
-        return facePG001WidgetRepository.findByFacePG001Id(of);
+        return facePG001WidgetRepository.findByFacePG001IdAndActiveTrue(of);
     }
 
     public void loadWidgetFaces(FacePG001WidgetEntity src) throws ServiceException {

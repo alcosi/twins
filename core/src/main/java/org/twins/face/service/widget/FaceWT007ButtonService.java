@@ -50,7 +50,7 @@ public class FaceWT007ButtonService extends FaceMultiVariantsService<FaceWT007Bu
 
     @Override
     public List<FaceWT007ButtonEntity> getVariants(UUID of) {
-        return faceWT007ButtonRepository.findByFaceWT007Id(of);
+        return faceWT007ButtonRepository.findByFaceWT007IdAndActiveTrue(of);
     }
 
     public void loadTransitions(FaceWT007ButtonEntity src) throws ServiceException {

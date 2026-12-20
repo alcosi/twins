@@ -87,7 +87,7 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
                 FaceNB001Entity::getId,
                 FaceNB001Entity::getMenuItems,
                 FaceNB001Entity::setMenuItems,
-                faceNB001MenuItemRepository::findByFaceNB001IdInAndParentFaceMenuItemIdIsNullOrderByOrderAsc,
+                faceNB001MenuItemRepository::findByFaceNB001IdInAndParentFaceMenuItemIdIsNullAndActiveTrueOrderByOrderAsc,
                 FaceNB001MenuItemEntity::getId,
                 FaceNB001MenuItemEntity::getFaceNB001Id,
                 FaceNB001MenuItemEntity::setFaceNB001);
@@ -102,7 +102,7 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
                 FaceNB001Entity::getId,
                 FaceNB001Entity::getBreadcrumbs,
                 FaceNB001Entity::setBreadcrumbs,
-                faceNB001BreadcrumbsRepository::findByFaceNB001IdIn,
+                faceNB001BreadcrumbsRepository::findByFaceNB001IdInAndActiveTrue,
                 FaceNB001BreadcrumbsEntity::getId,
                 FaceNB001BreadcrumbsEntity::getFaceNB001Id,
                 FaceNB001BreadcrumbsEntity::setFaceNB001);

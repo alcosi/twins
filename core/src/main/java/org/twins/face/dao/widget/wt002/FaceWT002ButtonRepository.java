@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public interface FaceWT002ButtonRepository extends CrudRepository<FaceWT002ButtonEntity, UUID> {
-    List<FaceWT002ButtonEntity> findByFaceWT002Id(UUID id);
+    List<FaceWT002ButtonEntity> findByFaceWT002IdAndActiveTrue(UUID id);
 
-    List<FaceWT002ButtonEntity> findByFaceWT002IdIn(Set<UUID> idSet);
+    List<FaceWT002ButtonEntity> findByFaceWT002IdInAndActiveTrue(Set<UUID> idSet);
 }

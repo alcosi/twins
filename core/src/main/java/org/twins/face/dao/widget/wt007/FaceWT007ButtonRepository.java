@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public interface FaceWT007ButtonRepository extends CrudRepository<FaceWT007ButtonEntity, UUID>, JpaSpecificationExecutor<FaceWT007ButtonEntity> {
-    List<FaceWT007ButtonEntity> findByFaceWT007IdIn(Set<UUID> idSet);
+    List<FaceWT007ButtonEntity> findByFaceWT007IdInAndActiveTrue(Set<UUID> idSet);
 
-    List<FaceWT007ButtonEntity> findByFaceWT007Id(UUID faceWT007Id);
+    List<FaceWT007ButtonEntity> findByFaceWT007IdAndActiveTrue(UUID faceWT007Id);
 }

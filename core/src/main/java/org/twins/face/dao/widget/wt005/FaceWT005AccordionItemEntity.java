@@ -31,6 +31,9 @@ public class FaceWT005AccordionItemEntity implements EasyLoggable, Identifiable<
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

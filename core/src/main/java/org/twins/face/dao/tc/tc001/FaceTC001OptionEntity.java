@@ -48,6 +48,9 @@ public class FaceTC001OptionEntity implements FaceVariantEntity {
     @Column(name = "twin_class_id")
     private UUID twinClassId;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

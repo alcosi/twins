@@ -56,7 +56,7 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
 
     @Override
     public List<FaceNB001BreadcrumbsEntity> getVariants(UUID faceNB001Id) {
-        return faceNB001BreadcrumbsRepository.findByFaceNB001Id(faceNB001Id);
+        return faceNB001BreadcrumbsRepository.findByFaceNB001IdAndActiveTrue(faceNB001Id);
     }
 
     @Override
@@ -87,7 +87,7 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
                 FaceNB001BreadcrumbsEntity::getId,
                 FaceNB001BreadcrumbsEntity::getItems,
                 FaceNB001BreadcrumbsEntity::setItems,
-                faceNB001BreadcrumbsItemRepository::findAllByFaceNB001BreadcrumbsIdInOrderByOrderAsc,
+                faceNB001BreadcrumbsItemRepository::findAllByFaceNB001BreadcrumbsIdInAndActiveTrueOrderByOrderAsc,
                 FaceNB001BreadcrumbsItemEntity::getId,
                 FaceNB001BreadcrumbsItemEntity::getFaceNB001BreadcrumbsId,
                 FaceNB001BreadcrumbsItemEntity::setFaceNB001Breadcrumbs);

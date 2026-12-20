@@ -40,6 +40,9 @@ public class FaceWT001GroupingEntity implements FaceMultiVariantEntity {
     @Column(name = "by_default")
     private Boolean byDefault;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)

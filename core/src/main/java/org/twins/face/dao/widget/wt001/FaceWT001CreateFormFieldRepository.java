@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public interface FaceWT001CreateFormFieldRepository extends CrudRepository<FaceWT001CreateFormFieldEntity, UUID>, JpaSpecificationExecutor<FaceWT001CreateFormFieldEntity> {
-    List<FaceWT001CreateFormFieldEntity> findByFaceWT001CreateFormId(UUID id);
+    List<FaceWT001CreateFormFieldEntity> findByFaceWT001CreateFormIdAndActiveTrue(UUID id);
 
-    List<FaceWT001CreateFormFieldEntity> findByFaceWT001CreateFormIdIn(Set<UUID> idSet);
+    List<FaceWT001CreateFormFieldEntity> findByFaceWT001CreateFormIdInAndActiveTrue(Set<UUID> idSet);
 }

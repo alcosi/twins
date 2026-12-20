@@ -63,6 +63,9 @@ public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity, FaceCoun
     @Column(name = "`order`")
     private Integer order;
 
+    @Column(name = "active", nullable = false)
+    private Boolean active;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

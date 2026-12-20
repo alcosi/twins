@@ -89,7 +89,7 @@ public class FaceTC001Service extends FaceVariantsService<FaceTC001Entity> {
                 FaceTC001Entity::getId,
                 FaceTC001Entity::getOptions,
                 FaceTC001Entity::setOptions,
-                faceTC001OptionRepository::findByFaceTC001IdIn,
+                faceTC001OptionRepository::findByFaceTC001IdInAndActiveTrue,
                 FaceTC001OptionEntity::getId,
                 FaceTC001OptionEntity::getFaceTC001Id,
                 FaceTC001OptionEntity::setFaceTC001);

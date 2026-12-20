@@ -62,7 +62,7 @@ public class FaceWT005Service extends FacePointedService<FaceWT005Entity> {
                 FaceWT005Entity::getId,
                 FaceWT005Entity::getAccordionItems,
                 FaceWT005Entity::setAccordionItems,
-                faceWT005AccordionItemRepository::findByFaceWT005IdIn,
+                faceWT005AccordionItemRepository::findByFaceWT005IdInAndActiveTrue,
                 FaceWT005AccordionItemEntity::getId,
                 FaceWT005AccordionItemEntity::getFaceWT005Id,
                 FaceWT005AccordionItemEntity::setFaceWT005);
