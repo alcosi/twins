@@ -45,6 +45,18 @@ public class FaceWT001FilterEntity implements FaceMultiVariantEntity {
     @Column(name = "search_id")
     private UUID searchId;
 
+    /**
+     * Parent filter: a nested (child) filter narrows the dropdown options of its parent filter
+     * (e.g. a "project" filter's project list narrowed by a child filter on the project class).
+     * A cascade is a chain, not a tree - at most one child per parent (unique constraint on
+     * this column). Only correct when the parent filter's twinClassField points to a twin via
+     * a link (validated in {@link org.twins.face.service.widget.FaceWT001FilterService#validateEntity});
+     * the same-widget guarantee and cycle rejection are enforced by the DB
+     * (V1.4.xxx.977.01).
+     */
+    @Column(name = "parent_face_wt001_filter_id")
+    private UUID parentFaceFilterId;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -74,6 +86,14 @@ public class FaceWT001FilterEntity implements FaceMultiVariantEntity {
     @ToString.Exclude
     private TwinClassFieldEntity twinClassFieldSpecOnly;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_face_wt001_filter_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001FilterEntity parentFaceFilterSpecOnly;
+
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
@@ -83,6 +103,21 @@ public class FaceWT001FilterEntity implements FaceMultiVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private FaceWT001Entity faceWT001;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001FilterEntity parentFaceFilter;
+
+    /**
+     * The nested (chain) filter narrowing this filter's dropdown options. Chain, not tree: at
+     * most one nested filter per filter; loaded (with the whole chain) by
+     * {@link org.twins.face.service.widget.FaceWT001FilterService#loadFilters}.
+     */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001FilterEntity chainFilter;
 
     @Override
     public String easyLog(Level level) {

@@ -11,4 +11,6 @@ public interface FaceWT001FilterRepository extends CrudRepository<FaceWT001Filte
     List<FaceWT001FilterEntity> findByFaceWT001Id(UUID id);
 
     List<FaceWT001FilterEntity> findByFaceWT001IdIn(Set<UUID> idSet);
+
+    boolean existsByParentFaceFilterId(UUID parentFaceFilterId);
 }

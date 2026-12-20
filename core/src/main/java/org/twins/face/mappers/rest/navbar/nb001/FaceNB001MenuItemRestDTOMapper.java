@@ -11,6 +11,7 @@ import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.permission.PermissionRestDTOMapper;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
+import org.twins.core.service.face.FaceCounterBadgeService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001MenuItemDTOv1;
@@ -25,6 +26,7 @@ import java.util.List;
 public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB001MenuItemEntity, FaceNB001MenuItemDTOv1> {
     private final ResourceService resourceService;
     private final FaceNB001MenuItemService faceNB001MenuItemService;
+    private final FaceCounterBadgeService faceCounterBadgeService;
 
     @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001MenuItem2PermissionMode.class)
     private final PermissionRestDTOMapper permissionRestDTOMapper;
@@ -37,11 +39,11 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
     public void map(FaceNB001MenuItemEntity src, FaceNB001MenuItemDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceNB001MenuItemService.loadChildren(src);
         faceNB001MenuItemService.loadIconResources(src);
-        faceNB001MenuItemService.loadCounters(src);
+        faceCounterBadgeService.loadCounters(src);
         //endless looping is impossible: parent cycles are rejected by face_nb001_menu_item_compute_tree_trigger (V1.4.397.05)
         List<FaceNB001MenuItemDTOv1> children = src.getChildren() == null ? null
                 : convertCollection(faceNB001MenuItemService.filterVariantsSorted(src.getChildren()));
-        faceNB001MenuItemService.aggregateCounter(src); // after children counters are filled
+        faceCounterBadgeService.aggregateCounter(src); // after children counters are filled
         dst
                 .setId(src.getId())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId()))
@@ -82,7 +84,7 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceNB001MenuItemService.loadChildren(srcCollection);
         faceNB001MenuItemService.loadIconResources(srcCollection);
-        faceNB001MenuItemService.loadCounters(srcCollection);
+        faceCounterBadgeService.loadCounters(srcCollection);
         if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001MenuItem2TwinMode.HIDE)) {
             faceNB001MenuItemService.loadTargetTwins(srcCollection);
         }

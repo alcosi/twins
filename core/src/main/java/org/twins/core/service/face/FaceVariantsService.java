@@ -98,6 +98,18 @@ public abstract class FaceVariantsService<T extends FaceVariantEntity> extends E
         return filteredVariants;
     }
 
+    /**
+     * Single-entity counterpart of {@link #filterVariants(Collection)}: returns the variant itself
+     * when its twin pointer validator rule passes (or is not configured), null when the variant is
+     * hidden by its rule. Null input maps to null.
+     */
+    public T filterVariant(T variant) throws ServiceException {
+        if (variant == null)
+            return null;
+        List<T> filtered = filterVariants(Collections.singletonList(variant));
+        return filtered.isEmpty() ? null : filtered.getFirst();
+    }
+
     public List<T> filterVariants(UUID faceId, UUID currentTwinId) throws ServiceException {
         faceService.getRequestFacePointers().setCurrentTwinId(currentTwinId);
         return filterVariants(faceId);

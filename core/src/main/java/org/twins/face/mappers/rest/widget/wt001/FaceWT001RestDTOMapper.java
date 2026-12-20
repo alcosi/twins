@@ -1,6 +1,7 @@
 package org.twins.face.mappers.rest.widget.wt001;
 
 import lombok.RequiredArgsConstructor;
+import org.cambium.common.util.KitUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModeBinding;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
@@ -12,6 +13,7 @@ import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
+import org.twins.face.dao.widget.wt001.FaceWT001FilterEntity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
 import org.twins.face.service.widget.*;
 
@@ -63,7 +65,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setSearchId(config.getSearchId())
                         .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariantsSorted(config.getColumns()), mapperContext))
                         .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
-                        .setFilters(faceWT001FilterRestDTOMapper.convertCollection(faceWT001FilterService.filterVariantsSorted(config.getFilters()), mapperContext));
+                        .setFilters(faceWT001FilterRestDTOMapper.convertCollection(faceWT001FilterService.filterVariantsSorted(config.getRootFilters()), mapperContext));
                 if (showCreateFormCollection(mapperContext)) {
                     faceWT001CreateFormService.loadCreateForms(config);
                     dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCollection(faceWT001CreateFormService.filterVariantsSorted(config.getCreateForms()), mapperContext));
@@ -95,6 +97,11 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             faceWT001ColumnService.loadColumns(configs);
             faceWT001GroupingService.loadGroupings(configs);
             faceWT001FilterService.loadFilters(configs);
+            // nested chain filters bypass this collection-level hook (they are converted through
+            // single convert() recursion in map()): batch their transients together with the roots
+            // over the FULL widget kits reached through the faceWT001 back-pointer
+            List<FaceWT001FilterEntity> allFilters = KitUtils.collectKitItems(configs, FaceWT001Entity::getFilters);
+            faceWT001FilterService.loadTwinClassFields(allFilters);
             faceWT001Service.loadSearchParams(configs);
             if (showCreateFormCollection(mapperContext)) {
                 faceWT001CreateFormService.loadCreateForms(configs);
