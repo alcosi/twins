@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.util.UuidUtils;
 import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySmartService;
@@ -27,9 +28,11 @@ import java.util.function.Function;
 
 /**
  * WT001 create forms ({@code face_wt001_create_form}): the owner of everything concerning the create forms of a
- * WT001 widget at the form level — loading the collection into the widget config, the fields kit of a form and
- * the request-dependent form data for mapping (twin class, head twin, draft twin). The field-level data of the
- * draft twin (editability, presets) belongs to {@link FaceWT001CreateFormFieldService}.
+ * WT001 widget at the form level — loading the collection into the widget config (all forms of the widget in one
+ * query, top-level and chain forms alike), the fields kit of a form, the chain form binding of a field
+ * ({@code chain_face_wt001_create_form_field_id}) and the request-dependent form data for mapping (twin class,
+ * head twin, draft twin). The field-level data of the draft twin (editability, presets) belongs to
+ * {@link FaceWT001CreateFormFieldService}.
  */
 @Slf4j
 @Service
@@ -80,44 +83,50 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
     }
 
     /**
-     * Loads the top-level create forms of the widgets (no parent form set — the face_nb001_menu_item
-     * roots-only top list); the cascade forms hang off their parent form via {@link #loadChildren}.
+     * Loads ALL create forms of the widgets in one query — the top-level forms and the chain forms alike (the
+     * chain binding is a column of the form, {@code chain_face_wt001_create_form_field_id}) — and builds the
+     * {@code rootCreateForms} rendering view ({@link #collectRootCreateForms}). The chain forms are linked onto
+     * the fields' {@code chainCreateForm} transient from these rows ({@link #collectChainCreateForms}).
      */
     public void loadCreateForms(Collection<FaceWT001Entity> srcList) {
         loadKit(srcList,
                 FaceWT001Entity::getId,
                 FaceWT001Entity::getCreateForms,
                 FaceWT001Entity::setCreateForms,
-                faceWT001CreateFormRepository::findByFaceWT001IdInAndParentFaceWT001CreateFormIdIsNullOrderByOrderAsc,
+                faceWT001CreateFormRepository::findByFaceWT001IdIn,
                 FaceWT001CreateFormEntity::getId,
                 FaceWT001CreateFormEntity::getFaceWT001Id,
                 FaceWT001CreateFormEntity::setFaceWT001);
-    }
-
-    public void loadChildren(FaceWT001CreateFormEntity src) {
-        loadChildren(Collections.singletonList(src));
+        collectRootCreateForms(srcList);
     }
 
     /**
-     * Bulk-loads the cascade create forms nested into each form (the children kit) and the back reference
-     * (the transient parent form). The chain is loop-free (DB trigger, V1.4.406.03), so the mapper can
-     * recurse over the children without a depth guard.
+     * Puts the chain roots into the {@code rootCreateForms} kit ({@code chain_face_wt001_create_form_field_id}
+     * is null) — the rendering view of the create forms; the chain forms arrive nested into the field DTOs they
+     * are bound to ({@link #collectChainCreateForms}). Idempotent: widgets with an already built view or a
+     * not-yet-loaded kit are skipped.
      */
-    public void loadChildren(Collection<FaceWT001CreateFormEntity> srcList) {
-        loadKit(srcList,
-                FaceWT001CreateFormEntity::getId,
-                FaceWT001CreateFormEntity::getChildren,
-                FaceWT001CreateFormEntity::setChildren,
-                faceWT001CreateFormRepository::findByParentFaceWT001CreateFormIdInOrderByOrderAsc,
-                FaceWT001CreateFormEntity::getId,
-                FaceWT001CreateFormEntity::getParentFaceWT001CreateFormId,
-                FaceWT001CreateFormEntity::setParentFaceWT001CreateForm);
+    public void collectRootCreateForms(Collection<FaceWT001Entity> srcList) {
+        for (FaceWT001Entity widget : srcList) {
+            if (widget.getRootCreateForms() != null || widget.getCreateForms() == null)
+                continue;
+            List<FaceWT001CreateFormEntity> rootForms = new ArrayList<>();
+            for (FaceWT001CreateFormEntity form : widget.getCreateForms().getCollection())
+                if (form.getChainFaceWT001CreateFormFieldId() == null)
+                    rootForms.add(form);
+            widget.setRootCreateForms(new Kit<>(rootForms, FaceWT001CreateFormEntity::getId));
+        }
     }
 
     public void loadFields(FaceWT001CreateFormEntity src) {
         loadFields(Collections.singletonList(src));
     }
 
+    /**
+     * Loads the fields kits of the forms and links the chain create form of every just-loaded field
+     * ({@link #collectChainCreateForms}) — the mapper then reads the {@code chainCreateForm} transient of a
+     * field directly, with no per-field lookup.
+     */
     public void loadFields(Collection<FaceWT001CreateFormEntity> srcList) {
         loadKit(srcList,
                 FaceWT001CreateFormEntity::getId,
@@ -127,6 +136,40 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 FaceWT001CreateFormFieldEntity::getId,
                 FaceWT001CreateFormFieldEntity::getFaceWT001CreateFormId,
                 FaceWT001CreateFormFieldEntity::setFaceWT001CreateForm);
+        collectChainCreateForms(srcList);
+    }
+
+    /**
+     * Links the chain create forms of the given forms' fields onto them (the {@code chainFilter} pattern of the
+     * filters): every form gets its {@code chainFormByFieldId} view (its own fields' chain forms, keyed by the
+     * form field id) and every field its {@code chainCreateForm} transient — so no per-field lookup is needed
+     * at mapping time. The chain forms are the sibling rows of the same widget, reached through the form's
+     * {@code faceWT001} back-pointer (the widget kit invariant of {@link #loadCreateForms(Collection)}); a form
+     * outside the widget path (no back-pointer) or without a loaded fields kit is skipped. STRICTLY STRUCTURAL:
+     * no variant filtering here, the entities can be cached and must carry no request-dependent data — the form
+     * mapper runs the twin-context check at mapping time ({@code filterVariant}). Idempotent: a form with an
+     * already built view is skipped. The chain graph is loop-free (DB trigger, migration V1.4.xxx.975.03), so
+     * the mapper can recurse over the nested chain forms without a depth guard.
+     */
+    public void collectChainCreateForms(Collection<FaceWT001CreateFormEntity> srcList) {
+        for (FaceWT001CreateFormEntity form : srcList) {
+            if (form.getChainFormByFieldId() != null || form.getFields() == null)
+                continue;
+            Map<UUID, FaceWT001CreateFormEntity> ownChainForms = new HashMap<>();
+            if (form.getFaceWT001() != null && form.getFaceWT001().getCreateForms() != null) {
+                Set<UUID> fieldIds = new HashSet<>();
+                for (FaceWT001CreateFormFieldEntity field : form.getFields().getCollection())
+                    fieldIds.add(field.getId());
+                for (FaceWT001CreateFormEntity siblingForm : form.getFaceWT001().getCreateForms().getCollection()) {
+                    UUID chainFieldId = siblingForm.getChainFaceWT001CreateFormFieldId();
+                    if (chainFieldId != null && fieldIds.contains(chainFieldId))
+                        ownChainForms.put(chainFieldId, siblingForm);
+                }
+            }
+            form.setChainFormByFieldId(ownChainForms);
+            for (FaceWT001CreateFormFieldEntity field : form.getFields().getCollection())
+                field.setChainCreateForm(ownChainForms.get(field.getId()));
+        }
     }
 
     public void loadTwinClasses(FaceWT001CreateFormEntity src) throws ServiceException {

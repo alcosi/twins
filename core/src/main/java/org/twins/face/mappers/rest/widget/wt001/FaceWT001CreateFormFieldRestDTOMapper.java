@@ -26,6 +26,8 @@ import java.util.Collection;
  * path. The draft twin itself is created at the form level ({@code FaceWT001CreateFormService.loadDraftTwin}).
  * Every field variant valid for the twin is sent; {@code mode} is the effective one — the configured mode, or
  * TRANSIENT when the current user cannot edit the twin class field (the create-flow check on the draft twin).
+ * The chain create form bound to the field ({@code chainCreateForm}) is nested by the FORM mapper — it converts
+ * the fields through this mapper, and this mapper stays independent of it.
  */
 @Component
 @RequiredArgsConstructor

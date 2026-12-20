@@ -63,12 +63,17 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
                         .setTwinClassId(config.getTwinClassId())
                         .setSearchId(config.getSearchId())
-                        .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(faceWT001ColumnService.filterVariantsSorted(config.getColumns()), mapperContext))
-                        .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
-                        .setFilters(faceWT001FilterRestDTOMapper.convertCollection(faceWT001FilterService.filterVariantsSorted(config.getRootFilters()), mapperContext));
+                        .setColumns(faceWT001ColumnRestDTOMapper.convertCollection(
+                                faceWT001ColumnService.filterVariantsSorted(config.getColumns()), mapperContext))
+                        .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(
+                                faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
+                        .setFilters(faceWT001FilterRestDTOMapper.convertCollection(
+                                faceWT001FilterService.filterVariantsSorted(config.getRootFilters()), mapperContext));
                 if (showCreateFormCollection(mapperContext)) {
                     faceWT001CreateFormService.loadCreateForms(config);
-                    dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCollection(faceWT001CreateFormService.filterVariantsSorted(config.getCreateForms()), mapperContext));
+                    // only the chain roots: the chain forms arrive nested into the field DTOs they are bound to
+                    dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCollection(
+                            faceWT001CreateFormService.filterVariantsSorted(config.getRootCreateForms()), mapperContext));
                 }
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {

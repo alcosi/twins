@@ -177,10 +177,28 @@ public class FaceWT001Entity implements FacePointedEntity {
     @ToString.Exclude
     private Kit<FaceWT001FilterEntity, UUID> rootFilters;
 
+    /**
+     * ALL create form rows of this widget variant row (chain roots AND chain forms), loaded by
+     * {@link FaceWT001CreateFormService#loadCreateForms}. Rendering consumers should use
+     * {@link #rootCreateForms} instead - chain forms are served nested into the chainCreateForm
+     * of the field they are bound to (linked from these rows onto the fields by
+     * {@link FaceWT001CreateFormService#collectChainCreateForms}).
+     */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Kit<FaceWT001CreateFormEntity, UUID> createForms;
+
+    /**
+     * Chain roots only (chain_face_wt001_create_form_field_id is null) - the rendering view of
+     * the create forms: chain forms ride the chainCreateForm of the field they are bound to and
+     * are not listed here. Filled by {@link FaceWT001CreateFormService#loadCreateForms} together
+     * with {@link #createForms}.
+     */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<FaceWT001CreateFormEntity, UUID> rootCreateForms;
 
     @Override
     public String easyLog(EasyLoggable.Level level) {

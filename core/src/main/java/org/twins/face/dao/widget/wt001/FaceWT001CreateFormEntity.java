@@ -11,6 +11,7 @@ import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -49,9 +50,11 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
     @Column(name = "head_twin_pointer_id")
     private UUID headTwinPointerId;
 
-    // null => a top-level form; the cascade forms opened from this form hang off it as children
-    @Column(name = "parent_face_wt001_create_form_id")
-    private UUID parentFaceWT001CreateFormId;
+    // null => a top-level create form of the widget; otherwise this form is the chain create form opened from the
+    // field (the "+ create" affordance on the field): the twin created through it is sent as the value of exactly
+    // this field (a chain, not a tree: one form per field, continuing through a field of the chain form itself)
+    @Column(name = "chain_face_wt001_create_form_field_id")
+    private UUID chainFaceWT001CreateFormFieldId;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
@@ -108,20 +111,28 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_face_wt001_create_form_id", insertable = false, updatable = false)
+    @JoinColumn(name = "chain_face_wt001_create_form_field_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceWT001CreateFormEntity parentFaceWT001CreateFormSpecOnly;
+    private FaceWT001CreateFormFieldEntity chainFaceWT001CreateFormFieldSpecOnly;
 
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceWT001CreateFormEntity parentFaceWT001CreateForm;
+    private FaceWT001CreateFormFieldEntity chainFaceWT001CreateFormField;
 
+    /**
+     * The chain create forms of THIS form's fields, keyed by the form field id - the structural view built by
+     * {@link FaceWT001CreateFormService#collectChainCreateForms} from the forms of the widget when the fields
+     * load ({@link FaceWT001CreateFormService#loadFields}); the fields take their {@code chainCreateForm}
+     * transient from it. NO variant filtering here: the entity can be cached, so it carries no
+     * request-dependent data - the twin-context check happens at mapping time. Empty when no field of the form
+     * has a chain form bound, null until the fields are loaded.
+     */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<FaceWT001CreateFormEntity, UUID> children;
+    private Map<UUID, FaceWT001CreateFormEntity> chainFormByFieldId;
 
     @Transient
     @EqualsAndHashCode.Exclude

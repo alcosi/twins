@@ -10,13 +10,11 @@ import java.util.UUID;
 public interface FaceWT001CreateFormRepository extends CrudRepository<FaceWT001CreateFormEntity, UUID>, JpaSpecificationExecutor<FaceWT001CreateFormEntity> {
     List<FaceWT001CreateFormEntity> findByFaceWT001Id(UUID id);
 
-    List<FaceWT001CreateFormEntity> findByFaceWT001IdIn(Set<UUID> idSet);
-
     /**
-     * Top-level create forms of the widgets (no parent form set) - the face_nb001_menu_item
-     * roots-only top list; the cascade forms hang off their parent form via children.
+     * ALL create forms of the widgets - the top-level forms and the chain forms alike (the chain binding is a
+     * column of the form, chain_face_wt001_create_form_field_id): one query is enough for the whole render,
+     * the chain form of a field is then linked onto it from the loaded forms
+     * (FaceWT001CreateFormService.collectChainCreateForms).
      */
-    List<FaceWT001CreateFormEntity> findByFaceWT001IdInAndParentFaceWT001CreateFormIdIsNullOrderByOrderAsc(Set<UUID> idSet);
-
-    List<FaceWT001CreateFormEntity> findByParentFaceWT001CreateFormIdInOrderByOrderAsc(Set<UUID> idSet);
+    List<FaceWT001CreateFormEntity> findByFaceWT001IdIn(Set<UUID> idSet);
 }

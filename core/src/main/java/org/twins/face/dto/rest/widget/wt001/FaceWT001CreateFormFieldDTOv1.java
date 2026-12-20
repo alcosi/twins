@@ -3,6 +3,7 @@ package org.twins.face.dto.rest.widget.wt001;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
@@ -44,6 +45,17 @@ public class FaceWT001CreateFormFieldDTOv1 {
             "Effective value: whatever is configured, a field the current user has no right to edit arrives as TRANSIENT " +
             "(the create API would reject any value for it). Restricts the user only: the mode itself is not enforced on create")
     public FaceWT001CreateFormFieldMode mode;
+
+    @Schema(description = "chain create form bound to this field (the \"+ create\" affordance on the field): " +
+            "the twin created through the chain form is sent as the value of exactly this field, so no client-side " +
+            "matching of a form to a field is needed (e.g. creating a task, the needed project is missing - create " +
+            "the project through the chain form, then create the task). A full form config (fields with presets " +
+            "and effective modes, headTwinId); a chain, not a tree: a field of the chain form can carry a " +
+            "chainCreateForm of its own. A chain form whose variant rule is not valid for the twin is not sent. " +
+            "The binding is only correct when the twin class field points to a twin (works by a link) of the " +
+            "chain form's twin class. Null when the field has no chain form bound")
+    @RenderedConfig
+    public FaceWT001CreateFormDTOv1 chainCreateForm;
 
     @Schema(description = "parent create form config id (mapped only in MANAGED face mode)")
     public UUID faceWT001CreateFormId;
