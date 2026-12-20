@@ -8,6 +8,7 @@ import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.List;
@@ -37,6 +38,9 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
 
     @Schema(description = "show create button", example = DTOExamples.BOOLEAN_TRUE)
     public boolean showCreateButton = true;
+
+    @Schema(description = "default view mode of the widget, TABLE if not configured")
+    public FaceWT001Entity.DefaultViewMode defaultViewMode;
 
     @Schema(description = "show given columns from table and filter")
     @RenderedConfig

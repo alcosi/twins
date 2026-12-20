@@ -57,6 +57,10 @@ public class FaceWT001Entity implements FacePointedEntity {
     @Column(name = "show_create_button", nullable = false)
     private Boolean showCreateButton;
 
+    @Column(name = "default_view_mode", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private DefaultViewMode defaultViewMode;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -188,5 +192,13 @@ public class FaceWT001Entity implements FacePointedEntity {
             default:
                 return "faceWT001[id:" + faceId + (face != null ? ", componentId:" + face.getFaceComponentId() : "") + "]";
         }
+    }
+
+    /**
+     * View the frontend renders the widget in by default (face_pg002_layout / face_wt003.level
+     * house style: plain varchar column, EnumType.STRING mapping).
+     */
+    public enum DefaultViewMode {
+        TABLE, CARD, PIE_CHART
     }
 }
