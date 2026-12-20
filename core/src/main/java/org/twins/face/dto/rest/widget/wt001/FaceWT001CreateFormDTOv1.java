@@ -38,7 +38,8 @@ public class FaceWT001CreateFormDTOv1 {
 
     @Schema(description = "fields of the create form: the variants valid for the twin, sorted by order. " +
             "Sent regardless of the rights of the current user on the fields — see mode of a field. " +
-            "A field bound to a chain create form carries it as its chainCreateForm")
+            "A field bound to a chain create form carries it as its chainCreateForm, except when the bound " +
+            "form's variant rule is not valid for the twin (then chainCreateForm is null)")
     @RenderedConfig
     public List<FaceWT001CreateFormFieldDTOv1> fields;
 

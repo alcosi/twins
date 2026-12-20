@@ -43,7 +43,8 @@ public class FaceWT001CreateFormFieldDTOv1 {
             "TRANSIENT - rendered read-only with its presetValue, not sent; " +
             "IMMUTABLE - rendered read-only (locked) with its presetValue, which is sent as is. " +
             "Effective value: whatever is configured, a field the current user has no right to edit arrives as TRANSIENT " +
-            "(the create API would reject any value for it). Restricts the user only: the mode itself is not enforced on create")
+            "(a value sent for such a field would be rejected by the create API). Restricts the client only: " +
+            "the server does not enforce the mode on create")
     public FaceWT001CreateFormFieldMode mode;
 
     @Schema(description = "chain create form bound to this field (the \"+ create\" affordance on the field): " +
@@ -53,7 +54,8 @@ public class FaceWT001CreateFormFieldDTOv1 {
             "and effective modes, headTwinId); a chain, not a tree: a field of the chain form can carry a " +
             "chainCreateForm of its own. A chain form whose variant rule is not valid for the twin is not sent. " +
             "The binding is only correct when the twin class field points to a twin (works by a link) of the " +
-            "chain form's twin class. Null when the field has no chain form bound")
+            "chain form's twin class. Null when the field has no chain form bound or the bound form's variant " +
+            "rule is not valid for the twin")
     @RenderedConfig
     public FaceWT001CreateFormDTOv1 chainCreateForm;
 

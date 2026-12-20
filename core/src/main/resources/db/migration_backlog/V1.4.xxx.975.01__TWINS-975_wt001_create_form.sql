@@ -141,10 +141,18 @@ create index if not exists idx_face_wt001_create_form_field_twin_class_field_id
 create index if not exists idx_face_wt001_create_form_field_label_i18n_id
     on face_wt001_create_form_field (label_i18n_id);
 
-alter table face_wt001_create_form
-    add constraint face_wt001_create_form_chain_face_wt001_create_form_field_fk
-        foreign key (chain_face_wt001_create_form_field_id)
-        references face_wt001_create_form_field (id);
+-- guarded so the file can be re-run as a whole (PostgreSQL has no ADD CONSTRAINT IF NOT EXISTS)
+DO $$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                       WHERE conname = 'face_wt001_create_form_chain_face_wt001_create_form_field_fk'
+                         AND conrelid = 'face_wt001_create_form'::regclass) THEN
+            ALTER TABLE face_wt001_create_form
+                ADD CONSTRAINT face_wt001_create_form_chain_face_wt001_create_form_field_fk
+                    FOREIGN KEY (chain_face_wt001_create_form_field_id)
+                        REFERENCES face_wt001_create_form_field (id);
+        END IF;
+    END $$;
 
 create or replace function face_wt001_create_form_chain_cycle_guard(new_form face_wt001_create_form)
     returns face_wt001_create_form
