@@ -46,7 +46,9 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @RenderedConfig
     public List<FaceWT001GroupingDTOv1> groupings;
 
-    @Schema(description = "twin class fields, available in the filter panel")
+    @Schema(description = "fields of the top-level filter forms of this table, in form order then field order. " +
+            "A link field bound to a chain filter form carries that panel as its chainFilterForm; chain forms " +
+            "are not listed as separate top-level filters")
     @RenderedConfig
     public List<FaceWT001FilterDTOv1> filters;
 

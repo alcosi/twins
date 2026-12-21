@@ -74,6 +74,27 @@ public class FaceWT001Modes {
         }
     }
 
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum FaceWT001FilterForm2TwinClassMode implements MapperModePointer<TwinClassMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2),
+        @FieldNameConstants.Include MANAGED(3);
+        final int priority;
+
+        @Override
+        public TwinClassMode point() {
+            return switch (this) {
+                case HIDE -> TwinClassMode.HIDE;
+                case SHORT -> TwinClassMode.SHORT;
+                case DETAILED -> TwinClassMode.DETAILED;
+                case MANAGED -> TwinClassMode.MANAGED;
+            };
+        }
+    }
+
     /**
      * Collection mode of the WT001 create forms ({@code FaceWT001DTOv1.createForms}), mapped in DETAILED/MANAGED
      * face mode only. SHOW is the default: a forgotten request parameter costs payload, not the create button.
