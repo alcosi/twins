@@ -9,7 +9,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
-import org.twins.face.dao.widget.wt001.FaceWT001FilterEntity;
+import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormRepository;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterRepository;
 
@@ -23,28 +23,28 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001FilterEntity> {
+public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001FilterFormFieldEntity> {
     private final FaceWT001FilterRepository faceWT001FilterRepository;
     private final FaceWT001FilterFormRepository faceWT001FilterFormRepository;
     private final TwinClassFieldService twinClassFieldService;
 
     @Override
-    public CrudRepository<FaceWT001FilterEntity, UUID> entityRepository() {
+    public CrudRepository<FaceWT001FilterFormFieldEntity, UUID> entityRepository() {
         return faceWT001FilterRepository;
     }
 
     @Override
-    public Function<FaceWT001FilterEntity, UUID> entityGetIdFunction() {
-        return FaceWT001FilterEntity::getId;
+    public Function<FaceWT001FilterFormFieldEntity, UUID> entityGetIdFunction() {
+        return FaceWT001FilterFormFieldEntity::getId;
     }
 
     @Override
-    public boolean isEntityReadDenied(FaceWT001FilterEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
+    public boolean isEntityReadDenied(FaceWT001FilterFormFieldEntity entity, EntitySmartService.ReadPermissionCheckMode readPermissionCheckMode) throws ServiceException {
         return false;
     }
 
     @Override
-    public boolean validateEntity(FaceWT001FilterEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
+    public boolean validateEntity(FaceWT001FilterFormFieldEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         if (entityValidateMode != EntitySmartService.EntityValidateMode.beforeSave)
             return true;
         if (entity.getFaceWT001FilterFormId() == null
@@ -61,18 +61,18 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
     }
 
     @Override
-    public List<FaceWT001FilterEntity> getVariants(UUID faceWT001FilterFormId) {
+    public List<FaceWT001FilterFormFieldEntity> getVariants(UUID faceWT001FilterFormId) {
         return faceWT001FilterRepository.findByFaceWT001FilterFormIdAndActiveTrue(faceWT001FilterFormId);
     }
 
-    public void loadTwinClassFields(FaceWT001FilterEntity src) throws ServiceException {
+    public void loadTwinClassFields(FaceWT001FilterFormFieldEntity src) throws ServiceException {
         loadTwinClassFields(Collections.singletonList(src));
     }
 
-    public void loadTwinClassFields(Collection<FaceWT001FilterEntity> srcCollection) throws ServiceException {
+    public void loadTwinClassFields(Collection<FaceWT001FilterFormFieldEntity> srcCollection) throws ServiceException {
         twinClassFieldService.load(srcCollection,
-                FaceWT001FilterEntity::getTwinClassFieldId,
-                FaceWT001FilterEntity::getTwinClassField,
-                FaceWT001FilterEntity::setTwinClassField);
+                FaceWT001FilterFormFieldEntity::getTwinClassFieldId,
+                FaceWT001FilterFormFieldEntity::getTwinClassField,
+                FaceWT001FilterFormFieldEntity::setTwinClassField);
     }
 }

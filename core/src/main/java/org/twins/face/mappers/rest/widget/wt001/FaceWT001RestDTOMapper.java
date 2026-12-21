@@ -13,10 +13,10 @@ import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
-import org.twins.face.dao.widget.wt001.FaceWT001FilterEntity;
+import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormEntity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001FilterDTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceWT001FilterFormFieldDTOv1;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001FilterFormDTOv1;
 import org.twins.face.service.widget.*;
 
@@ -45,7 +45,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     protected final FaceWT001GroupingRestDTOMapper faceWT001GroupingRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.class)
-    protected final FaceWT001FilterRestDTOMapper faceWT001FilterRestDTOMapper;
+    protected final FaceWT001FilterFormFieldRestDTOMapper faceWT001FilterFormFieldRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001FilterForm2TwinClassMode.class)
     protected final FaceWT001FilterFormRestDTOMapper faceWT001FilterFormRestDTOMapper;
@@ -114,7 +114,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             // recursion): batch their fields and twin class fields over the FULL widget kits
             List<FaceWT001FilterFormEntity> allFilterForms = KitUtils.collectKitItems(configs, FaceWT001Entity::getFilterForms);
             faceWT001FilterFormService.loadFields(allFilterForms);
-            List<FaceWT001FilterEntity> allFilters = KitUtils.collectKitItems(allFilterForms, FaceWT001FilterFormEntity::getFields);
+            List<FaceWT001FilterFormFieldEntity> allFilters = KitUtils.collectKitItems(allFilterForms, FaceWT001FilterFormEntity::getFields);
             faceWT001FilterService.loadTwinClassFields(allFilters);
             faceWT001Service.loadSearchParams(configs);
             if (showCreateFormCollection(mapperContext)) {
@@ -130,8 +130,8 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
      * Fields of the valid top-level filter forms, flattened so {@code filters[]} stays the panel the
      * client already renders. Chain forms ride {@code chainFilterForm} of the field they are bound to.
      */
-    private List<FaceWT001FilterDTOv1> rootFilterFields(FaceWT001Entity config, MapperContext mapperContext) throws Exception {
-        List<FaceWT001FilterDTOv1> filters = new ArrayList<>();
+    private List<FaceWT001FilterFormFieldDTOv1> rootFilterFields(FaceWT001Entity config, MapperContext mapperContext) throws Exception {
+        List<FaceWT001FilterFormFieldDTOv1> filters = new ArrayList<>();
         List<FaceWT001FilterFormEntity> rootForms = faceWT001FilterFormService.filterVariantsSorted(config.getRootFilterForms());
         if (rootForms == null)
             return filters;

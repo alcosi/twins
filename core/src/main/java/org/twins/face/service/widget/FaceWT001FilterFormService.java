@@ -50,16 +50,16 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
         if (entityValidateMode != EntitySmartService.EntityValidateMode.beforeSave
                 || entity.getChainFaceWT001FilterFormFieldId() == null)
             return true;
-        FaceWT001FilterEntity chainField = faceWT001FilterRepository.findById(entity.getChainFaceWT001FilterFormFieldId()).orElse(null);
+        FaceWT001FilterFormFieldEntity chainField = faceWT001FilterRepository.findById(entity.getChainFaceWT001FilterFormFieldId()).orElse(null);
         if (chainField == null)
             return logErrorAndReturnFalse(entity.logNormal() + " chain field " + entity.getChainFaceWT001FilterFormFieldId() + " does not exist");
         FaceWT001FilterFormEntity ownerForm = faceWT001FilterFormRepository.findById(chainField.getFaceWT001FilterFormId()).orElse(null);
         if (ownerForm == null || entity.getFaceWT001Id() == null || !entity.getFaceWT001Id().equals(ownerForm.getFaceWT001Id()))
             return logErrorAndReturnFalse(entity.logNormal() + " chain field belongs to another widget");
         twinClassFieldService.load(Collections.singletonList(chainField),
-                FaceWT001FilterEntity::getTwinClassFieldId,
-                FaceWT001FilterEntity::getTwinClassField,
-                FaceWT001FilterEntity::setTwinClassField);
+                FaceWT001FilterFormFieldEntity::getTwinClassFieldId,
+                FaceWT001FilterFormFieldEntity::getTwinClassField,
+                FaceWT001FilterFormFieldEntity::setTwinClassField);
         if (twinClassFieldService.getConfiguredLink(chainField.getTwinClassField()) == null)
             return logErrorAndReturnFalse(entity.logNormal() + " chain field twinClassField[" + chainField.getTwinClassFieldId() + "] does not point to a twin via a link");
         return true;
@@ -119,9 +119,9 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
                 FaceWT001FilterFormEntity::getFields,
                 FaceWT001FilterFormEntity::setFields,
                 faceWT001FilterRepository::findByFaceWT001FilterFormIdInAndActiveTrue,
-                FaceWT001FilterEntity::getId,
-                FaceWT001FilterEntity::getFaceWT001FilterFormId,
-                FaceWT001FilterEntity::setFaceWT001FilterForm);
+                FaceWT001FilterFormFieldEntity::getId,
+                FaceWT001FilterFormFieldEntity::getFaceWT001FilterFormId,
+                FaceWT001FilterFormFieldEntity::setFaceWT001FilterForm);
         collectChainFilterForms(srcList);
     }
 
@@ -136,7 +136,7 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
             Map<UUID, FaceWT001FilterFormEntity> ownChainForms = new HashMap<>();
             if (form.getFaceWT001() != null && form.getFaceWT001().getFilterForms() != null) {
                 Set<UUID> fieldIds = new HashSet<>();
-                for (FaceWT001FilterEntity field : form.getFields().getCollection())
+                for (FaceWT001FilterFormFieldEntity field : form.getFields().getCollection())
                     fieldIds.add(field.getId());
                 for (FaceWT001FilterFormEntity siblingForm : form.getFaceWT001().getFilterForms().getCollection()) {
                     UUID chainFieldId = siblingForm.getChainFaceWT001FilterFormFieldId();
@@ -145,7 +145,7 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
                 }
             }
             form.setChainFormByFieldId(ownChainForms);
-            for (FaceWT001FilterEntity field : form.getFields().getCollection())
+            for (FaceWT001FilterFormFieldEntity field : form.getFields().getCollection())
                 field.setChainFilterForm(ownChainForms.get(field.getId()));
         }
     }

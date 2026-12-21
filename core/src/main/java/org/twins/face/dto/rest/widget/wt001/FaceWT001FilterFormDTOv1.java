@@ -32,7 +32,7 @@ public class FaceWT001FilterFormDTOv1 {
             "A field bound to a chain filter form carries it as its chainFilterForm, except when the bound " +
             "form's variant rule is not valid for the twin")
     @RenderedConfig
-    public List<FaceWT001FilterDTOv1> fields;
+    public List<FaceWT001FilterFormFieldDTOv1> fields;
 
     @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")
     public UUID faceWT001Id;

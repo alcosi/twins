@@ -100,12 +100,12 @@ public class FaceWT001FilterFormEntity implements FaceMultiVariantEntity {
     @JoinColumn(name = "chain_face_wt001_filter_form_field_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceWT001FilterEntity chainFaceWT001FilterFormFieldSpecOnly;
+    private FaceWT001FilterFormFieldEntity chainFaceWT001FilterFormFieldSpecOnly;
 
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FaceWT001FilterEntity chainFaceWT001FilterFormField;
+    private FaceWT001FilterFormFieldEntity chainFaceWT001FilterFormField;
 
     /**
      * The chain filter forms of THIS form's fields, keyed by the form field id. Built by
@@ -121,7 +121,7 @@ public class FaceWT001FilterFormEntity implements FaceMultiVariantEntity {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<FaceWT001FilterEntity, UUID> fields;
+    private Kit<FaceWT001FilterFormFieldEntity, UUID> fields;
 
     @Override
     public String easyLog(EasyLoggable.Level level) {

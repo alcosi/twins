@@ -12,8 +12,8 @@ import java.util.UUID;
 
 @Data
 @Accessors(chain = true)
-@Schema(name = "FaceWT001FilterV1")
-public class FaceWT001FilterDTOv1 {
+@Schema(name = "FaceWT001FilterFormFieldV1")
+public class FaceWT001FilterFormFieldDTOv1 {
     @Schema(description = "id")
     public UUID id;
 

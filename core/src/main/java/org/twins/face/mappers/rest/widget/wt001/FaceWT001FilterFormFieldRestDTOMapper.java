@@ -10,8 +10,8 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
-import org.twins.face.dao.widget.wt001.FaceWT001FilterEntity;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001FilterDTOv1;
+import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
+import org.twins.face.dto.rest.widget.wt001.FaceWT001FilterFormFieldDTOv1;
 import org.twins.face.service.widget.FaceWT001FilterService;
 
 import java.util.Collection;
@@ -22,7 +22,7 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceWT001FilterRestDTOMapper extends RestSimpleDTOMapper<FaceWT001FilterEntity, FaceWT001FilterDTOv1> {
+public class FaceWT001FilterFormFieldRestDTOMapper extends RestSimpleDTOMapper<FaceWT001FilterFormFieldEntity, FaceWT001FilterFormFieldDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
     private final FaceWT001FilterService faceWT001FilterService;
@@ -30,7 +30,7 @@ public class FaceWT001FilterRestDTOMapper extends RestSimpleDTOMapper<FaceWT001F
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
 
     @Override
-    public void map(FaceWT001FilterEntity src, FaceWT001FilterDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT001FilterFormFieldEntity src, FaceWT001FilterFormFieldDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT001FilterService.loadTwinClassFields(src);
         dst
                 .setId(src.getId())
@@ -54,7 +54,7 @@ public class FaceWT001FilterRestDTOMapper extends RestSimpleDTOMapper<FaceWT001F
     }
 
     @Override
-    public void beforeCollectionConversion(Collection<FaceWT001FilterEntity> srcCollection, MapperContext mapperContext) throws Exception {
+    public void beforeCollectionConversion(Collection<FaceWT001FilterFormFieldEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT001FilterService.loadTwinClassFields(srcCollection);
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED

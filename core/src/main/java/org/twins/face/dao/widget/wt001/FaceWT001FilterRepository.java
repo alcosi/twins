@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public interface FaceWT001FilterRepository extends CrudRepository<FaceWT001FilterEntity, UUID>, JpaSpecificationExecutor<FaceWT001FilterEntity> {
-    List<FaceWT001FilterEntity> findByFaceWT001FilterFormIdAndActiveTrue(UUID id);
+public interface FaceWT001FilterRepository extends CrudRepository<FaceWT001FilterFormFieldEntity, UUID>, JpaSpecificationExecutor<FaceWT001FilterFormFieldEntity> {
+    List<FaceWT001FilterFormFieldEntity> findByFaceWT001FilterFormIdAndActiveTrue(UUID id);
 
-    List<FaceWT001FilterEntity> findByFaceWT001FilterFormIdInAndActiveTrue(Set<UUID> idSet);
+    List<FaceWT001FilterFormFieldEntity> findByFaceWT001FilterFormIdInAndActiveTrue(Set<UUID> idSet);
 }

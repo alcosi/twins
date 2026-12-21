@@ -12,8 +12,7 @@ import java.util.UUID;
 
 /**
  * One row = one twin class field of a WT001 filter form ({@code face_wt001_filter_form_field}).
- * The API still exposes the row as a filter field; the chain form that narrows a link field's
- * dropdown is {@link #chainFilterForm}.
+ * The chain form that narrows a link field's dropdown is {@link #chainFilterForm}.
  */
 @Getter
 @Setter
@@ -21,7 +20,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_wt001_filter_form_field")
-public class FaceWT001FilterEntity implements FaceMultiVariantEntity {
+public class FaceWT001FilterFormFieldEntity implements FaceMultiVariantEntity {
     @Id
     @Column(name = "id")
     private UUID id;
@@ -104,6 +103,6 @@ public class FaceWT001FilterEntity implements FaceMultiVariantEntity {
 
     @Override
     public String easyLog(Level level) {
-        return "faceWT001Filter[" + id + "]";
+        return "faceWT001FilterFormField[" + id + "]";
     }
 }

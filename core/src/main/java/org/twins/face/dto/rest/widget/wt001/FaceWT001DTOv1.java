@@ -50,7 +50,7 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
             "A link field bound to a chain filter form carries that panel as its chainFilterForm; chain forms " +
             "are not listed as separate top-level filters")
     @RenderedConfig
-    public List<FaceWT001FilterDTOv1> filters;
+    public List<FaceWT001FilterFormFieldDTOv1> filters;
 
     @Schema(description = "top-level twin create forms of this table (one per creatable twin class): fields with " +
             "required / preset flags. Chain create forms (a form chained to a field through its " +
