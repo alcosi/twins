@@ -103,10 +103,6 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
                 FaceWT001CreateFormFieldEntity::setTwinClassField);
     }
 
-    public void loadDraftTwinFields(FaceWT001CreateFormFieldEntity src) throws ServiceException {
-        loadDraftTwinFields(Collections.singletonList(src));
-    }
-
     /**
      * Loads the field-level data of the draft twins for the fields — the preset values of the form fields
      * ({@link #evaluatePreset}) and the editability of the twin class fields
@@ -120,9 +116,12 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
      * row ({@code base_head}) is applied first: its preset becomes the head of the draft twin
      * ({@link TwinFieldService#setFieldValue}), which the sibling presets read ({@code FieldInitializerHead}
      * copies a value from the head). The editability is loaded after all the presets: the draft took the
-     * permission schema of its head. The head row is applied like any other row of the call — the mapper
-     * passes all the field rows of a form at once ({@code beforeCollectionConversion}); more than one head
-     * row valid for the twin is a configuration error, the last one applied wins.
+     * permission schema of its head. The head row is applied like any other row of the call — which is why
+     * the method is always given ALL the field rows of a form valid for the twin: the form mapper is the only
+     * caller ({@code FaceWT001CreateFormRestDTOMapper} maps the fields itself, there is no field mapper), so
+     * a single row is never converted on its own and the head row is always in the same call as the rows whose
+     * presets read it. More than one head row valid for the twin is a configuration error, the last one
+     * applied wins.
      */
     public void loadDraftTwinFields(Collection<FaceWT001CreateFormFieldEntity> srcCollection) throws ServiceException {
         if (srcCollection == null || srcCollection.isEmpty())
