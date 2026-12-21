@@ -127,8 +127,8 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     // the chain create form opened from this field (the "+ create" affordance): the twin created through it is
     // sent as the value of exactly this field (a chain, not a tree: one form per field, continuing through a
     // field of the chain form itself). A STRUCTURAL link - no variant filtering here (the entity can be cached,
-    // it carries no request-dependent data): the form mapper checks the twin context at mapping time
-    // (filterVariant). Linked in memory from the form's chainFormByFieldId view by
+    // it carries no request-dependent data): the form service checks the twin context when it assembles the
+    // create form configs (filterVariant). Linked in memory from the form's chainFormByFieldId view by
     // FaceWT001CreateFormService.collectChainCreateForms (together with loadFields); null when the field has no
     // chain form bound
     @Transient

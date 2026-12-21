@@ -3,8 +3,8 @@ package org.twins.face.service.widget;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.tuple.ImmutablePair;
-import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.kit.KitGroupedObj;
 import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySmartService;
@@ -20,20 +20,22 @@ import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
-import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldRepository;
+import org.twins.face.domain.widget.wt001.FaceWT001CreateFormConfig;
+import org.twins.face.domain.widget.wt001.FaceWT001CreateFormFieldConfig;
 
 import java.util.*;
 import java.util.function.Function;
 
 /**
  * WT001 create form fields ({@code face_wt001_create_form_field}). Besides the field's own relations, the service
- * owns the field-level data of the draft twins of the forms ({@link FaceWT001CreateFormService#loadDraftTwin(Collection)}):
+ * owns the field-level data of the draft twins of the forms ({@link FaceWT001CreateFormConfig#getDraftTwin()}):
  * the editability of the twin class fields and the preset values of the form fields. Both are kept right on the
  * draft twin ({@code twinFieldEditability}, {@code fieldValuesKit} keyed by twin class field id) — the way a twin
- * carries them in the create flow.
+ * carries them in the create flow; the result for the mapping is the field config of every rendered row
+ * ({@link FaceWT001CreateFormFieldConfig}: the effective mode and the preset).
  * <p>
  * The head of the created twin is a regular CONFIGURED field row on the system twin class field {@code base_head}
  * ({@code SystemIds.TwinClassField.Base.HEAD_ID}) with the {@code FieldInitializerRootTwin} initializer and the
@@ -50,7 +52,6 @@ import java.util.function.Function;
 public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<FaceWT001CreateFormFieldEntity> {
     private final FaceWT001CreateFormFieldRepository faceWT001CreateFormFieldRepository;
     private final TwinClassFieldService twinClassFieldService;
-    private final FaceWT001CreateFormService faceWT001CreateFormService;
     private final TwinService twinService;
     private final TwinFieldService twinFieldService;
     private final FaceTwinPointerService faceTwinPointerService;
@@ -81,21 +82,6 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
         return faceWT001CreateFormFieldRepository.findByFaceWT001CreateFormIdAndActiveTrue(faceWT001CreateFormId);
     }
 
-    public void loadFaceWT001CreateForms(FaceWT001CreateFormFieldEntity src) throws ServiceException {
-        loadFaceWT001CreateForms(Collections.singletonList(src));
-    }
-
-    public void loadFaceWT001CreateForms(Collection<FaceWT001CreateFormFieldEntity> srcCollection) throws ServiceException {
-        faceWT001CreateFormService.load(srcCollection,
-                FaceWT001CreateFormFieldEntity::getFaceWT001CreateFormId,
-                FaceWT001CreateFormFieldEntity::getFaceWT001CreateForm,
-                FaceWT001CreateFormFieldEntity::setFaceWT001CreateForm);
-    }
-
-    public void loadTwinClassFields(FaceWT001CreateFormFieldEntity src) throws ServiceException {
-        loadTwinClassFields(Collections.singletonList(src));
-    }
-
     public void loadTwinClassFields(Collection<FaceWT001CreateFormFieldEntity> srcCollection) throws ServiceException {
         twinClassFieldService.load(srcCollection,
                 FaceWT001CreateFormFieldEntity::getTwinClassFieldId,
@@ -104,12 +90,10 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
     }
 
     /**
-     * Loads the field-level data of the draft twins for the fields — the preset values of the form fields
-     * ({@link #evaluatePreset}) and the editability of the twin class fields
-     * ({@code TwinService.loadFieldEditability}, the create-flow check on the draft twin). The draft twins
-     * themselves belong to the form level ({@link FaceWT001CreateFormService#loadDraftTwin(Collection)} — a
-     * no-op here after the form level). Idempotent: a field that already has its preset value is skipped,
-     * the editability is loaded once per draft.
+     * Resolves the field rows of the forms on their draft twins and puts the field configs of every form
+     * together ({@link FaceWT001CreateFormConfig#getFields()}: the effective mode and the preset of each row
+     * valid for the twin, sorted by order). The field rows of a form arrive with the form (the fields kit is
+     * loaded by the form level), the draft twin is the form's own.
      * <p>
      * The order inside the call follows the dependencies on the draft twin's head, as in
      * {@code TwinService.createTwins} (the head, then the permission checks). Within a form the head field
@@ -117,44 +101,48 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
      * ({@link TwinFieldService#setFieldValue}), which the sibling presets read ({@code FieldInitializerHead}
      * copies a value from the head). The editability is loaded after all the presets: the draft took the
      * permission schema of its head. The head row is applied like any other row of the call — which is why
-     * the method is always given ALL the field rows of a form valid for the twin: the form mapper is the only
-     * caller ({@code FaceWT001CreateFormRestDTOMapper} maps the fields itself, there is no field mapper), so
-     * a single row is never converted on its own and the head row is always in the same call as the rows whose
-     * presets read it. More than one head row valid for the twin is a configuration error, the last one
-     * applied wins.
+     * the method is always given the forms WHOLE, with all the field rows valid for the twin
+     * ({@code FaceWT001CreateFormService.getCreateFormConfigs}): the head row is always in the same call as
+     * the rows whose presets read it. More than one head row valid for the twin is a configuration error, the
+     * last one applied wins.
      */
-    public void loadDraftTwinFields(Collection<FaceWT001CreateFormFieldEntity> srcCollection) throws ServiceException {
-        if (srcCollection == null || srcCollection.isEmpty())
-            return;
-        loadFaceWT001CreateForms(srcCollection); // no-op for the fields that came out of the kit of their form
-        Map<UUID, FaceWT001CreateFormEntity> formsById = new LinkedHashMap<>();
-        for (FaceWT001CreateFormFieldEntity field : srcCollection)
-            formsById.putIfAbsent(field.getFaceWT001CreateFormId(), field.getFaceWT001CreateForm());
-        faceWT001CreateFormService.loadDraftTwin(formsById.values());
-        KitGroupedObj<FaceWT001CreateFormFieldEntity, UUID, UUID, FaceWT001CreateFormEntity> neadProccess = new KitGroupedObj<>(
+    public void loadDraftTwinFields(Collection<FaceWT001CreateFormConfig> formConfigs) throws ServiceException {
+        Kit<FaceWT001CreateFormConfig, UUID> formConfigsKit = new Kit<>(formConfigs, FaceWT001CreateFormConfig::getConfigId);
+        KitGroupedObj<FaceWT001CreateFormFieldEntity, UUID, UUID, FaceWT001CreateFormConfig> neadProccess = new KitGroupedObj<>(
                 FaceWT001CreateFormFieldEntity::getId,
                 FaceWT001CreateFormFieldEntity::getFaceWT001CreateFormId,
-                FaceWT001CreateFormFieldEntity::getFaceWT001CreateForm);
-        for (FaceWT001CreateFormFieldEntity field : srcCollection) {
-            if (getCreateFormFieldPresetValue(field) == null)
-                neadProccess.add(field);
-        }
-        if (neadProccess.isEmpty())
-            return;
+                field -> formConfigsKit.get(field.getFaceWT001CreateFormId()));
+        for (FaceWT001CreateFormConfig formConfig : formConfigs)
+            neadProccess.addAll(filterVariantsSorted(formConfig.getConfig().getFields()));
 
-        loadTwinClassFields(neadProccess.getList());
-        for (ImmutablePair<FaceWT001CreateFormEntity, List<FaceWT001CreateFormFieldEntity>> formFields : neadProccess.getGroupedList()) {
-            TwinEntity draftTwin = faceWT001CreateFormService.getCreateFormTwinDraftSafe(formFields.getLeft());
+        if (!neadProccess.isEmpty())
+            loadTwinClassFields(neadProccess.getList());
+        for (ImmutablePair<FaceWT001CreateFormConfig, List<FaceWT001CreateFormFieldEntity>> formFields : neadProccess.getGroupedList()) {
+            TwinEntity draftTwin = formFields.getLeft().getDraftTwin();
             // the head row leads (the sort is stable): its preset becomes the head of the draft twin, which the sibling presets read
             List<FaceWT001CreateFormFieldEntity> fields = new ArrayList<>(formFields.getRight());
             fields.sort(Comparator.comparingInt(field -> SystemIds.TwinClassField.Base.HEAD_ID.equals(field.getTwinClassFieldId()) ? 0 : 1));
             for (FaceWT001CreateFormFieldEntity field : fields)
                 applyDraftTwinPreset(draftTwin, field);
         }
-        List<TwinEntity> draftTwins = new ArrayList<>();
-        for (FaceWT001CreateFormEntity form : formsById.values())
-            draftTwins.add(faceWT001CreateFormService.getCreateFormTwinDraftSafe(form));
-        twinService.loadFieldEditability(draftTwins); // last: a head landed by a head row preset switched the draft to the head's permission schema
+        twinService.loadFieldEditability(formConfigs.stream().map(FaceWT001CreateFormConfig::getDraftTwin).toList()); // last: a head landed by a head row preset switched the draft to the head's permission schema
+        for (FaceWT001CreateFormConfig formConfig : formConfigs)
+            formConfig.setFields(createFormFieldConfigs(formConfig.getDraftTwin(), neadProccess.getGrouped(formConfig.getConfigId())));
+    }
+
+    /**
+     * Field configs of the rows of one form: the effective mode and the preset of each, read on the draft twin
+     * of the form — after {@link #loadDraftTwinFields} evaluated the presets and loaded the editability. No row
+     * valid for the twin means an empty form.
+     */
+    private List<FaceWT001CreateFormFieldConfig> createFormFieldConfigs(TwinEntity draftTwin, List<FaceWT001CreateFormFieldEntity> fields) throws ServiceException {
+        List<FaceWT001CreateFormFieldConfig> ret = new ArrayList<>(fields.size());
+        for (FaceWT001CreateFormFieldEntity field : fields)
+            ret.add(new FaceWT001CreateFormFieldConfig()
+                    .setConfig(field)
+                    .setMode(getCreateFormFieldMode(draftTwin, field))
+                    .setPresetValue(getCreateFormFieldPresetValue(draftTwin, field)));
+        return ret;
     }
 
     /**
@@ -201,14 +189,10 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
 
     /**
      * Whether the current user can edit the twin class field on a twin of the form class (false for immutable
-     * fields as well) — the create-flow check, evaluated on the draft twin. Requires
-     * {@link #loadDraftTwinFields(Collection)}.
+     * fields as well) — the create-flow check, evaluated on the draft twin of the form (the editability is
+     * loaded by {@link #loadDraftTwinFields}).
      */
-    public boolean isEditable(FaceWT001CreateFormFieldEntity field) throws ServiceException {
-        TwinEntity draftTwin = faceWT001CreateFormService.getCreateFormTwinDraftSafe(field.getFaceWT001CreateForm());
-        if (draftTwin.getTwinFieldEditability() == null)
-            throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION,
-                    "create form field editability is not loaded in this request for " + field.logShort());
+    private boolean isEditable(TwinEntity draftTwin, FaceWT001CreateFormFieldEntity field) {
         return Boolean.TRUE.equals(draftTwin.getTwinFieldEditability().get(field.getTwinClassFieldId()));
     }
 
@@ -216,12 +200,11 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
      * Mode of the create form field sent to the client: the configured {@link FaceWT001CreateFormFieldMode}, or
      * {@link FaceWT001CreateFormFieldMode#TRANSIENT TRANSIENT} (rendered read-only, not sent) when the current user
      * cannot edit the twin class field ({@link #isEditable}) — the create API rejects any value of such a field, so
-     * the client must not send it, whatever is configured (EDITABLE, HIDDEN or IMMUTABLE alike). Requires
-     * {@link #loadDraftTwinFields(Collection)}.
+     * the client must not send it, whatever is configured (EDITABLE, HIDDEN or IMMUTABLE alike).
      */
-    public FaceWT001CreateFormFieldMode getCreateFormFieldMode(FaceWT001CreateFormFieldEntity field) throws ServiceException {
+    private FaceWT001CreateFormFieldMode getCreateFormFieldMode(TwinEntity draftTwin, FaceWT001CreateFormFieldEntity field) {
         FaceWT001CreateFormFieldMode mode = field.getMode();
-        if (mode != null && mode != FaceWT001CreateFormFieldMode.TRANSIENT && !isEditable(field))
+        if (mode != null && mode != FaceWT001CreateFormFieldMode.TRANSIENT && !isEditable(draftTwin, field))
             return FaceWT001CreateFormFieldMode.TRANSIENT;
         return mode;
     }
@@ -229,17 +212,15 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
     /**
      * Preset value of the create form field, null when the field has none. Read through the smart
      * {@link TwinFieldService#getFieldValue}: a base field is served by the twin itself — the head row reads
-     * the twin's head (set by the head row preset of {@link #loadDraftTwinFields(Collection)}), a dynamic field reads the draft's field values kit
+     * the twin's head (set by the head row preset of {@link #loadDraftTwinFields}), a dynamic field reads the draft's field values kit
      * (the initializer presets of {@link #loadDraftTwinFields}). A dynamic field before anything was evaluated
-     * in this request (null kit) short-circuits to no preset instead: {@code getFieldValue} would deserialize
-     * it from the field's own storage slice — a per-storage read against the transient draft that can only
-     * come back empty. Serialized to a string by the mapper — the string form of the twin field values.
+     * on the draft short-circuits to no preset instead: {@code getFieldValue} would deserialize it from the
+     * field's own storage slice — a per-storage read against the transient draft that can only come back empty.
+     * Serialized to a string by the mapper — the string form of the twin field values.
      */
-    public FieldValue getCreateFormFieldPresetValue(FaceWT001CreateFormFieldEntity field) throws ServiceException {
-        loadTwinClassFields(field);
-        TwinEntity draftTwin = faceWT001CreateFormService.getCreateFormTwinDraftSafe(field.getFaceWT001CreateForm());
+    private FieldValue getCreateFormFieldPresetValue(TwinEntity draftTwin, FaceWT001CreateFormFieldEntity field) throws ServiceException {
         if (draftTwin.getFieldValuesKit() == null && !field.getTwinClassField().isBaseField())
-            return null; // nothing evaluated in this request yet — no storage reads against the transient draft
+            return null; // nothing evaluated on the draft — no storage reads against the transient draft
         FieldValue value = twinFieldService.getFieldValue(draftTwin, field.getTwinClassField());
         return value != null && value.isNotEmpty() ? value : null;
     }

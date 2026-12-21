@@ -2,7 +2,6 @@ package org.twins.face.service.widget;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.util.UuidUtils;
@@ -11,11 +10,12 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.face.dao.widget.wt001.*;
+import org.twins.face.domain.widget.wt001.FaceWT001CreateFormConfig;
+import org.twins.face.domain.widget.wt001.FaceWT001CreateFormFieldConfig;
 
 import java.util.*;
 import java.util.function.Function;
@@ -24,8 +24,9 @@ import java.util.function.Function;
  * WT001 create forms ({@code face_wt001_create_form}): the owner of everything concerning the create forms of a
  * WT001 widget at the form level — loading the collection into the widget config (all forms of the widget in one
  * query, top-level and chain forms alike), the fields kit of a form, the chain form binding of a field
- * ({@code chain_face_wt001_create_form_field_id}) and the request-dependent form data for mapping (twin class,
- * draft twin). The field-level data of the draft twin (editability, presets, the head) belongs to
+ * ({@code chain_face_wt001_create_form_field_id}) and the create form configs resolved for the request
+ * ({@link #getCreateFormConfigs} — the model the create form mapper converts: the form row with its draft
+ * twin and its field rows). The field-level data of the draft twin (editability, presets, the head) belongs to
  * {@link FaceWT001CreateFormFieldService}.
  */
 @Slf4j
@@ -33,13 +34,9 @@ import java.util.function.Function;
 @Lazy
 @RequiredArgsConstructor
 public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT001CreateFormEntity> {
-    /**
-     * Request cache prefix (FaceWT001CreateFormEntity namespace) for the draft twin of a create form resolved for the current request.
-     */
-    private static final String DATA_CACHE_PREFIX = "data:";
-
     private final FaceWT001CreateFormRepository faceWT001CreateFormRepository;
     private final FaceWT001CreateFormFieldRepository faceWT001CreateFormFieldRepository;
+    private final FaceWT001CreateFormFieldService faceWT001CreateFormFieldService;
     private final TwinClassService twinClassService;
     private final AuthService authService;
 
@@ -114,8 +111,8 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
 
     /**
      * Loads the fields kits of the forms and links the chain create form of every just-loaded field
-     * ({@link #collectChainCreateForms}) — the mapper then reads the {@code chainCreateForm} transient of a
-     * field directly, with no per-field lookup.
+     * ({@link #collectChainCreateForms}) — the form service then reads the {@code chainCreateForm} transient
+     * of a field directly, with no per-field lookup.
      */
     public void loadFields(Collection<FaceWT001CreateFormEntity> srcList) {
         loadKit(srcList,
@@ -137,9 +134,9 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
      * {@code faceWT001} back-pointer (the widget kit invariant of {@link #loadCreateForms(Collection)}); a form
      * outside the widget path (no back-pointer) or without a loaded fields kit is skipped. STRICTLY STRUCTURAL:
      * no variant filtering here, the entities can be cached and must carry no request-dependent data — the form
-     * mapper runs the twin-context check at mapping time ({@code filterVariant}). Idempotent: a form with an
-     * already built view is skipped. The chain graph is loop-free (DB trigger, migration V1.4.xxx.975.01), so
-     * the mapper can recurse over the nested chain forms without a depth guard.
+     * service runs the twin-context check when it assembles the create form configs ({@code filterVariant}).
+     * Idempotent: a form with an already built view is skipped. The chain graph is loop-free (DB trigger,
+     * migration V1.4.xxx.975.01), so the nested chain forms are resolved recursively without a depth guard.
      */
     public void collectChainCreateForms(Collection<FaceWT001CreateFormEntity> srcList) {
         for (FaceWT001CreateFormEntity form : srcList) {
@@ -173,29 +170,41 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 FaceWT001CreateFormEntity::setTwinClass);
     }
 
-    public void loadDraftTwin(FaceWT001CreateFormEntity src) throws ServiceException {
-        loadDraftTwin(Collections.singletonList(src));
+    /**
+     * Resolves the create forms of the widget for the current request context — the model the create form
+     * mapper converts. The chain roots valid for the twin, sorted by order (the {@code rootCreateForms} view of
+     * {@link #loadCreateForms}); the chain create form of a rendered field row is resolved the same way and
+     * nested into the field config.
+     */
+    public List<FaceWT001CreateFormConfig> getCreateFormConfigs(FaceWT001Entity widget) throws ServiceException {
+        loadCreateForms(widget);
+        return createFormConfigs(filterVariantsSorted(widget.getRootCreateForms()));
     }
 
     /**
-     * Creates the draft twin for every form of the collection that has none yet in this request
-     * (idempotent — both conversion paths of the mapper call it).
+     * Resolves the given forms, all of them in one batch: the twin class and the draft twin of every form,
+     * then the field-level data of the drafts ({@link FaceWT001CreateFormFieldService#loadDraftTwinFields}),
+     * then the chain create form of every field row — a structural link on the cacheable field row, the twin
+     * context is checked here. The chain roots of a widget arrive together; a chain create form arrives on
+     * its own, from the field row it is bound to. The chain graph is loop-free (DB trigger, migration
+     * V1.4.xxx.975.01), so the recursion needs no depth guard.
      */
-    public void loadDraftTwin(Collection<FaceWT001CreateFormEntity> srcCollection) throws ServiceException {
-        List<FaceWT001CreateFormEntity> pendingForms = new ArrayList<>();
-        for (FaceWT001CreateFormEntity form : srcCollection) {
-            if (getCreateFormTwinDraft(form) != null)
-                continue;
-            pendingForms.add(form);
-        }
-        if (pendingForms.isEmpty())
-            return;
-
-        loadTwinClasses(pendingForms);
-        for (FaceWT001CreateFormEntity form : pendingForms) {
-            EntityRequestCacheHolder.put(FaceWT001CreateFormEntity.class, DATA_CACHE_PREFIX + form.getId(),
-                    newDraftTwin(form));
-        }
+    private List<FaceWT001CreateFormConfig> createFormConfigs(List<FaceWT001CreateFormEntity> forms) throws ServiceException {
+        if (forms.isEmpty())
+            return new ArrayList<>();
+        loadTwinClasses(forms);
+        loadFields(forms);
+        List<FaceWT001CreateFormConfig> formConfigs = new ArrayList<>(forms.size());
+        for (FaceWT001CreateFormEntity form : forms)
+            formConfigs.add(new FaceWT001CreateFormConfig().setConfig(form).setDraftTwin(newDraftTwin(form)));
+        faceWT001CreateFormFieldService.loadDraftTwinFields(formConfigs);
+        for (FaceWT001CreateFormConfig formConfig : formConfigs)
+            for (FaceWT001CreateFormFieldConfig fieldConfig : formConfig.getFields()) {
+                FaceWT001CreateFormEntity chainForm = filterVariant(fieldConfig.getConfig().getChainCreateForm());
+                if (chainForm != null)
+                    fieldConfig.setChainCreateForm(createFormConfigs(List.of(chainForm)).getFirst());
+            }
+        return formConfigs;
     }
 
     /**
@@ -215,23 +224,6 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 .setTwinClass(form.getTwinClass())
                 .setCreateElseUpdate(true)
                 .setPermissionSchemaId(authService.getApiUser().getUser().getDetectedPermissionSchemaId());
-    }
-
-    private TwinEntity getCreateFormTwinDraft(FaceWT001CreateFormEntity form) {
-        return EntityRequestCacheHolder.get(FaceWT001CreateFormEntity.class, DATA_CACHE_PREFIX + form.getId());
-    }
-
-    /**
-     * Draft twin of the form loaded by {@link #loadDraftTwin(Collection)} in this request. Throws when it was
-     * not loaded: the form level (the create form mapper, or the field service on behalf of the fields) always
-     * loads the draft before reading it.
-     */
-    public TwinEntity getCreateFormTwinDraftSafe(FaceWT001CreateFormEntity form) throws ServiceException {
-        TwinEntity twin = getCreateFormTwinDraft(form);
-        if (twin == null)
-            throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION,
-                    "create form draft twin is not resolved in this request for " + form.logShort());
-        return twin;
     }
 
 }

@@ -71,10 +71,9 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setFilters(faceWT001FilterRestDTOMapper.convertCollection(
                                 faceWT001FilterService.filterVariantsSorted(config.getRootFilters()), mapperContext));
                 if (showCreateFormCollection(mapperContext)) {
-                    faceWT001CreateFormService.loadCreateForms(config);
                     // only the chain roots: the chain forms arrive nested into the field DTOs they are bound to
                     dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCollection(
-                            faceWT001CreateFormService.filterVariantsSorted(config.getRootCreateForms()), mapperContext));
+                            faceWT001CreateFormService.getCreateFormConfigs(config), mapperContext));
                 }
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {
@@ -109,9 +108,6 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             List<FaceWT001FilterEntity> allFilters = KitUtils.collectKitItems(configs, FaceWT001Entity::getFilters);
             faceWT001FilterService.loadTwinClassFields(allFilters);
             faceWT001Service.loadSearchParams(configs);
-            if (showCreateFormCollection(mapperContext)) {
-                faceWT001CreateFormService.loadCreateForms(configs);
-            }
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
             faceWT001Service.loadModalFaces(configs);

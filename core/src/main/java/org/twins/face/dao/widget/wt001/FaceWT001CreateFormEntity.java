@@ -111,7 +111,8 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
      * {@link FaceWT001CreateFormService#collectChainCreateForms} from the forms of the widget when the fields
      * load ({@link FaceWT001CreateFormService#loadFields}); the fields take their {@code chainCreateForm}
      * transient from it. NO variant filtering here: the entity can be cached, so it carries no
-     * request-dependent data - the twin-context check happens at mapping time. Empty when no field of the form
+     * request-dependent data - the twin-context check happens when the form service assembles the create form
+     * configs. Empty when no field of the form
      * has a chain form bound, null until the fields are loaded.
      */
     @Transient
