@@ -4,6 +4,7 @@ import jakarta.persistence.criteria.*;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.util.CollectionUtils;
+import org.cambium.common.util.UuidUtils;
 import org.hibernate.query.sqm.tree.expression.SqmExpression;
 import org.hibernate.query.sqm.tree.expression.ValueBindJpaCriteriaParameter;
 import org.hibernate.query.sqm.tree.predicate.SqmComparisonPredicate;
@@ -19,10 +20,7 @@ import org.twins.core.domain.search.*;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static org.cambium.common.util.SpecificationUtils.getPredicate;
 
@@ -532,6 +530,61 @@ public class TwinSpecification extends AbstractTwinEntityBasicSearchSpecificatio
 
             return cb.and(include, exclude);
         };
+    }
+
+    /**
+     * Search by a link-typed field (FieldTyperLink, featurer 1310). The searched twin is always the link src,
+     * the search value ids are matched against twin_link.dst_twin_id (dst-only match — see the limitation note
+     * in {@code FieldTyperLink.searchBy}). The NULLIFY_MARKER uuid inside idList/idExcludeList carries the
+     * "no link at all" / "at least one link" semantics and must not be mixed with real ids
+     * (validated eagerly in {@code FieldTyperLink.searchBy}).
+     */
+    public static Specification<TwinEntity> checkFieldLink(final TwinFieldValueSearchId search, final UUID linkId) {
+        return (root, query, cb) -> {
+            if (search.isEmptySearch())
+                return cb.conjunction();
+            Set<UUID> idList = stripNullifyMarker(search.getIdList());
+            Set<UUID> idExcludeList = stripNullifyMarker(search.getIdExcludeList());
+            boolean includeEmpty = containsNullifyMarker(search.getIdList());
+            boolean excludeEmpty = containsNullifyMarker(search.getIdExcludeList());
+            List<Predicate> predicates = new ArrayList<>();
+            if (includeEmpty)
+                // no twin_link of this link_id from the twin at all, regardless of dst
+                predicates.add(cb.not(existsTwinLink(root, query, cb, linkId, null)));
+            else if (CollectionUtils.isNotEmpty(idList))
+                predicates.add(existsTwinLink(root, query, cb, linkId, idList));
+            if (excludeEmpty)
+                // mirror of the include marker: the field is not empty (at least one link of this link_id)
+                predicates.add(existsTwinLink(root, query, cb, linkId, null));
+            else if (CollectionUtils.isNotEmpty(idExcludeList))
+                predicates.add(cb.not(existsTwinLink(root, query, cb, linkId, idExcludeList)));
+            return predicates.isEmpty() ? cb.conjunction() : cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    private static Predicate existsTwinLink(Root<TwinEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb, UUID linkId, Set<UUID> dstTwinIds) {
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<TwinLinkEntity> linkRoot = subquery.from(TwinLinkEntity.class);
+        subquery.select(cb.literal(1L));
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(cb.equal(linkRoot.get(TwinLinkEntity.Fields.srcTwinId), root.get(TwinEntity.Fields.id)));
+        predicates.add(cb.equal(linkRoot.get(TwinLinkEntity.Fields.linkId), linkId));
+        if (CollectionUtils.isNotEmpty(dstTwinIds))
+            predicates.add(linkRoot.get(TwinLinkEntity.Fields.dstTwinId).in(dstTwinIds));
+        subquery.where(predicates.toArray(new Predicate[0]));
+        return cb.exists(subquery);
+    }
+
+    private static boolean containsNullifyMarker(Set<UUID> ids) {
+        return ids != null && ids.contains(UuidUtils.NULLIFY_MARKER);
+    }
+
+    private static Set<UUID> stripNullifyMarker(Set<UUID> ids) {
+        if (ids == null || !ids.contains(UuidUtils.NULLIFY_MARKER))
+            return ids;
+        Set<UUID> stripped = new HashSet<>(ids);
+        stripped.remove(UuidUtils.NULLIFY_MARKER);
+        return stripped;
     }
 
     public static Specification<TwinEntity> checkSpaceRoleUser(final TwinFieldValueSearchSpaceRoleUser search) {
