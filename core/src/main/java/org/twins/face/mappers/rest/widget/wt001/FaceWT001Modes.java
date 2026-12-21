@@ -7,7 +7,6 @@ import org.twins.core.mappers.rest.mappercontext.MapperMode;
 import org.twins.core.mappers.rest.mappercontext.MapperModePointer;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassFieldMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassMode;
-import org.twins.core.mappers.rest.mappercontext.modes.TwinMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerMode;
 
 public class FaceWT001Modes {
@@ -109,7 +108,8 @@ public class FaceWT001Modes {
     }
 
     /**
-     * Head twin pointer of a create form (shipped in MANAGED face mode).
+     * Head twin pointer of a create form (shipped in MANAGED face mode) — the preset source of the
+     * {@code base_head} field row.
      */
     @Getter
     @AllArgsConstructor
@@ -126,29 +126,6 @@ public class FaceWT001Modes {
                 case HIDE -> TwinPointerMode.HIDE;
                 case SHORT -> TwinPointerMode.SHORT;
                 case DETAILED -> TwinPointerMode.DETAILED;
-            };
-        }
-    }
-
-    /**
-     * Head twin of a create form (the {@code headTwinId} related object). HIDE is the default, like for the
-     * pointed twin of a widget ({@code TwinMode.FaceWidget2TwinMode}).
-     */
-    @Getter
-    @AllArgsConstructor
-    @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum FaceWT001CreateForm2HeadTwinMode implements MapperModePointer<TwinMode> {
-        @FieldNameConstants.Include HIDE(0),
-        @FieldNameConstants.Include SHORT(1),
-        @FieldNameConstants.Include DETAILED(2);
-        final int priority;
-
-        @Override
-        public TwinMode point() {
-            return switch (this) {
-                case HIDE -> TwinMode.HIDE;
-                case SHORT -> TwinMode.SHORT;
-                case DETAILED -> TwinMode.DETAILED;
             };
         }
     }

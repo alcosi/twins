@@ -47,6 +47,15 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
 
+    /**
+     * Abstract reference (no FK on purpose) to a pre-configured search narrowing the dropdown options
+     * of the field (a link field the user picks a value for, the head field {@code base_head} among
+     * them); the referenced config type (twin_search / user_search / data_list_option_search) is
+     * resolved by the FE from the field type. Null for scalar fields.
+     */
+    @Column(name = "search_id")
+    private UUID searchId;
+
     // null => the form field has no preset
     @Column(name = "field_initializer_featurer_id")
     private Integer fieldInitializerFeaturerId;

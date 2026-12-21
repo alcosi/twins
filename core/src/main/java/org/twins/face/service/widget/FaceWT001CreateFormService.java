@@ -260,12 +260,4 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
         return twin;
     }
 
-    /**
-     * Twin to send as {@code headTwinId} on create — the twin of the form head pointer; null when the form has
-     * no pointer, the pointer resolves to no twin or the form class requires no head.
-     */
-    public TwinEntity getCreateFormHeadTwin(FaceWT001CreateFormEntity form) throws ServiceException {
-        return getCreateFormTwinDraftSafe(form).getHeadTwin();
-    }
-
 }

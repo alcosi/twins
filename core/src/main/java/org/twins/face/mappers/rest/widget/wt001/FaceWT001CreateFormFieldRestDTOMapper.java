@@ -50,7 +50,8 @@ public class FaceWT001CreateFormFieldRestDTOMapper extends RestSimpleDTOMapper<F
                 .setOrder(src.getOrder())
                 .setTwinClassFieldId(src.getTwinClassFieldId())
                 .setRequired(Boolean.TRUE.equals(twinClassField.getRequired()) || Boolean.TRUE.equals(src.getForceRequired()))
-                .setMode(faceWT001CreateFormFieldService.getCreateFormFieldMode(src));
+                .setMode(faceWT001CreateFormFieldService.getCreateFormFieldMode(src))
+                .setSearchId(src.getSearchId());
         FieldValue presetValue = faceWT001CreateFormFieldService.getCreateFormFieldPresetValue(src);
         if (presetValue != null) {
             dst.setPresetValue(twinFieldValueRestDTOMapperV2.convert(presetValue, mapperContext).getValue());

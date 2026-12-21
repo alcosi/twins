@@ -5,7 +5,6 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
-import org.twins.core.dto.rest.twin.TwinDTOv2;
 import org.twins.core.dto.rest.twinclass.TwinClassDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
@@ -30,16 +29,15 @@ public class FaceWT001CreateFormDTOv1 {
     @RelatedObject(type = TwinClassDTOv1.class, name = "twinClass")
     public UUID twinClassId;
 
-    @Schema(description = "twin to send as headTwinId on create: the twin of the form head pointer. " +
-            "Null when the form has no head pointer, the pointer resolves to no twin or the twin class requires no head. " +
-            "In grouped mode the client sends the group twin instead")
-    @RelatedObject(type = TwinDTOv2.class, name = "headTwin")
-    public UUID headTwinId;
-
     @Schema(description = "fields of the create form: the variants valid for the twin, sorted by order. " +
             "Sent regardless of the rights of the current user on the fields — see mode of a field. " +
-            "A field bound to a chain create form carries it as its chainCreateForm, except when the bound " +
-            "form's variant rule is not valid for the twin (then chainCreateForm is null)")
+            "The head of the created twin travels as the field row on the system field base_head " +
+            "(twinClassFieldId = 00000000-0000-0000-0011-000000000009): the configured row, or a shadow row " +
+            "the server appends when the form head pointer resolves a head and no row is configured — " +
+            "its presetValue is the head twin to send as headTwinId on create (in grouped mode the client " +
+            "sends the group twin instead). A field bound to a chain create form carries it as its " +
+            "chainCreateForm, except when the bound form's variant rule is not valid for the twin " +
+            "(then chainCreateForm is null)")
     @RenderedConfig
     public List<FaceWT001CreateFormFieldDTOv1> fields;
 
@@ -55,7 +53,8 @@ public class FaceWT001CreateFormDTOv1 {
     @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
     public UUID twinPointerValidatorRuleId;
 
-    @Schema(description = "twin pointer id the head twin is taken from (mapped only in MANAGED face mode)")
+    @Schema(description = "twin pointer id the head of the created twin is taken from (the preset source of the " +
+            "base_head field row; mapped only in MANAGED face mode)")
     @RelatedObject(type = TwinPointerDTOv1.class, name = "headTwinPointer")
     public UUID headTwinPointerId;
 }

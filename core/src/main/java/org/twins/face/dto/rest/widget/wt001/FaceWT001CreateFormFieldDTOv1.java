@@ -47,15 +47,23 @@ public class FaceWT001CreateFormFieldDTOv1 {
             "the server does not enforce the mode on create")
     public FaceWT001CreateFormFieldMode mode;
 
+    @Schema(description = "pre-configured search id, narrowing the dropdown options of the field " +
+            "(abstract reference: twin_search / user_search / data_list_option_search - resolved by the field type; " +
+            "null for scalar fields and for fields the user fills freely). " +
+            "No server-side integrity check is possible: if the referenced search was deleted or its type does not " +
+            "match the field, the client MUST degrade gracefully (fall back to an unrestricted search), not fail")
+    public UUID searchId;
+
     @Schema(description = "chain create form bound to this field (the \"+ create\" affordance on the field): " +
             "the twin created through the chain form is sent as the value of exactly this field, so no client-side " +
             "matching of a form to a field is needed (e.g. creating a task, the needed project is missing - create " +
             "the project through the chain form, then create the task). A full form config (fields with presets " +
-            "and effective modes, headTwinId); a chain, not a tree: a field of the chain form can carry a " +
+            "and effective modes); a chain, not a tree: a field of the chain form can carry a " +
             "chainCreateForm of its own. A chain form whose variant rule is not valid for the twin is not sent. " +
             "The binding is only correct when the twin class field points to a twin (works by a link) of the " +
             "chain form's twin class. Null when the field has no chain form bound or the bound form's variant " +
-            "rule is not valid for the twin")
+            "rule is not valid for the twin. A binding to the base_head field row (\"+ create\" for the head " +
+            "itself) requires a configured head row - a chain form can reference only a stored field row")
     @RenderedConfig
     public FaceWT001CreateFormDTOv1 chainCreateForm;
 

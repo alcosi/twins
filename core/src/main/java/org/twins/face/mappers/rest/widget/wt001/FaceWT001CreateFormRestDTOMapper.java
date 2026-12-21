@@ -3,13 +3,11 @@ package org.twins.face.mappers.rest.widget.wt001;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
-import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
-import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
@@ -25,20 +23,19 @@ import java.util.*;
 /**
  * Maps a WT001 create form. Works with the form service only: the twin class, the fields kit and the draft
  * twin of the form ({@code FaceWT001CreateFormService.loadDraftTwin}) are loaded in {@link #map} and on the
- * collection path; the head twin is read from the draft. The fields are filtered (validator rules) and sorted
- * through the field service and converted by the field mapper, which loads the rest of the draft twin data.
- * The chain create form bound to a field ({@code chain_face_wt001_create_form_field_id} — the "+ create"
- * affordance on the field) is nested into the field DTO here: the form service links it onto the field's
- * {@code chainCreateForm} transient when the fields load, so the nesting is a plain recursive {@code convert}
- * through THIS mapper — no cross-mapper injection (the field mapper stays independent of the form one).
+ * collection path. The fields (with the head shadow row appended by {@code FaceWT001CreateFormFieldService.getCreateFormFields}
+ * — the head of the created twin travels as the {@code base_head} field row, not as a form attribute) are
+ * converted by the field mapper, which loads the rest of the draft twin data. The chain create form bound
+ * to a field ({@code chain_face_wt001_create_form_field_id} — the "+ create" affordance on the field) is
+ * nested into the field DTO here: the form service links it onto the field's {@code chainCreateForm}
+ * transient when the fields load, so the nesting is a plain recursive {@code convert} through THIS mapper —
+ * no cross-mapper injection (the field mapper stays independent of the form one).
  */
 @Component
 @RequiredArgsConstructor
 public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT001CreateFormEntity, FaceWT001CreateFormDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.class)
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
-    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2HeadTwinMode.class)
-    private final TwinRestDTOMapperV2 twinRestDTOMapper;
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2HeadTwinPointerMode.class)
     private final TwinPointerRestDTOMapper twinPointerRestDTOMapper;
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
@@ -52,22 +49,17 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         faceWT001CreateFormService.loadTwinClasses(src);
         faceWT001CreateFormService.loadFields(src);
         faceWT001CreateFormService.loadDraftTwin(src);
-        TwinEntity headTwin = faceWT001CreateFormService.getCreateFormHeadTwin(src);
-        List<FaceWT001CreateFormFieldEntity> fields = faceWT001CreateFormFieldService.filterVariantsSorted(src.getFields());
+        List<FaceWT001CreateFormFieldEntity> fields = faceWT001CreateFormFieldService.getCreateFormFields(src);
         dst
                 .setId(src.getId())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClass().getNameI18NId()))
                 .setOrder(src.getOrder())
                 .setTwinClassId(src.getTwinClassId())
-                .setHeadTwinId(headTwin != null ? headTwin.getId() : null)
                 .setFields(faceWT001CreateFormFieldRestDTOMapper.convertCollection(fields, mapperContext));
         nestChainCreateForms(fields, dst.getFields(), mapperContext);
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.HIDE)) {
             twinClassRestDTOMapper.postpone(src.getTwinClass(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.SHORT));
-        }
-        if (headTwin != null && mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2HeadTwinMode.HIDE)) {
-            twinRestDTOMapper.postpone(headTwin, mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2HeadTwinMode.SHORT));
         }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
