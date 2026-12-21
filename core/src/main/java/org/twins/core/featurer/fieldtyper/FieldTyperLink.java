@@ -231,25 +231,53 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
      * Twin search by a link-typed field: the twin has a twin_link of the field's link (linkUUID param) to the
      * given twin id(s) as dstTwin. The link id comes from the field typer params, the searched dst twin ids come
      * as {@link TwinFieldValueSearchId#getIdList()} / {@link TwinFieldValueSearchId#getIdExcludeList()}.
-     * The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff), when present alone in a list, means
-     * "no twin_link of this link at all" (idList) / "at least one twin_link of this link" (idExcludeList).
+     * The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff), when present in a list, means
+     * "no twin_link of this link at all" (idList) / "at least one twin_link of this link" (idExcludeList);
+     * the marker must be the only element of its list and can not be sent in both lists at the same time.
      * <p>
-     * NOTE: the match is strictly dst_twin_id-oriented — the searched twin is treated as the link src. For fields
-     * displaying a backward link the field value is the link src twin (see {@code deserializeValue}), so this
-     * search does not reflect the displayed value for them — known limitation.
+     * Supported for forward links only (the searched twin's class is the link src, the matched far twin is the
+     * dst): for fields displaying a backward link the field value is the link src twin (see {@link #deserializeValue}),
+     * so a dst-oriented search would silently contradict the displayed value — such fields are rejected with
+     * {@link ErrorCodeTwins#FIELD_TYPER_SEARCH_NOT_IMPLEMENTED} until a direction-aware search exists.
      */
     @Override
     public Specification<TwinEntity> searchBy(TwinFieldValueSearchId search) throws ServiceException {
-        Properties properties = featurerService.extractProperties(this, search.getTwinClassFieldEntity().getFieldTyperParams());
+        TwinClassFieldEntity twinClassField = search.getTwinClassFieldEntity();
+        if (twinClassField == null)
+            throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
+                    this.getClass().getSimpleName() + " searchBy: twinClassFieldEntity is not set in the search object");
+        Properties properties = featurerService.extractProperties(this, twinClassField.getFieldTyperParams());
         UUID linkId = linkUUID.extract(properties);
-        validateNullifyMarkerIsNotMixed(search, search.getIdList(), "idList");
-        validateNullifyMarkerIsNotMixed(search, search.getIdExcludeList(), "idExcludeList");
+        validateLinkIsForwardForField(twinClassField, linkId);
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdList(), "idList");
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdExcludeList(), "idExcludeList");
+        if (containsNullifyMarker(search.getIdList()) && containsNullifyMarker(search.getIdExcludeList()))
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
+                    twinClassField.logNormal() + " NULLIFY_MARKER can not be used in both idList and idExcludeList at the same time");
         return TwinSpecification.checkFieldLink(search, linkId);
     }
 
-    private void validateNullifyMarkerIsNotMixed(TwinFieldValueSearchId search, Set<UUID> ids, String listName) throws ServiceException {
+    /**
+     * Fails fast for fields displaying a backward link instead of silently returning rows that contradict the
+     * displayed field value: the search matches twin_link.dst_twin_id (the searched twin is the link src),
+     * while a backward link field displays the link src twin of the stored twin_link rows.
+     */
+    private void validateLinkIsForwardForField(TwinClassFieldEntity twinClassField, UUID linkId) throws ServiceException {
+        LinkEntity linkEntity = linkService.findEntitySafe(linkId);
+        twinClassFieldService.loadTwinClass(twinClassField);
+        LinkService.LinkDirection linkDirection = linkService.detectLinkDirection(linkEntity, twinClassField.getTwinClass());
+        if (linkDirection != LinkService.LinkDirection.forward)
+            throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
+                    twinClassField.logNormal() + " twin search by a link-typed field is supported for forward links only, this field's link direction is [" + linkDirection + "]");
+    }
+
+    private boolean containsNullifyMarker(Set<UUID> ids) {
+        return ids != null && ids.contains(UuidUtils.NULLIFY_MARKER);
+    }
+
+    private void validateNullifyMarkerIsNotMixed(TwinClassFieldEntity twinClassField, Set<UUID> ids, String listName) throws ServiceException {
         if (ids != null && ids.contains(UuidUtils.NULLIFY_MARKER) && ids.size() > 1)
             throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
-                    search.getTwinClassFieldEntity().logNormal() + " NULLIFY_MARKER can not be combined with other twin ids in " + listName);
+                    twinClassField.logNormal() + " NULLIFY_MARKER can not be combined with other twin ids in " + listName);
     }
 }
