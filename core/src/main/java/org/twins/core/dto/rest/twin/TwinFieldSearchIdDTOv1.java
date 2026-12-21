@@ -17,9 +17,11 @@ public class TwinFieldSearchIdDTOv1 implements TwinFieldSearchDTOv1 {
         return KEY;
     }
 
-    @Schema(description = "User id list")
+    @Schema(description = "Id list. For link-typed fields (fieldTyper 1310): dst twin ids the searched twin is linked to via the field's link. "
+            + "The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff) alone means \"no link of this field's link at all\"")
     public Set<UUID> idList;
 
-    @Schema(description = "User id exclude list")
+    @Schema(description = "Id exclude list. For link-typed fields (fieldTyper 1310): twins the searched twin must NOT be linked to via the field's link. "
+            + "The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff) alone means \"has at least one link of this field's link\"")
     public Set<UUID> idExcludeList;
 }

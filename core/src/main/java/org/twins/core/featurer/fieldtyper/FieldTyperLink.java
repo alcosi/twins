@@ -5,19 +5,22 @@ import org.apache.commons.collections.CollectionUtils;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.util.MapUtils;
+import org.cambium.common.util.UuidUtils;
 import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
 import org.cambium.featurer.params.FeaturerParamInt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.twins.core.dao.link.LinkEntity;
+import org.twins.core.dao.specifications.twin.TwinSpecification;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinLinkEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.domain.TwinField;
-import org.twins.core.domain.search.TwinFieldSearchNotImplemented;
+import org.twins.core.domain.search.TwinFieldValueSearchId;
 import org.twins.core.domain.twinlink.TwinLinkCreate;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.FeaturerTwins;
@@ -38,7 +41,7 @@ import java.util.stream.Collectors;
 @Featurer(id = FeaturerTwins.ID_1310,
         name = "Linked twin",
         description = "")
-public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLink, TwinFieldStorageLink, TwinFieldSearchNotImplemented> {
+public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLink, TwinFieldStorageLink, TwinFieldValueSearchId> {
     public static final Integer ID = 1310;
 
     @Lazy
@@ -222,5 +225,31 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
 
     public UUID getLinkId(Properties properties) throws ServiceException {
         return linkUUID.extract(properties);
+    }
+
+    /**
+     * Twin search by a link-typed field: the twin has a twin_link of the field's link (linkUUID param) to the
+     * given twin id(s) as dstTwin. The link id comes from the field typer params, the searched dst twin ids come
+     * as {@link TwinFieldValueSearchId#getIdList()} / {@link TwinFieldValueSearchId#getIdExcludeList()}.
+     * The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff), when present alone in a list, means
+     * "no twin_link of this link at all" (idList) / "at least one twin_link of this link" (idExcludeList).
+     * <p>
+     * NOTE: the match is strictly dst_twin_id-oriented — the searched twin is treated as the link src. For fields
+     * displaying a backward link the field value is the link src twin (see {@code deserializeValue}), so this
+     * search does not reflect the displayed value for them — known limitation.
+     */
+    @Override
+    public Specification<TwinEntity> searchBy(TwinFieldValueSearchId search) throws ServiceException {
+        Properties properties = featurerService.extractProperties(this, search.getTwinClassFieldEntity().getFieldTyperParams());
+        UUID linkId = linkUUID.extract(properties);
+        validateNullifyMarkerIsNotMixed(search, search.getIdList(), "idList");
+        validateNullifyMarkerIsNotMixed(search, search.getIdExcludeList(), "idExcludeList");
+        return TwinSpecification.checkFieldLink(search, linkId);
+    }
+
+    private void validateNullifyMarkerIsNotMixed(TwinFieldValueSearchId search, Set<UUID> ids, String listName) throws ServiceException {
+        if (ids != null && ids.contains(UuidUtils.NULLIFY_MARKER) && ids.size() > 1)
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
+                    search.getTwinClassFieldEntity().logNormal() + " NULLIFY_MARKER can not be combined with other twin ids in " + listName);
     }
 }
