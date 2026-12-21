@@ -368,6 +368,13 @@ public class LinkService extends EntitySecureFindServiceImpl<LinkEntity> {
         return twinClassService.isInstanceOf(twinClassEntity, linkEntity.getDstTwinClassId());
     }
 
+    /**
+     * @deprecated Link direction can not be detected from the class pair anymore: links between the same
+     * twin class on both ends are now allowed, and for such links src and dst classes are identical, making
+     * forward/backward ambiguous. Configure the direction explicitly instead (e.g. the FieldTyperLink
+     * {@code isForward} featurer param).
+     */
+    @Deprecated
     public LinkDirection detectLinkDirection(LinkEntity linkEntity, TwinClassEntity twinClassEntity) throws ServiceException {
         if (isForwardLink(linkEntity, twinClassEntity))
             return LinkDirection.forward;

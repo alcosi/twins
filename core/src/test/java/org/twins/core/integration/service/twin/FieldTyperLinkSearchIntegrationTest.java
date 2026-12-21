@@ -187,21 +187,12 @@ public class FieldTyperLinkSearchIntegrationTest extends BaseIntegrationTest {
                 .setType(LinkType.ManyToMany)
                 .setLinkStrengthId(LinkStrength.OPTIONAL)
                 .setCreatedByUserId(userId));
-        // backward link for classA: classB is the src, classA is the dst — a field on classA over this link is backward
-        UUID backwardLinkId = UUID.randomUUID();
-        linkRepository.save(new LinkEntity()
-                .setId(backwardLinkId)
-                .setDomainId(domainId)
-                .setSrcTwinClassId(classB.getId())
-                .setSrcTwinClassInheritable(false)
-                .setDstTwinClassId(classA.getId())
-                .setDstTwinClassInheritable(false)
-                .setType(LinkType.ManyToMany)
-                .setLinkStrengthId(LinkStrength.OPTIONAL)
-                .setCreatedByUserId(userId));
 
-        field = linkField("linked_twin_field", forwardLinkId);
-        fieldBackward = linkField("linked_twin_field_backward", backwardLinkId);
+        // the forward field omits the isForward param: the annotation default (true) applies
+        field = linkField("linked_twin_field", forwardLinkId, null);
+        // the backward field points to the same link with isForward=false: the direction is field config,
+        // it can not be derived from the link class pair anymore (same-class links are allowed)
+        fieldBackward = linkField("linked_twin_field_backward", forwardLinkId, "false");
         entityManager.flush();
 
         a1 = twin(classA, statusAId, "a1", 1000);
@@ -256,10 +247,12 @@ public class FieldTyperLinkSearchIntegrationTest extends BaseIntegrationTest {
         return id;
     }
 
-    private TwinClassFieldEntity linkField(String key, UUID linkId) {
+    private TwinClassFieldEntity linkField(String key, UUID linkId, String isForwardParamValue) {
         HashMap<String, String> params = new HashMap<>();
         params.put("linkUUID", linkId.toString());
         params.put("longListThreshold", "10");
+        if (isForwardParamValue != null)
+            params.put("isForward", isForwardParamValue);
         TwinClassFieldEntity fieldEntity = new TwinClassFieldEntity()
                 .setId(UUID.randomUUID())
                 .setTwinClassId(classA.getId())
@@ -351,6 +344,6 @@ public class FieldTyperLinkSearchIntegrationTest extends BaseIntegrationTest {
         ServiceException exception = assertThrows(ServiceException.class,
                 () -> search(fieldBackward, Set.of(b1.getId()), null));
         assertEquals(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED.getCode(), exception.getErrorCode());
-        assertTrue(exception.getMessage().contains("forward links only"), exception.getMessage());
+        assertTrue(exception.getMessage().contains("isForward=false"), exception.getMessage());
     }
 }

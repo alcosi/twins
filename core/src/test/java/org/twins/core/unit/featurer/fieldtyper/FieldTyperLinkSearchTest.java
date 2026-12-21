@@ -9,15 +9,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.springframework.data.jpa.domain.Specification;
 import org.twins.core.base.BaseUnitTest;
-import org.twins.core.dao.link.LinkEntity;
 import org.twins.core.dao.specifications.twin.TwinSpecification;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.search.TwinFieldValueSearchId;
 import org.twins.core.exception.ErrorCodeTwins;
-import org.twins.core.service.link.LinkService;
-import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
@@ -34,10 +30,6 @@ class FieldTyperLinkSearchTest extends BaseUnitTest {
 
     @Mock
     private FeaturerService featurerService;
-    @Mock
-    private LinkService linkService;
-    @Mock
-    private TwinClassFieldService twinClassFieldService;
 
     private FieldTyperLink fieldTyper;
 
@@ -47,8 +39,6 @@ class FieldTyperLinkSearchTest extends BaseUnitTest {
     void setUp() throws Exception {
         fieldTyper = new FieldTyperLink();
         setField(fieldTyper, "featurerService", featurerService);
-        setField(fieldTyper, "linkService", linkService);
-        setField(fieldTyper, "twinClassFieldService", twinClassFieldService);
     }
 
     private void setField(Object target, String fieldName, Object value) throws Exception {
@@ -68,29 +58,25 @@ class FieldTyperLinkSearchTest extends BaseUnitTest {
         throw new RuntimeException("Field not found: " + fieldName);
     }
 
-    private TwinFieldValueSearchId buildSearch(Set<UUID> idList, Set<UUID> idExcludeList) throws ServiceException {
-        return buildSearch(idList, idExcludeList, LinkService.LinkDirection.forward);
-    }
-
-    private TwinFieldValueSearchId buildSearch(Set<UUID> idList, Set<UUID> idExcludeList, LinkService.LinkDirection linkDirection) throws ServiceException {
-        TwinClassEntity srcTwinClass = new TwinClassEntity().setId(UUID.randomUUID());
+    /**
+     * The real FeaturerService.extractProperties injects the annotation defaultValue into the Properties for
+     * absent optional params (isForward defaults to "true"), so the mocked props mirror that contract:
+     * the isForward key is always present after extraction.
+     */
+    private TwinFieldValueSearchId buildSearch(Set<UUID> idList, Set<UUID> idExcludeList, String isForwardParamValue) throws ServiceException {
         var params = new HashMap<String, String>();
         params.put("linkUUID", linkId.toString());
+        if (isForwardParamValue != null)
+            params.put("isForward", isForwardParamValue);
         var twinClassField = new TwinClassFieldEntity();
         twinClassField.setId(UUID.randomUUID());
         twinClassField.setKey("linkedTwinField");
-        twinClassField.setTwinClassId(srcTwinClass.getId());
-        twinClassField.setTwinClass(srcTwinClass);
+        twinClassField.setTwinClassId(UUID.randomUUID());
         twinClassField.setFieldTyperParams(params);
         var props = new Properties();
         props.setProperty("linkUUID", linkId.toString());
+        props.setProperty("isForward", isForwardParamValue != null ? isForwardParamValue : "true");
         when(featurerService.extractProperties(eq(fieldTyper), same(params))).thenReturn(props);
-        LinkEntity linkEntity = new LinkEntity()
-                .setId(linkId)
-                .setSrcTwinClassId(srcTwinClass.getId())
-                .setDstTwinClassId(UUID.randomUUID());
-        when(linkService.findEntitySafe(linkId)).thenReturn(linkEntity);
-        when(linkService.detectLinkDirection(same(linkEntity), same(srcTwinClass))).thenReturn(linkDirection);
         // setTwinClassFieldEntity is inherited from TwinFieldSearch and chain-returns the base type,
         // so it can not be part of the TwinFieldValueSearchId builder chain
         TwinFieldValueSearchId search = new TwinFieldValueSearchId()
@@ -98,6 +84,10 @@ class FieldTyperLinkSearchTest extends BaseUnitTest {
                 .setIdExcludeList(idExcludeList);
         search.setTwinClassFieldEntity(twinClassField);
         return search;
+    }
+
+    private TwinFieldValueSearchId buildSearch(Set<UUID> idList, Set<UUID> idExcludeList) throws ServiceException {
+        return buildSearch(idList, idExcludeList, null);
     }
 
     @Nested
@@ -116,6 +106,28 @@ class FieldTyperLinkSearchTest extends BaseUnitTest {
                 twinSpecStatic.verify(() -> TwinSpecification.checkFieldLink(same(search), eq(linkId)));
             }
             verify(featurerService).extractProperties(eq(fieldTyper), same(search.getTwinClassFieldEntity().getFieldTyperParams()));
+        }
+
+        @Test
+        void searchBy_isForwardParamOmitted_defaultsToForwardAndDelegates() throws ServiceException {
+            var search = buildSearch(Set.of(UUID.randomUUID()), null, null);
+            try (var twinSpecStatic = mockStatic(TwinSpecification.class)) {
+                Specification<TwinEntity> specMock = mock();
+                twinSpecStatic.when(() -> TwinSpecification.checkFieldLink(same(search), eq(linkId))).thenReturn(specMock);
+
+                assertSame(specMock, fieldTyper.searchBy(search));
+            }
+        }
+
+        @Test
+        void searchBy_isForwardTrueExplicitly_delegates() throws ServiceException {
+            var search = buildSearch(Set.of(UUID.randomUUID()), null, "true");
+            try (var twinSpecStatic = mockStatic(TwinSpecification.class)) {
+                Specification<TwinEntity> specMock = mock();
+                twinSpecStatic.when(() -> TwinSpecification.checkFieldLink(same(search), eq(linkId))).thenReturn(specMock);
+
+                assertSame(specMock, fieldTyper.searchBy(search));
+            }
         }
 
         @Test
@@ -188,26 +200,17 @@ class FieldTyperLinkSearchTest extends BaseUnitTest {
     }
 
     @Nested
-    class LinkDirectionValidation {
+    class IsForwardParamValidation {
 
         @Test
         void searchBy_backwardLinkField_throws() throws ServiceException {
             // a backward link field displays the link src twin while the search matches dst — reject, do not lie silently
-            var search = buildSearch(Set.of(UUID.randomUUID()), null, LinkService.LinkDirection.backward);
+            var search = buildSearch(Set.of(UUID.randomUUID()), null, "false");
 
             var ex = assertThrows(ServiceException.class, () -> fieldTyper.searchBy(search));
 
             assertEquals(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED.getCode(), ex.getErrorCode());
-            assertTrue(ex.getMessage().contains("forward links only"), ex.getMessage());
-        }
-
-        @Test
-        void searchBy_invalidLinkDirection_throws() throws ServiceException {
-            var search = buildSearch(Set.of(UUID.randomUUID()), null, LinkService.LinkDirection.invalid);
-
-            var ex = assertThrows(ServiceException.class, () -> fieldTyper.searchBy(search));
-
-            assertEquals(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED.getCode(), ex.getErrorCode());
+            assertTrue(ex.getMessage().contains("isForward=false"), ex.getMessage());
         }
     }
 

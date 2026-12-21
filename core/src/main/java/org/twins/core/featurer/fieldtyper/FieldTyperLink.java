@@ -8,6 +8,7 @@ import org.cambium.common.util.MapUtils;
 import org.cambium.common.util.UuidUtils;
 import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
+import org.cambium.featurer.params.FeaturerParamBoolean;
 import org.cambium.featurer.params.FeaturerParamInt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -56,6 +57,12 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
 
     @FeaturerParam(name = "Long list threshold", description = "If options count is bigger then given threshold longList type will be used", order = 2)
     public static final FeaturerParamInt longListThreshold = new FeaturerParamInt("longListThreshold");
+
+    @FeaturerParam(name = "Is forward", description = "If true, the link is forward for the field's class: the twin is the link src and the far twin is the dst. "
+            + "If false, the link is backward: the field displays the link src twin. "
+            + "The direction must be configured explicitly — it can not be detected from the link class pair anymore, links between the same class on both ends are allowed.",
+            order = 3, optional = true, defaultValue = "true")
+    public static final FeaturerParamBoolean isForward = new FeaturerParamBoolean("isForward");
 
     @Override
     protected FieldDescriptorLink getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) throws ServiceException {
@@ -235,9 +242,10 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
      * "no twin_link of this link at all" (idList) / "at least one twin_link of this link" (idExcludeList);
      * the marker must be the only element of its list and can not be sent in both lists at the same time.
      * <p>
-     * Supported for forward links only (the searched twin's class is the link src, the matched far twin is the
-     * dst): for fields displaying a backward link the field value is the link src twin (see {@link #deserializeValue}),
-     * so a dst-oriented search would silently contradict the displayed value — such fields are rejected with
+     * Supported for forward links only (isForward param, default true — the searched twin's class is the link
+     * src, the matched far twin is the dst): for fields displaying a backward link (isForward=false) the field
+     * value is the link src twin (see {@link #deserializeValue}), so a dst-oriented search would silently
+     * contradict the displayed value — such fields are rejected with
      * {@link ErrorCodeTwins#FIELD_TYPER_SEARCH_NOT_IMPLEMENTED} until a direction-aware search exists.
      */
     @Override
@@ -248,7 +256,7 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
                     this.getClass().getSimpleName() + " searchBy: twinClassFieldEntity is not set in the search object");
         Properties properties = featurerService.extractProperties(this, twinClassField.getFieldTyperParams());
         UUID linkId = linkUUID.extract(properties);
-        validateLinkIsForwardForField(twinClassField, linkId);
+        validateLinkIsForwardForField(twinClassField, properties);
         validateNullifyMarkerIsNotMixed(twinClassField, search.getIdList(), "idList");
         validateNullifyMarkerIsNotMixed(twinClassField, search.getIdExcludeList(), "idExcludeList");
         if (containsNullifyMarker(search.getIdList()) && containsNullifyMarker(search.getIdExcludeList()))
@@ -258,17 +266,14 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
     }
 
     /**
-     * Fails fast for fields displaying a backward link instead of silently returning rows that contradict the
-     * displayed field value: the search matches twin_link.dst_twin_id (the searched twin is the link src),
-     * while a backward link field displays the link src twin of the stored twin_link rows.
+     * Fails fast for fields configured with a backward link (isForward=false) instead of silently returning
+     * rows that contradict the displayed field value: the search matches twin_link.dst_twin_id (the searched
+     * twin is the link src), while a backward link field displays the link src twin of the stored twin_link rows.
      */
-    private void validateLinkIsForwardForField(TwinClassFieldEntity twinClassField, UUID linkId) throws ServiceException {
-        LinkEntity linkEntity = linkService.findEntitySafe(linkId);
-        twinClassFieldService.loadTwinClass(twinClassField);
-        LinkService.LinkDirection linkDirection = linkService.detectLinkDirection(linkEntity, twinClassField.getTwinClass());
-        if (linkDirection != LinkService.LinkDirection.forward)
+    private void validateLinkIsForwardForField(TwinClassFieldEntity twinClassField, Properties properties) throws ServiceException {
+        if (!isForward.extract(properties))
             throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
-                    twinClassField.logNormal() + " twin search by a link-typed field is supported for forward links only, this field's link direction is [" + linkDirection + "]");
+                    twinClassField.logNormal() + " twin search by a link-typed field is supported for forward links only (isForward=true), this field is configured with isForward=false");
     }
 
     private boolean containsNullifyMarker(Set<UUID> ids) {
