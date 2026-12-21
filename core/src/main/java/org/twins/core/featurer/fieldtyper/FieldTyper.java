@@ -170,7 +170,10 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
     protected abstract T deserializeValue(Properties properties, TwinField twinField) throws ServiceException;
 
     public Specification<TwinEntity> searchBy(A twinFieldSearch) throws ServiceException {
-        throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED, "Field of type: [" + this.getClass().getSimpleName() + "] do not support twin field search not implemented");
+        var twinClassField = twinFieldSearch.getTwinClassFieldEntity();
+        throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
+                (twinClassField != null ? twinClassField.logNormal() + " " : "")
+                        + "field typer [" + this.getClass().getSimpleName() + "] does not support twin field search");
     }
 
     public TwinFieldStorage getStorage(TwinClassFieldEntity twinClassFieldEntity) throws ServiceException {

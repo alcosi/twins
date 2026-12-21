@@ -11,12 +11,12 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 @RequiredArgsConstructor
 public class TwinFieldsFilterDTOReverseMapper extends RestSimpleDTOMapper<TwinFieldsFilterDTOv1, TwinFieldFilter> {
 
-    private final TwinFieldClauseDTOReverseMapper twinFieldClauseDTOReverseMapper;
+    private final TwinFieldFilterClauseDTOReverseMapper twinFieldFilterClauseDTOReverseMapper;
 
     @Override
     public void map(TwinFieldsFilterDTOv1 src, TwinFieldFilter dst, MapperContext mapperContext) throws Exception {
         dst
-                .setClauses(twinFieldClauseDTOReverseMapper.convertCollection(src.getClauses(), mapperContext));
+                .setClauses(twinFieldFilterClauseDTOReverseMapper.convertCollection(src.getClauses(), mapperContext));
     }
 
 }

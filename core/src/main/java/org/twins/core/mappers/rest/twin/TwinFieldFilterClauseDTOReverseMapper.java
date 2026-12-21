@@ -9,14 +9,14 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 
 @Component
 @RequiredArgsConstructor
-public class TwinFieldClauseDTOReverseMapper extends RestSimpleDTOMapper<TwinFieldClauseDTOv1, TwinFieldClause> {
+public class TwinFieldFilterClauseDTOReverseMapper extends RestSimpleDTOMapper<TwinFieldClauseDTOv1, TwinFieldClause> {
 
-    private final TwinFieldConditionListDTOReverseMapper twinFieldConditionListDTOReverseMapper;
+    private final TwinFieldFilterConditionListDTOReverseMapper twinFieldFilterConditionListDTOReverseMapper;
 
     @Override
     public void map(TwinFieldClauseDTOv1 src, TwinFieldClause dst, MapperContext mapperContext) throws Exception {
         dst
-                .setConditions(twinFieldConditionListDTOReverseMapper.convert(src.getConditions(), mapperContext));
+                .setConditions(twinFieldFilterConditionListDTOReverseMapper.convert(src.getConditions(), mapperContext));
     }
 
 }

@@ -52,7 +52,8 @@ public class TwinFieldSearchMapDTOReverseMapper extends RestSimpleDTOMapper<Map<
                 if (search instanceof TwinFieldValueSearch valueSearch) {
                     FieldTyper<?, ?, ?, TwinFieldValueSearch> fieldTyper = featurerService.getFeaturer(search.getTwinClassFieldEntity().getFieldTyperFeaturerId(), FieldTyper.class);
                     if (TwinFieldValueSearchNotImplemented.class.isAssignableFrom(fieldTyper.getTwinFieldSearch()))
-                        throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED, "Field of type: [" + this.getClass().getSimpleName() + "] do not support twin field search not implemented");
+                        throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
+                                search.getTwinClassFieldEntity().logNormal() + " with field typer [" + fieldTyper.getClass().getSimpleName() + "] does not support twin field search");
                     if (!fieldTyper.getTwinFieldSearch().equals(valueSearch.getClass()))
                         throw new ServiceException(ErrorCodeCommon.FEATURER_INCORRECT_TYPE, "Incompatible field search type: [" + valueSearch.getClass().getSimpleName() + "] for FieldTyper:  [" + fieldTyper.getClass() + "] expected type: [" + fieldTyper.getTwinFieldSearch() + "]");
                     valueSearch.setFieldTyper(fieldTyper);
