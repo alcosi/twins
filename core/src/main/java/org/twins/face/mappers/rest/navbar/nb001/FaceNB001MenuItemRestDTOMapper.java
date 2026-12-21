@@ -42,7 +42,7 @@ public class FaceNB001MenuItemRestDTOMapper extends RestSimpleDTOMapper<FaceNB00
         faceCounterBadgeService.loadCounters(src);
         //endless looping is impossible: parent cycles are rejected by face_nb001_menu_item_compute_tree_trigger (V1.4.397.05)
         List<FaceNB001MenuItemDTOv1> children = src.getChildren() == null ? null
-                : convertCollection(faceNB001MenuItemService.filterVariantsSorted(src.getChildren()));
+                : convertCollection(faceNB001MenuItemService.filterVariantsSorted(src.getChildren()), mapperContext);
         faceCounterBadgeService.aggregateCounter(src); // after children counters are filled
         dst
                 .setId(src.getId())
