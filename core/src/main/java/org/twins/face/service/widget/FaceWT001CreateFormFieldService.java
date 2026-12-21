@@ -5,9 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.kit.Kit;
 import org.cambium.common.kit.KitGroupedObj;
-import org.cambium.common.util.UuidUtils;
 import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
@@ -17,8 +15,9 @@ import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.featurer.fieldinitializer.FieldInitializer;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
-import org.twins.core.featurer.fieldtyper.value.FieldValueLinkSingle;
 import org.twins.core.service.face.FaceMultiVariantsService;
+import org.twins.core.service.face.FaceTwinPointerService;
+import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
@@ -36,11 +35,13 @@ import java.util.function.Function;
  * draft twin ({@code twinFieldEditability}, {@code fieldValuesKit} keyed by twin class field id) — the way a twin
  * carries them in the create flow.
  * <p>
- * The head of the created twin is served as a regular field row on the system twin class field {@code base_head}
- * ({@code SystemIds.TwinClassField.Base.HEAD_ID}): a configured row carries the full field config, and when there
- * is none, {@link #getCreateFormFields} appends a shadow row ({@link #appendHeadShadowField}). The head preset
- * always comes from the form head pointer (the head of the draft twin, {@link #seedHeadFieldPresets}) — no
- * {@code FieldInitializer} produces a link value.
+ * The head of the created twin is a regular CONFIGURED field row on the system twin class field {@code base_head}
+ * ({@code SystemIds.TwinClassField.Base.HEAD_ID}) with the {@code FieldInitializerRootTwin} initializer and the
+ * row's {@code field_initializer_root_twin_pointer_id} pointer: the resolved root twin becomes the head of the
+ * draft twin (written and read through {@link TwinFieldService#setFieldValue} / {@link TwinFieldService#getFieldValue}
+ * — the value lives in the twin's head, not in the field values kit; {@link #loadDraftTwinFields} evaluates the
+ * head row of a form first, before the sibling presets and the editability check that read the head); the row's
+ * {@code mode} / {@code searchId} / chain create form binding are the regular field row config.
  */
 @Slf4j
 @Service
@@ -51,6 +52,8 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
     private final TwinClassFieldService twinClassFieldService;
     private final FaceWT001CreateFormService faceWT001CreateFormService;
     private final TwinService twinService;
+    private final TwinFieldService twinFieldService;
+    private final FaceTwinPointerService faceTwinPointerService;
     private final FeaturerService featurerService;
 
     @Override
@@ -105,132 +108,90 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
     }
 
     /**
-     * The fields of the form for rendering: the variants valid for the twin, sorted by order
-     * ({@code filterVariantsSorted}), plus {@link #appendHeadShadowField the head shadow field} — the head of
-     * the created twin reaches the client as a regular field DTO on the system field {@code base_head}
-     * (its {@code presetValue}), not as a separate attribute of the form. Requires the fields kit
-     * ({@link FaceWT001CreateFormService#loadFields}) and the draft twin
-     * ({@link FaceWT001CreateFormService#loadDraftTwin}) of the form.
-     */
-    public List<FaceWT001CreateFormFieldEntity> getCreateFormFields(FaceWT001CreateFormEntity form) throws ServiceException {
-        List<FaceWT001CreateFormFieldEntity> configuredFields = filterVariantsSorted(form.getFields());
-        List<FaceWT001CreateFormFieldEntity> fields = configuredFields != null ? configuredFields : new ArrayList<>();
-        appendHeadShadowField(form, fields);
-        return fields;
-    }
-
-    /**
-     * Appends a shadow {@code base_head} ({@code SystemIds.TwinClassField.Base.HEAD_ID}) field row when the
-     * form's draft twin has a head (the form head pointer) and the form configures no head row of its own —
-     * the rendered form then always carries the head, with the default mode ({@code EDITABLE}, downgraded to
-     * {@code TRANSIENT} by the effective-mode rule when the user cannot edit the field). The shadow is a
-     * rendering artifact of THIS list only: never stored, never put into the cacheable fields kit of the form
-     * (it depends on the request context). A configured head row suppresses it and carries the full config
-     * instead — mode, {@code searchId} and a chain create form binding (a chain form can reference only a
-     * stored row).
-     */
-    private void appendHeadShadowField(FaceWT001CreateFormEntity form, List<FaceWT001CreateFormFieldEntity> fields) throws ServiceException {
-        if (faceWT001CreateFormService.getCreateFormTwinDraftSafe(form).getHeadTwinId() == null)
-            return;
-        for (FaceWT001CreateFormFieldEntity field : fields)
-            if (SystemIds.TwinClassField.Base.HEAD_ID.equals(field.getTwinClassFieldId()))
-                return;
-        FaceWT001CreateFormFieldEntity headField = new FaceWT001CreateFormFieldEntity()
-                .setId(UuidUtils.generate())
-                .setFaceWT001CreateFormId(form.getId())
-                .setFaceWT001CreateForm(form)
-                .setTwinClassFieldId(SystemIds.TwinClassField.Base.HEAD_ID)
-                .setOrder(Integer.MIN_VALUE) // the head leads the form
-                .setForceRequired(Boolean.TRUE) // the class requires the head - that is why the draft has one
-                .setMode(FaceWT001CreateFormFieldMode.EDITABLE)
-                .setActive(Boolean.TRUE);
-        loadTwinClassFields(headField); // the label fallback and the preset machinery need the class field
-        fields.addFirst(headField);
-    }
-
-    /**
-     * Loads the field-level data of the draft twins for the fields — editability of the twin class fields
-     * ({@code TwinService.loadFieldEditability}, the create-flow check on the draft twin) and the preset values
-     * of the form fields ({@link #evaluatePreset}). The draft twins themselves belong to the form level
-     * ({@link FaceWT001CreateFormService#loadDraftTwin(Collection)} — a no-op here after the form level).
-     * The head field rows (configured or shadow) are seeded from the head of their draft twin first
-     * ({@link #seedHeadFieldPresets}) and never go through the initializer evaluation. Idempotent: a field
-     * that already has its preset value is skipped, the editability is loaded once per draft.
+     * Loads the field-level data of the draft twins for the fields — the preset values of the form fields
+     * ({@link #evaluatePreset}) and the editability of the twin class fields
+     * ({@code TwinService.loadFieldEditability}, the create-flow check on the draft twin). The draft twins
+     * themselves belong to the form level ({@link FaceWT001CreateFormService#loadDraftTwin(Collection)} — a
+     * no-op here after the form level). Idempotent: a field that already has its preset value is skipped,
+     * the editability is loaded once per draft.
+     * <p>
+     * The order inside the call follows the dependencies on the draft twin's head, as in
+     * {@code TwinService.createTwins} (the head, then the permission checks). Within a form the head field
+     * row ({@code base_head}) is applied first: its preset becomes the head of the draft twin
+     * ({@link TwinFieldService#setFieldValue}), which the sibling presets read ({@code FieldInitializerHead}
+     * copies a value from the head). The editability is loaded after all the presets: the draft took the
+     * permission schema of its head. The head row is applied like any other row of the call — the mapper
+     * passes all the field rows of a form at once ({@code beforeCollectionConversion}); more than one head
+     * row valid for the twin is a configuration error, the last one applied wins.
      */
     public void loadDraftTwinFields(Collection<FaceWT001CreateFormFieldEntity> srcCollection) throws ServiceException {
         if (srcCollection == null || srcCollection.isEmpty())
             return;
         loadFaceWT001CreateForms(srcCollection); // no-op for the fields that came out of the kit of their form
-        KitGroupedObj<FaceWT001CreateFormFieldEntity, UUID, UUID, FaceWT001CreateFormEntity> pendingFields = new KitGroupedObj<>(
+        Map<UUID, FaceWT001CreateFormEntity> formsById = new LinkedHashMap<>();
+        for (FaceWT001CreateFormFieldEntity field : srcCollection)
+            formsById.putIfAbsent(field.getFaceWT001CreateFormId(), field.getFaceWT001CreateForm());
+        faceWT001CreateFormService.loadDraftTwin(formsById.values());
+        KitGroupedObj<FaceWT001CreateFormFieldEntity, UUID, UUID, FaceWT001CreateFormEntity> neadProccess = new KitGroupedObj<>(
                 FaceWT001CreateFormFieldEntity::getId,
                 FaceWT001CreateFormFieldEntity::getFaceWT001CreateFormId,
                 FaceWT001CreateFormFieldEntity::getFaceWT001CreateForm);
-        pendingFields.addAll(srcCollection);
-        Collection<FaceWT001CreateFormEntity> forms = new ArrayList<>(pendingFields.getGroupingObjectMap().values());
-        faceWT001CreateFormService.loadDraftTwin(forms);
         for (FaceWT001CreateFormFieldEntity field : srcCollection) {
-            if (getCreateFormFieldPresetValue(field) != null)
-                pendingFields.remove(field);
+            if (getCreateFormFieldPresetValue(field) == null)
+                neadProccess.add(field);
         }
-        if (pendingFields.isEmpty())
+        if (neadProccess.isEmpty())
             return;
 
-        loadTwinClassFields(pendingFields.getList());
-        seedHeadFieldPresets(pendingFields);
-        List<TwinEntity> draftTwins = new ArrayList<>();
-        for (FaceWT001CreateFormEntity form : forms)
-            draftTwins.add(faceWT001CreateFormService.getCreateFormTwinDraftSafe(form));
-        twinService.loadFieldEditability(draftTwins); // the drafts of all the forms, head-only ones included
-        for (ImmutablePair<FaceWT001CreateFormEntity, List<FaceWT001CreateFormFieldEntity>> formFields : pendingFields.getGroupedList()) {
+        loadTwinClassFields(neadProccess.getList());
+        for (ImmutablePair<FaceWT001CreateFormEntity, List<FaceWT001CreateFormFieldEntity>> formFields : neadProccess.getGroupedList()) {
             TwinEntity draftTwin = faceWT001CreateFormService.getCreateFormTwinDraftSafe(formFields.getLeft());
-            for (FaceWT001CreateFormFieldEntity field : formFields.getRight()) {
-                FieldValue preset = evaluatePreset(draftTwin, field);
-                if (preset == null)
-                    continue;
-                if (draftTwin.getFieldValuesKit() == null)
-                    draftTwin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
-                draftTwin.getFieldValuesKit().add(preset);
-            }
+            // the head row leads (the sort is stable): its preset becomes the head of the draft twin, which the sibling presets read
+            List<FaceWT001CreateFormFieldEntity> fields = new ArrayList<>(formFields.getRight());
+            fields.sort(Comparator.comparingInt(field -> SystemIds.TwinClassField.Base.HEAD_ID.equals(field.getTwinClassFieldId()) ? 0 : 1));
+            for (FaceWT001CreateFormFieldEntity field : fields)
+                applyDraftTwinPreset(draftTwin, field);
         }
+        List<TwinEntity> draftTwins = new ArrayList<>();
+        for (FaceWT001CreateFormEntity form : formsById.values())
+            draftTwins.add(faceWT001CreateFormService.getCreateFormTwinDraftSafe(form));
+        twinService.loadFieldEditability(draftTwins); // last: a head landed by a head row preset switched the draft to the head's permission schema
     }
 
     /**
-     * Seeds the preset of the head field rows — the rows on the system twin class field {@code base_head}
-     * ({@code SystemIds.TwinClassField.Base.HEAD_ID}, a configured row or the shadow one) — from the head of
-     * the form's draft twin (the form head pointer): no {@code FieldInitializer} produces a link value, the
-     * pointer is the head preset source. The value lands in the draft's field values kit, so the row is
-     * served by the regular preset machinery ({@link #getCreateFormFieldPresetValue}) and is removed from
-     * the initializer evaluation. A draft without a head (no pointer, the pointer resolves to no twin, the
-     * class requires none) leaves the row without a preset.
+     * Evaluates the field preset ({@link #evaluatePreset}) and applies it to the draft twin
+     * ({@link TwinFieldService#setFieldValue}) — the head row alike: its link value goes into the twin's
+     * head, not into the field values kit. A preset that cannot be applied is logged and skipped — the
+     * field is returned without a preset, the widget response is not failed.
      */
-    private void seedHeadFieldPresets(KitGroupedObj<FaceWT001CreateFormFieldEntity, UUID, UUID, FaceWT001CreateFormEntity> pendingFields) throws ServiceException {
-        for (FaceWT001CreateFormFieldEntity field : new ArrayList<>(pendingFields.getList())) {
-            if (!SystemIds.TwinClassField.Base.HEAD_ID.equals(field.getTwinClassFieldId()))
-                continue;
-            pendingFields.remove(field); // the head preset never comes from an initializer
-            TwinEntity draftTwin = faceWT001CreateFormService.getCreateFormTwinDraftSafe(field.getFaceWT001CreateForm());
-            TwinEntity headTwin = draftTwin.getHeadTwin();
-            if (headTwin == null)
-                continue;
-            FieldValueLinkSingle headPreset = new FieldValueLinkSingle(field.getTwinClassField()).setValue(headTwin);
-            headPreset.setSystemInitialized(true);
-            if (draftTwin.getFieldValuesKit() == null)
-                draftTwin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
-            draftTwin.getFieldValuesKit().add(headPreset);
+    private void applyDraftTwinPreset(TwinEntity draftTwin, FaceWT001CreateFormFieldEntity field) {
+        FieldValue preset = evaluatePreset(draftTwin, field);
+        if (preset == null)
+            return;
+        try {
+            twinFieldService.setFieldValue(draftTwin, preset);
+        } catch (Exception e) {
+            log.error("create form field preset cannot be applied, the field is returned without a preset: {} / twinClassFieldId[{}]",
+                    field.logShort(), field.getTwinClassFieldId(), e);
         }
     }
 
     /**
-     * Preset of the form field: its initializer evaluated on the draft twin. No initializer or an empty result
-     * means no preset; a failing initializer (wrong value type, missing param, empty head field, ...) is a
-     * configuration error — logged and treated as no preset, the widget response is not failed.
+     * Preset of the form field: its initializer evaluated on the draft twin, with the root twin of the flow —
+     * the twin the row's {@code field_initializer_root_twin_pointer_id} pointer resolves against the request
+     * twin (null when the row configures no pointer). No initializer or an empty result means no preset; a
+     * failing initializer (wrong value type, missing param or root twin, ...) is a configuration error —
+     * logged and treated as no preset, the widget response is not failed.
      */
     private FieldValue evaluatePreset(TwinEntity draftTwin, FaceWT001CreateFormFieldEntity field) {
         if (field.getFieldInitializerFeaturerId() == null)
             return null;
         try {
             FieldInitializer<?, ?> initializer = featurerService.getFeaturer(field.getFieldInitializerFeaturerId(), FieldInitializer.class);
-            FieldValue value = initializer.tryToInitializeValue(draftTwin, field.getTwinClassField(), field.getFieldInitializerParams());
+            TwinEntity rootTwin = field.getFieldInitializerRootTwinPointerId() != null
+                    ? faceTwinPointerService.getPointer(field.getFieldInitializerRootTwinPointerId())
+                    : null;
+            FieldValue value = initializer.tryToInitializeValue(draftTwin, rootTwin, field.getTwinClassField(), field.getFieldInitializerParams());
             return value != null && value.isNotEmpty() ? value : null;
         } catch (Exception e) {
             log.error("create form field preset initialization failed, the field is returned without a preset: {} / twinClassFieldId[{}]",
@@ -267,11 +228,20 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
     }
 
     /**
-     * Preset value of the create form field, null when the field has none (see {@link #evaluatePreset}).
-     * Serialized to a string by the mapper — the string form of the twin field values.
+     * Preset value of the create form field, null when the field has none. Read through the smart
+     * {@link TwinFieldService#getFieldValue}: a base field is served by the twin itself — the head row reads
+     * the twin's head (set by the head row preset of {@link #loadDraftTwinFields(Collection)}), a dynamic field reads the draft's field values kit
+     * (the initializer presets of {@link #loadDraftTwinFields}). A dynamic field before anything was evaluated
+     * in this request (null kit) short-circuits to no preset instead: {@code getFieldValue} would deserialize
+     * it from the field's own storage slice — a per-storage read against the transient draft that can only
+     * come back empty. Serialized to a string by the mapper — the string form of the twin field values.
      */
     public FieldValue getCreateFormFieldPresetValue(FaceWT001CreateFormFieldEntity field) throws ServiceException {
-        Kit<FieldValue, UUID> presetValues = faceWT001CreateFormService.getCreateFormTwinDraftSafe(field.getFaceWT001CreateForm()).getFieldValuesKit();
-        return presetValues != null ? presetValues.get(field.getTwinClassFieldId()) : null;
+        loadTwinClassFields(field);
+        TwinEntity draftTwin = faceWT001CreateFormService.getCreateFormTwinDraftSafe(field.getFaceWT001CreateForm());
+        if (draftTwin.getFieldValuesKit() == null && !field.getTwinClassField().isBaseField())
+            return null; // nothing evaluated in this request yet — no storage reads against the transient draft
+        FieldValue value = twinFieldService.getFieldValue(draftTwin, field.getTwinClassField());
+        return value != null && value.isNotEmpty() ? value : null;
     }
 }

@@ -65,7 +65,8 @@ public class FaceWT001CreateFormFieldRestDTOMapper extends RestSimpleDTOMapper<F
                     .setFaceWT001CreateFormId(src.getFaceWT001CreateFormId())
                     .setTwinPointerValidatorRuleId(src.getTwinPointerValidatorRuleId())
                     .setFieldInitializerFeaturerId(src.getFieldInitializerFeaturerId())
-                    .setFieldInitializerParams(src.getFieldInitializerParams());
+                    .setFieldInitializerParams(src.getFieldInitializerParams())
+                    .setFieldInitializerRootTwinPointerId(src.getFieldInitializerRootTwinPointerId());
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
                 faceWT001CreateFormFieldService.loadTwinPointerValidatorRules(src);
                 twinPointerValidatorRuleRestDTOMapper.postpone(src.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));

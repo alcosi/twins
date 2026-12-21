@@ -7,7 +7,6 @@ import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
-import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 
@@ -45,10 +44,6 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
 
     @Column(name = "twin_class_id")
     private UUID twinClassId;
-
-    // null => the head is not needed
-    @Column(name = "head_twin_pointer_id")
-    private UUID headTwinPointerId;
 
     // null => a top-level create form of the widget; otherwise this form is the chain create form opened from the
     // field (the "+ create" affordance on the field): the twin created through it is sent as the value of exactly
@@ -97,19 +92,6 @@ public class FaceWT001CreateFormEntity implements FaceMultiVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinClassEntity twinClass;
-
-    @Deprecated // for specification only
-    @Getter(AccessLevel.NONE)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "head_twin_pointer_id", insertable = false, updatable = false)
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private TwinPointerEntity headTwinPointerSpecOnly;
-
-    @Transient
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private TwinPointerEntity headTwinPointer;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

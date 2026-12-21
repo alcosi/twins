@@ -7,7 +7,6 @@ import org.twins.core.mappers.rest.mappercontext.MapperMode;
 import org.twins.core.mappers.rest.mappercontext.MapperModePointer;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassFieldMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassMode;
-import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerMode;
 
 public class FaceWT001Modes {
     @Getter
@@ -103,29 +102,6 @@ public class FaceWT001Modes {
                 case SHORT -> TwinClassMode.SHORT;
                 case DETAILED -> TwinClassMode.DETAILED;
                 case MANAGED -> TwinClassMode.MANAGED;
-            };
-        }
-    }
-
-    /**
-     * Head twin pointer of a create form (shipped in MANAGED face mode) — the preset source of the
-     * {@code base_head} field row.
-     */
-    @Getter
-    @AllArgsConstructor
-    @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum FaceWT001CreateForm2HeadTwinPointerMode implements MapperModePointer<TwinPointerMode> {
-        @FieldNameConstants.Include HIDE(0),
-        @FieldNameConstants.Include SHORT(1),
-        @FieldNameConstants.Include DETAILED(2);
-        final int priority;
-
-        @Override
-        public TwinPointerMode point() {
-            return switch (this) {
-                case HIDE -> TwinPointerMode.HIDE;
-                case SHORT -> TwinPointerMode.SHORT;
-                case DETAILED -> TwinPointerMode.DETAILED;
             };
         }
     }

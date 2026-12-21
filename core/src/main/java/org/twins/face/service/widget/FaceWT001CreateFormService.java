@@ -6,21 +6,15 @@ import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.util.UuidUtils;
-import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.face.FaceMultiVariantsService;
-import org.twins.core.service.face.FaceTwinPointerService;
-import org.twins.core.service.twin.TwinHeadService;
-import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinclass.TwinClassService;
-import org.twins.core.service.twinpointer.TwinPointerService;
 import org.twins.face.dao.widget.wt001.*;
 
 import java.util.*;
@@ -31,7 +25,7 @@ import java.util.function.Function;
  * WT001 widget at the form level — loading the collection into the widget config (all forms of the widget in one
  * query, top-level and chain forms alike), the fields kit of a form, the chain form binding of a field
  * ({@code chain_face_wt001_create_form_field_id}) and the request-dependent form data for mapping (twin class,
- * head twin, draft twin). The field-level data of the draft twin (editability, presets) belongs to
+ * draft twin). The field-level data of the draft twin (editability, presets, the head) belongs to
  * {@link FaceWT001CreateFormFieldService}.
  */
 @Slf4j
@@ -47,10 +41,6 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
     private final FaceWT001CreateFormRepository faceWT001CreateFormRepository;
     private final FaceWT001CreateFormFieldRepository faceWT001CreateFormFieldRepository;
     private final TwinClassService twinClassService;
-    private final TwinPointerService twinPointerService;
-    private final FaceTwinPointerService faceTwinPointerService;
-    private final TwinService twinService;
-    private final FeaturerService featurerService;
     private final AuthService authService;
 
     @Override
@@ -183,17 +173,6 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 FaceWT001CreateFormEntity::setTwinClass);
     }
 
-    public void loadHeadTwinPointers(FaceWT001CreateFormEntity src) throws ServiceException {
-        loadHeadTwinPointers(Collections.singletonList(src));
-    }
-
-    public void loadHeadTwinPointers(Collection<FaceWT001CreateFormEntity> srcCollection) throws ServiceException {
-        twinPointerService.load(srcCollection,
-                FaceWT001CreateFormEntity::getHeadTwinPointerId,
-                FaceWT001CreateFormEntity::getHeadTwinPointer,
-                FaceWT001CreateFormEntity::setHeadTwinPointer);
-    }
-
     public void loadDraftTwin(FaceWT001CreateFormEntity src) throws ServiceException {
         loadDraftTwin(Collections.singletonList(src));
     }
@@ -221,26 +200,21 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
 
     /**
      * Transient twin the create form data is evaluated on — the same state a twin has in the create flow
-     * right before its edit-permission checks ({@code TwinService.createTwins}: class loaded, head set).
-     * A draft without a head takes the permission schema detected for the current user (same as
-     * {@code TwinService.setHeadSafe} on create): the permissions are already loaded here — every face view
-     * controller is guarded with {@code @ProtectedBy}, and its check loads them before the mapping starts.
+     * right before its edit-permission checks ({@code TwinService.createTwins}: class loaded). The head,
+     * when the form configures one, arrives with the head field row's preset
+     * ({@code FaceWT001CreateFormFieldService.loadDraftTwinFields} — {@code TwinHeadService.setHead} switches
+     * the draft to the head's permission schema); a draft without a head takes the permission schema
+     * detected for the current user (same as {@code TwinService.setHeadSafe} on create): the permissions
+     * are already loaded here — every face view controller is guarded with {@code @ProtectedBy}, and its
+     * check loads them before the mapping starts.
      */
     private TwinEntity newDraftTwin(FaceWT001CreateFormEntity form) throws ServiceException {
-        TwinClassEntity twinClass = form.getTwinClass();
-        TwinEntity draft = new TwinEntity()
+        return new TwinEntity()
                 .setId(UuidUtils.generate()) // loadFieldEditability keys its result by twin id
                 .setTwinClassId(form.getTwinClassId())
-                .setTwinClass(twinClass)
-                .setCreateElseUpdate(true);
-        TwinEntity headTwin = form.getHeadTwinPointerId() != null
-                ? faceTwinPointerService.getPointer(form.getHeadTwinPointerId()) : null;
-        if (twinClass.getHeadTwinClassId() != null && headTwin != null) {
-            TwinHeadService.setHead(draft, headTwin);
-        } else {
-            draft.setPermissionSchemaId(authService.getApiUser().getUser().getDetectedPermissionSchemaId());
-        }
-        return draft;
+                .setTwinClass(form.getTwinClass())
+                .setCreateElseUpdate(true)
+                .setPermissionSchemaId(authService.getApiUser().getUser().getDetectedPermissionSchemaId());
     }
 
     private TwinEntity getCreateFormTwinDraft(FaceWT001CreateFormEntity form) {

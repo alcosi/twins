@@ -64,6 +64,17 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     @Column(name = "field_initializer_params", columnDefinition = "hstore")
     private HashMap<String, String> fieldInitializerParams;
 
+    /**
+     * Twin pointer the field initializer's root twin is resolved from — against the twin of the request
+     * (the face context), null in flows without one. Passed to the initializer as the root twin
+     * ({@code FieldInitializer.tryToInitializeValue(twin, rootTwin, ...)}); the {@code FieldInitializerRootTwin}
+     * initializer returns it as the value — the {@code base_head} field row of a create form is built this
+     * way (the resolved twin becomes the head of the created twin). Null when the initializer needs no
+     * root twin.
+     */
+    @Column(name = "field_initializer_root_twin_pointer_id")
+    private UUID fieldInitializerRootTwinPointerId;
+
     @Column(name = "force_required")
     private Boolean forceRequired;
 

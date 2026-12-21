@@ -62,8 +62,8 @@ public class FaceWT001CreateFormFieldDTOv1 {
             "chainCreateForm of its own. A chain form whose variant rule is not valid for the twin is not sent. " +
             "The binding is only correct when the twin class field points to a twin (works by a link) of the " +
             "chain form's twin class. Null when the field has no chain form bound or the bound form's variant " +
-            "rule is not valid for the twin. A binding to the base_head field row (\"+ create\" for the head " +
-            "itself) requires a configured head row - a chain form can reference only a stored field row")
+            "rule is not valid for the twin. A binding to the base_head field row creates the head itself " +
+            "(\"+ create\" for the head) - the created twin is then sent as headTwinId of the create call")
     @RenderedConfig
     public FaceWT001CreateFormDTOv1 chainCreateForm;
 
@@ -79,4 +79,10 @@ public class FaceWT001CreateFormFieldDTOv1 {
 
     @Schema(description = "field initializer params defining the preset (raw config for the admin area, mapped only in MANAGED face mode)")
     public Map<String, String> fieldInitializerParams;
+
+    @Schema(description = "twin pointer the field initializer's root twin is resolved from (against the twin of the " +
+            "request): the RootTwin initializer returns it as the preset value. The base_head field row of a create " +
+            "form is built this way - the resolved twin is the head of the created twin. Null when the initializer " +
+            "needs no root twin (raw config for the admin area, mapped only in MANAGED face mode)")
+    public UUID fieldInitializerRootTwinPointerId;
 }

@@ -6,7 +6,6 @@ import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.List;
@@ -32,12 +31,12 @@ public class FaceWT001CreateFormDTOv1 {
     @Schema(description = "fields of the create form: the variants valid for the twin, sorted by order. " +
             "Sent regardless of the rights of the current user on the fields — see mode of a field. " +
             "The head of the created twin travels as the field row on the system field base_head " +
-            "(twinClassFieldId = 00000000-0000-0000-0011-000000000009): the configured row, or a shadow row " +
-            "the server appends when the form head pointer resolves a head and no row is configured — " +
-            "its presetValue is the head twin to send as headTwinId on create (in grouped mode the client " +
-            "sends the group twin instead). A field bound to a chain create form carries it as its " +
-            "chainCreateForm, except when the bound form's variant rule is not valid for the twin " +
-            "(then chainCreateForm is null)")
+            "(twinClassFieldId = 00000000-0000-0000-0011-000000000009) — a configured row with the RootTwin " +
+            "initializer and the row's root twin pointer: its presetValue is the head twin to send as " +
+            "headTwinId on create (in grouped mode the client sends the group twin instead); the row's " +
+            "mode / searchId / chainCreateForm are the regular field row config. A field bound to a chain " +
+            "create form carries it as its chainCreateForm, except when the bound form's variant rule is " +
+            "not valid for the twin (then chainCreateForm is null)")
     @RenderedConfig
     public List<FaceWT001CreateFormFieldDTOv1> fields;
 
@@ -52,9 +51,4 @@ public class FaceWT001CreateFormDTOv1 {
     @Schema(description = "twin pointer validator rule id, selecting this form among variants (mapped only in MANAGED face mode)")
     @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
     public UUID twinPointerValidatorRuleId;
-
-    @Schema(description = "twin pointer id the head of the created twin is taken from (the preset source of the " +
-            "base_head field row; mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerDTOv1.class, name = "headTwinPointer")
-    public UUID headTwinPointerId;
 }

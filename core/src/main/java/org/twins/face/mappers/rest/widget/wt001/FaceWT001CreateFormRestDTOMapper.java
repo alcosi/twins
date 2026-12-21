@@ -9,7 +9,6 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
-import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
@@ -23,21 +22,19 @@ import java.util.*;
 /**
  * Maps a WT001 create form. Works with the form service only: the twin class, the fields kit and the draft
  * twin of the form ({@code FaceWT001CreateFormService.loadDraftTwin}) are loaded in {@link #map} and on the
- * collection path. The fields (with the head shadow row appended by {@code FaceWT001CreateFormFieldService.getCreateFormFields}
- * — the head of the created twin travels as the {@code base_head} field row, not as a form attribute) are
- * converted by the field mapper, which loads the rest of the draft twin data. The chain create form bound
- * to a field ({@code chain_face_wt001_create_form_field_id} — the "+ create" affordance on the field) is
- * nested into the field DTO here: the form service links it onto the field's {@code chainCreateForm}
- * transient when the fields load, so the nesting is a plain recursive {@code convert} through THIS mapper —
- * no cross-mapper injection (the field mapper stays independent of the form one).
+ * collection path. The fields are filtered (validator rules) and sorted through the field service and
+ * converted by the field mapper, which loads the rest of the draft twin data (the head of the created twin
+ * travels inside the fields as the {@code base_head} field row). The chain create form bound to a field
+ * ({@code chain_face_wt001_create_form_field_id} — the "+ create" affordance on the field) is nested into
+ * the field DTO here: the form service links it onto the field's {@code chainCreateForm} transient when the
+ * fields load, so the nesting is a plain recursive {@code convert} through THIS mapper — no cross-mapper
+ * injection (the field mapper stays independent of the form one).
  */
 @Component
 @RequiredArgsConstructor
 public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT001CreateFormEntity, FaceWT001CreateFormDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.class)
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
-    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2HeadTwinPointerMode.class)
-    private final TwinPointerRestDTOMapper twinPointerRestDTOMapper;
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final FaceWT001CreateFormFieldRestDTOMapper faceWT001CreateFormFieldRestDTOMapper;
@@ -49,7 +46,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         faceWT001CreateFormService.loadTwinClasses(src);
         faceWT001CreateFormService.loadFields(src);
         faceWT001CreateFormService.loadDraftTwin(src);
-        List<FaceWT001CreateFormFieldEntity> fields = faceWT001CreateFormFieldService.getCreateFormFields(src);
+        List<FaceWT001CreateFormFieldEntity> fields = faceWT001CreateFormFieldService.filterVariantsSorted(src.getFields());
         dst
                 .setId(src.getId())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClass().getNameI18NId()))
@@ -65,15 +62,10 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
             dst
                     .setFaceWT001Id(src.getFaceWT001Id())
                     .setChainFaceWT001CreateFormFieldId(src.getChainFaceWT001CreateFormFieldId())
-                    .setTwinPointerValidatorRuleId(src.getTwinPointerValidatorRuleId())
-                    .setHeadTwinPointerId(src.getHeadTwinPointerId());
+                    .setTwinPointerValidatorRuleId(src.getTwinPointerValidatorRuleId());
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
                 faceWT001CreateFormService.loadTwinPointerValidatorRules(src);
                 twinPointerValidatorRuleRestDTOMapper.postpone(src.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
-            }
-            if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2HeadTwinPointerMode.HIDE)) {
-                faceWT001CreateFormService.loadHeadTwinPointers(src);
-                twinPointerRestDTOMapper.postpone(src.getHeadTwinPointer(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2HeadTwinPointerMode.SHORT));
             }
         }
     }
@@ -112,12 +104,9 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         faceWT001CreateFormService.loadTwinClasses(srcCollection);
         faceWT001CreateFormService.loadFields(srcCollection);
         faceWT001CreateFormService.loadDraftTwin(srcCollection);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
-            if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
-                faceWT001CreateFormService.loadTwinPointerValidatorRules(srcCollection);
-            if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2HeadTwinPointerMode.HIDE))
-                faceWT001CreateFormService.loadHeadTwinPointers(srcCollection);
-        }
+        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
+                && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
+            faceWT001CreateFormService.loadTwinPointerValidatorRules(srcCollection);
     }
 
 }
