@@ -200,10 +200,14 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
      * Mode of the create form field sent to the client: the configured {@link FaceWT001CreateFormFieldMode}, or
      * {@link FaceWT001CreateFormFieldMode#TRANSIENT TRANSIENT} (rendered read-only, not sent) when the current user
      * cannot edit the twin class field ({@link #isEditable}) — the create API rejects any value of such a field, so
-     * the client must not send it, whatever is configured (EDITABLE, HIDDEN or IMMUTABLE alike).
+     * the client must not send it, whatever is configured (EDITABLE, HIDDEN or IMMUTABLE alike). A base field
+     * ({@code twinClassField.isBaseField()}) is sent with its configured mode as is — the editability of a twin
+     * carries no entry for base fields (they are not part of the twin class field kit).
      */
     private FaceWT001CreateFormFieldMode getCreateFormFieldMode(TwinEntity draftTwin, FaceWT001CreateFormFieldEntity field) {
         FaceWT001CreateFormFieldMode mode = field.getMode();
+        if (field.getTwinClassField().isBaseField())
+            return mode;
         if (mode != null && mode != FaceWT001CreateFormFieldMode.TRANSIENT && !isEditable(draftTwin, field))
             return FaceWT001CreateFormFieldMode.TRANSIENT;
         return mode;

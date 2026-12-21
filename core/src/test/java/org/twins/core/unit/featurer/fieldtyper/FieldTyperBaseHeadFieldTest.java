@@ -1,19 +1,24 @@
 package org.twins.core.featurer.fieldtyper;
 
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
+import org.cambium.common.util.LTreeUtils;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.twins.core.base.BaseUnitTest;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinField;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorLinkHead;
+import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.featurer.fieldtyper.value.FieldValueLinkSingle;
 
 import java.util.Properties;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.twins.core.enums.consts.SystemIds.TwinClassField.Base.HEAD_ID;
 
 class FieldTyperBaseHeadFieldTest extends BaseUnitTest {
 
@@ -47,6 +52,39 @@ class FieldTyperBaseHeadFieldTest extends BaseUnitTest {
             FieldValueLinkSingle result = fieldTyper.deserializeValue(new Properties(), twinField(twin, classField));
 
             assertNull(result.getValue());
+        }
+    }
+
+    @Nested
+    class SetFieldValue {
+
+        @Test
+        void setFieldValue_setsHeadTwin() throws ServiceException {
+            // Intended: BaseHead keeps the value on the twin — its head; the base value cache built by an earlier read is dropped.
+            var headTwin = new TwinEntity().setId(UUID.randomUUID());
+            headTwin.setHierarchyTree(LTreeUtils.convertToLTreeFormat(headTwin.getId()));
+            var twin = new TwinEntity().setId(UUID.randomUUID());
+            var classField = new TwinClassFieldEntity().setId(HEAD_ID);
+            twin.setBaseFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
+
+            fieldTyper.setFieldValue(twin, new FieldValueLinkSingle(classField).setValue(headTwin));
+
+            assertSame(headTwin, twin.getHeadTwin());
+            assertEquals(headTwin.getId(), twin.getHeadTwinId());
+            assertNull(twin.getBaseFieldValuesKit());
+        }
+
+        @Test
+        void setFieldValue_noHeadTwin_throws() {
+            // Intended: a value without a head twin is rejected — there is nothing to put on the twin.
+            var twin = new TwinEntity().setId(UUID.randomUUID());
+            var classField = new TwinClassFieldEntity().setId(HEAD_ID);
+
+            var ex = assertThrows(ServiceException.class,
+                    () -> fieldTyper.setFieldValue(twin, new FieldValueLinkSingle(classField)));
+
+            assertEquals(ErrorCodeTwins.CONFIGURATION_IS_INVALID.getCode(), ex.getErrorCode());
+            assertNull(twin.getHeadTwin());
         }
     }
 

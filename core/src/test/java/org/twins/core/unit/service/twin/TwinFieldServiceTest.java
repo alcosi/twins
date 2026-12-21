@@ -15,14 +15,13 @@ import org.twins.core.domain.TwinField;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
+import org.twins.core.featurer.fieldtyper.FieldTyperBaseStatusField;
+import org.twins.core.featurer.fieldtyper.FieldTyperTextField;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageMarker;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTag;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageTwin;
-import org.twins.core.featurer.fieldtyper.value.FieldValue;
-import org.twins.core.featurer.fieldtyper.value.FieldValueSelect;
-import org.twins.core.featurer.fieldtyper.value.FieldValueText;
-import org.twins.core.featurer.fieldtyper.value.FieldValueUserSingle;
+import org.twins.core.featurer.fieldtyper.value.*;
 import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinMarkerService;
 import org.twins.core.service.twin.TwinService;
@@ -42,7 +41,10 @@ import static org.mockito.Mockito.*;
  * a no-op when the caller bulk-preloaded it) and caches the value on the twin, dynamic fields come
  * from twin.fieldValuesKit when the canonical store is loaded and otherwise from the typer's
  * deserializeValue over the storage slice bulk-filled by TwinService.loadFields, and an absent value
- * comes back as an undefined value of the field's type, never null.
+ * comes back as an undefined value of the field's type, never null. setFieldValue is the write
+ * counterpart and goes to the field's typer: its default keeps a dynamic field value in the twin's
+ * field values kit (created on demand) and rejects a base field value — a base field typer that
+ * supports the write overrides it.
  */
 class TwinFieldServiceTest extends BaseUnitTest {
 
@@ -220,6 +222,63 @@ class TwinFieldServiceTest extends BaseUnitTest {
         when(typer.deserializeValue(any(TwinField.class))).thenReturn(text);
 
         assertSame(text, twinFieldService.getFieldValue(twin, field));
+    }
+
+    @Test
+    void setFieldValueGoesToTheTyperOfTheField() throws Exception {
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID()).setFieldTyperFeaturerId(1310);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        FieldValue value = new FieldValueText(field).setValue("some value");
+        FieldTyper typer = mock(FieldTyper.class);
+        when(featurerService.getFeaturer(1310, FieldTyper.class)).thenReturn(typer);
+
+        twinFieldService.setFieldValue(twin, value);
+
+        verify(typer).setFieldValue(twin, value);
+    }
+
+    @Test
+    void dynamicFieldValueGoesToTheFieldValuesKitByTheTyper() throws Exception {
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID()).setFieldTyperFeaturerId(1301);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        FieldValueText value = new FieldValueText(field).setValue("some value");
+        // the real text typer: its default keeps a dynamic field value in the kit, created on demand
+        when(featurerService.getFeaturer(1301, FieldTyper.class)).thenReturn(new FieldTyperTextField());
+
+        twinFieldService.setFieldValue(twin, value);
+
+        assertSame(value, twin.getFieldValuesKit().get(field.getId()));
+    }
+
+    @Test
+    void dynamicFieldValuesAccumulateInTheSameFieldValuesKit() throws Exception {
+        TwinClassFieldEntity first = new TwinClassFieldEntity().setId(UUID.randomUUID()).setFieldTyperFeaturerId(1301);
+        TwinClassFieldEntity second = new TwinClassFieldEntity().setId(UUID.randomUUID()).setFieldTyperFeaturerId(1301);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        FieldValueText firstValue = new FieldValueText(first).setValue("first");
+        FieldValueText secondValue = new FieldValueText(second).setValue("second");
+        // the kit is created on demand only: a second value must not drop the first one
+        when(featurerService.getFeaturer(1301, FieldTyper.class)).thenReturn(new FieldTyperTextField());
+
+        twinFieldService.setFieldValue(twin, firstValue);
+        twinFieldService.setFieldValue(twin, secondValue);
+
+        assertSame(firstValue, twin.getFieldValuesKit().get(first.getId()));
+        assertSame(secondValue, twin.getFieldValuesKit().get(second.getId()));
+    }
+
+    @Test
+    void unwritableBaseFieldValueIsRejectedByTheTyper() throws Exception {
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(SystemIds.TwinClassField.Base.STATUS_ID).setFieldTyperFeaturerId(1324);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        // the real status typer: no write of its own — a base field value never goes into the kit
+        when(featurerService.getFeaturer(1324, FieldTyper.class)).thenReturn(new FieldTyperBaseStatusField());
+
+        ServiceException exception = assertThrows(ServiceException.class,
+                () -> twinFieldService.setFieldValue(twin, new FieldValueStatus(field)));
+
+        assertEquals(ErrorCodeTwins.CONFIGURATION_IS_INVALID.getCode(), exception.getErrorCode());
+        assertNull(twin.getFieldValuesKit());
     }
 
     /** A base column field row whose typer resolves to TwinFieldStorageTwin (the metadata path). */

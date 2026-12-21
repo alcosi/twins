@@ -7,12 +7,10 @@ import org.cambium.featurer.FeaturerService;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
-import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
-import org.twins.core.featurer.fieldtyper.value.FieldValueLinkSingle;
 
 import java.util.UUID;
 
@@ -98,29 +96,17 @@ public class TwinFieldService {
     }
 
     /**
-     * The write counterpart of {@link #getFieldValue}: stores one field value on the twin. A dynamic field
-     * value goes into the twin's field values kit (created on demand) — the in-memory store the read path
-     * serves it from; a base field value is applied to the twin itself (today the head:
-     * {@code TwinHeadService.setHead}, with the base value cache dropped — the value cached by an earlier
-     * read reflects the twin without the head and must not shadow the new one). Other base fields are
-     * rejected: no flow produces their values through this method yet — extend the base branch here when
-     * one does.
+     * The write counterpart of {@link #getFieldValue}: stores one field value on the twin, the way the field's
+     * typer keeps it ({@link FieldTyper#setFieldValue}). A dynamic field value goes into the twin's field values
+     * kit (created on demand) — the in-memory store the read path serves it from; a base field value is applied
+     * to the twin itself by its typer (the head: {@code TwinHeadService.setHead}; the name, the description and
+     * the external id: the twin columns), with the base value cache dropped — the value cached by an earlier
+     * read reflects the twin without the new value and must not shadow it. Other base fields are rejected by the
+     * typer — no flow produces their values through this method yet; a base field typer gets its own
+     * {@code setFieldValue} when one does.
      */
     public void setFieldValue(TwinEntity twin, FieldValue value) throws ServiceException {
-        TwinClassFieldEntity field = value.getTwinClassField();
-        if (!field.isBaseField()) {
-            if (twin.getFieldValuesKit() == null)
-                twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
-            twin.getFieldValuesKit().add(value);
-            return;
-        }
-        if (SystemIds.TwinClassField.Base.HEAD_ID.equals(field.getId())
-                && value instanceof FieldValueLinkSingle linkValue && linkValue.getValue() != null) {
-            TwinHeadService.setHead(twin, linkValue.getValue());
-            twin.setBaseFieldValuesKit(null);
-            return;
-        }
-        throw new ServiceException(ErrorCodeTwins.CONFIGURATION_IS_INVALID,
-                "base field values are not writable this way: " + field.logNormal());
+        FieldTyper fieldTyper = featurerService.getFeaturer(value.getTwinClassField().getFieldTyperFeaturerId(), FieldTyper.class);
+        fieldTyper.setFieldValue(twin, value);
     }
 }
