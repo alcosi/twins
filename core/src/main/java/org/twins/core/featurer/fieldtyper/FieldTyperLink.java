@@ -58,9 +58,9 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
     @FeaturerParam(name = "Long list threshold", description = "If options count is bigger then given threshold longList type will be used", order = 2)
     public static final FeaturerParamInt longListThreshold = new FeaturerParamInt("longListThreshold");
 
-    @FeaturerParam(name = "Is forward", description = "If true, the link is forward for the field's class: the twin is the link src and the far twin is the dst. "
-            + "If false, the link is backward: the field displays the link src twin. "
-            + "The direction must be configured explicitly — it can not be detected from the link class pair anymore, links between the same class on both ends are allowed.",
+    @FeaturerParam(name = "Is forward", description = "If true, the link is forward: the field twin is the link src and the far twin is the dst. "
+            + "If false, the link is backward and the field shows the src twin. "
+            + "Set the direction explicitly; the same class may be on both ends.",
             order = 3, optional = true, defaultValue = "true")
     public static final FeaturerParamBoolean isForward = new FeaturerParamBoolean("isForward");
 

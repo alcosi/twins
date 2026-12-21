@@ -41,7 +41,6 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Grouping2TwinClassFieldMode.class)
     protected final FaceWT001GroupingRestDTOMapper faceWT001GroupingRestDTOMapper;
 
-    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001FilterForm2TwinClassMode.class)
     protected final FaceWT001FilterFormRestDTOMapper faceWT001FilterFormRestDTOMapper;
 
     protected final FaceWT001CreateFormRestDTOMapper faceWT001CreateFormRestDTOMapper;

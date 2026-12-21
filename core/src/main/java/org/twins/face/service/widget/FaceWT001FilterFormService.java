@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceMultiVariantsService;
-import org.twins.core.service.twinclass.TwinClassService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.face.dao.widget.wt001.*;
 
@@ -27,7 +26,6 @@ import java.util.function.Function;
 public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT001FilterFormEntity> {
     private final FaceWT001FilterFormRepository faceWT001FilterFormRepository;
     private final FaceWT001FilterRepository faceWT001FilterRepository;
-    private final TwinClassService twinClassService;
     private final TwinClassFieldService twinClassFieldService;
 
     @Override
@@ -148,16 +146,5 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
             for (FaceWT001FilterFormFieldEntity field : form.getFields().getCollection())
                 field.setChainFilterForm(ownChainForms.get(field.getId()));
         }
-    }
-
-    public void loadTwinClasses(FaceWT001FilterFormEntity src) throws ServiceException {
-        loadTwinClasses(Collections.singletonList(src));
-    }
-
-    public void loadTwinClasses(Collection<FaceWT001FilterFormEntity> srcCollection) throws ServiceException {
-        twinClassService.load(srcCollection,
-                FaceWT001FilterFormEntity::getTwinClassId,
-                FaceWT001FilterFormEntity::getTwinClass,
-                FaceWT001FilterFormEntity::setTwinClass);
     }
 }

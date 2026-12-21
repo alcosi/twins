@@ -8,7 +8,6 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
-import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormEntity;
@@ -27,8 +26,6 @@ import java.util.*;
 @Component
 @RequiredArgsConstructor
 public class FaceWT001FilterFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT001FilterFormEntity, FaceWT001FilterFormDTOv1> {
-    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001FilterForm2TwinClassMode.class)
-    private final TwinClassRestDTOMapper twinClassRestDTOMapper;
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final FaceWT001FilterFormFieldRestDTOMapper faceWT001FilterFormFieldRestDTOMapper;
@@ -37,20 +34,15 @@ public class FaceWT001FilterFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
 
     @Override
     public void map(FaceWT001FilterFormEntity src, FaceWT001FilterFormDTOv1 dst, MapperContext mapperContext) throws Exception {
-        faceWT001FilterFormService.loadTwinClasses(src);
         faceWT001FilterFormService.loadFields(src);
         List<FaceWT001FilterFormFieldEntity> fields = faceWT001FilterService.filterVariantsSorted(src.getFields());
         dst
                 .setId(src.getId())
-                .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClass().getNameI18NId()))
+                .setLabel(I18nCacheHolder.addId(src.getLabelI18nId()))
                 .setOrder(src.getOrder())
-                .setTwinClassId(src.getTwinClassId())
                 .setFields(faceWT001FilterFormFieldRestDTOMapper.convertCollection(fields, mapperContext));
         nestChainFilterForms(fields, dst.getFields(), mapperContext);
 
-        if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001FilterForm2TwinClassMode.HIDE)) {
-            twinClassRestDTOMapper.postpone(src.getTwinClass(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001FilterForm2TwinClassMode.SHORT));
-        }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceWT001Id(src.getFaceWT001Id())
@@ -87,7 +79,6 @@ public class FaceWT001FilterFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
     @Override
     public void beforeCollectionConversion(Collection<FaceWT001FilterFormEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWT001FilterFormService.loadTwinClasses(srcCollection);
         faceWT001FilterFormService.loadFields(srcCollection);
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
                 && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))

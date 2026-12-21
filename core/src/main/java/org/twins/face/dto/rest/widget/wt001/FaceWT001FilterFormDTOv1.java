@@ -5,7 +5,6 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
-import org.twins.core.dto.rest.twinclass.TwinClassDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.List;
@@ -18,15 +17,11 @@ public class FaceWT001FilterFormDTOv1 {
     @Schema(description = "id")
     public UUID id;
 
-    @Schema(description = "label (i18n); when null the client falls back to the twin class name")
+    @Schema(description = "label (i18n)")
     public String label;
 
     @Schema(description = "order")
     public Integer order;
-
-    @Schema(description = "twin class whose fields this filter form narrows")
-    @RelatedObject(type = TwinClassDTOv1.class, name = "twinClass")
-    public UUID twinClassId;
 
     @Schema(description = "fields of the filter form: the variants valid for the twin, sorted by order. " +
             "A field bound to a chain filter form carries it as its chainFilterForm, except when the bound " +

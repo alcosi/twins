@@ -8,7 +8,6 @@ import org.cambium.common.EasyLoggable;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
-import org.twins.core.dao.twinclass.TwinClassEntity;
 
 import java.util.Map;
 import java.util.UUID;
@@ -44,9 +43,6 @@ public class FaceWT001FilterFormEntity implements FaceMultiVariantEntity {
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
 
-    @Column(name = "twin_class_id")
-    private UUID twinClassId;
-
     // null => a top-level filter form of the widget; otherwise this form narrows the dropdown of the field
     // (a chain, not a tree: one form per field, continuing through a field of the chain form itself)
     @Column(name = "chain_face_wt001_filter_form_field_id")
@@ -80,19 +76,6 @@ public class FaceWT001FilterFormEntity implements FaceMultiVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinPointerValidatorRuleEntity twinPointerValidatorRule;
-
-    @Deprecated // for specification only
-    @Getter(AccessLevel.NONE)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "twin_class_id", nullable = false, insertable = false, updatable = false)
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private TwinClassEntity twinClassSpecOnly;
-
-    @Transient
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private TwinClassEntity twinClass;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
