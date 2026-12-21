@@ -161,26 +161,25 @@ public class FaceWT001Entity implements FacePointedEntity {
     private Kit<FaceWT001GroupingEntity, UUID> groupings;
 
     /**
-     * ALL filter rows of this widget variant row (chain roots AND nested filters), loaded by
-     * {@link FaceWT001FilterService#loadFilters}. Rendering consumers should use
-     * {@link #rootFilters} instead - nested filters are served through the chainFilter
-     * transient of their parent.
+     * ALL filter form rows of this widget variant row (chain roots AND chain forms), loaded by
+     * {@link FaceWT001FilterFormService#loadFilterForms}. Rendering consumers should use
+     * {@link #rootFilterForms} instead - chain forms are served nested into the chainFilterForm
+     * of the field they are bound to.
      */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<FaceWT001FilterEntity, UUID> filters;
+    private Kit<FaceWT001FilterFormEntity, UUID> filterForms;
 
     /**
-     * Chain roots only (parent_face_wt001_filter_id is null) - the rendering view of the
-     * cascade: nested filters ride the chainFilter transient of their parent and are not
-     * listed here. Filled by {@link FaceWT001FilterService#loadFilters} together with
-     * {@link #filters}.
+     * Chain roots only (chain_face_wt001_filter_form_field_id is null) - the rendering view of
+     * the filter forms. Filled by {@link FaceWT001FilterFormService#loadFilterForms} together
+     * with {@link #filterForms}.
      */
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<FaceWT001FilterEntity, UUID> rootFilters;
+    private Kit<FaceWT001FilterFormEntity, UUID> rootFilterForms;
 
     /**
      * ALL create form rows of this widget variant row (chain roots AND chain forms), loaded by
