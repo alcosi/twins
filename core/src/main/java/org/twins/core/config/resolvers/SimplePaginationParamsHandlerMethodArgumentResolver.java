@@ -3,8 +3,6 @@ package org.twins.core.config.resolvers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.pagination.SimplePagination;
-import org.cambium.common.util.PaginationUtils;
-import org.cambium.common.util.StringUtils;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.support.WebDataBinderFactory;
@@ -30,13 +28,10 @@ public class SimplePaginationParamsHandlerMethodArgumentResolver implements Hand
             return null;
         int offset = parseParameter(webRequest, SimplePagination.Fields.offset, paginationParams.offset());
         int limit = parseParameter(webRequest, SimplePagination.Fields.limit, paginationParams.limit());
-        boolean sortAsc = parseParameter(webRequest, "sortAsc", paginationParams.sortAsc());
-        String sortField = webRequest.getParameter("sortField");
 
         return new SimplePagination()
                 .setOffset(offset)
-                .setLimit(limit)
-                .setSort(PaginationUtils.sortType(sortAsc,  StringUtils.isNotEmpty(sortField) ? new String []{sortField} : paginationParams.sortField()));
+                .setLimit(limit);
     }
 
     private int parseParameter(NativeWebRequest webRequest, String paramName, int defaultValue) {
@@ -47,14 +42,6 @@ public class SimplePaginationParamsHandlerMethodArgumentResolver implements Hand
             } catch (NumberFormatException e) {
                 log.warn("Invalid parameter value for {}: {}", paramName, paramValue);
             }
-        }
-        return defaultValue;
-    }
-
-    private boolean parseParameter(NativeWebRequest webRequest, String paramName, boolean defaultValue) {
-        String paramValue = webRequest.getParameter(paramName);
-        if (paramValue != null) {
-            return Boolean.parseBoolean(paramValue);
         }
         return defaultValue;
     }

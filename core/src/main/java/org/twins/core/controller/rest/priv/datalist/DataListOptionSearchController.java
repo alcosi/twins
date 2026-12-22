@@ -66,7 +66,7 @@ public class DataListOptionSearchController extends ApiController {
     public ResponseEntity<?> dataListOptionSearchListV1(
             @MapperContextBinding(roots = DataListOptionRestDTOMapper.class, response = DataListOptionSearchRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @RequestBody @Valid DataListOptionSearchRqDTOv1 request,
-            @SimplePaginationParams(sortField = {DataListOptionEntity.Fields.option, DataListOptionEntity.Fields.externalId}) SimplePagination pagination) {
+            @SimplePaginationParams SimplePagination pagination) {
         DataListOptionSearchRsDTOv1 rs = new DataListOptionSearchRsDTOv1();
         try {
             PaginationResult<DataListOptionEntity> dataListOptionList = dataListOptionSearchService

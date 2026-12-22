@@ -17,6 +17,7 @@ import org.cambium.common.util.StringUtils;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
@@ -87,7 +88,8 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
 
     public PaginationResult<UserRefSpaceRole> getAllUsersRefRolesBySpaceIdMap(TwinEntity twinEntity, SimplePagination pagination) throws ServiceException {
         Page<SpaceRoleUserEntity> spaceRoleUserEntities = repository.findAll(
-                checkUuid(SpaceRoleUserEntity.Fields.twinId, twinEntity.getId(), false), PaginationUtils.pageableOffset(pagination)
+                checkUuid(SpaceRoleUserEntity.Fields.twinId, twinEntity.getId(), false),
+                PaginationUtils.pageableOffset(pagination, Sort.by(Sort.Direction.DESC, SpaceRoleUserEntity.Fields.createdAt))
         );
         return createUserRoleMap(spaceRoleUserEntities, pagination);
     }
@@ -115,7 +117,8 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
                         .and(checkUserNameLikeWithPattern(search.getUserNameLike()))
                         .and(checkUuidIn(search.getSpaceRolesIdList(), false, false, SpaceRoleUserEntity.Fields.spaceRoleId))
                         .and(checkUserInGroups(search.getUserGroupIdList(), false));
-        Page<SpaceRoleUserEntity> spaceRoleUserEntities = repository.findAll(spec, PaginationUtils.pageableOffset(pagination));
+        Page<SpaceRoleUserEntity> spaceRoleUserEntities = repository.findAll(spec,
+                PaginationUtils.pageableOffset(pagination, Sort.by(Sort.Direction.DESC, SpaceRoleUserEntity.Fields.createdAt)));
         return createUserRoleMap(spaceRoleUserEntities, pagination);
     }
 

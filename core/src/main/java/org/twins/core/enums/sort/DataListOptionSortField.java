@@ -4,6 +4,7 @@ public enum DataListOptionSortField {
     createdAt,
     option,
     externalId,
+    order,
     optionName,
     dataListKey,
     dataListName,
