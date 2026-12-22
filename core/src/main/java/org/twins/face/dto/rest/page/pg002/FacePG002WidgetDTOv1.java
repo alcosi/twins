@@ -28,8 +28,8 @@ public class FacePG002WidgetDTOv1 {
     @Schema(description = "widget face pointer")
     public UUID widgetFaceId;
 
-    @Schema(description = "parent tab config id (mapped only in MANAGED face mode)")
-    public UUID facePG002TabId;
+    @Schema(description = "parent page config id (mapped only in MANAGED face mode)")
+    public UUID facePG002Id;
 
     @Schema(description = "twin pointer validator rule id (mapped only in MANAGED face mode)")
     @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")

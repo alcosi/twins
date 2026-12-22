@@ -31,7 +31,7 @@ public class FacePG002TabDTOv1 {
 
     @Schema(description = "tab widgets list")
     @RenderedConfig
-    public List<FacePG002WidgetDTOv1> widgets;
+    public List<FacePG002TabWidgetDTOv1> widgets;
 
     @Schema(description = "parent face tab id - a tab can be nested in another tab")
     public UUID parentFaceTabId;

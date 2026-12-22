@@ -24,7 +24,11 @@ public class FacePG002DTOv1 extends FaceDTOv1 {
     @Schema(description = "page layout")
     public FacePG002Layout layout;
 
-    @Schema(description = "page widgets list")
+    @Schema(description = "page widgets list - rendered above the tabs")
+    @RenderedConfig
+    public List<FacePG002WidgetDTOv1> widgets;
+
+    @Schema(description = "page tabs list")
     @RenderedConfig
     public List<FacePG002TabDTOv1> tabs;
 

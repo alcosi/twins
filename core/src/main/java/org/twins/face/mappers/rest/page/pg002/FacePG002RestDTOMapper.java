@@ -15,18 +15,21 @@ import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.dto.rest.page.pg002.FacePG002DTOv1;
 import org.twins.face.service.page.FacePG002Service;
 import org.twins.face.service.page.FacePG002TabService;
+import org.twins.face.service.page.FacePG002WidgetService;
 
 import java.util.Collection;
 
 
 @Component
 @RequiredArgsConstructor
-@MapperModeBinding(modes = {FacePG002Modes.FacePG002TabCollectionMode.class})
+@MapperModeBinding(modes = {FacePG002Modes.FacePG002WidgetCollectionMode.class, FacePG002Modes.FacePG002TabCollectionMode.class})
 public class FacePG002RestDTOMapper extends RestSimpleDTOMapper<FacePG002Entity, FacePG002DTOv1> {
     protected final FaceRestDTOMapper faceRestDTOMapper;
+    protected final FacePG002WidgetRestDTOMapper facePG002WidgetRestDTOMapper;
     protected final FacePG002TabRestDTOMapper facePG002TabRestDTOMapper;
     protected final FacePG002Service facePG002Service;
     protected final FacePG002TabService facePG002TabService;
+    protected final FacePG002WidgetService facePG002WidgetService;
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
 
@@ -48,6 +51,10 @@ public class FacePG002RestDTOMapper extends RestSimpleDTOMapper<FacePG002Entity,
                 twinPointerValidatorRuleRestDTOMapper.postpone(src.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
             }
         }
+        if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002WidgetCollectionMode.HIDE)) {
+            facePG002WidgetService.loadWidgets(src);
+            dst.setWidgets(facePG002WidgetRestDTOMapper.convertCollection(facePG002WidgetService.filterVariants(src.getWidgets()), mapperContext));
+        }
         if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002TabCollectionMode.HIDE)) {
             facePG002TabService.loadTabs(src);
             var tabs = facePG002TabService.filterVariantsSorted(src.getTabs());
@@ -59,6 +66,9 @@ public class FacePG002RestDTOMapper extends RestSimpleDTOMapper<FacePG002Entity,
     public void beforeCollectionConversion(Collection<FacePG002Entity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         facePG002Service.loadFace(srcCollection);
+        if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002WidgetCollectionMode.HIDE)) {
+            facePG002WidgetService.loadWidgets(srcCollection);
+        }
         if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002TabCollectionMode.HIDE)) {
             facePG002TabService.loadTabs(srcCollection);
         }

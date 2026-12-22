@@ -10,5 +10,7 @@ import java.util.UUID;
 
 @Repository
 public interface FacePG002WidgetRepository extends CrudRepository<FacePG002WidgetEntity, UUID>, JpaSpecificationExecutor<FacePG002WidgetEntity> {
-    List<FacePG002WidgetEntity> findByFacePagePG002TabIdInAndActiveTrue(Set<UUID> idSet);
+    List<FacePG002WidgetEntity> findByFacePG002IdInAndActiveTrue(Set<UUID> idSet);
+
+    List<FacePG002WidgetEntity> findByFacePG002IdAndActiveTrue(UUID facePG002Id);
 }

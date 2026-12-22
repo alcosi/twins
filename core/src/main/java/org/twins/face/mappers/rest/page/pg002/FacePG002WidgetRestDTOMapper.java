@@ -41,7 +41,7 @@ public class FacePG002WidgetRestDTOMapper extends RestSimpleDTOMapper<FacePG002W
         }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
-                    .setFacePG002TabId(src.getFacePagePG002TabId())
+                    .setFacePG002Id(src.getFacePG002Id())
                     .setTwinPointerValidatorRuleId(src.getTwinPointerValidatorRuleId());
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
                 facePG002WidgetService.loadTwinPointerValidatorRules(src);

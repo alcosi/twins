@@ -68,6 +68,11 @@ public class FacePG002Entity implements FaceVariantEntity {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
+    private Kit<FacePG002WidgetEntity, UUID> widgets;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Kit<FacePG002TabEntity, UUID> tabs;
 
     @Override

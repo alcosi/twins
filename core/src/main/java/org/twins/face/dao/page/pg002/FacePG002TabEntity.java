@@ -112,7 +112,7 @@ public class FacePG002TabEntity implements FaceMultiVariantEntity, FaceCounterBa
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private Kit<FacePG002WidgetEntity, UUID> widgets;
+    private Kit<FacePG002TabWidgetEntity, UUID> widgets;
 
     @Transient
     @EqualsAndHashCode.Exclude

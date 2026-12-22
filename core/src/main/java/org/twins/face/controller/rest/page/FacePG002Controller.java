@@ -39,7 +39,7 @@ public class FacePG002Controller extends ApiController {
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOConverter;
 
     @ParametersApiUserHeaders
-    @Operation(operationId = "facePG002ViewV1", summary = "Returns PG002 page config: tabs")
+    @Operation(operationId = "facePG002ViewV1", summary = "Returns PG002 page config: widgets (above the tabs) and tabs")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "PG002 face config", content = {
                     @Content(mediaType = "application/json", schema =

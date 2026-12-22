@@ -18,7 +18,7 @@ import org.twins.core.service.face.FaceCounterBadgeService;
 import org.twins.face.dao.page.pg002.FacePG002TabEntity;
 import org.twins.face.dto.rest.page.pg002.FacePG002TabDTOv1;
 import org.twins.face.service.page.FacePG002TabService;
-import org.twins.face.service.page.FacePG002WidgetService;
+import org.twins.face.service.page.FacePG002TabWidgetService;
 
 import java.util.Collection;
 import java.util.List;
@@ -29,8 +29,8 @@ import java.util.List;
 @MapperModeBinding(modes = {FacePG002Modes.FacePG002TabWidgetCollectionMode.class})
 public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabEntity, FacePG002TabDTOv1> {
     protected final FaceRestDTOMapper faceRestDTOMapper;
-    protected final FacePG002WidgetRestDTOMapper facePG002WidgetRestDTOMapper;
-    protected final FacePG002WidgetService facePG002WidgetService;
+    protected final FacePG002TabWidgetRestDTOMapper facePG002TabWidgetRestDTOMapper;
+    protected final FacePG002TabWidgetService facePG002TabWidgetService;
     protected final FacePG002TabService facePG002TabService;
     protected final FaceCounterBadgeService faceCounterBadgeService;
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
@@ -78,8 +78,8 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
             }
         }
         if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002TabWidgetCollectionMode.HIDE)) {
-            facePG002WidgetService.loadWidgets(src);
-            dst.setWidgets(facePG002WidgetRestDTOMapper.convertCollection(facePG002WidgetService.filterVariants(src.getWidgets()), mapperContext));
+            facePG002TabWidgetService.loadWidgets(src);
+            dst.setWidgets(facePG002TabWidgetRestDTOMapper.convertCollection(facePG002TabWidgetService.filterVariants(src.getWidgets()), mapperContext));
         }
     }
 
@@ -92,7 +92,7 @@ public class FacePG002TabRestDTOMapper extends RestSimpleDTOMapper<FacePG002TabE
             faceCounterBadgeService.loadCounters(srcCollection);
         }
         if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002TabWidgetCollectionMode.HIDE)) {
-            facePG002WidgetService.loadWidgets(srcCollection);
+            facePG002TabWidgetService.loadWidgets(srcCollection);
         }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))

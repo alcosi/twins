@@ -10,6 +10,10 @@ import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
 import java.util.UUID;
 
+/**
+ * Page-level widget slot of a PG002 page, rendered above the tabs ({@code face_pg002_widget}).
+ * Widgets rendered inside a tab are {@link FacePG002TabWidgetEntity}.
+ */
 @Getter
 @Setter
 @Accessors(chain = true)
@@ -21,8 +25,8 @@ public class FacePG002WidgetEntity implements FaceVariantEntity {
     @Column(name = "id")
     private UUID id;
 
-    @Column(name = "face_pg002_tab_id")
-    private UUID facePagePG002TabId;
+    @Column(name = "face_pg002_id")
+    private UUID facePG002Id;
 
     @Column(name = "twin_pointer_validator_rule_id")
     private UUID twinPointerValidatorRuleId;
@@ -39,10 +43,10 @@ public class FacePG002WidgetEntity implements FaceVariantEntity {
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "face_pg002_tab_id", insertable = false, updatable = false)
+    @JoinColumn(name = "face_pg002_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FacePG002TabEntity facePG002TabSpecOnly;
+    private FacePG002Entity facePG002SpecOnly;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
@@ -73,7 +77,7 @@ public class FacePG002WidgetEntity implements FaceVariantEntity {
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private FacePG002TabEntity facePG002Tab;
+    private FacePG002Entity facePG002;
 
     @Override
     public String easyLog(Level level) {
@@ -81,7 +85,7 @@ public class FacePG002WidgetEntity implements FaceVariantEntity {
             case SHORT:
                 return "facePG002Widget[" + id + "]";
             default:
-                return "facePG002Widget[id:" + id + ", facePagePG002TabId:" + facePagePG002TabId + "]";
+                return "facePG002Widget[id:" + id + ", facePG002Id:" + facePG002Id + "]";
         }
     }
 }

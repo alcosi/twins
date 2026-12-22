@@ -9,7 +9,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceVariantsService;
-import org.twins.face.dao.page.pg002.FacePG002TabEntity;
+import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.dao.page.pg002.FacePG002WidgetEntity;
 import org.twins.face.dao.page.pg002.FacePG002WidgetRepository;
 
@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
+/**
+ * Page-level widgets of a PG002 page, rendered above the tabs. Widgets rendered inside a tab
+ * are served by {@link FacePG002TabWidgetService}.
+ */
 @Slf4j
 @Service
 @Lazy
@@ -47,24 +51,24 @@ public class FacePG002WidgetService extends FaceVariantsService<FacePG002WidgetE
         return true;
     }
 
-    public void loadWidgets(FacePG002TabEntity src) {
+    public void loadWidgets(FacePG002Entity src) {
         loadWidgets(Collections.singletonList(src));
     }
 
-    public void loadWidgets(Collection<FacePG002TabEntity> srcList) {
+    public void loadWidgets(Collection<FacePG002Entity> srcList) {
         loadKit(srcList,
-                FacePG002TabEntity::getId,
-                FacePG002TabEntity::getWidgets,
-                FacePG002TabEntity::setWidgets,
-                facePG002WidgetRepository::findByFacePagePG002TabIdInAndActiveTrue,
+                FacePG002Entity::getId,
+                FacePG002Entity::getWidgets,
+                FacePG002Entity::setWidgets,
+                facePG002WidgetRepository::findByFacePG002IdInAndActiveTrue,
                 FacePG002WidgetEntity::getId,
-                FacePG002WidgetEntity::getFacePagePG002TabId,
-                FacePG002WidgetEntity::setFacePG002Tab);
+                FacePG002WidgetEntity::getFacePG002Id,
+                FacePG002WidgetEntity::setFacePG002);
     }
 
     @Override
     public List<FacePG002WidgetEntity> getVariants(UUID of) {
-        return facePG002WidgetRepository.findByFacePagePG002TabIdInAndActiveTrue(Collections.singleton(of));
+        return facePG002WidgetRepository.findByFacePG002IdAndActiveTrue(of);
     }
 
     public void loadWidgetFaces(FacePG002WidgetEntity src) throws ServiceException {
