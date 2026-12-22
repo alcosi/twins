@@ -1,6 +1,7 @@
 package org.twins.core.featurer.fieldtyper;
 
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.featurer.Featurer;
 import org.cambium.featurer.FeaturerService;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,7 @@ import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.domain.TwinField;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorUser;
+import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.featurer.fieldtyper.value.FieldValueUserSingle;
 import org.twins.core.service.twin.TwinService;
 
@@ -205,6 +207,53 @@ class FieldTyperBaseUserFieldTest extends BaseUnitTest {
                     () -> fieldTyper.serializeValue(new Properties(), twin, value, new TwinChangesCollector()));
 
             assertEquals(ErrorCodeTwins.TWIN_CLASS_FIELD_VALUE_INCORRECT.getCode(), ex.getErrorCode());
+        }
+    }
+
+    @Nested
+    class SetFieldValue {
+
+        @Test
+        void setFieldValue_assigneeField_setsAssignerUserAndId() throws ServiceException {
+            // Intended: the ASSIGNEE_USER field is kept in twin.assignerUser / assignerUserId; the base value cache built by an earlier read is dropped.
+            var user = new UserEntity().setId(UUID.randomUUID());
+            var twin = new TwinEntity().setId(UUID.randomUUID());
+            var classField = new TwinClassFieldEntity().setId(ASSIGNEE_USER_ID);
+            twin.setBaseFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
+
+            fieldTyper.setFieldValue(twin, new FieldValueUserSingle(classField).setValue(user));
+
+            assertSame(user, twin.getAssignerUser());
+            assertEquals(user.getId(), twin.getAssignerUserId());
+            assertNull(twin.getBaseFieldValuesKit());
+        }
+
+        @Test
+        void setFieldValue_ownerField_setsOwnerUserAndId() throws ServiceException {
+            // Intended: the OWNER_USER field is kept in twin.ownerUser / ownerUserId.
+            var user = new UserEntity().setId(UUID.randomUUID());
+            var twin = new TwinEntity().setId(UUID.randomUUID());
+            var classField = new TwinClassFieldEntity().setId(OWNER_USER_ID);
+
+            fieldTyper.setFieldValue(twin, new FieldValueUserSingle(classField).setValue(user));
+
+            assertSame(user, twin.getOwnerUser());
+            assertEquals(user.getId(), twin.getOwnerUserId());
+        }
+
+        @Test
+        void setFieldValue_creatorField_throws() {
+            // Intended: the creator is system-managed — its value is rejected and the twin is not touched.
+            var user = new UserEntity().setId(UUID.randomUUID());
+            var twin = new TwinEntity().setId(UUID.randomUUID());
+            var classField = new TwinClassFieldEntity().setId(CREATOR_USER_ID);
+
+            var ex = assertThrows(ServiceException.class,
+                    () -> fieldTyper.setFieldValue(twin, new FieldValueUserSingle(classField).setValue(user)));
+
+            assertEquals(ErrorCodeTwins.CONFIGURATION_IS_INVALID.getCode(), ex.getErrorCode());
+            assertNull(twin.getCreatedByUser());
+            assertNull(twin.getFieldValuesKit());
         }
     }
 

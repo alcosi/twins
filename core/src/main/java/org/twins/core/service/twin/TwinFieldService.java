@@ -94,4 +94,19 @@ public class TwinFieldService {
             return fieldTyper.deserializeValue(twinService.wrapField(twin, field));
         }
     }
+
+    /**
+     * The write counterpart of {@link #getFieldValue}: stores one field value on the twin, the way the field's
+     * typer keeps it ({@link FieldTyper#setFieldValue}). A dynamic field value goes into the twin's field values
+     * kit (created on demand) — the in-memory store the read path serves it from; a base field value is applied
+     * to the twin itself by its typer (the head: {@code TwinHeadService.setHead}; the name, the description, the
+     * external id, the assignee, the owner and the flavor: the twin columns), with the base value cache dropped —
+     * the value cached by an earlier read reflects the twin without the new value and must not shadow it. Other
+     * base fields are rejected by the typer — no flow produces their values through this method yet; a base
+     * field typer gets its own {@code setFieldValue} when one does.
+     */
+    public void setFieldValue(TwinEntity twin, FieldValue value) throws ServiceException {
+        FieldTyper fieldTyper = featurerService.getFeaturer(value.getTwinClassField().getFieldTyperFeaturerId(), FieldTyper.class);
+        fieldTyper.setFieldValue(twin, value);
+    }
 }

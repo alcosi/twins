@@ -9,7 +9,7 @@ import java.util.UUID;
 
 @Data
 @Accessors(chain = true)
-public class PointedFace<T extends FacePointedEntity> {
+public class PointedFace<T extends FacePointedEntity> implements FaceConfig<T> {
     private UUID targetTwinId;  // this field can be used to get some twin sift
     private TwinEntity targetTwin;
     private T config;

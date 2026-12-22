@@ -13,8 +13,8 @@ import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
-import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormEntity;
+import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
 import org.twins.face.service.widget.*;
 
@@ -70,12 +70,11 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(
                                 faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
                         .setFilterForms(faceWT001FilterFormRestDTOMapper.convertCollection(
-                                faceWT001FilterFormService.filterVariantsSorted(config.getRootFilterForms()), mapperContext));
+                                faceWT001FilterFormService.getFilterFormConfigs(config), mapperContext));
                 if (showCreateFormCollection(mapperContext)) {
-                    faceWT001CreateFormService.loadCreateForms(config);
                     // only the chain roots: the chain forms arrive nested into the field DTOs they are bound to
                     dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCollection(
-                            faceWT001CreateFormService.filterVariantsSorted(config.getRootCreateForms()), mapperContext));
+                            faceWT001CreateFormService.getCreateFormConfigs(config), mapperContext));
                 }
                 Map<String, String> searchParams = faceWT001Service.getSearchParams(config);
                 if (searchParams != null && !searchParams.isEmpty()) {
@@ -111,9 +110,6 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
             List<FaceWT001FilterFormFieldEntity> allFilters = KitUtils.collectKitItems(allFilterForms, FaceWT001FilterFormEntity::getFields);
             faceWT001FilterService.loadTwinClassFields(allFilters);
             faceWT001Service.loadSearchParams(configs);
-            if (showCreateFormCollection(mapperContext)) {
-                faceWT001CreateFormService.loadCreateForms(configs);
-            }
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
             faceWT001Service.loadModalFaces(configs);

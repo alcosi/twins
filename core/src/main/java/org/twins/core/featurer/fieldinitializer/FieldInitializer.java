@@ -44,7 +44,7 @@ public abstract class FieldInitializer<D extends FieldDescriptor, T extends Fiel
     }
 
     public T tryToInitializeValue(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
-        return tryToInitializeValue(twin, twinClassField, twinClassField.getFieldInitializerParams());
+        return tryToInitializeValue(twin, null, twinClassField, twinClassField.getFieldInitializerParams());
     }
 
     /**
@@ -53,11 +53,21 @@ public abstract class FieldInitializer<D extends FieldDescriptor, T extends Fiel
      * field (e.g. WT001 create form fields).
      */
     public T tryToInitializeValue(TwinEntity twin, TwinClassFieldEntity twinClassField, Map<String, String> initializerParams) throws ServiceException {
+        return tryToInitializeValue(twin, null, twinClassField, initializerParams);
+    }
+
+    /**
+     * Same as {@link #tryToInitializeValue(TwinEntity, TwinClassFieldEntity, Map)}, but also supplies the
+     * root twin of the flow — the context twin the preset is resolved against (a WT001 create form field row
+     * resolves it from its root twin pointer). Null in flows without such a context (the plain twin create
+     * flow of {@code TwinService} passes null).
+     */
+    public T tryToInitializeValue(TwinEntity twin, TwinEntity rootTwinEntity, TwinClassFieldEntity twinClassField, Map<String, String> initializerParams) throws ServiceException {
         Properties properties = featurerService.extractProperties(this, initializerParams == null ? null : new HashMap<>(initializerParams));
         var value = createFieldValue(properties, twin, twinClassField);
         if (value != null) {
             checkValueType(twinClassField, value);
-            initValue(properties, twin, value);
+            initValue(properties, twin, rootTwinEntity, value);
             value.setSystemInitialized(true);
         }
         return value;
@@ -89,6 +99,15 @@ public abstract class FieldInitializer<D extends FieldDescriptor, T extends Fiel
     }
 
     protected abstract void initValue(Properties properties, TwinEntity twin, T value) throws ServiceException;
+
+    /**
+     * Variant of {@link #initValue(Properties, TwinEntity, FieldValue)} with the root twin of the flow
+     * ({@link #tryToInitializeValue(TwinEntity, TwinEntity, TwinClassFieldEntity, Map)}). Initializers that
+     * need the root twin (e.g. {@code FieldInitializerRootTwin}) override this one; the default ignores it.
+     */
+    protected void initValue(Properties properties, TwinEntity twin, TwinEntity rootTwinEntity, T value) throws ServiceException {
+        initValue(properties, twin, value);
+    }
 
     /**
      * override this if you need to add some data to the descriptor
