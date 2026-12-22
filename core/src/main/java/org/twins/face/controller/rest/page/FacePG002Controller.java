@@ -21,7 +21,7 @@ import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
-import org.twins.face.dao.page.pg002.FacePG002Entity;
+import org.twins.face.domain.page.pg002.FacePG002Config;
 import org.twins.face.dto.rest.page.pg002.FacePG002ViewRsDTOv1;
 import org.twins.face.mappers.rest.page.pg002.FacePG002RestDTOMapper;
 import org.twins.face.service.page.FacePG002Service;
@@ -52,9 +52,9 @@ public class FacePG002Controller extends ApiController {
             @RequestParam UUID twinId) {
         FacePG002ViewRsDTOv1 rs = new FacePG002ViewRsDTOv1();
         try {
-            FacePG002Entity facePG002Entity = facePG002Service.findSingleVariant(faceId, twinId);
+            FacePG002Config config = facePG002Service.getConfig(faceId, twinId);
             rs
-                    .setPage(facePG002RestDTOMapper.convert(facePG002Entity, mapperContext))
+                    .setPage(facePG002RestDTOMapper.convert(config, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);

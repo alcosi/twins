@@ -11,6 +11,7 @@ import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceVariantsService;
 import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.dao.page.pg002.FacePG002Repository;
+import org.twins.face.domain.page.pg002.FacePG002Config;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -25,6 +26,8 @@ import java.util.function.Function;
 public class FacePG002Service extends FaceVariantsService<FacePG002Entity> {
     private final FacePG002Repository facePG001Repository;
     private final FaceService faceService;
+    private final FacePG002WidgetService facePG002WidgetService;
+    private final FacePG002TabService facePG002TabService;
 
     @Override
     public CrudRepository<FacePG002Entity, UUID> entityRepository() {
@@ -51,6 +54,19 @@ public class FacePG002Service extends FaceVariantsService<FacePG002Entity> {
     @Override
     public List<FacePG002Entity> getVariants(UUID of) {
         return facePG001Repository.findByFaceId(of);
+    }
+
+    /**
+     * Resolves the PG002 page variant for the current request context — the model the page mapper converts:
+     * the page row with its page-level widgets and its tab tree, everything valid for the twin.
+     */
+    public FacePG002Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        FacePG002Entity page = findSingleVariant(faceId, currentTwinId);
+        facePG002WidgetService.loadWidgets(page);
+        return new FacePG002Config()
+                .setConfig(page)
+                .setWidgets(facePG002WidgetService.filterVariants(page.getWidgets()))
+                .setTabs(facePG002TabService.getTabConfigs(page));
     }
 
     public void loadFace(FacePG002Entity src) throws ServiceException {

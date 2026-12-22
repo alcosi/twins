@@ -106,6 +106,23 @@ Every component service extends `FaceVariantsService` or `FacePointedService` an
 `getVariants(faceId)` plus bulk child loaders (`loadColumns`, `loadButtons`, … — Kit-based, `findBy...IdIn`,
 called from mapper `beforeCollectionConversion` to avoid N+1).
 
+**`FaceConfig` — levels that carry request data.** A config row is a cacheable entity and must carry no
+request-dependent data. When a level needs something resolved for the current request (the current twin, the
+user, the variant rules), its service assembles a wrapper per request — `FaceXxxConfig implements
+FaceConfig<FaceXxxEntity>` (`org.twins.core.domain.face.FaceConfig`, wrappers under
+`org.twins.face.domain.<family>.<component>`) — and the mapper converts the wrapper: field copying plus the
+entity relations it reads, nothing else. A row that carries no request data of its own stays a plain entity
+inside the config of its owner (`List<ItsEntity>`): it gets a wrapper class only when such data appears. The
+evaluation (variant rules, recursion, counters, presets, translations) lives in the service: a public entry
+`getXxxConfigs(owner)` / `getConfig(faceId, twinId)` and a private batch resolver. A pointed widget wrapper
+extends `PointedFace` (it already implements `FaceConfig`).
+Levels on the pattern today: WT001 create form, WT001 filter form, and the whole PG002 tree — the page service
+assembles a ready config (`FacePG002Service.getConfig`): the page with its page-level widget rows
+(`FacePG002Config`) and its tabs, each with its widget rows, its nested tabs and its counter badge
+(`FacePG002TabConfig`, resolved by `FacePG002TabService`). The PG002 mappers only copy fields: they call no service entry and decide by the show
+modes alone what is rendered. In the other components plain child collections keep the entity as the mapper
+source: the kit is loaded and the rows are filtered by the variant rules in the mapper.
+
 ## 5. How the FE learns face ids
 
 | Surface | Source |

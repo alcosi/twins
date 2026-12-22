@@ -374,6 +374,12 @@ if (mapperContext.hasModeButNot(Face{C}Modes.Face{C}{Child}CollectionMode.HIDE))
 
 Ordered rows: `filterVariantsSorted(...)` instead of `filterVariants(...)`.
 
+This is for plain collections — a validity filter without request data. When the owner mapper also evaluates
+something for the request (recursion into children, counters, resolved twins, translations), the level goes
+on the `FaceConfig` pattern instead: the service assembles a wrapper, the mapper copies its fields — see
+"FaceConfig" in [twinfaces_core_architecture.md](../architecture/twinfaces_core_architecture.md) §4 and the
+PG002 tabs in the Appendix.
+
 ### Step 10 — sweep
 
 Run the third search of §3 for every renamed or removed name. Update the `@Operation(summary)` of the controller if the response got a new part.
@@ -461,7 +467,7 @@ Short, in this order:
 2. DDL of all touched tables read from the migrations; users of dropped tables / columns searched, backlog included.
 3. Migration in `db/migration_backlog`: re-runnable, header comment, not executed.
 4. Every new child table has the full set: entity, repository, service, DTO, mapper, kit on the owner entity, list on the owner DTO.
-5. Enumeration queries end with `AndActiveTrue`; mappers call `filterVariants` / `filterVariantsSorted` before `convertCollection`.
+5. Enumeration queries end with `AndActiveTrue`; for plain collections the mappers call `filterVariants` / `filterVariantsSorted` before `convertCollection`.
 6. Every load is present in both `map()` and `beforeCollectionConversion()`, under the same mode condition.
 7. New modes: enum in `Face{C}Modes` + a binding. The first constant is the intended default. Renamed modes and defaults are in the report.
 8. Renamed and removed names searched across `core/src` (main and test).
@@ -486,7 +492,9 @@ Short, in this order:
 | Need | Copy from |
 |---|---|
 | Owner → widgets without an order | PG001: `dao/page/pg001/FacePG001Widget*`, `service/page/FacePG001WidgetService`, `dto/rest/page/pg001/FacePG001WidgetDTOv1`, `mappers/rest/page/pg001/FacePG001WidgetRestDTOMapper`, `FacePG001RestDTOMapper`, `FacePG001Modes` |
-| Owner → ordered tabs → tab widgets (two levels) | PG002: the same names with `PG002Tab` and `PG002TabWidget`; recursion for nested tabs in `FacePG002TabRestDTOMapper` |
+| Owner → ordered tabs → tab widgets (two levels) | PG002: the same names with `PG002Tab` and `PG002TabWidget` |
+| A level that evaluates something for the request (a tree with counters) | PG002 tabs on the `FaceConfig` pattern: `domain/page/pg002/FacePG002TabConfig`, `FacePG002TabService#getTabConfigs` (called by the page service), the mapper `FacePG002TabRestDTOMapper` (`loadRelations`), test `FacePG002TabServiceTest`; forms: the two WT001 form configs and mappers |
+| A whole component on the `FaceConfig` pattern — the wrapper tree mirrors the config tree, the service hands the mapper a ready config | PG002: `FacePG002Service#getConfig` assembles `FacePG002Config` with its `widgets` and `tabs`; `FacePG002TabConfig` holds its `widgets`, `children` and `counter`; a row without request data of its own stays a plain entity inside the owner's config (`FacePG002Config.widgets`); tests `FacePG002ServiceTest`, `FacePG002TabServiceTest` |
 | Ordered items + related-object modes (resource, twin pointer, permission) | NB001: the `navbar/nb001` packages, `FaceNB001Modes` |
 | Counter badge on a config row | `FaceCounterBadgeOwner`, `service/face/FaceCounterBadgeService`, test `FaceCounterBadgeServiceTest` |
 | Collection shown by default | `FaceWT001CreateFormCollectionMode` (`SHOW` first) |
