@@ -24,16 +24,20 @@ import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
 import org.twins.core.controller.rest.annotation.SimplePaginationParams;
 import org.twins.core.dao.comment.TwinCommentEntity;
+import org.twins.core.domain.search.CommentSearch;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.comment.CommentListRsDTOv1;
 import org.twins.core.dto.rest.comment.CommentSearchRsDTOv1;
+import org.twins.core.enums.SortDirection;
+import org.twins.core.enums.sort.CommentSortField;
 import org.twins.core.mappers.rest.comment.CommentRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.pagination.PaginationMapper;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
-import org.twins.core.service.comment.CommentService;
+import org.twins.core.service.comment.CommentSearchService;
 import org.twins.core.service.permission.Permissions;
 
+import java.util.Set;
 import java.util.UUID;
 
 @Tag(name = ApiTag.COMMENT)
@@ -42,7 +46,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @ProtectedBy({Permissions.COMMENT_MANAGE, Permissions.COMMENT_VIEW})
 public class CommentListController extends ApiController {
-    private final CommentService commentService;
+    private final CommentSearchService commentSearchService;
     private final CommentRestDTOMapper commentRestDTOMapper;
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
     private final PaginationMapper paginationMapper;
@@ -58,11 +62,15 @@ public class CommentListController extends ApiController {
     @GetMapping(value = "/private/comment/twin/{twinId}/v1")
     public ResponseEntity<?> twinCommentListV1(
             @MapperContextBinding(roots = CommentRestDTOMapper.class, response = CommentSearchRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinCommentEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @Parameter(example = DTOExamples.TWIN_ID) @PathVariable UUID twinId) {
         CommentSearchRsDTOv1 rs = new CommentSearchRsDTOv1();
         try {
-            PaginationResult<TwinCommentEntity> commentList = commentService.findComment(twinId, pagination);
+            PaginationResult<TwinCommentEntity> commentList = commentSearchService.search(
+                    new CommentSearch().setTwinIdList(Set.of(twinId)),
+                    pagination,
+                    CommentSortField.createdAt,
+                    SortDirection.DESC);
             rs
                     .setPagination(paginationMapper.convert(commentList))
                     .setComments(commentRestDTOMapper.convertCollection(commentList.getList(), mapperContext))

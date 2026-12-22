@@ -95,7 +95,7 @@ public class TwinSearchAliasService extends EntitySecureFindServiceImpl<TwinSear
         List<TwinSearchEntity> searchEntities = detectSearches(searchByAlias.getAlias());
         if (searchEntities.size() == 1)
             return twinSearchConfigService.findTwins(searchEntities.getFirst(), searchByAlias.getParams(), searchByAlias.getNarrow(), searchByAlias.getSorts(), pagination);
-        return twinSearchService.findTwins(toBasicSearches(searchEntities, searchByAlias.getParams(), searchByAlias.getNarrow()), pagination);
+        return twinSearchService.findTwins(toBasicSearches(searchEntities, searchByAlias.getParams(), searchByAlias.getNarrow()), searchByAlias.getSorts(), pagination);
     }
 
     /**

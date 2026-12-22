@@ -94,6 +94,7 @@ public class UserSearchService extends EntitySearchService<UserSearch, UserEntit
     public Specification<UserEntity> createSortSpecification(UserSortField sortField, SortDirection sortDirection, Locale locale) {
         boolean ascending = sortDirection != SortDirection.DESC;
         return switch (sortField) {
+            case createdAt -> toSortSpecification(ascending, UserEntity.Fields.createdAt);
             case name -> toSortSpecification(ascending, UserEntity.Fields.name);
             case email -> toSortSpecification(ascending, UserEntity.Fields.email);
             case status -> toSortSpecification(ascending, UserEntity.Fields.userStatusId);
@@ -102,7 +103,7 @@ public class UserSearchService extends EntitySearchService<UserSearch, UserEntit
 
     @Override
     protected UserSortField defaultSortField() {
-        return UserSortField.name;
+        return UserSortField.createdAt;
     }
 
     @Override

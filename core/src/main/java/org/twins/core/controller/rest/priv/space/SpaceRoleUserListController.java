@@ -84,7 +84,7 @@ public class SpaceRoleUserListController extends ApiController {
     public ResponseEntity<?> spaceUserListV1(
             @MapperContextBinding(roots = UserRefSpaceRoleDTOMapper.class, response = UserWithinSpaceRolesListRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.SPACE_ID) @PathVariable UUID spaceId,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinEntity.Fields.createdAt) SimplePagination pagination) {
+            @SimplePaginationParams SimplePagination pagination) {
         UserWithinSpaceRolesListRsDTOv1 rs = new UserWithinSpaceRolesListRsDTOv1();
         try {
             PaginationResult<UserRefSpaceRole> usersRefRoles = spaceRoleUserService.getAllUsersRefRolesBySpaceIdMap(spaceId, pagination);
@@ -111,7 +111,7 @@ public class SpaceRoleUserListController extends ApiController {
     public ResponseEntity<?> spaceRoleUserSearchV1(
             @MapperContextBinding(roots = UserRefSpaceRoleDTOMapper.class, response = UserWithinSpaceRolesListRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.SPACE_ID) @PathVariable UUID spaceId,
-            @SimplePaginationParams(sortAsc = false, sortField = TwinEntity.Fields.createdAt) SimplePagination pagination,
+            @SimplePaginationParams SimplePagination pagination,
             @RequestBody UserRefSpaceRoleSearchDTOv1 request) {
         UserWithinSpaceRolesListRsDTOv1 rs = new UserWithinSpaceRolesListRsDTOv1();
         try {

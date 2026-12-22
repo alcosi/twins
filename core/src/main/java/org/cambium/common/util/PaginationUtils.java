@@ -14,14 +14,6 @@ import static org.twins.core.exception.ErrorCodeTwins.*;
 public class PaginationUtils {
     public static final int DEFAULT_VALUE_OFFSET = 0;
     public static final int DEFAULT_VALUE_LIMIT = 10;
-    public static final String SORT_UNSORTED = "unsorted";
-
-    public static Sort sortType(boolean sortAsc, String... sortField) {
-        if (sortField == null || sortField.length == 0 || (sortField.length == 1 && (sortField[0].equals(SORT_UNSORTED) || StringUtils.isEmpty(sortField[0])))) {
-            return Sort.unsorted();
-        }
-        return Sort.by(sortAsc ? Sort.Direction.ASC : Sort.Direction.DESC, sortField);
-    }
 
     public static Pageable pagination(int page, int size) {
         return PageRequest.of(page, size);
@@ -35,15 +27,28 @@ public class PaginationUtils {
         return new SimplePagination().setOffset((int) pageable.getOffset()).setLimit(pageable.getPageSize());
     }
 
+    /**
+     * Offset/limit → page-index Pageable. Sorting is never taken from {@link SimplePagination}:
+     * ORDER BY belongs in the query Specification (request-body sorts / entity default).
+     */
     public static Pageable pageableOffset(SimplePagination pagination) throws ServiceException {
         if (pagination.getLimit() < 1)
             throw new ServiceException(PAGINATION_LIMIT_ERROR);
         if (pagination.getOffset() % pagination.getLimit() > 0)
             throw new ServiceException(PAGINATION_ERROR);
-        Sort sort = pagination.getSort();
-        return sort == null || sort.isUnsorted()
+        return PageRequest.of(pagination.getOffset() / pagination.getLimit(), pagination.getLimit());
+    }
+
+    /** Same as {@link #pageableOffset(SimplePagination)} with an explicit pageable sort for legacy callers. */
+    public static Pageable pageableOffset(SimplePagination pagination, Sort sort) throws ServiceException {
+        if (pagination.getLimit() < 1)
+            throw new ServiceException(PAGINATION_LIMIT_ERROR);
+        if (pagination.getOffset() % pagination.getLimit() > 0)
+            throw new ServiceException(PAGINATION_ERROR);
+        Sort effective = sort == null || sort.isUnsorted() ? Sort.unsorted() : sort;
+        return effective.isUnsorted()
                 ? PageRequest.of(pagination.getOffset() / pagination.getLimit(), pagination.getLimit())
-                : PageRequest.of(pagination.getOffset() / pagination.getLimit(), pagination.getLimit(), sort);
+                : PageRequest.of(pagination.getOffset() / pagination.getLimit(), pagination.getLimit(), effective);
     }
 
     public static <T> PaginationResult<T> convertInPaginationResult(SimplePagination pagination) throws ServiceException {
