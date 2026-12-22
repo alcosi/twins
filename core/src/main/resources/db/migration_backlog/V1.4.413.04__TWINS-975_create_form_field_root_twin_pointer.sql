@@ -22,8 +22,9 @@
 -- Null for scalar fields.
 --
 -- The backfill first converts the existing form head pointers into base_head field rows (RootTwin
--- initializer + the pointer, TRANSIENT - the old wire behavior: the head arrived read-only and was sent
--- on create), then the form column is dropped (its index and FK go with it).
+-- initializer + the pointer, IMMUTABLE - the head arrives read-only and is sent on create). A form that
+-- already has a base_head row keeps that row as configured: only the initializer and the root twin
+-- pointer are set from the form head pointer. Then the form column is dropped (its index and FK go with it).
 
 INSERT INTO featurer (id, featurer_type_id, class, name, description, deprecated)
 VALUES (5310, 53, '', '', '', false) ON CONFLICT (id) DO NOTHING;
@@ -46,12 +47,20 @@ DO $$
                    WHERE table_schema = 'public'
                      AND table_name = 'face_wt001_create_form'
                      AND column_name = 'head_twin_pointer_id') THEN
+            UPDATE face_wt001_create_form_field ff
+            SET field_initializer_featurer_id = 5310,
+                field_initializer_root_twin_pointer_id = f.head_twin_pointer_id
+            FROM face_wt001_create_form f
+            WHERE ff.face_wt001_create_form_id = f.id
+              AND ff.twin_class_field_id = '00000000-0000-0000-0011-000000000009'::uuid
+              AND f.head_twin_pointer_id IS NOT NULL;
+
             INSERT INTO face_wt001_create_form_field
                 (id, face_wt001_create_form_id, "order", twin_class_field_id,
                  field_initializer_featurer_id, field_initializer_root_twin_pointer_id,
                  force_required, mode, active)
             SELECT gen_random_uuid(), f.id, 0, '00000000-0000-0000-0011-000000000009'::uuid,
-                   5310, f.head_twin_pointer_id, true, 'TRANSIENT', true
+                   5310, f.head_twin_pointer_id, true, 'IMMUTABLE', true
             FROM face_wt001_create_form f
             WHERE f.head_twin_pointer_id IS NOT NULL
               AND NOT EXISTS (SELECT 1 FROM face_wt001_create_form_field ff
