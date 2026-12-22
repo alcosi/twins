@@ -9,6 +9,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
+import org.twins.face.dao.widget.wt001.FaceWT001FilterFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormRepository;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterRepository;
@@ -47,16 +48,22 @@ public class FaceWT001FilterService extends FaceMultiVariantsService<FaceWT001Fi
     public boolean validateEntity(FaceWT001FilterFormFieldEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         if (entityValidateMode != EntitySmartService.EntityValidateMode.beforeSave)
             return true;
-        if (entity.getFaceWT001FilterFormId() == null
-                || faceWT001FilterFormRepository.findById(entity.getFaceWT001FilterFormId()).isEmpty())
+        FaceWT001FilterFormEntity ownerForm = entity.getFaceWT001FilterFormId() == null ? null
+                : faceWT001FilterFormRepository.findById(entity.getFaceWT001FilterFormId()).orElse(null);
+        if (ownerForm == null)
             return logErrorAndReturnFalse(entity.logNormal() + " filter form " + entity.getFaceWT001FilterFormId() + " does not exist");
-        // a field that already opens a chain form must stay a link: the chain form narrows the
+        if (entity.getChainFaceWT001FilterFormId() == null)
+            return true;
+        // a field that opens a chain form must be a link: the chain form narrows the
         // dropdown of the twins that link offers
-        if (faceWT001FilterFormRepository.existsByChainFaceWT001FilterFormFieldId(entity.getId())) {
-            loadTwinClassFields(entity);
-            if (twinClassFieldService.getConfiguredLink(entity.getTwinClassField()) == null)
-                return logErrorAndReturnFalse(entity.logNormal() + " has a chain filter form, so its twinClassField[" + entity.getTwinClassFieldId() + "] must point to a twin via a link");
-        }
+        loadTwinClassFields(entity);
+        if (twinClassFieldService.getConfiguredLink(entity.getTwinClassField()) == null)
+            return logErrorAndReturnFalse(entity.logNormal() + " has a chain filter form, so its twinClassField[" + entity.getTwinClassFieldId() + "] must point to a twin via a link");
+        FaceWT001FilterFormEntity chainForm = faceWT001FilterFormRepository.findById(entity.getChainFaceWT001FilterFormId()).orElse(null);
+        if (chainForm == null)
+            return logErrorAndReturnFalse(entity.logNormal() + " chain filter form " + entity.getChainFaceWT001FilterFormId() + " does not exist");
+        if (chainForm.getFaceWT001Id() == null || !chainForm.getFaceWT001Id().equals(ownerForm.getFaceWT001Id()))
+            return logErrorAndReturnFalse(entity.logNormal() + " chain filter form " + entity.getChainFaceWT001FilterFormId() + " belongs to another widget");
         return true;
     }
 

@@ -190,6 +190,18 @@ public class TwinHeadService {
     }
 
     /**
+     * Sets the head of the twin like {@link #setHead}, provided the twin's class allows a head: a class without
+     * a head class ({@code headTwinClassId} is null) forbids heads. Such an attempt is a configuration error —
+     * {@link ErrorCodeTwins#HEAD_TWIN_ID_NOT_ALLOWED} is thrown and the twin is left untouched.
+     */
+    public static void setHeadSafe(TwinEntity twin, TwinEntity headTwin) throws ServiceException {
+        TwinClassEntity twinClass = twin.getTwinClass();
+        if (twinClass.getHeadTwinClassId() == null)
+            throw new ServiceException(ErrorCodeTwins.HEAD_TWIN_ID_NOT_ALLOWED, "No head class configured for " + twinClass.logShort());
+        setHead(twin, headTwin);
+    }
+
+    /**
      * Initializes the hierarchy tree for a root / standalone twin (one without a head):
      * {@code hierarchyTree = <own id>}. This is the canonical counterpart of {@link #setHead} for a
      * newly created twin that has no head.

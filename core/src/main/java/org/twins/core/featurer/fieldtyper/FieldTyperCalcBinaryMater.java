@@ -70,7 +70,7 @@ public abstract class FieldTyperCalcBinaryMater
      * Mater-subscriber entry point. Reuses {@link #serializeValue(Properties, TwinEntity, FieldValueText, TwinChangesCollector)}
      * which reads operands through {@code twinClassFieldService.getDecimalValue(...)} — this works in the sync flow
      * where the publisher twin is still pending in the collector and not yet in the DB. MVP implementation; per-type
-     * delta-increment overrides are a future optimization (see ai/plans/field-typer-mater-listeners.md §7.11).
+     * delta-increment overrides are a future optimization (see ai/archive/plans/TWINS-868-plan.md §7.11).
      */
     @Override
     public void recompute(FieldRecomputeRequest request, TwinChangesCollector collector) throws ServiceException {

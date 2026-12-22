@@ -47,6 +47,26 @@ public class FieldTyperBaseUserField extends FieldTyper<FieldDescriptorUser, Fie
         }
     }
 
+    /**
+     * The assignee and the owner live on the twin itself (the user and its id), not in the field values kit.
+     * The creator is set by the system on create — its value is rejected.
+     */
+    @Override
+    public void setFieldValue(TwinEntity twin, FieldValueUserSingle value) throws ServiceException {
+        UUID fieldId = value.getTwinClassField().getId();
+        if (fieldId.equals(SystemIds.TwinClassField.Base.ASSIGNEE_USER_ID)) {
+            twin.setAssignerUser(value.getValue());
+            twin.setAssignerUserId(value.getValue() != null ? value.getValue().getId() : null);
+        } else if (fieldId.equals(SystemIds.TwinClassField.Base.OWNER_USER_ID)) {
+            twin.setOwnerUser(value.getValue());
+            twin.setOwnerUserId(value.getValue() != null ? value.getValue().getId() : null);
+        } else {
+            super.setFieldValue(twin, value); // rejects the value of a base field
+            return;
+        }
+        twin.setBaseFieldValuesKit(null); // a value cached by an earlier read reflects the twin without this value
+    }
+
     @Override
     protected FieldValueUserSingle deserializeValue(Properties properties, TwinField twinField) throws ServiceException {
         TwinEntity twin = twinField.getTwin();

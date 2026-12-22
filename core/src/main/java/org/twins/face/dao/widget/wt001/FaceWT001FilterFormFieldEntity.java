@@ -49,6 +49,15 @@ public class FaceWT001FilterFormFieldEntity implements FaceMultiVariantEntity {
     @Column(name = "search_id")
     private UUID searchId;
 
+    /**
+     * The chain filter form bound to the field ({@code face_wt001_filter_form}): the panel that narrows the
+     * dropdown options of the field (a field the user picks a twin for). A chain, not a tree: the chain
+     * continues through a field of the chain form itself. Null => the field has no chain form. The bound form
+     * must belong to the same widget as the form of the field (a DB rule).
+     */
+    @Column(name = "chain_face_wt001_filter_form_id")
+    private UUID chainFaceWT001FilterFormId;
+
     @Column(name = "active", nullable = false)
     private Boolean active;
 
@@ -91,10 +100,20 @@ public class FaceWT001FilterFormFieldEntity implements FaceMultiVariantEntity {
     @ToString.Exclude
     private TwinClassFieldEntity twinClassField;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chain_face_wt001_filter_form_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001FilterFormEntity chainFaceWT001FilterFormSpecOnly;
+
     /**
-     * The chain filter form that narrows this field's dropdown. Structural link, no variant
-     * filtering here (the entity can be cached): the form mapper checks the twin context at
-     * mapping time. Linked by {@code FaceWT001FilterFormService.collectChainFilterForms}.
+     * The chain filter form bound to the field (chain_face_wt001_filter_form_id): the panel that narrows this
+     * field's dropdown. Structural link, no variant filtering here (the entity can be cached): the form service
+     * checks the twin context when it assembles the filter form configs. Linked from the filter forms kit of
+     * the widget by {@code FaceWT001FilterFormService.collectChainFilterForms}; null when the field has no chain
+     * form bound or the bound form is not among the active filter forms of the widget.
      */
     @Transient
     @EqualsAndHashCode.Exclude

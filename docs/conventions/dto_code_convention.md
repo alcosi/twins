@@ -192,7 +192,7 @@ Rules:
 
 * Extends `SearchConfiguredRqDTOv1`, **not** `Request` directly — `params` comes from the shared base
 * `narrow` reuses the same `ResourceSearchDTOv1` as the free search API (search criteria without sort)
-* `sorts` is optional, capped at 2 entries (`@Size(max = 2)`) — a deliberate contract limit on sort complexity; `@Valid` cascades validation into list items. The configured pipeline applies them with precedence: client sorts > configured sorter (unless `force_sorting`) > pagination query sort > entity default (see docs/configured_search_architecture.md)
+* `sorts` is optional, capped at 2 entries (`@Size(max = 2)`) — a deliberate contract limit on sort complexity; `@Valid` cascades validation into list items. The configured pipeline applies them with precedence: client sorts > configured sorter (unless `force_sorting`) > pagination query sort > entity default (see [configured_search_architecture.md](../architecture/configured_search_architecture.md))
 * The controller `@RequestBody` parameter **must** carry `@Valid`, otherwise `@Size`/`@NotNull` inside the body silently do not fire (see 2.3)
 * The shared base holds **no** sort list — sort field types differ per entity, and a generic base (`SearchConfiguredRqDTOv1<S>`) is forbidden: the JavaParser-based TS DTO generator cannot resolve type variables (see 8.3)
 

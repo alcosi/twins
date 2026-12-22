@@ -40,8 +40,8 @@ The transition's `twinflowTransitionTypeId` enum (`TwinflowTransitionType`: `OPE
 - `twinflowTransitionTypeId` — enum `TwinflowTransitionType` (`OPERATION` / `OPERATION_DISABLE` / `STATUS_CHANGE` / `STATUS_CHANGE_MARKETING` / `MARKETING`)
 - `createdByUserId` — FK to [User](user.md), author
 - `createdAt` — creation timestamp
-- `inbuiltTwinFactoryId` — FK to [TwinFactory](twin-factory.md), factory executed as part of this transition
-- `draftingTwinFactoryId` — FK to [TwinFactory](twin-factory.md), factory used when drafting (sketch mode)
+- `inbuiltTwinFactoryId` — FK to TwinFactory, factory executed as part of this transition
+- `draftingTwinFactoryId` — FK to TwinFactory, factory used when drafting (sketch mode)
 - `twinflowTransitionAliasId` — FK to `TwinflowTransitionAliasEntity`, optional human-readable alias
 - `allowComment` / `allowAttachment` / `allowLinks` — booleans, **marked `//todo delete it` in source** — legacy permission flags scheduled for removal
 
@@ -53,8 +53,8 @@ The transition's `twinflowTransitionTypeId` enum (`TwinflowTransitionType`: `OPE
 | [TwinStatus](twin-status.md) | many-to-one | owning | Source status — null means "from any" |
 | [TwinStatus](twin-status.md) | many-to-one | owning | Destination status (required) |
 | [Permission](permission.md) | many-to-one | owning | Required permission to execute |
-| [TwinFactory](twin-factory.md) | many-to-one | owning | Inbuilt factory executed as part of this transition |
-| [TwinFactory](twin-factory.md) | many-to-one | owning | Drafting factory (sketch mode) |
+| TwinFactory | many-to-one | owning | Inbuilt factory executed as part of this transition |
+| TwinFactory | many-to-one | owning | Drafting factory (sketch mode) |
 | TwinflowTransitionAlias | many-to-one | owning | Human-readable alias for client lookup |
 | Screen | many-to-one | owning | Optional UI screen to render |
 | [I18n](i18n.md) | many-to-one | owning | Display name translations |

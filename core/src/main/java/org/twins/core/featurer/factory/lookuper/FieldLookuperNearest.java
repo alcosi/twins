@@ -9,7 +9,7 @@ import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import java.util.UUID;
 
 /**
- * The two-hook read contract of the nearest family — see ai/plans/lookuper-navigation-stages.md.
+ * The two-hook read contract of the nearest family — see ai/archive/plans/TWINS-929-plan.md.
  * A concrete lookuper is ONE obvious method ({@link #lookupFieldValueOrNull}: the whole per-item
  * logic) plus an optional {@link #beforeLookup} bulk for the batch. The template around them
  * provides the shared contract: per-item isolation (ANY failure — runtime exceptions included —

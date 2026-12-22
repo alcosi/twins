@@ -12,7 +12,7 @@ import java.util.*;
 /**
  * Batch twin NAVIGATION driven by a chain of stages — the linked family only; the nearest family
  * (no navigation, just a per-item read) lives in {@link FieldLookuperNearest}. See
- * ai/plans/lookuper-navigation-stages.md. The engine runs four phases:
+ * ai/archive/plans/TWINS-929-plan.md. The engine runs four phases:
  * <ol>
  *   <li>{@code start}: resolve each item's entry twin ({@link #startTwin}, isolated per item),</li>
  *   <li>{@code stages}: per stage ONE bulk load for the whole frontier

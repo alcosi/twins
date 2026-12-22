@@ -56,8 +56,8 @@ issue, post a short changelog comment on it.
 After JIRA is settled (or declined), the agent **must offer** to write an FE implementation
 handoff file for the FE developer.
 
-**Location:** `ai/handoff/<scope>-fe-handoff.md` (kebab-case scope, e.g.
-`ai/handoff/count-group-api-fe-migration.md`).
+**Location:** `ai/handoff/<JIRA-KEY>-handoff.md` — the ticket of the BE change
+(e.g. `ai/handoff/TWINS-956-handoff.md`). Add a row for it to `ai/README.md`.
 
 **Content rules:**
 

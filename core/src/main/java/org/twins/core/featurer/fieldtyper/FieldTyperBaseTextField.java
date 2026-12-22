@@ -42,4 +42,25 @@ public class FieldTyperBaseTextField extends FieldTyperImmutable<FieldDescriptor
         throw new ServiceException(ErrorCodeTwins.TWIN_CLASS_FIELD_VALUE_INCORRECT,
                 "Field [" + twinField.getTwinClassField().logShort() + "] is not a supported base field for " + twin.logNormal());
     }
+
+    /**
+     * The name, the description and the external id live in the columns of the twin itself, not in the field
+     * values kit.
+     */
+    @Override
+    public void setFieldValue(TwinEntity twin, FieldValueText value) throws ServiceException {
+        TwinClassFieldEntity twinClassField = value.getTwinClassField();
+        UUID fieldId = twinClassField.getId();
+        if (fieldId.equals(SystemIds.TwinClassField.Base.NAME)) {
+            twin.setName(value.getValue());
+        } else if (fieldId.equals(SystemIds.TwinClassField.Base.DESCRIPTION)) {
+            twin.setDescription(value.getValue());
+        } else if (fieldId.equals(SystemIds.TwinClassField.Base.EXTERNAL_ID)) {
+            twin.setExternalId(value.getValue());
+        } else {
+            throw new ServiceException(ErrorCodeTwins.TWIN_CLASS_FIELD_VALUE_INCORRECT,
+                    "Field [" + twinClassField.logShort() + "] is not a supported base field for " + twin.logNormal());
+        }
+        twin.setBaseFieldValuesKit(null); // a value cached by an earlier read reflects the twin without this value
+    }
 }

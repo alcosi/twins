@@ -16,13 +16,13 @@ see_also:
 
 ## Summary
 
-An instance of a typed relationship between two Twins. Each TwinLink row points at a source Twin, a destination Twin, and a [Link](link.md) type that declares the semantics of the connection. One Twin has many outgoing links (via `srcTwinId`) and many incoming links (via `dstTwinId`).
+An instance of a typed relationship between two Twins. Each TwinLink row points at a source Twin, a destination Twin, and a Link type that declares the semantics of the connection. One Twin has many outgoing links (via `srcTwinId`) and many incoming links (via `dstTwinId`).
 
 ## Purpose
 
 Twins on their own are isolated nodes — they hold data but don't express how they relate to each other. TwinLink is the edge that connects them: an ISSUE twin might link to the PROJECT twin it belongs to, a DOCUMENT twin might link to its parent folder, a USER twin might link to the DEPARTMENT twin they work in.
 
-Each link is typed via a [Link](link.md) definition (declared at the TwinClass level): `Issue.belongsToProject`, `Document.childOf`, `User.memberOf`. The Link type carries its own permission gates, triggers, and validators; the TwinLink instance just carries the specific src+dst pair and bookkeeping (creator, timestamp).
+Each link is typed via a Link definition (declared at the TwinClass level): `Issue.belongsToProject`, `Document.childOf`, `User.memberOf`. The Link type carries its own permission gates, triggers, and validators; the TwinLink instance just carries the specific src+dst pair and bookkeeping (creator, timestamp).
 
 Links are directional — `srcTwinId` → `dstTwinId`. To model a bidirectional relationship, declare two Link types (forward + backward) or use a single symmetric Link type and create two TwinLink rows. Triggers and validators on the Link type fire on TwinLink creation / deletion, enabling cascading side-effects (e.g., "when an ISSUE is linked to a PROJECT, increment the PROJECT's `issueCount` field").
 
@@ -33,7 +33,7 @@ TwinLinks are the basis for graph queries: "find all Twins linked to this one vi
 - `id` — primary key (UUID v7)
 - `srcTwinId` — FK to [Twin](twin.md), source twin
 - `dstTwinId` — FK to [Twin](twin.md), destination twin
-- `linkId` — FK to [Link](link.md), type definition (semantics, permission gates, triggers)
+- `linkId` — FK to Link, type definition (semantics, permission gates, triggers)
 - `createdByUserId` — FK to [User](user.md), author
 - `createdAt` — creation timestamp
 
@@ -43,7 +43,7 @@ TwinLinks are the basis for graph queries: "find all Twins linked to this one vi
 |---|---|---|---|
 | [Twin](twin.md) | many-to-one | owning | Source twin (`srcTwinId`) |
 | [Twin](twin.md) | many-to-one | owning | Destination twin (`dstTwinId`) |
-| [Link](link.md) | many-to-one | owning | Type definition (semantics, gates, triggers) |
+| Link | many-to-one | owning | Type definition (semantics, gates, triggers) |
 | [User](user.md) | many-to-one | owning | Author (`createdByUserId`) |
 | LinkTrigger | one-to-many | link | Side-effect triggers attached to the Link type |
 | LinkValidator | one-to-many | link | Validators attached to the Link type |

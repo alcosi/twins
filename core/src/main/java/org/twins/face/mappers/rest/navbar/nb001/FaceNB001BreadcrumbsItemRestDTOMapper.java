@@ -45,7 +45,7 @@ public class FaceNB001BreadcrumbsItemRestDTOMapper extends RestSimpleDTOMapper<F
     public void map(FaceNB001BreadcrumbsItemEntity src, FaceNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceNB001BreadcrumbsItemService.loadIconResources(src);
         // Contract: an unresolved breadcrumb pointer yields targetTwinId=null (and i18n label),
-        // it must not fail the whole NB001 response (see ai/handoff/nb001-breadcrumbs-fe-migration.md).
+        // it must not fail the whole NB001 response (see ai/handoff/TWINS-961-handoff-2.md).
         TwinEntity twin = resolveTargetTwinOrNull(src.getTargetTwinPointerId());
 
         // label priority: the stringifier featurer (twin-derived) wins over the static i18n

@@ -38,7 +38,7 @@ A flow also binds an Eraseflow policy (`eraseflowId`) that defines what happens 
 - `createdByUserId` — FK to [User](user.md), author
 - `initialTwinStatusId` — FK to [TwinStatus](twin-status.md), assigned to newly created Twins under this flow
 - `initialSketchTwinStatusId` — FK to [TwinStatus](twin-status.md), assigned to draft/sketch Twins
-- `eraseflowId` — FK to [Eraseflow](eraseflow.md), cascade-delete policy
+- `eraseflowId` — FK to Eraseflow, cascade-delete policy
 - `createdAt` — creation timestamp
 
 ## Relations
@@ -49,8 +49,8 @@ A flow also binds an Eraseflow policy (`eraseflowId`) that defines what happens 
 | [TwinStatus](twin-status.md) | many-to-one | owning | Initial status for new Twins (`initialTwinStatusId`) |
 | [TwinStatus](twin-status.md) | many-to-one | owning | Initial sketch status for drafts (`initialSketchTwinStatusId`) |
 | [TwinflowTransition](twinflow-transition.md) | one-to-many | own_collection | Directed edges between statuses |
-| [TwinflowFactory](twinflow-factory.md) | one-to-many | own_collection | Factories triggered by lifecycle events |
-| [Eraseflow](eraseflow.md) | many-to-one | owning | Cascade-delete policy applied on Twin deletion |
+| TwinflowFactory | one-to-many | own_collection | Factories triggered by lifecycle events |
+| Eraseflow | many-to-one | owning | Cascade-delete policy applied on Twin deletion |
 | [I18n](i18n.md) | many-to-one | owning | Name translations |
 | [I18n](i18n.md) | many-to-one | owning | Description translations |
 | [User](user.md) | many-to-one | owning | Author (`createdByUserId`) |

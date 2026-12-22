@@ -42,7 +42,7 @@ public class TwinFieldValueRestDTOMapperV2 extends RestSimpleDTOMapper<FieldValu
     private final TwinStatusRestDTOMapper twinStatusRestDTOMapper;
 
     @Lazy
-    @MapperModePointerBinding(modes = UserMode.TwinField2UserMode.class)
+    @MapperModePointerBinding(modes = TwinClassMode.TwinField2TwinClassMode.class)
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
 
     @MapperModePointerBinding(modes = RelationTwinMode.TwinByFieldMode.class)
@@ -63,6 +63,8 @@ public class TwinFieldValueRestDTOMapperV2 extends RestSimpleDTOMapper<FieldValu
             dst.setValue(color.getValue());
         } else if (src instanceof FieldValueDate date) {
             dst.setValue(date.getDateStr());
+        } else if (src instanceof FieldValueId id) {
+            dst.setValue(id.getValue().toString());
         } else if (src instanceof FieldValueInvisible) {
             dst.setValue("");
         } else if (src instanceof FieldValueAttachment) {
@@ -86,6 +88,11 @@ public class TwinFieldValueRestDTOMapperV2 extends RestSimpleDTOMapper<FieldValu
                 }
             }
             dst.setValue(stringJoiner.toString());
+        } else if (src instanceof FieldValueTwinClassSingle twinClass) {
+            if (mapperContext.hasModeButNot(TwinClassMode.TwinField2TwinClassMode.HIDE)) {
+                twinClassRestDTOMapper.postpone(twinClass.getValue(), mapperContext.forkOnPoint(TwinClassMode.TwinField2TwinClassMode.HIDE));
+            }
+            dst.setValue(twinClass.getValue().getId().toString());
         } else if (src instanceof FieldValueSelect select) {
             StringJoiner stringJoiner = new StringJoiner(",");
             for (DataListOptionEntity dataListOptionEntity : select.getItems()) {
@@ -95,6 +102,11 @@ public class TwinFieldValueRestDTOMapperV2 extends RestSimpleDTOMapper<FieldValu
                 }
             }
             dst.setValue(stringJoiner.toString());
+        } else if (src instanceof FieldValueSelectSingle select) {
+            if (mapperContext.hasModeButNot(DataListOptionMode.TwinField2DataListOptionMode.HIDE)) {
+                dataListOptionRestDTOMapper.postpone(select.getValue(), mapperContext.forkOnPoint(DataListOptionMode.TwinField2DataListOptionMode.SHORT));
+            }
+            dst.setValue(select.getValue().getId().toString());
         } else if (src instanceof FieldValueUser userField) {
             StringJoiner stringJoiner = new StringJoiner(",");
             for (UserEntity userEntity : userField.getItems()) {

@@ -29,7 +29,7 @@ isolation, a featurer-based extension system, and REST / gRPC / GraphQL APIs.
 | `core/src/main/resources/db/migration/` | Applied Flyway migrations (`V1.x.y.z__TICKET_description.sql`) |
 | `core/src/main/resources/db/migration_backlog/` | **New migrations go here** — moved to `migration/` manually at release |
 | `docs/` | Conventions & architecture docs (this index) |
-| `ai/` | Agent working area: `plans/` (feature plans), `review/` (PR reviews), `handoff/`, `memory/` |
+| `ai/` | Agent working area, documents of the branches in progress: `plans/` (`<JIRA-KEY>-plan.md`), `review/` (`<JIRA-KEY>-review.md`), `handoff/` (`<JIRA-KEY>-handoff.md`); `archive/` keeps the documents of finished branches — start with the [index](../ai/README.md) |
 
 ## Build & Test
 
@@ -132,6 +132,7 @@ controller/rest/{priv,pub,auth}  →  service/{domain}/  →  dao/{domain}/  →
 | API versioning, smart endpoints, showModes, lazyRelations | [architecture/rest_api.md](architecture/rest_api.md) | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) |
 | Create/update an entity with i18n fields | [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) §6 |
 | TwinFaces backend: face components (NB/PG/BC/WT…), face config, variants, pointed configs | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) |
+| Configure a page widget, table, detail form, create form, or filter form | [flow/face_widget_form_flow.md](flow/face_widget_form_flow.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md); [architecture/configured_search_architecture.md](architecture/configured_search_architecture.md) |
 | TWINFACES JIRA UI-element design system (UI element / UI pointer links) | [conventions/ui_element_design_system.md](conventions/ui_element_design_system.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) |
 | New permission, `@ProtectedBy`, `*_MANAGE` semantics, system user group grants (DOMAIN_ADMIN / viewer) | [conventions/permission_convention.md](conventions/permission_convention.md) | [architecture/service_architecture.md](architecture/service_architecture.md) |
 | Domain concepts & entity reference (Twin, TwinClass, Twinflow, …) | [glossary.md](glossary.md) | `glossary/entities/<entity>.md` |
@@ -157,6 +158,7 @@ the change is small (a one-field DTO addition must still follow `dto_code_conven
 | `service/permission/**`, `enums/consts/SystemIds.java`, `bootstrap/**` — permissions, grants, system entities | [conventions/permission_convention.md](conventions/permission_convention.md) | — |
 | `db/migration_backlog/**` — SQL migrations | Golden rule #9 (above) | [conventions/db_trigger_functions_convention.md](conventions/db_trigger_functions_convention.md) for triggers |
 | `org.twins.face.**` — TwinFaces backend | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) | mapper/DTO conventions apply unchanged |
+| Domain face rows: widget columns, detail forms, create forms, filter forms | [flow/face_widget_form_flow.md](flow/face_widget_form_flow.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) |
 | JIRA `TWINFACES` issues — UI design system | [conventions/ui_element_design_system.md](conventions/ui_element_design_system.md) | — |
 
 Task routing (above) answers "what am I building"; this table answers "which files am I
@@ -182,3 +184,14 @@ touching". When both apply, the union of the docs applies.
   modes), follow the delivery flow: offer JIRA UI elements, then the FE handoff file →
   [flow/api_or_dto_changes_flow.md](flow/api_or_dto_changes_flow.md).
 - After changing code covered by a convention doc, update that doc in the same change.
+- Before designing a feature or reviewing a branch, look up prior work in the [AI index](../ai/README.md)
+  (branches in progress). For a finished branch, its row in the
+  [archive index](../ai/archive/README.md) is usually enough.
+- Documents under `ai/` are named `<JIRA-KEY>-plan.md`, `<JIRA-KEY>-review.md` or `<JIRA-KEY>-handoff.md`
+  and live in `ai/plans/`, `ai/review/`, `ai/handoff/` respectively; a repeated document of the same ticket
+  gets a number (`TWINS-840-review-2.md`). The name is mandatory (`./gradlew checkDocLinks` enforces it);
+  add a row for every new document to the [AI index](../ai/README.md).
+- When the work on a branch is finished (merged), move its documents to `ai/archive/` and their rows to
+  `ai/archive/README.md`. Documents are not deleted — only a superseded version of a document is.
+- Leave `ai/archive/` alone by default: open or search it only to understand why an older change was
+  made, and start from its row in the archive index.

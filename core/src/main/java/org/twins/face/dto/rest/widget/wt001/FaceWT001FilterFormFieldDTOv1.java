@@ -43,6 +43,10 @@ public class FaceWT001FilterFormFieldDTOv1 {
     @Schema(description = "parent filter form config id (mapped only in MANAGED face mode)")
     public UUID faceWT001FilterFormId;
 
+    @Schema(description = "the filter form this field is bound to (the panel narrowing the dropdown of the field; the binding " +
+            "is stored on the field). Null => no chain form bound (raw config for the admin area, mapped only in MANAGED face mode)")
+    public UUID chainFaceWT001FilterFormId;
+
     @Schema(description = "twin pointer validator rule id, selecting this filter among variants (mapped only in MANAGED face mode)")
     @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
     public UUID twinPointerValidatorRuleId;

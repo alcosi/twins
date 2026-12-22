@@ -288,7 +288,7 @@ When a REST request needs to create / update an entity with i18n data, **do not*
 
 Instead, use a **domain save envelope** (`XxxSave` + `XxxCreate` / `XxxUpdate`). The envelope carries the entity + auxiliary `I18nEntity` instances; the service resolves them into FK ids. The entity itself stays clean — only raw columns + JPA-mapped relations.
 
-See [`docs/domain_save_envelope.md`](domain_save_envelope.md) for the full pattern with a `NotificationSchemaSave` reference implementation.
+See [`domain_save_envelope.md`](domain_save_envelope.md) for the full pattern with a `NotificationSchemaSave` reference implementation.
 
 The `@ManyToOne xxxI18n` pattern (mapping directly to `I18nEntity`) is **forbidden** — it forces an extra JOIN in every specification query that touches the same FK, and conflates "spec relation" with "runtime carrier". Use `*TranslationsSpecOnly` `@OneToMany` + domain envelope instead.
 
@@ -535,7 +535,7 @@ public void setNameI18nTranslationsSpecOnly(List<I18nTranslationEntity> value) {
 }
 ```
 
-For create / update flows, the carrier `I18nEntity` lives in a domain `XxxSave` envelope, not on the entity — see [`docs/domain_save_envelope.md`](domain_save_envelope.md).
+For create / update flows, the carrier `I18nEntity` lives in a domain `XxxSave` envelope, not on the entity — see [`domain_save_envelope.md`](domain_save_envelope.md).
 
 ---
 
