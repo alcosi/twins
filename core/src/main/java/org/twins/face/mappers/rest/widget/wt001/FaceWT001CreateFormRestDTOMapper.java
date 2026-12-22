@@ -38,8 +38,10 @@ import java.util.List;
  * the entity relations the mapping reads (the twin class of the forms, the twin class fields of the rows
  * and, in MANAGED face mode, their validator rules),
  * on both conversion paths like in every mapper. The form AND its fields are mapped here — there is no field
- * mapper of its own; the chain create form bound to a field ({@code chainCreateForm}) arrives already resolved
- * for the twin and is nested into the field DTO by a recursive {@code convert} through THIS mapper.
+ * mapper of its own. The chain forms bound to a field arrive already resolved for the twin: the chain create
+ * form ({@code chainCreateForm}) is nested into the field DTO by a recursive {@code convert} through THIS
+ * mapper, the chain filter form ({@code chainFilterForm} — the filter panel narrowing the dropdown of the
+ * field) is converted by the filter form mapper, under the modes of the filter form level.
  */
 @Component
 @RequiredArgsConstructor
@@ -53,6 +55,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
     private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final TwinFieldValueRestDTOMapperV2 twinFieldValueRestDTOMapperV2;
+    private final FaceWT001FilterFormRestDTOMapper faceWT001FilterFormRestDTOMapper;
     private final FaceWT001CreateFormService faceWT001CreateFormService;
     private final FaceWT001CreateFormFieldService faceWT001CreateFormFieldService;
 
@@ -78,7 +81,7 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceWT001Id(form.getFaceWT001Id())
-                    .setChainFaceWT001CreateFormFieldId(form.getChainFaceWT001CreateFormFieldId())
+                    .setRoot(form.getRoot())
                     .setTwinPointerValidatorRuleId(form.getTwinPointerValidatorRuleId());
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
                 twinPointerValidatorRuleRestDTOMapper.postpone(form.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
@@ -87,17 +90,19 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
     }
 
     /**
-     * Maps the field rows of the form and nests the chain create form of each field into its field DTO
-     * ({@code chainCreateForm} — the "+ create" affordance bound to the field; resolved for the twin by the form
+     * Maps the field rows of the form and nests the chain forms of each field into its field DTO.
+     * {@code chainCreateForm} — the "+ create" affordance bound to the field; resolved for the twin by the form
      * service: null when the field has no chain form bound or the bound form's variant rule is not valid for the
-     * twin). Converted through THIS mapper recursively — the chain form's own fields get their chain forms the
-     * same way.
+     * twin. Converted through THIS mapper recursively — the chain form's own fields get their chain forms the
+     * same way. {@code chainFilterForm} — the filter panel narrowing the dropdown of the field; resolved for the
+     * twin the same way (null when unbound or not valid for the twin), converted by the filter form mapper.
      */
     private List<FaceWT001CreateFormFieldDTOv1> mapFields(List<FaceWT001CreateFormFieldConfig> fields, MapperContext mapperContext) throws Exception {
         List<FaceWT001CreateFormFieldDTOv1> fieldDtos = new ArrayList<>(fields.size());
         for (FaceWT001CreateFormFieldConfig fieldConfig : fields) {
             FaceWT001CreateFormFieldDTOv1 fieldDto = mapField(fieldConfig, mapperContext);
             fieldDto.setChainCreateForm(convert(fieldConfig.getChainCreateForm(), mapperContext));
+            fieldDto.setChainFilterForm(faceWT001FilterFormRestDTOMapper.convert(fieldConfig.getChainFilterForm(), mapperContext));
             fieldDtos.add(fieldDto);
         }
         return fieldDtos;
@@ -129,6 +134,8 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceWT001CreateFormId(field.getFaceWT001CreateFormId())
+                    .setChainFaceWT001CreateFormId(field.getChainFaceWT001CreateFormId())
+                    .setChainFaceWT001FilterFormId(field.getChainFaceWT001FilterFormId())
                     .setTwinPointerValidatorRuleId(field.getTwinPointerValidatorRuleId())
                     .setFieldInitializerFeaturerId(field.getFieldInitializerFeaturerId())
                     .setFieldInitializerParams(field.getFieldInitializerParams())

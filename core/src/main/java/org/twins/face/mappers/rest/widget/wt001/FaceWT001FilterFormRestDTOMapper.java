@@ -57,7 +57,7 @@ public class FaceWT001FilterFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceWT001Id(form.getFaceWT001Id())
-                    .setChainFaceWT001FilterFormFieldId(form.getChainFaceWT001FilterFormFieldId())
+                    .setRoot(form.getRoot())
                     .setTwinPointerValidatorRuleId(form.getTwinPointerValidatorRuleId());
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
                 twinPointerValidatorRuleRestDTOMapper.postpone(form.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
@@ -101,6 +101,7 @@ public class FaceWT001FilterFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
                     .setFaceWT001FilterFormId(field.getFaceWT001FilterFormId())
+                    .setChainFaceWT001FilterFormId(field.getChainFaceWT001FilterFormId())
                     .setTwinPointerValidatorRuleId(field.getTwinPointerValidatorRuleId());
             if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
                 twinPointerValidatorRuleRestDTOMapper.postpone(field.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));

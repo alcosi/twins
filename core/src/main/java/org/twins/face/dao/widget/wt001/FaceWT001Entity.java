@@ -172,9 +172,9 @@ public class FaceWT001Entity implements FacePointedEntity {
     private Kit<FaceWT001FilterFormEntity, UUID> filterForms;
 
     /**
-     * Chain roots only (chain_face_wt001_filter_form_field_id is null) - the rendering view of
-     * the filter forms. Filled by {@link FaceWT001FilterFormService#loadFilterForms} together
-     * with {@link #filterForms}.
+     * Root forms only ({@code root} is true) - the rendering view of the filter forms. A root can be
+     * the chain form of a field at the same time. Filled by
+     * {@link FaceWT001FilterFormService#loadFilterForms} together with {@link #filterForms}.
      */
     @Transient
     @EqualsAndHashCode.Exclude
@@ -194,10 +194,10 @@ public class FaceWT001Entity implements FacePointedEntity {
     private Kit<FaceWT001CreateFormEntity, UUID> createForms;
 
     /**
-     * Chain roots only (chain_face_wt001_create_form_field_id is null) - the rendering view of
-     * the create forms: chain forms ride the chainCreateForm of the field they are bound to and
-     * are not listed here. Filled by {@link FaceWT001CreateFormService#loadCreateForms} together
-     * with {@link #createForms}.
+     * Root forms only ({@code root} is true) - the rendering view of the create forms: the other
+     * forms ride the chainCreateForm of the field they are bound to and are not listed here (a root
+     * can be such a chain form at the same time). Filled by
+     * {@link FaceWT001CreateFormService#loadCreateForms} together with {@link #createForms}.
      */
     @Transient
     @EqualsAndHashCode.Exclude

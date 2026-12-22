@@ -46,16 +46,17 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @RenderedConfig
     public List<FaceWT001GroupingDTOv1> groupings;
 
-    @Schema(description = "top-level filter forms of this table (chain roots). Chain filter forms " +
-            "(a form chained to a field through its chain_face_wt001_filter_form_field_id) are not listed here - " +
-            "they arrive only nested as the chainFilterForm of the field they are bound to")
+    @Schema(description = "top-level filter forms of this table: the root forms (root = true) valid for the twin. " +
+            "A filter form that is no root is reached only as the chainFilterForm of the field it is bound to " +
+            "(a filter form field or a create form field); a root can be such a chain form at the same time and " +
+            "then arrives both ways")
     @RenderedConfig
     public List<FaceWT001FilterFormDTOv1> filterForms;
 
-    @Schema(description = "top-level twin create forms of this table (one per creatable twin class): fields with " +
-            "required / preset flags. Chain create forms (a form chained to a field through its " +
-            "chain_face_wt001_create_form_field_id) are not listed here - they arrive only nested as the " +
-            "chainCreateForm of the field they are bound to")
+    @Schema(description = "top-level twin create forms of this table: the root forms (root = true) valid for the twin " +
+            "(one per creatable twin class), with fields with required / preset flags. A create form that is no root " +
+            "is reached only as the chainCreateForm of the field it is bound to; a root can be such a chain form " +
+            "at the same time and then arrives both ways")
     @RenderedConfig
     public List<FaceWT001CreateFormDTOv1> createForms;
 

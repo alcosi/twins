@@ -9,15 +9,14 @@ import org.cambium.common.kit.Kit;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
-import java.util.Map;
 import java.util.UUID;
 
 /**
  * One row = a filter panel of a WT001 widget ({@code face_wt001_filter_form}), with the settings of
- * its fields in {@link #fields} ({@code face_wt001_filter_form_field}). A null
- * {@link #chainFaceWT001FilterFormFieldId} is a top-level panel; otherwise this form narrows the
- * dropdown of that field. Multi-variant config: the row is rendered when its validator rule (if any)
- * is valid for the current twin.
+ * its fields in {@link #fields} ({@code face_wt001_filter_form_field}). A true {@link #root} is a
+ * top-level panel of the widget; otherwise the form is reached only as the chain filter form of a
+ * field. Multi-variant config: the row is rendered when its validator rule (if any) is valid for the
+ * current twin.
  */
 @Getter
 @Setter
@@ -43,10 +42,11 @@ public class FaceWT001FilterFormEntity implements FaceMultiVariantEntity {
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
 
-    // null => a top-level filter form of the widget; otherwise this form narrows the dropdown of the field
-    // (a chain, not a tree: one form per field, continuing through a field of the chain form itself)
-    @Column(name = "chain_face_wt001_filter_form_field_id")
-    private UUID chainFaceWT001FilterFormFieldId;
+    // true => the form is listed among the top-level filter forms of the widget (rootFilterForms); false => the
+    // form is reached only as the chain filter form of a field. Independent of the chain binding: one form can
+    // be a root and the chain form of several fields at the same time
+    @Column(name = "root", nullable = false)
+    private Boolean root;
 
     @Column(name = "active", nullable = false)
     private Boolean active;
@@ -76,30 +76,6 @@ public class FaceWT001FilterFormEntity implements FaceMultiVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinPointerValidatorRuleEntity twinPointerValidatorRule;
-
-    @Deprecated // for specification only
-    @Getter(AccessLevel.NONE)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "chain_face_wt001_filter_form_field_id", insertable = false, updatable = false)
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private FaceWT001FilterFormFieldEntity chainFaceWT001FilterFormFieldSpecOnly;
-
-    @Transient
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private FaceWT001FilterFormFieldEntity chainFaceWT001FilterFormField;
-
-    /**
-     * The chain filter forms of THIS form's fields, keyed by the form field id. Built by
-     * {@link org.twins.face.service.widget.FaceWT001FilterFormService#collectChainFilterForms}
-     * when the fields load. No variant filtering here: the entity can be cached. Empty when no
-     * field of the form has a chain form bound, null until the fields are loaded.
-     */
-    @Transient
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private Map<UUID, FaceWT001FilterFormEntity> chainFormByFieldId;
 
     @Transient
     @EqualsAndHashCode.Exclude

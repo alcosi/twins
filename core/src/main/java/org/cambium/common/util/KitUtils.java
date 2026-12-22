@@ -80,8 +80,19 @@ public class KitUtils {
         return needLoad;
     }
 
+    /**
+     * Null-safe kit lookup: null when the kit is null / empty or the key is null.
+     */
     public static <K, E> E getOrNull(Kit<E, K> kit, K key) {
-        if (isEmpty(kit)) return null;
+        if (key == null || isEmpty(kit)) return null;
         return kit.get(key);
+    }
+
+    /**
+     * Null-safe lookup in a kit reached through its owner: null when the owner is null, it carries no kit
+     * (null / empty) or the key is null.
+     */
+    public static <S, E, K> E getOrNull(S src, Function<S, Kit<E, K>> functionGetKit, K key) {
+        return src == null ? null : getOrNull(functionGetKit.apply(src), key);
     }
 }

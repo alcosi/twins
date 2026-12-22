@@ -36,4 +36,11 @@ public class FaceWT001CreateFormFieldConfig implements FaceConfig<FaceWT001Creat
      * not valid for the twin.
      */
     private FaceWT001CreateFormConfig chainCreateForm;
+
+    /**
+     * The chain filter form bound to the field ({@code chain_face_wt001_filter_form_id} — the panel narrowing
+     * the dropdown options of the field), resolved for the twin together with its own fields. Null when the
+     * field has no filter form bound or the bound form's variant rule is not valid for the twin.
+     */
+    private FaceWT001FilterFormConfig chainFilterForm;
 }

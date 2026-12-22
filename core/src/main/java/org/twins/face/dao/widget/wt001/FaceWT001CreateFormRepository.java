@@ -12,8 +12,8 @@ public interface FaceWT001CreateFormRepository extends CrudRepository<FaceWT001C
 
     /**
      * ALL create forms of the widgets - the top-level forms and the chain forms alike (the chain binding is a
-     * column of the form, chain_face_wt001_create_form_field_id): one query is enough for the whole render,
-     * the chain form of a field is then linked onto it from the loaded forms
+     * column of the field, chain_face_wt001_create_form_id; a form can be both): one query is enough for the
+     * whole render, the chain form of a field is then linked onto it from the loaded forms
      * (FaceWT001CreateFormService.collectChainCreateForms).
      */
     List<FaceWT001CreateFormEntity> findByFaceWT001IdInAndActiveTrue(Set<UUID> idSet);

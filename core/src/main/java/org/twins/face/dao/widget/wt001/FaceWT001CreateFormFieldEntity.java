@@ -56,6 +56,25 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     @Column(name = "search_id")
     private UUID searchId;
 
+    /**
+     * The chain create form bound to the field ({@code face_wt001_create_form}): the form opened from this
+     * field (the "+ create" affordance) — the twin created through it is sent as the value of exactly this
+     * field. A chain, not a tree: the chain continues through a field of the chain form itself. Null => the
+     * field opens no form. The bound form must belong to the same widget as the form of the field (a DB rule).
+     */
+    @Column(name = "chain_face_wt001_create_form_id")
+    private UUID chainFaceWT001CreateFormId;
+
+    /**
+     * The filter form bound to the field ({@code face_wt001_filter_form}): the panel that narrows the
+     * dropdown options of the field — a field the user picks a twin for, the head field {@code base_head}
+     * among them. Null => the field has no filter form. The bound form must belong to the same widget as
+     * the form of the field (a DB rule). A filter form bound here is not a top-level filter panel of the
+     * widget: it is served nested into the field only.
+     */
+    @Column(name = "chain_face_wt001_filter_form_id")
+    private UUID chainFaceWT001FilterFormId;
+
     // null => the form field has no preset
     @Column(name = "field_initializer_featurer_id")
     private Integer fieldInitializerFeaturerId;
@@ -124,13 +143,41 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     @ToString.Exclude
     private TwinClassFieldEntity twinClassField;
 
-    // the chain create form opened from this field (the "+ create" affordance): the twin created through it is
-    // sent as the value of exactly this field (a chain, not a tree: one form per field, continuing through a
-    // field of the chain form itself). A STRUCTURAL link - no variant filtering here (the entity can be cached,
-    // it carries no request-dependent data): the form service checks the twin context when it assembles the
-    // create form configs (filterVariant). Linked in memory from the form's chainFormByFieldId view by
-    // FaceWT001CreateFormService.collectChainCreateForms (together with loadFields); null when the field has no
-    // chain form bound
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chain_face_wt001_create_form_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001CreateFormEntity chainFaceWT001CreateFormSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chain_face_wt001_filter_form_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001FilterFormEntity chainFaceWT001FilterFormSpecOnly;
+
+    // the filter form bound to the field: the panel narrowing the dropdown options of the field
+    // (chain_face_wt001_filter_form_id). A STRUCTURAL link, like chainCreateForm - no variant filtering
+    // here (the entity can be cached, it carries no request-dependent data): the form service checks the
+    // twin context when it assembles the create form configs (filterVariant). Linked from the filter forms
+    // kit of the widget by FaceWT001CreateFormService.collectChainFilterForms (together with loadFields);
+    // null when the field has no filter form bound or the bound form is not among the active filter forms
+    // of the widget
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private FaceWT001FilterFormEntity chainFilterForm;
+
+    // the chain create form opened from this field (the "+ create" affordance, chain_face_wt001_create_form_id):
+    // the twin created through it is sent as the value of exactly this field (a chain, not a tree: the chain
+    // continues through a field of the chain form itself). A STRUCTURAL link, like chainFilterForm - no variant
+    // filtering here (the entity can be cached, it carries no request-dependent data): the form service checks
+    // the twin context when it assembles the create form configs (filterVariant). Linked from the create forms
+    // kit of the widget by FaceWT001CreateFormService.collectChainCreateForms (together with loadFields); null
+    // when the field has no chain form bound or the bound form is not among the active create forms of the widget
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude

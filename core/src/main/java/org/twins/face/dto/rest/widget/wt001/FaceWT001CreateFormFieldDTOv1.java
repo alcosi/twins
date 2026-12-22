@@ -67,8 +67,26 @@ public class FaceWT001CreateFormFieldDTOv1 {
     @RenderedConfig
     public FaceWT001CreateFormDTOv1 chainCreateForm;
 
+    @Schema(description = "chain filter form bound to this field (the filter panel narrowing the dropdown options " +
+            "of the field - a field the user picks a twin for, e.g. choosing the project in a create task form, " +
+            "the panel offers the project class fields to filter the options by). A full filter form config " +
+            "(fields of the linked twin class, each with its own chainFilterForm). The same filter form can " +
+            "narrow several fields and be a top-level filterForms panel of the widget at the same time. " +
+            "Null when the field has no filter form bound or the bound form's variant rule is not valid for the twin")
+    @RenderedConfig
+    public FaceWT001FilterFormDTOv1 chainFilterForm;
+
     @Schema(description = "parent create form config id (mapped only in MANAGED face mode)")
     public UUID faceWT001CreateFormId;
+
+    @Schema(description = "the create form this field opens (the \"+ create\" affordance; the binding is stored on the field). " +
+            "Null => the field opens no form (raw config for the admin area, mapped only in MANAGED face mode)")
+    public UUID chainFaceWT001CreateFormId;
+
+    @Schema(description = "the filter form this field is bound to (the filter panel narrowing the dropdown options " +
+            "of the field; the binding is stored on the field). Null => no filter form bound " +
+            "(raw config for the admin area, mapped only in MANAGED face mode)")
+    public UUID chainFaceWT001FilterFormId;
 
     @Schema(description = "twin pointer validator rule id, selecting this field among variants (mapped only in MANAGED face mode)")
     @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")

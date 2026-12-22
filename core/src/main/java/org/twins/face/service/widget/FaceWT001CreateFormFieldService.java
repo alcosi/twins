@@ -43,7 +43,8 @@ import java.util.function.Function;
  * draft twin (written and read through {@link TwinFieldService#setFieldValue} / {@link TwinFieldService#getFieldValue}
  * — the value lives in the twin's head, not in the field values kit; {@link #loadDraftTwinFields} evaluates the
  * head row of a form first, before the sibling presets and the editability check that read the head); the row's
- * {@code mode} / {@code searchId} / chain create form binding are the regular field row config.
+ * {@code mode} / {@code searchId} / chain create form binding / chain filter form binding are the regular field
+ * row config.
  */
 @Slf4j
 @Service
