@@ -37,4 +37,14 @@ public class FieldTyperBaseFlavorField extends FieldTyperImmutable<FieldDescript
         twinService.loadFlavorDataListOption(twin);
         return new FieldValueSelectSingle(twinField.getTwinClassField()).setValue(twin.getFlavorDataListOption());
     }
+
+    /**
+     * The flavor lives on the twin itself (the data list option and its id), not in the field values kit.
+     */
+    @Override
+    public void setFieldValue(TwinEntity twin, FieldValueSelectSingle value) throws ServiceException {
+        twin.setFlavorDataListOption(value.getValue());
+        twin.setFlavorDataListOptionId(value.getValue() != null ? value.getValue().getId() : null);
+        twin.setBaseFieldValuesKit(null); // a value cached by an earlier read reflects the twin without this value
+    }
 }

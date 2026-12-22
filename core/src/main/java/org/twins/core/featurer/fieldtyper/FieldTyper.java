@@ -175,8 +175,8 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
      * evaluated itself, e.g. a create form preset on its draft twin). A dynamic field value goes into the twin's
      * field values kit (created on demand) — the in-memory store the read path serves it from. A base field value
      * never goes into the kit: it lives on the twin itself, so a base field typer that supports the write
-     * overrides this method ({@code FieldTyperBaseHeadField}, {@code FieldTyperBaseTextField}); the value of any
-     * other base field is rejected.
+     * overrides this method ({@code FieldTyperBaseHeadField}, {@code FieldTyperBaseTextField}, {@code FieldTyperBaseUserField},
+     * {@code FieldTyperBaseFlavorField}); the value of any other base field is rejected.
      */
     public void setFieldValue(TwinEntity twin, T value) throws ServiceException {
         if (value.isBaseField())
