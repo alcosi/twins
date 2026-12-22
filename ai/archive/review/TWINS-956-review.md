@@ -65,7 +65,7 @@
 
 ### Виктор «Секундомер» (performance)
 
-- **HIGH-1 (расчётом):** countGroups load-all-rows: 1M групп × Object[]{UUID, Long} ≈ 100–300MB transient heap + JDBC transfer + серверный HashAggregate (spill при >work_mem×hash_mem_multiplier) на КАЖДЫЙ page-запрос, плюс page-запрос повторяет ту же агрегацию. Twin /group технически открыт для высококардинальных полей: HEAD_TWIN_ID (до N twins), OWNER/ASSIGNEE/CREATOR (10k-100k), dynamic Timestamp/Decimal/Simple text (TwinFieldStorageTimestamp.java:40-41 и пр.) — прямое нарушение docs/api_counting_architecture.md:588.
+- **HIGH-1 (расчётом):** countGroups load-all-rows: 1M групп × Object[]{UUID, Long} ≈ 100–300MB transient heap + JDBC transfer + серверный HashAggregate (spill при >work_mem×hash_mem_multiplier) на КАЖДЫЙ page-запрос, плюс page-запрос повторяет ту же агрегацию. Twin /group технически открыт для высококардинальных полей: HEAD_TWIN_ID (до N twins), OWNER/ASSIGNEE/CREATOR (10k-100k), dynamic Timestamp/Decimal/Simple text (TwinFieldStorageTimestamp.java:40-41 и пр.) — прямое нарушение docs/architecture/api_counting_architecture.md:588.
 - **MEDIUM-2:** регрессия vs main: потерян скалярный COUNT(DISTINCT) fast-path и short-circuit total==0 (теперь 2 запроса всегда).
 - **MEDIUM-3 (новый инсайт):** COUNT-mode tie-break тянет display-aware join'ы без функциональной нужды — buildGroupValueOrderSpecs применяется в обоих режимах, дефолт sort=COUNT/DESC → дефолтный twin /group page-запрос ВСЕГДА содержит i18n/user LEFT JOIN цепочки ради tie-break, который детерминирован и по сырой колонке. Мешает index-only стратегии.
 - Проверено: join'ы grouped sort to-one (@ManyToOne) — count не раздувается; i18n UNIQUE(i18n_id, locale) подтверждён; distinct vs count(root) консистентно; multi-select datalist корректно помечен distinct; детерминированный ORDER предотвращает дубли/пропуски между страницами.
@@ -93,7 +93,7 @@
 
 ### T1. Cardinality-guard для twin /group — блокер или follow-up?
 
-**Виктор:** «Это блокер, точка. Первый клиент с timestamp-полем или HEAD_TWIN_ID на миллионной базе — секунды latency + сотни MB heap на запрос, OOM под конкурентной нагрузкой. Мой red flag — 3 часа ночи через PagerDuty. Конвенция low-cardinality (docs/api_counting_architecture.md:588) нарушена кодом — чиним код, а не конвенцию.»
+**Виктор:** «Это блокер, точка. Первый клиент с timestamp-полем или HEAD_TWIN_ID на миллионной базе — секунды latency + сотни MB heap на запрос, OOM под конкурентной нагрузкой. Мой red flag — 3 часа ночи через PagerDuty. Конвенция low-cardinality (docs/architecture/api_counting_architecture.md:588) нарушена кодом — чиним код, а не конвенцию.»
 
 **Игорь:** «Возражаю по таймингу, не по сути. Blast radius ограничен: 37 доменов enum-whitelist'нуты и реально низкокардинальны; открыт только twin — через BasicField whitelist (HEAD_TWIN_ID) и dynamic storage countGroup != null. Клиентов, группирующих twin по текстовым полям, сейчас нет — API выкатывается с синхронным FE, который этих вызовов не делает. Это follow-up тикет, не блокер мержа.»
 
@@ -153,7 +153,7 @@
 
 **Даша:** «В FE-доке я уже зафиксировала PermissionGrouping* как exception. Переименование — ещё один sweep по контроллеру/DTO/мапперу/OID — сломает то, что только что выстроено, и расширит FE-миграцию. Кроме того, stem осознанный: коллизия с PermissionGroup entity.»
 
-**Игорь:** «Согласен с Дашей: осознанное исключение, задокументированное, — это не долг, а решение. Фиксируем в docs/dto_code_convention.md rationale (коллизия со существующей сущностью PermissionGroup).»
+**Игорь:** «Согласен с Дашей: осознанное исключение, задокументированное, — это не долг, а решение. Фиксируем в docs/conventions/dto_code_convention.md rationale (коллизия со существующей сущностью PermissionGroup).»
 
 **Консенсус T5:** не переименовывать; задокументировать rationale исключения (коллизия с entity PermissionGroup) — до мержа, правка одной строки в conventions.
 
@@ -259,7 +259,7 @@
 
 ### Топ-риски с mitigation
 
-1. **FE silent breakage на 3 swapped endpoint'ах** (высокий, блокирующий) → release-gate: FE-миграция по ai/handoff/count-group-api-fe-migration.md синхронно с бэком.
+1. **FE silent breakage на 3 swapped endpoint'ах** (высокий, блокирующий) → release-gate: FE-миграция по ai/handoff/TWINS-956-handoff.md синхронно с бэком.
 2. **Memory-bound /group на высококардинальных полях twin** (средний, растущий; HEAD_TWIN_ID уже в whitelist) → D1#2 reject-list + hard-cap до мержа; F4 полный рефакторинг.
 3. **Тестовый долг на сердце ветки** (applyOrder/defaults/parity покрыты нулём) → D1#13 ядро-тест до мержа (~8ч), F1 полный контур (~24–36ч) — блокирует новые домены семейства.
 

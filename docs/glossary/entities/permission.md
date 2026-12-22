@@ -39,7 +39,7 @@ Permission keys are stable identifiers used in `@ProtectedBy(Permissions.X)` ann
 
 - `id` — primary key (UUID v7)
 - `key` — unique permission key (e.g., `TWIN_CREATE`, `TWINCLASS_UPDATE`)
-- `permissionGroupId` — FK to [PermissionGroup](permission-group.md), grouping for UI
+- `permissionGroupId` — FK to PermissionGroup, grouping for UI
 - `nameI18nId` — FK to [I18n](i18n.md), display name translations
 - `descriptionI18nId` — FK to [I18n](i18n.md), description translations
 
@@ -47,7 +47,7 @@ Permission keys are stable identifiers used in `@ProtectedBy(Permissions.X)` ann
 
 | Target | Cardinality | Kind | Description |
 |---|---|---|---|
-| [PermissionGroup](permission-group.md) | many-to-one | owning | UI grouping |
+| PermissionGroup | many-to-one | owning | UI grouping |
 | PermissionGrantGlobal | one-to-many | link | Domain-wide grants of this permission |
 | PermissionGrantUser | one-to-many | link | Per-user grants |
 | PermissionGrantUserGroup | one-to-many | link | Per-group grants |

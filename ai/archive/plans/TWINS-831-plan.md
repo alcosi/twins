@@ -2,12 +2,12 @@
 
 ## Контекст
 
-Пилот реализован на `DomainBusinessAccountUserSearchController` (TWINS-831). Паттерн основан на JPA Specification вместо Pageable-сортировки (причина: [Spring Data JPA #2253](https://github.com/spring-projects/spring-data-jpa/issues/2253) — дублирующий JOIN при Specification + Pageable.getSort()). Подробная архитектура: `docs/api_sorting_architecture.md`.
+Пилот реализован на `DomainBusinessAccountUserSearchController` (TWINS-831). Паттерн основан на JPA Specification вместо Pageable-сортировки (причина: [Spring Data JPA #2253](https://github.com/spring-projects/spring-data-jpa/issues/2253) — дублирующий JOIN при Specification + Pageable.getSort()). Подробная архитектура: `docs/architecture/api_sorting_architecture.md`.
 
 ## Связанные документы
 
-* `docs/api_sorting_architecture.md` — полная архитектура сортировки
-* `docs/api_counting_architecture.md` — полная архитектура count API с группировкой
+* `docs/architecture/api_sorting_architecture.md` — полная архитектура сортировки
+* `docs/architecture/api_counting_architecture.md` — полная архитектура count API с группировкой
 
 ## Прогресс реализации
 
@@ -1501,7 +1501,7 @@ GroupField — это список полей, по которым имеет с
 
 ### Для сортировки (SortField)
 
-Сортировка по неиндексированному столбцу вызывает full table scan + filesort, что неприемлемо на больших таблицах (O(N log N) деградация, см. `docs/api_sorting_architecture.md` — performance оценка).
+Сортировка по неиндексированному столбцу вызывает full table scan + filesort, что неприемлемо на больших таблицах (O(N log N) деградация, см. `docs/architecture/api_sorting_architecture.md` — performance оценка).
 
 1. Проверить наличие индексов через `\d+ <table_name>` или `pg_indexes`
 2. Если индекс отсутствует — создать миграцию `V1.xxx.y__TWINS-sort_index_<entity>.sql` с `CREATE INDEX IF NOT EXISTS`

@@ -1,0 +1,5 @@
+# Search exclusions for ripgrep-based tools (Claude Code Grep, editors that use ripgrep). Git is not affected.
+# Scratch area: review diffs, logs, one-off scripts.
+# ai/archive/ is deliberately NOT excluded: search it only when you need the reason of an old change
+# (see docs/README.md, Working Agreements for Agents).
+/Temp/

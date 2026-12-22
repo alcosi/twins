@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.UUID;
 
 /**
- * One hop of the batch twin navigation — see ai/plans/lookuper-navigation-stages.md. A stage first
+ * One hop of the batch twin navigation — see ai/archive/plans/TWINS-929-plan.md. A stage first
  * bulk-loads what it needs for the whole frontier ({@link #load}), then transitions each item to
  * its next twin in memory ({@link #next}, isolated per item by the engine).
  * <p>

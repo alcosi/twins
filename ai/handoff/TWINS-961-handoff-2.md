@@ -2,7 +2,7 @@
 
 Branch: `TWINS-961`. The standalone **BC001 breadcrumbs component is merged into the NB001 navbar**. BC001 is gone: its tables are dropped (they were empty on every environment — the FE never used BC001), its API is deleted, and breadcrumbs now render inside the NB001 response. The FE switch to NB001 breadcrumbs is already done and confirmed, so this document is the contract reference, not a migration checklist.
 
-> Merge recommendation (from the expert-panel review, `ai/review/PR-TWINS-961.md`): **squash** — the branch carries 10 commits with identical messages.
+> Merge recommendation (from the expert-panel review, `ai/archive/review/TWINS-961-review.md`): **squash** — the branch carries 10 commits with identical messages.
 
 ---
 
@@ -95,3 +95,4 @@ No `breadCrumbsFaceId` is left anywhere in the codebase.
 * `@RenderedConfig` marker for `activeMenuItemId`
 * Face-config cache / query-count budget for the navbar endpoint (performance tickets)
 * Historical rename-comment ticket for `V1.4.358.16`
+

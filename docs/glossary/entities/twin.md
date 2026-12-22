@@ -33,7 +33,7 @@ Twins support hierarchies (parent-child via `headTwinId`) and multi-tenant owner
 - `headTwinId` — parent twin in hierarchy (optional, null for root)
 - `hierarchyTree` — materialized hierarchy path (PostgreSQL ltree)
 - `externalId` — identifier from external system
-- `ownerBusinessAccountId` — FK to [BusinessAccount](business-account.md), org-owner
+- `ownerBusinessAccountId` — FK to BusinessAccount, org-owner
 - `ownerUserId` — FK to [User](user.md), user-owner
 - `viewPermissionId` — FK to [Permission](permission.md), optional per-instance view permission override
 - `viewPermissionCustom` — true when `viewPermissionId` overrides the class default
@@ -61,14 +61,14 @@ Twins support hierarchies (parent-child via `headTwinId`) and multi-tenant owner
 | [Twin](twin.md) | many-to-one | owning | Optional parent via `headTwinId` (hierarchy materialized in `hierarchyTree`) |
 | [TwinLink](twin-link.md) | one-to-many | own_collection | Outgoing links via `srcTwinId` |
 | [TwinLink](twin-link.md) | one-to-many | own_collection | Incoming links via `dstTwinId` |
-| [TwinTag](twin-tag.md) | many-to-many | link | User-assigned tags |
-| [TwinMarker](twin-marker.md) | many-to-many | link | System/computed markers |
-| [TwinAttachment](twin-attachment.md) | one-to-many | link | Attached files |
-| [TwinComment](twin-comment.md) | one-to-many | link | User comments |
-| [TwinAlias](twin-alias.md) | one-to-many | link | Human-readable aliases (e.g., PROJECT-123) |
+| TwinTag | many-to-many | link | User-assigned tags |
+| TwinMarker | many-to-many | link | System/computed markers |
+| TwinAttachment | one-to-many | link | Attached files |
+| TwinComment | one-to-many | link | User comments |
+| TwinAlias | one-to-many | link | Human-readable aliases (e.g., PROJECT-123) |
 | [TwinField](twin-field.md) | one-to-many | link | Per-type field values (routed to `twin_field_*` tables) |
 | [Permission](permission.md) | many-to-one | owning | Optional custom view permission override |
-| [BusinessAccount](business-account.md) | many-to-one | owning | Org-owner |
+| BusinessAccount | many-to-one | owning | Org-owner |
 | [User](user.md) | many-to-one | owning | User-owner + author + assigner |
 
 ## API

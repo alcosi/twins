@@ -117,7 +117,7 @@
 
 **Игорь:** По индустрийному консенсусу rename без alias = major-breaking. Но API внутренний, FE/BE одной командой — синхронный деплой приемлем, если подтверждён. Это не может разрешить панель — внешний факт. Выносим пользователю как условие мержа.
 
-**Марина:** Добавляю зуб моему 🔴-2 (верифицирован Навигатором): silent filter loss в search. Если FE не перегенерирован — это не 404 (видимый отказ), а молчаливая бизнес-коррупция (менеджеры фильтруют классы и получают нефильтрованные данные). Худший сорт breaking change. Поэтому условие не формальное, а критическое. Плюс требую FE-handoff документ по образцу ai/handoff/count-group-api-fe-migration.md со списком всех ренеймов и паттерном вызовов.
+**Марина:** Добавляю зуб моему 🔴-2 (верифицирован Навигатором): silent filter loss в search. Если FE не перегенерирован — это не 404 (видимый отказ), а молчаливая бизнес-коррупция (менеджеры фильтруют классы и получают нефильтрованные данные). Худший сорт breaking change. Поэтому условие не формальное, а критическое. Плюс требую FE-handoff документ по образцу ai/handoff/TWINS-956-handoff.md со списком всех ренеймов и паттерном вызовов.
 
 **Виктор:** Мой вывод «−1 HTTP при равном DB» верен только если FE дёргает nb001 один раз с twinId. Если FE вызовет nb001 дважды (с twinId и без) — DB-нагрузка +~40%. Паттерн вызовов должен быть в handoff.
 
@@ -215,7 +215,7 @@
 | 7 | Нет тестов на новые сервисы/мапперы/триггер | core/src/test (только rename в TwinClassServiceDuplicateTest) | 🟡 P2 | smoke-тесты variant resolution + read-denial chain |
 | 8 | RESTRICT на active_face_nb001_menu_item_id: удаление ссылаемого menu item → FK-ошибка без graceful UX | V1.4.xxx.961.01:72; FaceNB001BreadcrumbsService.java:71-76 | 🔵 P3 | follow-up решение |
 | 9 | activeMenuItemId без маркера @RenderedConfig | FaceNB001DTOv1.java:42-43 | 🔵 P3 | косметика |
-| 10 | Docs-рассинхрон: пример loadIconResources указывает неверный сервис; «breadcrumbs faces» устарело | docs/mapper_code_convention.md:81; docs/twinfaces_core_architecture.md:88 | 🔵 P2 | с P2-фиксами |
+| 10 | Docs-рассинхрон: пример loadIconResources указывает неверный сервис; «breadcrumbs faces» устарело | docs/conventions/mapper_code_convention.md:81; docs/architecture/twinfaces_core_architecture.md:88 | 🔵 P2 | с P2-фиксами |
 | 11 | Нет составного индекса (parent, order); нет unique (breadcrumbs_id, order) | V1.4.xxx.961.01:85-131 | 🔵 P3 optional | при росте кардинальности |
 | 12 | 7 коммитов с одинаковым сообщением | git log main..TWINS-961 | 🔵 | squash-merge |
 | 13 | Историческая V1.4.358.16 (TWINS-930) ломает fresh-clone deploy | db/migration/V1.4.358.16 | 🟡 вне скоупа | отдельный тикет |
@@ -304,7 +304,7 @@
 **P2 (по выбранному скоупу):**
 - Wire мёртвого кода: `FaceNB001RestDTOMapper.beforeCollectionConversion` — bulk `loadBreadcrumbs(srcCollection)` + bulk `loadBreadcrumbsItems` по всем вариантам (латентный N+1 закрыт); `map()` использует pre-loaded `breadcrumbsVariants` через новый overload (singleton `loadBreadcrumbs(src)` — no-op после bulk).
 - Javadoc `FaceNB001Entity.breadcrumbsVariants` — убрана ссылка на несуществующий `getBreadcrumbs`/EntityRequestCacheHolder, описан реальный поток.
-- Docs-рассинхрон: `docs/mapper_code_convention.md` — пример loadIconResources указывает на верный `FaceNB001BreadcrumbsItemService`; `docs/twinfaces_core_architecture.md` — «page/navbar faces» вместо устаревшего «page/breadcrumbs faces».
+- Docs-рассинхрон: `docs/conventions/mapper_code_convention.md` — пример loadIconResources указывает на верный `FaceNB001BreadcrumbsItemService`; `docs/architecture/twinfaces_core_architecture.md` — «page/navbar faces» вместо устаревшего «page/breadcrumbs faces».
 
 **Условие №4 (prod data check) — частично выполнено:** локальная БД twins — `face_bc001`=0, `face_bc001_item`=0, `face` с BC001=0, dangling `page_face_id`/`bread_crumbs_face_id` в twin и twin_class = 0. **На prod/stage запросы те же — остаются deploy-гейтом** (см. таблицу рисков).
 

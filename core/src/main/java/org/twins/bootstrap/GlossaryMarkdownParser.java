@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 /**
  * Parses glossary markdown files from the classpath into {@link GlossaryEntityDto} records.
  *
- * File format (see ai/plans/glossary-as-twins.md §3):
+ * File format (see ai/plans/TWINS-854-plan.md §3):
  * <pre>
  * ---
  * slug: twin

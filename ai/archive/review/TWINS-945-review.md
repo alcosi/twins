@@ -52,7 +52,7 @@
 | 13 | **LOW** | Нет enforced-контроля изменений файлов прав: `.github/CODEOWNERS` отсутствует; один слитый PR расширяет супер-админов всех доменов | репозиторий | Олег (MED) |
 | 14 | **INFO** | Pre-existing, вне ветки: `USER_MANAGE` → ввод любого юзера в DOMAIN_ADMIN (`UserGroupMemberManageController.java:111-126`); домен-креатор = супер-админ нового домена | — | Олег (п.7) |
 
-**Положительное (консенсус):** порядок вызовов `bootstrap()` корректен (FK соблюдены); diff-семантика вместо wipe+recreate — правильный выбор (steady-state = 0 DML, триггеры материализации не дергаются); `GrantKey`-dedup — разумная защита; удаление `GenerateMigrationForPermissions` (bootstrap = единственный писатель); UUID 15 новых permissions выверены по миграциям; DENY_ALL корректно исключён; insert-before-delete даёт безопасное направление отказа (избыток прав, не нехватка); изменение `@ProtectedBy` соответствует OR-семантике и политике TWINS-768; конвенция зарегистрирована в docs/README.
+**Положительное (консенсус):** порядок вызовов `bootstrap()` корректен (FK соблюдены); diff-семантика вместо wipe+recreate — правильный выбор (steady-state = 0 DML, триггеры материализации не дергаются); `GrantKey`-dedup — разумная защита; удаление `GenerateMigrationForPermissions` (bootstrap = единственный писатель); UUID 15 новых permissions выверены по миграциям; DENY_ALL корректно исключён; insert-before-delete даёт безопасное направление отказа (избыток прав, не нехватка); изменение `@ProtectedBy` соответствует OR-семантике и политике TWINS-768; конвенция зарегистрирована в docs/README.md.
 
 ---
 

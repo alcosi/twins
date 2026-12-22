@@ -33,7 +33,7 @@ The `domainType` enum (`DomainType`) classifies the kind of Domain — drives fe
 - `domainStatusId` — enum `DomainStatus` (`ACTIVE` / `DISABLED`)
 - `name` — display name
 - `description` — long description
-- `permissionSchemaId` — FK to [PermissionSchema](permission-schema.md), default permission schema for new TwinClasses
+- `permissionSchemaId` — FK to PermissionSchema, default permission schema for new TwinClasses
 - `twinflowSchemaId` — FK to TwinflowSchema, default twinflow schema
 - `twinClassSchemaId` — FK to TwinClassSchema, default twinclass schema
 - `businessAccountTemplateTwinId` — FK to [Twin](twin.md), template for new BusinessAccounts
@@ -60,19 +60,19 @@ The `domainType` enum (`DomainType`) classifies the kind of Domain — drives fe
 |---|---|---|---|
 | [TwinClass](twin-class.md) | one-to-many | own_collection | Classes declared in this domain |
 | [Twinflow](twinflow.md) | one-to-many | own_collection | Flows declared in this domain |
-| [TwinFactory](twin-factory.md) | one-to-many | own_collection | Factories declared in this domain |
-| [Link](link.md) | one-to-many | own_collection | Link types declared in this domain |
+| TwinFactory | one-to-many | own_collection | Factories declared in this domain |
+| Link | one-to-many | own_collection | Link types declared in this domain |
 | [DataList](data-list.md) | one-to-many | own_collection | DataLists declared in this domain |
 | [Permission](permission.md) | one-to-many | own_collection | Permissions declared in this domain |
 | DomainBusinessAccount | one-to-many | own_collection | BA-to-domain membership |
 | DomainUser | one-to-many | own_collection | User-to-domain membership |
-| [PermissionSchema](permission-schema.md) | many-to-one | owning | Default permission schema for new classes |
+| PermissionSchema | many-to-one | owning | Default permission schema for new classes |
 | TwinflowSchema | many-to-one | owning | Default twinflow schema |
 | TwinClassSchema | many-to-one | owning | Default twinclass schema |
 | [Twin](twin.md) | many-to-one | owning | BusinessAccount template twin |
 | [Twin](twin.md) | many-to-one | owning | DomainUser template twin |
 | [TwinClass](twin-class.md) | many-to-one | owning | Ancestor class for inheritance |
-| [IdentityProvider](identity-provider.md) | many-to-one | owning | Authentication integration |
+| IdentityProvider | many-to-one | owning | Authentication integration |
 | Storage | many-to-one | owning | Attachments backend |
 | Storage | many-to-one | owning | Resources backend |
 | NotificationSchema | many-to-one | owning | Notification template set |

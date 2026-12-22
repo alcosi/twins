@@ -39,7 +39,7 @@ import static org.twins.bootstrap.SystemEntityBootstrapData.*;
  * aliases, search index, history, and a request-scoped ApiUser that is not available on
  * ApplicationReadyEvent.</p>
  * <p>
- * See {@code ai/plans/glossary-as-twins.md} §15.3 / §16 for the full design.
+ * See {@code ai/plans/TWINS-854-plan.md} §15.3 / §16 for the full design.
  *
  * <p><b>Current scope:</b> TwinEntity + 13 TwinField values + status transitions + see_also
  * TwinLink reconciliation. TwinTag (category) reconciliation is still a stub.</p>

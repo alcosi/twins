@@ -29,7 +29,7 @@ isolation, a featurer-based extension system, and REST / gRPC / GraphQL APIs.
 | `core/src/main/resources/db/migration/` | Applied Flyway migrations (`V1.x.y.z__TICKET_description.sql`) |
 | `core/src/main/resources/db/migration_backlog/` | **New migrations go here** — moved to `migration/` manually at release |
 | `docs/` | Conventions & architecture docs (this index) |
-| `ai/` | Agent working area: `plans/` (feature plans), `review/` (PR reviews), `handoff/`, `memory/` |
+| `ai/` | Agent working area, documents of the branches in progress: `plans/` (`<JIRA-KEY>-plan.md`), `review/` (`<JIRA-KEY>-review.md`), `handoff/` (`<JIRA-KEY>-handoff.md`); `archive/` keeps the documents of finished branches — start with the [index](../ai/README.md) |
 
 ## Build & Test
 
@@ -184,3 +184,14 @@ touching". When both apply, the union of the docs applies.
   modes), follow the delivery flow: offer JIRA UI elements, then the FE handoff file →
   [flow/api_or_dto_changes_flow.md](flow/api_or_dto_changes_flow.md).
 - After changing code covered by a convention doc, update that doc in the same change.
+- Before designing a feature or reviewing a branch, look up prior work in the [AI index](../ai/README.md)
+  (branches in progress). For a finished branch, its row in the
+  [archive index](../ai/archive/README.md) is usually enough.
+- Documents under `ai/` are named `<JIRA-KEY>-plan.md`, `<JIRA-KEY>-review.md` or `<JIRA-KEY>-handoff.md`
+  and live in `ai/plans/`, `ai/review/`, `ai/handoff/` respectively; a repeated document of the same ticket
+  gets a number (`TWINS-840-review-2.md`). The name is mandatory (`./gradlew checkDocLinks` enforces it);
+  add a row for every new document to the [AI index](../ai/README.md).
+- When the work on a branch is finished (merged), move its documents to `ai/archive/` and their rows to
+  `ai/archive/README.md`. Documents are not deleted — only a superseded version of a document is.
+- Leave `ai/archive/` alone by default: open or search it only to understand why an older change was
+  made, and start from its row in the archive index.

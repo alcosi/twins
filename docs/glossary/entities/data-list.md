@@ -16,13 +16,13 @@ see_also:
 
 ## Summary
 
-A named, ordered list of options used as the source of valid values for tags, markers, and `twin_field_data_list` fields. Each DataList belongs to a Domain and contains a set of [DataListOption](data-list-option.md) entries.
+A named, ordered list of options used as the source of valid values for tags, markers, and `twin_field_data_list` fields. Each DataList belongs to a Domain and contains a set of DataListOption entries.
 
 ## Purpose
 
 Many places in the platform need a controlled vocabulary: the set of valid tags on a [TwinClass](twin-class.md), the set of markers, the dropdown options for a "priority" field on ISSUE twins, the categories a glossary entry can be tagged with. Hard-coding these in enums is too rigid — operators need to add, rename, and reorder options at runtime through the admin UI. DataLists provide that flexibility.
 
-A DataList itself is just a named container. The actual entries are [DataListOptions](data-list-option.md) — each has a key, optional i18n-translated display name, and four free-form "attribute" slots (`attribute1key` … `attribute4key`) that options can use to carry extra structured data (sort order, color, group, anything). Subsets (`DataListSubset`) let a single DataList expose only a slice of its options to a specific consumer.
+A DataList itself is just a named container. The actual entries are DataListOptions — each has a key, optional i18n-translated display name, and four free-form "attribute" slots (`attribute1key` … `attribute4key`) that options can use to carry extra structured data (sort order, color, group, anything). Subsets (`DataListSubset`) let a single DataList expose only a slice of its options to a specific consumer.
 
 When a [TwinClassField](twin-class-field.md) is declared as `data-list` type, it references a DataList; field values on Twins then reference specific DataListOptions from that list. Tags and markers on TwinClass work the same way via `tagDataListId` / `markerDataListId`.
 
@@ -33,7 +33,7 @@ When a [TwinClassField](twin-class-field.md) is declared as `data-list` type, it
 - `domainId` — FK to [Domain](domain.md), owner domain
 - `nameI18nId` — FK to [I18n](i18n.md), display name translations
 - `descriptionI18NId` — FK to [I18n](i18n.md), description translations
-- `defaultDataListOptionId` — FK to [DataListOption](data-list-option.md), the default option for new entries
+- `defaultDataListOptionId` — FK to DataListOption, the default option for new entries
 - `createdAt` / `updatedAt` — timestamps
 - `attribute1key` / `attribute1nameI18nId` — slot 1: key + i18n name (semantic meaning is per-DataList)
 - `attribute2key` / `attribute2nameI18nId` — slot 2
@@ -46,8 +46,8 @@ When a [TwinClassField](twin-class-field.md) is declared as `data-list` type, it
 | Target | Cardinality | Kind | Description |
 |---|---|---|---|
 | [Domain](domain.md) | many-to-one | owning | Owner domain |
-| [DataListOption](data-list-option.md) | one-to-many | own_collection | Options in this list |
-| [DataListOption](data-list-option.md) | many-to-one | owning | Default option (`defaultDataListOptionId`) |
+| DataListOption | one-to-many | own_collection | Options in this list |
+| DataListOption | many-to-one | owning | Default option (`defaultDataListOptionId`) |
 | [TwinClassField](twin-class-field.md) | one-to-many | link | Field declarations of type `data-list` that use this list |
 | [TwinClass](twin-class.md) | one-to-many | link | Classes using this list for tags (`tagDataListId`) |
 | [TwinClass](twin-class.md) | one-to-many | link | Classes using this list for markers (`markerDataListId`) |

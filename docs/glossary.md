@@ -428,4 +428,4 @@ Action-level validators — gates that must pass before an action (twin action, 
 - **Deterministic ids:** `TwinClassEntity`, `TwinClassFieldEntity`, `DataListEntity` use `UUID.nameUUIDFromBytes((key + scopeId).getBytes())` — same key in same scope always produces the same id (stable across environments).
 - **i18n fields:** Always store `UUID` reference (`nameI18nId`, `descriptionI18nId`); never store raw strings.
 - **`inheritable` flag:** Common on schema-defining entities — when true, child TwinClasses inherit the definition.
-- **Spec vs runtime relations:** Many entities carry `*SpecOnly` deprecated relations for JPA Criteria queries and `@Transient` runtime fields for business logic — see `docs/entity_many_to_one_relations.md`.
+- **Spec vs runtime relations:** Many entities carry `*SpecOnly` deprecated relations for JPA Criteria queries and `@Transient` runtime fields for business logic — see [entity_code_convention.md](conventions/entity_code_convention.md).

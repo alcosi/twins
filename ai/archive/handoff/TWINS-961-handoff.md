@@ -2,7 +2,7 @@
 
 Release: `TWINS-961`. This guide explains how the FE renders **breadcrumbs and the active menu item** after the BC001 component was merged into the NB001 navbar. The FE never used the old BC001 API, so there is no legacy breadcrumbs code to migrate — this is a **new feature integration**, plus a set of renames to apply.
 
-Wiki references (Russian): [NB001](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2418802947/NB001+domain+navigation+bar) · [Routing](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2448752650/Routing) · [TwinFaces](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/321060865/TwinFaces) · contract reference: `ai/handoff/nb001-breadcrumbs-fe-migration.md`.
+Wiki references (Russian): [NB001](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2418802947/NB001+domain+navigation+bar) · [Routing](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2448752650/Routing) · [TwinFaces](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/321060865/TwinFaces) · contract reference: `ai/handoff/TWINS-961-handoff-2.md`.
 
 ---
 

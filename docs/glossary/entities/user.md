@@ -40,7 +40,7 @@ User lifecycle is driven by the `userStatusId` enum (`UserStatus`): `ACTIVE` for
 | Target | Cardinality | Kind | Description |
 |---|---|---|---|
 | [Domain](domain.md) | many-to-many | link | Domains the user belongs to (via `DomainUser` join) |
-| [BusinessAccount](business-account.md) | many-to-many | link | BusinessAccount memberships (via `BusinessAccountUser` join) |
+| BusinessAccount | many-to-many | link | BusinessAccount memberships (via `BusinessAccountUser` join) |
 | UserGroup | many-to-many | link | Group memberships (via `UserGroupMap` join, spec-only `userGroupMapsSpecOnly` on entity) |
 | SpaceRoleUser | one-to-many | link | Space-role assignments (spec-only `spaceRoleUsersSpecOnly` on entity) |
 | [Twin](twin.md) | one-to-many | link | Twins where this user is creator / assigner / owner |

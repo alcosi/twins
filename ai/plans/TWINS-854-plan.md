@@ -473,7 +473,7 @@ Returns Twins for `twin-class`, `twin-status`, `twin-link`, `twin-tag`, `twin-ma
 1. Wire `GlossaryBootstrapRunner` with `@ConditionalOnProperty` so it can be disabled in tests
 2. Integration test: bootstrap on empty DB → expected Twins + Links created
 3. Integration test: change markdown → next bootstrap updates fields, reconciles links
-4. Documentation: `docs/glossary/README.md` for content authors
+4. Documentation for content authors — not delivered: the planned glossary README was never created; the current reference is `docs/glossary.md`
 
 ---
 

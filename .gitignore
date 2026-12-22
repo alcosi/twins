@@ -8,8 +8,9 @@
 /_bmad-output/
 /code-reviews
 .gitattributes
-AGENTS.md
 CLAUDE.md
+# Personal credentials of every developer — databases, dev APIs, tokens. Template: credentials.example.md
+credentials.local.md
 
 ##############################
 ## Java
