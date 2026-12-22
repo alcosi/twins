@@ -11,13 +11,18 @@ import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.face.dao.widget.wt001.*;
+import org.twins.face.domain.widget.wt001.FaceWT001FilterFormConfig;
+import org.twins.face.domain.widget.wt001.FaceWT001FilterFormFieldConfig;
 
 import java.util.*;
 import java.util.function.Function;
 
 /**
  * WT001 filter forms ({@code face_wt001_filter_form}): loading every form of a widget in one query
- * (top-level and chain forms alike), the fields kit of a form, and the chain form binding of a field.
+ * (top-level and chain forms alike), the fields kit of a form, the chain form binding of a field and the
+ * filter form configs resolved for the request ({@link #getFilterFormConfigs} — the model the filter form
+ * mapper converts: the form row with its field rows valid for the twin). The field rows themselves belong to
+ * {@link FaceWT001FilterService}.
  */
 @Slf4j
 @Service
@@ -26,6 +31,7 @@ import java.util.function.Function;
 public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT001FilterFormEntity> {
     private final FaceWT001FilterFormRepository faceWT001FilterFormRepository;
     private final FaceWT001FilterRepository faceWT001FilterRepository;
+    private final FaceWT001FilterService faceWT001FilterService;
     private final TwinClassFieldService twinClassFieldService;
 
     @Override
@@ -124,8 +130,8 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
     }
 
     /**
-     * Links chain filter forms onto the fields of the given forms. Structural only: variant
-     * filtering happens at mapping time. Idempotent. The chain graph is loop-free (DB trigger).
+     * Links chain filter forms onto the fields of the given forms. Structural only: the twin context is
+     * checked by {@link #getFilterFormConfigs}. Idempotent. The chain graph is loop-free (DB trigger).
      */
     public void collectChainFilterForms(Collection<FaceWT001FilterFormEntity> srcList) {
         for (FaceWT001FilterFormEntity form : srcList) {
@@ -146,5 +152,43 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
             for (FaceWT001FilterFormFieldEntity field : form.getFields().getCollection())
                 field.setChainFilterForm(ownChainForms.get(field.getId()));
         }
+    }
+
+    /**
+     * Resolves the filter forms of the widget for the current request context — the model the filter form
+     * mapper converts. The chain roots valid for the twin, sorted by order (the {@code rootFilterForms} view of
+     * {@link #loadFilterForms}); the chain filter form of a rendered field is resolved the same way and nested
+     * into the field config.
+     */
+    public List<FaceWT001FilterFormConfig> getFilterFormConfigs(FaceWT001Entity widget) throws ServiceException {
+        loadFilterForms(widget);
+        return filterFormConfigs(filterVariantsSorted(widget.getRootFilterForms()));
+    }
+
+    /**
+     * Resolves the given forms, all of them in one batch: the fields kit of every form, then the field rows
+     * valid for the twin of each, then the chain filter form of every rendered field row — a structural link
+     * on the cacheable field row, the twin context is checked here. The chain roots of a widget arrive
+     * together; a chain filter form arrives on its own, from the field row it is bound to. The chain graph is
+     * loop-free (DB trigger), so the recursion needs no depth guard.
+     */
+    private List<FaceWT001FilterFormConfig> filterFormConfigs(List<FaceWT001FilterFormEntity> forms) throws ServiceException {
+        if (forms.isEmpty())
+            return new ArrayList<>();
+        loadFields(forms);
+        List<FaceWT001FilterFormConfig> formConfigs = new ArrayList<>(forms.size());
+        for (FaceWT001FilterFormEntity form : forms) {
+            List<FaceWT001FilterFormFieldConfig> fieldConfigs = new ArrayList<>();
+            for (FaceWT001FilterFormFieldEntity field : faceWT001FilterService.filterVariantsSorted(form.getFields()))
+                fieldConfigs.add(new FaceWT001FilterFormFieldConfig().setConfig(field));
+            formConfigs.add(new FaceWT001FilterFormConfig().setConfig(form).setFields(fieldConfigs));
+        }
+        for (FaceWT001FilterFormConfig formConfig : formConfigs)
+            for (FaceWT001FilterFormFieldConfig fieldConfig : formConfig.getFields()) {
+                FaceWT001FilterFormEntity chainForm = filterVariant(fieldConfig.getConfig().getChainFilterForm());
+                if (chainForm != null)
+                    fieldConfig.setChainFilterForm(filterFormConfigs(List.of(chainForm)).getFirst());
+            }
+        return formConfigs;
     }
 }

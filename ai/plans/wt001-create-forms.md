@@ -322,6 +322,27 @@ Gap: no "current user" initializer (needed for presets like "assignee = me") —
    top-level `createForms` list (referenced by a field ⇒ hidden). To also offer a top-level button of the same class,
    configure a second form of that class with no field referencing it.
 
+10. **Base fields** — a form field row on a system twin class field (`base_head`, `base_name`, `base_description`,
+   `base_external_id`, `base_assignee_user`, `base_flavor_data_list_option_id`) — keep their **configured** `mode`: they are
+   the exception to rule 8 (owner's decision, Nikita 2026-12-22: a twin cannot be created without them). They are **never
+   sent in `fields`**: the create API does not accept a base field there (for `base_name`, `base_description`,
+   `base_external_id`, `base_head` and the flavor the create call fails with `TWIN_CLASS_FIELD_VALUE_INCORRECT`). They
+   travel as the **top-level fields of the create request** — from the input of an `EDITABLE` row, from `presetValue` of a
+   `HIDDEN` / `IMMUTABLE` row, nothing for a `TRANSIENT` row:
+
+   | Form field row | Create request field |
+   |---|---|
+   | `base_head` | `headTwinId` |
+   | `base_name` | `name` |
+   | `base_description` | `description` |
+   | `base_external_id` | `externalId` |
+   | `base_assignee_user` | `assignerUserId` |
+   | `base_flavor_data_list_option_id` | `flavorDataListOptionId` |
+
+   `base_owner_user` is a technical field (the server derives the owner from the owner type of the twin class): it has
+   no request field and must not be configured in a form. Nikita, 2026-12-22: the client already sends the base fields
+   top-level and never writes them into `fields` — this rule records the existing behaviour.
+
 ## 8. Backend implementation steps
 
 1. **Migration** — `core/src/main/resources/db/migration_backlog/`: two tables + indexes, data-preserving update,

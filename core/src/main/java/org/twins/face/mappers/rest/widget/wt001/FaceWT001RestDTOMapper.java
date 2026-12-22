@@ -13,8 +13,8 @@ import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
-import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormEntity;
+import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
 import org.twins.face.service.widget.*;
 
@@ -70,7 +70,7 @@ public class FaceWT001RestDTOMapper extends RestSimpleDTOMapper<PointedFace<Face
                         .setGroupings(faceWT001GroupingRestDTOMapper.convertCollection(
                                 faceWT001GroupingService.filterVariantsSorted(config.getGroupings()), mapperContext))
                         .setFilterForms(faceWT001FilterFormRestDTOMapper.convertCollection(
-                                faceWT001FilterFormService.filterVariantsSorted(config.getRootFilterForms()), mapperContext));
+                                faceWT001FilterFormService.getFilterFormConfigs(config), mapperContext));
                 if (showCreateFormCollection(mapperContext)) {
                     // only the chain roots: the chain forms arrive nested into the field DTOs they are bound to
                     dst.setCreateForms(faceWT001CreateFormRestDTOMapper.convertCollection(

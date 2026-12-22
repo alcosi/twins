@@ -93,8 +93,9 @@ public class FaceWT001FilterFormFieldEntity implements FaceMultiVariantEntity {
 
     /**
      * The chain filter form that narrows this field's dropdown. Structural link, no variant
-     * filtering here (the entity can be cached): the form mapper checks the twin context at
-     * mapping time. Linked by {@code FaceWT001FilterFormService.collectChainFilterForms}.
+     * filtering here (the entity can be cached): the form service checks the twin context when it
+     * assembles the filter form configs. Linked by
+     * {@code FaceWT001FilterFormService.collectChainFilterForms}.
      */
     @Transient
     @EqualsAndHashCode.Exclude
