@@ -5,7 +5,6 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
-import org.twins.core.dto.rest.twin.TwinDTOv2;
 import org.twins.core.dto.rest.twinclass.TwinClassDTOv1;
 import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
@@ -28,12 +27,6 @@ public class FaceWT001CreateFormDTOv1 {
     @Schema(description = "twin class of the created twin (classId of the create call)")
     @RelatedObject(type = TwinClassDTOv1.class, name = "twinClass")
     public UUID twinClassId;
-
-    @Schema(description = "twin to send as headTwinId on create: the head of the form draft twin. " +
-            "Null when the form configures no head, the head pointer resolves to no twin or the twin class requires no head. " +
-            "In grouped mode the client sends the group twin instead")
-    @RelatedObject(type = TwinDTOv2.class, name = "headTwin")
-    public UUID headTwinId;
 
     @Schema(description = "fields of the create form: the variants valid for the twin, sorted by order. " +
             "Sent regardless of the rights of the current user on the fields — see mode of a field. " +

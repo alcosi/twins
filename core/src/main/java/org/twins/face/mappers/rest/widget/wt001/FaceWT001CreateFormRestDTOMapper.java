@@ -3,7 +3,6 @@ package org.twins.face.mappers.rest.widget.wt001;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
-import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.holder.I18nCacheHolder;
@@ -12,7 +11,6 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.twin.TwinFieldValueRestDTOMapperV2;
-import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
 import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
@@ -33,10 +31,8 @@ import java.util.List;
  * Maps a WT001 create form resolved for the request — a {@link FaceWT001CreateFormConfig}, the model the form
  * service assembles per request ({@code FaceWT001CreateFormService.getCreateFormConfigs}): the form row, its
  * draft twin and the field configs of the rows valid for the twin (the effective mode and the preset of each).
- * The head of the draft twin is mapped as {@code headTwinId} and postponed by
- * {@code FaceWT001CreateForm2HeadTwinMode}. Nothing request-dependent is evaluated here: the only loads are
- * the entity relations the mapping reads (the twin class of the forms, the twin class fields of the rows
- * and, in MANAGED face mode, their validator rules),
+ * Nothing request-dependent is evaluated here: the only loads are the entity relations the mapping reads (the
+ * twin class of the forms, the twin class fields of the rows and, in MANAGED face mode, their validator rules),
  * on both conversion paths like in every mapper. The form AND its fields are mapped here — there is no field
  * mapper of its own. The chain forms bound to a field arrive already resolved for the twin: the chain create
  * form ({@code chainCreateForm}) is nested into the field DTO by a recursive {@code convert} through THIS
@@ -48,8 +44,6 @@ import java.util.List;
 public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT001CreateFormConfig, FaceWT001CreateFormDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.class)
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
-    @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2HeadTwinMode.class)
-    private final TwinRestDTOMapperV2 twinRestDTOMapper;
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateFormField2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
     @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
@@ -63,20 +57,15 @@ public class FaceWT001CreateFormRestDTOMapper extends RestSimpleDTOMapper<FaceWT
     public void map(FaceWT001CreateFormConfig src, FaceWT001CreateFormDTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT001CreateFormEntity form = src.getConfig();
         loadRelations(List.of(src), mapperContext);
-        TwinEntity headTwin = src.getDraftTwin() != null ? src.getDraftTwin().getHeadTwin() : null;
         dst
                 .setId(form.getId())
                 .setLabel(I18nCacheHolder.addId(form.getLabelI18nId() != null ? form.getLabelI18nId() : form.getTwinClass().getNameI18NId()))
                 .setOrder(form.getOrder())
                 .setTwinClassId(form.getTwinClassId())
-                .setHeadTwinId(headTwin != null ? headTwin.getId() : null)
                 .setFields(mapFields(src.getFields(), mapperContext));
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.HIDE)) {
             twinClassRestDTOMapper.postpone(form.getTwinClass(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.SHORT));
-        }
-        if (headTwin != null && mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2HeadTwinMode.HIDE)) {
-            twinRestDTOMapper.postpone(headTwin, mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2HeadTwinMode.SHORT));
         }
         if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
             dst
