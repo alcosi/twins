@@ -20,6 +20,7 @@ import org.twins.core.featurer.fieldtyper.value.FieldValueText;
 import org.twins.core.featurer.fieldtyper.value.FieldValueUser;
 import org.twins.core.service.twin.TemporalIdContext;
 import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.util.*;
 
@@ -47,6 +48,9 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
 
     @Mock
     private FeaturerService featurerService;
+
+    @Mock
+    private TwinClassFieldService twinClassFieldService;
 
     @Captor
     private ArgumentCaptor<Collection<UUID>> idsCaptor;
@@ -158,6 +162,12 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
             var field = new TwinClassFieldEntity();
             field.setId(UUID.randomUUID());
             field.setFieldTyperFeaturerId(42);
+            doReturn(valueType).when(twinClassFieldService).fieldValueType(field);
+            return field;
+        }
+
+        private TwinClassFieldEntity fieldCreatedAs(Class<? extends FieldValue> valueType) throws ServiceException {
+            var field = fieldTypedAs(valueType);
             FieldTyper fieldTyper = mock(FieldTyper.class);
             when(featurerService.getFeaturer(field.getFieldTyperFeaturerId(), FieldTyper.class)).thenReturn(fieldTyper);
             when(fieldTyper.getValueType(field)).thenReturn((Class) valueType);
@@ -180,7 +190,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
 
         @Test
         void nullValue_parsesAsClearedConcreteValue() throws ServiceException {
-            var field = fieldTypedAs(FieldValueUser.class);
+            var field = fieldCreatedAs(FieldValueUser.class);
 
             FieldValue parsed = twinService.parseFieldValue(field, null);
 
@@ -190,7 +200,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
 
         @Test
         void nullifyMarker_clearsTheWholeValue() throws ServiceException {
-            var field = fieldTypedAs(FieldValueLink.class);
+            var field = fieldCreatedAs(FieldValueLink.class);
 
             FieldValue parsed = twinService.parseFieldValue(field, UuidUtils.NULLIFY_MARKER.toString());
 
@@ -207,7 +217,7 @@ class TwinServiceResolveTwinReferencesTest extends BaseUnitTest {
 
         @Test
         void textTypedField_stillParsesInPlace() throws ServiceException {
-            var field = fieldTypedAs(FieldValueText.class);
+            var field = fieldCreatedAs(FieldValueText.class);
 
             FieldValue parsed = twinService.parseFieldValue(field, "hello");
 

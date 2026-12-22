@@ -3,16 +3,20 @@ package org.twins.core.featurer.fieldtyper;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.util.LTreeUtils;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 import org.twins.core.base.BaseUnitTest;
 import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinField;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorLinkHead;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.featurer.fieldtyper.value.FieldValueLinkSingle;
+import org.twins.core.service.twin.TwinService;
 
 import java.util.Properties;
 import java.util.UUID;
@@ -23,6 +27,14 @@ import static org.twins.core.enums.consts.SystemIds.TwinClassField.Base.HEAD_ID;
 class FieldTyperBaseHeadFieldTest extends BaseUnitTest {
 
     private final FieldTyperBaseHeadField fieldTyper = new FieldTyperBaseHeadField();
+
+    @Mock
+    private TwinService twinService;
+
+    @BeforeEach
+    void setUp() {
+        fieldTyper.twinService = twinService;
+    }
 
     private TwinField twinField(TwinEntity twin, TwinClassFieldEntity classField) {
         return new TwinField(twin, classField);

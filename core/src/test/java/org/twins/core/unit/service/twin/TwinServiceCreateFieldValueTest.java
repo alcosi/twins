@@ -1,6 +1,5 @@
 package org.twins.core.unit.service.twin;
 
-import org.cambium.common.exception.ServiceException;
 import org.cambium.featurer.FeaturerService;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -22,7 +21,6 @@ import org.twins.core.featurer.fieldtyper.value.FieldValueStatus;
 import org.twins.core.featurer.fieldtyper.value.FieldValueTwinClassSingle;
 import org.twins.core.featurer.fieldtyper.value.FieldValueUserSingle;
 import org.twins.core.service.twin.TwinService;
-import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 import java.util.UUID;
 
@@ -32,8 +30,7 @@ import static org.mockito.Mockito.when;
 /**
  * TwinService.createFieldValue: the single-valued value types of the base field typers (head, flavor,
  * assignee / owner, status, twin class, id) are created like the collection types — the initializers of
- * create form presets start from them. They are created in memory only: a client string of such a type is
- * still rejected, the string parser has no reader for them.
+ * create form presets start from them.
  */
 class TwinServiceCreateFieldValueTest extends BaseUnitTest {
 
@@ -41,9 +38,6 @@ class TwinServiceCreateFieldValueTest extends BaseUnitTest {
 
     @Mock
     private FeaturerService featurerService;
-
-    @Mock
-    private TwinClassFieldService twinClassFieldService;
 
     @InjectMocks
     private TwinService twinService;
@@ -77,15 +71,6 @@ class TwinServiceCreateFieldValueTest extends BaseUnitTest {
     @Test
     void idFieldGetsItsIdValue() throws Exception {
         assertCreatesUndefinedValue(new FieldTyperBaseIdField(), FieldValueId.class);
-    }
-
-    @Test
-    void singleValuedTypeIsStillRejectedAsAClientString() throws Exception {
-        // Intended: no reader turns a string into a single-valued reference — it must not come back as an undefined value.
-        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID()).setFieldTyperFeaturerId(TYPER_FEATURER_ID);
-        when(twinClassFieldService.fieldValueType(field)).thenReturn(FieldValueLinkSingle.class);
-
-        assertThrows(ServiceException.class, () -> twinService.parseFieldValue(field, UUID.randomUUID().toString()));
     }
 
     private void assertCreatesUndefinedValue(FieldTyper<?, ?, ?, ?> typer, Class<? extends FieldValue> valueType) throws Exception {
