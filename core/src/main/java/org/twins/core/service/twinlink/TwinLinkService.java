@@ -536,6 +536,7 @@ public class TwinLinkService extends EntitySecureFindServiceImpl<TwinLinkEntity>
     }
 
     private void addClassCheckToValidTwinsForLinkSearch(LinkEntity linkEntity, TwinClassEntity srcTwinClass, BasicSearch search) throws ServiceException {
+        linkService.loadTwinClasses(linkEntity); // the class legs of a link are @Transient and are null unless loaded
         if (linkService.isForwardLink(linkEntity, srcTwinClass)) {// forward link
             twinClassService.loadExtendsHierarchyChildClasses(linkEntity.getDstTwinClass());
             search.addTwinClassId(linkEntity.getDstTwinClass().getExtendsHierarchyChildClassKit().getIdSet(), false);
