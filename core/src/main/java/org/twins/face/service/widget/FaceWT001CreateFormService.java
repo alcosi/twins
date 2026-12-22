@@ -18,6 +18,8 @@ import org.twins.face.dao.widget.wt001.*;
 import org.twins.face.domain.widget.wt001.FaceWT001CreateFormConfig;
 import org.twins.face.domain.widget.wt001.FaceWT001CreateFormFieldConfig;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 
@@ -254,6 +256,9 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
                 .setTwinClassId(form.getTwinClassId())
                 .setTwinClass(form.getTwinClass())
                 .setCreateElseUpdate(true)
+                .setCreatedAt(Timestamp.from(Instant.now()))
+                .setCreatedByUserId(authService.getApiUser().getUserId())
+                .setCreatedByUser(authService.getApiUser().getUser())
                 .setPermissionSchemaId(authService.getApiUser().getUser().getDetectedPermissionSchemaId());
     }
 

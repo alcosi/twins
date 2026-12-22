@@ -268,6 +268,22 @@ class TwinFieldServiceTest extends BaseUnitTest {
     }
 
     @Test
+    void laterValueOfTheSameDynamicFieldReplacesTheEarlierOne() throws Exception {
+        TwinClassFieldEntity field = new TwinClassFieldEntity().setId(UUID.randomUUID()).setFieldTyperFeaturerId(1301);
+        TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());
+        FieldValueText firstValue = new FieldValueText(field).setValue("first");
+        FieldValueText secondValue = new FieldValueText(field).setValue("second");
+        // the real text typer: the kit is created on demand with REPLACE — the last write wins, as it does with base fields
+        when(featurerService.getFeaturer(1301, FieldTyper.class)).thenReturn(new FieldTyperTextField());
+
+        twinFieldService.setFieldValue(twin, firstValue);
+        twinFieldService.setFieldValue(twin, secondValue);
+
+        assertEquals(1, twin.getFieldValuesKit().getCollection().size());
+        assertSame(secondValue, twin.getFieldValuesKit().get(field.getId()));
+    }
+
+    @Test
     void unwritableBaseFieldValueIsRejectedByTheTyper() throws Exception {
         TwinClassFieldEntity field = new TwinClassFieldEntity().setId(SystemIds.TwinClassField.Base.STATUS_ID).setFieldTyperFeaturerId(1324);
         TwinEntity twin = new TwinEntity().setId(UUID.randomUUID());

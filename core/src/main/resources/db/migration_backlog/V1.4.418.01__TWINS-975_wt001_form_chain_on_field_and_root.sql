@@ -77,7 +77,7 @@ DO $$
                      AND column_name = 'chain_face_wt001_create_form_field_id') THEN
 
             UPDATE face_wt001_create_form_field ff
-                SET chain_face_wt001_create_form_id = f.chain_face_wt001_create_form_field_id
+                SET chain_face_wt001_create_form_id = f.id
                 FROM face_wt001_create_form f
                 WHERE f.chain_face_wt001_create_form_field_id = ff.id
                   AND ff.chain_face_wt001_create_form_id IS NULL;
@@ -107,7 +107,7 @@ DO $$
                      AND column_name = 'chain_face_wt001_filter_form_field_id') THEN
 
             UPDATE face_wt001_filter_form_field ff
-                SET chain_face_wt001_filter_form_id = f.chain_face_wt001_filter_form_field_id
+                SET chain_face_wt001_filter_form_id = f.id
                 FROM face_wt001_filter_form f
                 WHERE f.chain_face_wt001_filter_form_field_id = ff.id
                   AND ff.chain_face_wt001_filter_form_id IS NULL;

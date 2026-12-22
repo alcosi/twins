@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.ValidationResult;
 import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.DuplicateKeyMode;
 import org.cambium.common.kit.Kit;
 import org.cambium.featurer.annotations.FeaturerType;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -173,7 +174,8 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
      * Puts the value on the twin in memory — the write counterpart of {@link #deserializeValue}, called through
      * {@code TwinFieldService.setFieldValue} (no validation, no permissions: the caller applies a value it has
      * evaluated itself, e.g. a create form preset on its draft twin). A dynamic field value goes into the twin's
-     * field values kit (created on demand) — the in-memory store the read path serves it from. A base field value
+     * field values kit (created on demand; a later value of the same field replaces the earlier one — the last
+     * write wins, as it does with base fields) — the in-memory store the read path serves it from. A base field value
      * never goes into the kit: it lives on the twin itself, so a base field typer that supports the write
      * overrides this method ({@code FieldTyperBaseHeadField}, {@code FieldTyperBaseTextField}, {@code FieldTyperBaseUserField},
      * {@code FieldTyperBaseFlavorField}); the value of any other base field is rejected.
@@ -183,7 +185,7 @@ public abstract class FieldTyper<D extends FieldDescriptor, T extends FieldValue
             throw new ServiceException(ErrorCodeTwins.CONFIGURATION_IS_INVALID,
                     "base field values are not writable this way: " + value.getTwinClassField().logNormal());
         if (twin.getFieldValuesKit() == null)
-            twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
+            twin.setFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId, DuplicateKeyMode.REPLACE));
         twin.getFieldValuesKit().add(value);
     }
 

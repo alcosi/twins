@@ -44,7 +44,8 @@ import java.util.function.Function;
  * — the value lives in the twin's head, not in the field values kit; {@link #loadDraftTwinFields} evaluates the
  * head row of a form first, before the sibling presets and the editability check that read the head); the row's
  * {@code mode} / {@code searchId} / chain create form binding / chain filter form binding are the regular field
- * row config.
+ * row config. A head row on a twin class without a head class is a configuration error: logged and hidden from
+ * the client ({@link #loadDraftTwinFields}).
  */
 @Slf4j
 @Service

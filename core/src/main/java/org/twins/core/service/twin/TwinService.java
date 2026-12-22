@@ -1647,6 +1647,18 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
             fieldValue = new FieldValueBoolean(twinClassFieldEntity);
         if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueTwinClassList.class)
             fieldValue = new FieldValueTwinClassList(twinClassFieldEntity);
+        if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueLinkSingle.class)
+            fieldValue = new FieldValueLinkSingle(twinClassFieldEntity);
+        if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueSelectSingle.class)
+            fieldValue = new FieldValueSelectSingle(twinClassFieldEntity);
+        if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueUserSingle.class)
+            fieldValue = new FieldValueUserSingle(twinClassFieldEntity);
+        if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueStatus.class)
+            fieldValue = new FieldValueStatus(twinClassFieldEntity);
+        if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueTwinClassSingle.class)
+            fieldValue = new FieldValueTwinClassSingle(twinClassFieldEntity);
+        if (fieldTyper.getValueType(twinClassFieldEntity) == FieldValueId.class)
+            fieldValue = new FieldValueId(twinClassFieldEntity);
         if (fieldValue == null)
             throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION, "unknown fieldValue[" + fieldTyper.getValueType(twinClassFieldEntity) + "]");
         return fieldValue.undefine();

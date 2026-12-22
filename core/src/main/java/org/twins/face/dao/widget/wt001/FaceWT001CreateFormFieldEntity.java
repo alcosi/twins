@@ -75,7 +75,7 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     @Column(name = "chain_face_wt001_filter_form_id")
     private UUID chainFaceWT001FilterFormId;
 
-    // null => the form field has no preset
+    // NOT NULL: every row names its FieldInitializer featurer; a row without a preset names the null initializer (5301)
     @Column(name = "field_initializer_featurer_id")
     private Integer fieldInitializerFeaturerId;
 

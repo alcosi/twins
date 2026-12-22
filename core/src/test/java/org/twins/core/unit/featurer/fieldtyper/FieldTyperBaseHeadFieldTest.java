@@ -63,7 +63,8 @@ class FieldTyperBaseHeadFieldTest extends BaseUnitTest {
             // Intended: BaseHead keeps the value on the twin — its head; the base value cache built by an earlier read is dropped.
             var headTwin = new TwinEntity().setId(UUID.randomUUID());
             headTwin.setHierarchyTree(LTreeUtils.convertToLTreeFormat(headTwin.getId()));
-            var twin = new TwinEntity().setId(UUID.randomUUID());
+            var twin = new TwinEntity().setId(UUID.randomUUID())
+                    .setTwinClass(new TwinClassEntity().setId(UUID.randomUUID()).setHeadTwinClassId(UUID.randomUUID()));
             var classField = new TwinClassFieldEntity().setId(HEAD_ID);
             twin.setBaseFieldValuesKit(new Kit<>(FieldValue::getTwinClassFieldId));
 
@@ -72,6 +73,21 @@ class FieldTyperBaseHeadFieldTest extends BaseUnitTest {
             assertSame(headTwin, twin.getHeadTwin());
             assertEquals(headTwin.getId(), twin.getHeadTwinId());
             assertNull(twin.getBaseFieldValuesKit());
+        }
+
+        @Test
+        void setFieldValue_classWithoutHeadClass_throwsAndLeavesTheTwinWithoutHead() {
+            // Intended: a class without a head class forbids heads — the value is rejected and nothing is put on the twin.
+            var headTwin = new TwinEntity().setId(UUID.randomUUID());
+            var twin = new TwinEntity().setId(UUID.randomUUID()).setTwinClass(new TwinClassEntity().setId(UUID.randomUUID()));
+            var classField = new TwinClassFieldEntity().setId(HEAD_ID);
+
+            var ex = assertThrows(ServiceException.class,
+                    () -> fieldTyper.setFieldValue(twin, new FieldValueLinkSingle(classField).setValue(headTwin)));
+
+            assertEquals(ErrorCodeTwins.HEAD_TWIN_ID_NOT_ALLOWED.getCode(), ex.getErrorCode());
+            assertNull(twin.getHeadTwin());
+            assertNull(twin.getHeadTwinId());
         }
 
         @Test

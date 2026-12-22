@@ -35,7 +35,8 @@ public class FieldTyperBaseHeadField extends FieldTyperImmutable<FieldDescriptor
 
     /**
      * The head of the twin — it lives on the twin itself, not in the field values kit. A value without a head
-     * twin is rejected: there is nothing to put on the twin.
+     * twin is rejected: there is nothing to put on the twin. The twin's class must allow a head
+     * ({@link TwinHeadService#setHeadSafe}): a class without a head class forbids heads.
      */
     @Override
     public void setFieldValue(TwinEntity twin, FieldValueLinkSingle value) throws ServiceException {
@@ -43,7 +44,7 @@ public class FieldTyperBaseHeadField extends FieldTyperImmutable<FieldDescriptor
             super.setFieldValue(twin, value); // rejects the value of a base field
             return;
         }
-        TwinHeadService.setHead(twin, value.getValue());
+        TwinHeadService.setHeadSafe(twin, value.getValue());
         twin.setBaseFieldValuesKit(null); // a value cached by an earlier read reflects the twin without this head
     }
 }

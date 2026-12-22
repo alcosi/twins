@@ -87,7 +87,7 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
      */
     public void collectRootFilterForms(Collection<FaceWT001Entity> srcList) {
         for (FaceWT001Entity widget : srcList) {
-            if (widget.getRootFilterForms() == null || widget.getFilterForms() == null)
+            if (widget.getRootFilterForms() != null || widget.getFilterForms() == null)
                 continue;
             List<FaceWT001FilterFormEntity> rootForms = new ArrayList<>();
             for (FaceWT001FilterFormEntity form : widget.getFilterForms().getCollection())
