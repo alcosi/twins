@@ -5,7 +5,6 @@ import org.apache.commons.collections.CollectionUtils;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.util.MapUtils;
-import org.cambium.common.util.UuidUtils;
 import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
 import org.cambium.featurer.params.FeaturerParamBoolean;
@@ -240,7 +239,8 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
      * as {@link TwinFieldValueSearchId#getIdList()} / {@link TwinFieldValueSearchId#getIdExcludeList()}.
      * The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff), when present in a list, means
      * "no twin_link of this link at all" (idList) / "at least one twin_link of this link" (idExcludeList);
-     * the marker must be the only element of its list and can not be sent in both lists at the same time.
+     * the marker must be the only element of its list and can not be sent in both lists at the same time —
+     * validated together with the predicate in {@link TwinSpecification#checkFieldLink}.
      * <p>
      * Supported for forward links only (isForward param, default true — the searched twin's class is the link
      * src, the matched far twin is the dst): for fields displaying a backward link (isForward=false) the field
@@ -257,11 +257,6 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
         Properties properties = featurerService.extractProperties(this, twinClassField.getFieldTyperParams());
         UUID linkId = linkUUID.extract(properties);
         validateLinkIsForwardForField(twinClassField, properties);
-        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdList(), "idList");
-        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdExcludeList(), "idExcludeList");
-        if (containsNullifyMarker(search.getIdList()) && containsNullifyMarker(search.getIdExcludeList()))
-            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
-                    twinClassField.logNormal() + " NULLIFY_MARKER can not be used in both idList and idExcludeList at the same time");
         return TwinSpecification.checkFieldLink(search, linkId);
     }
 
@@ -274,15 +269,5 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
         if (!isForward.extract(properties))
             throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
                     twinClassField.logNormal() + " twin search by a link-typed field is supported for forward links only (isForward=true), this field is configured with isForward=false");
-    }
-
-    private boolean containsNullifyMarker(Set<UUID> ids) {
-        return ids != null && ids.contains(UuidUtils.NULLIFY_MARKER);
-    }
-
-    private void validateNullifyMarkerIsNotMixed(TwinClassFieldEntity twinClassField, Set<UUID> ids, String listName) throws ServiceException {
-        if (ids != null && ids.contains(UuidUtils.NULLIFY_MARKER) && ids.size() > 1)
-            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
-                    twinClassField.logNormal() + " NULLIFY_MARKER can not be combined with other twin ids in " + listName);
     }
 }

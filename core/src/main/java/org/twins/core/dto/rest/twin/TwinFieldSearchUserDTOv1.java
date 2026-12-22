@@ -17,9 +17,13 @@ public class TwinFieldSearchUserDTOv1 implements TwinFieldSearchDTOv1 {
         return KEY;
     }
 
-    @Schema(description = "User id list")
+    @Schema(description = "User id list. "
+            + "The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff) means \"the field has no value at all\" (the \"not set\" group); "
+            + "it must be passed alone — combining it with other user ids is rejected")
     public Set<UUID> idList;
 
-    @Schema(description = "User id exclude list")
+    @Schema(description = "User id exclude list. "
+            + "The NULLIFY_MARKER uuid means \"the field has at least one user\"; it must be passed alone, "
+            + "and not together with the marker in idList — both markers at once are rejected")
     public Set<UUID> idExcludeList;
 }

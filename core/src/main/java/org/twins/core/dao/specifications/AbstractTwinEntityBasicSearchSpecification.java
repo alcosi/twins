@@ -121,7 +121,7 @@ public abstract class AbstractTwinEntityBasicSearchSpecification<T> extends Comm
         };
     }
 
-    protected static Specification[] getTwinSearchFieldsSpecifications(TwinFieldFilter fieldsFilter) {
+    protected static Specification[] getTwinSearchFieldsSpecifications(TwinFieldFilter fieldsFilter) throws ServiceException {
         if (fieldsFilter == null || fieldsFilter.isEmpty()) {
             return new Specification[0];
         }
@@ -134,22 +134,20 @@ public abstract class AbstractTwinEntityBasicSearchSpecification<T> extends Comm
             if (CollectionUtils.isEmpty(clause.getConditions())) {
                 continue;
             }
-            Specification clauseSpec = clause.getConditions().stream()
-                    .map(fieldSearch -> {
-                        try {
-                            if (fieldSearch instanceof TwinFieldValueSearch valueSearch) {
-                                return valueSearch.getFieldTyper().searchBy(valueSearch);
-                            }
-                            if (fieldSearch instanceof TwinFieldLastChangeSearch lastChangeSearch) {
-                                return checkTwinFieldLastChange(lastChangeSearch);
-                            }
-                            return (Specification<TwinEntity>) (root, query, cb) -> cb.conjunction();
-                        } catch (ServiceException e) {
-                            throw new RuntimeException(e);
-                        }
-                    })
-                    .reduce(Specification::or)
-                    .orElse((root, query, cb) -> cb.conjunction());
+            // the conditions of one clause are OR-ed; a search value rejected by a field typer
+            // (ServiceException) fails the whole search with that error as is
+            Specification clauseSpec = null;
+            for (TwinFieldSearch fieldSearch : clause.getConditions()) {
+                Specification conditionSpec;
+                if (fieldSearch instanceof TwinFieldValueSearch valueSearch) {
+                    conditionSpec = valueSearch.getFieldTyper().searchBy(valueSearch);
+                } else if (fieldSearch instanceof TwinFieldLastChangeSearch lastChangeSearch) {
+                    conditionSpec = checkTwinFieldLastChange(lastChangeSearch);
+                } else {
+                    conditionSpec = (Specification<TwinEntity>) (root, query, cb) -> cb.conjunction();
+                }
+                clauseSpec = clauseSpec == null ? conditionSpec : clauseSpec.or(conditionSpec);
+            }
             result.add(clauseSpec);
         }
         return result.toArray(new Specification[0]);
