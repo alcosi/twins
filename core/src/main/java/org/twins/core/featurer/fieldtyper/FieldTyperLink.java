@@ -7,17 +7,20 @@ import org.cambium.common.exception.ServiceException;
 import org.cambium.common.util.MapUtils;
 import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
+import org.cambium.featurer.params.FeaturerParamBoolean;
 import org.cambium.featurer.params.FeaturerParamInt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.twins.core.dao.link.LinkEntity;
+import org.twins.core.dao.specifications.twin.TwinSpecification;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinLinkEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinChangesCollector;
 import org.twins.core.domain.TwinField;
-import org.twins.core.domain.search.TwinFieldSearchNotImplemented;
+import org.twins.core.domain.search.TwinFieldValueSearchId;
 import org.twins.core.domain.twinlink.TwinLinkCreate;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.FeaturerTwins;
@@ -38,7 +41,7 @@ import java.util.stream.Collectors;
 @Featurer(id = FeaturerTwins.ID_1310,
         name = "Linked twin",
         description = "")
-public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLink, TwinFieldStorageLink, TwinFieldSearchNotImplemented> {
+public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLink, TwinFieldStorageLink, TwinFieldValueSearchId> {
     public static final Integer ID = 1310;
 
     @Lazy
@@ -53,6 +56,12 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
 
     @FeaturerParam(name = "Long list threshold", description = "If options count is bigger then given threshold longList type will be used", order = 2)
     public static final FeaturerParamInt longListThreshold = new FeaturerParamInt("longListThreshold");
+
+    @FeaturerParam(name = "Is forward", description = "If true, the link is forward: the field twin is the link src and the far twin is the dst. "
+            + "If false, the link is backward and the field shows the src twin. "
+            + "Set the direction explicitly; the same class may be on both ends.",
+            order = 3, optional = true, defaultValue = "true")
+    public static final FeaturerParamBoolean isForward = new FeaturerParamBoolean("isForward");
 
     @Override
     protected FieldDescriptorLink getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) throws ServiceException {
@@ -222,5 +231,43 @@ public class FieldTyperLink extends FieldTyper<FieldDescriptorLink, FieldValueLi
 
     public UUID getLinkId(Properties properties) throws ServiceException {
         return linkUUID.extract(properties);
+    }
+
+    /**
+     * Twin search by a link-typed field: the twin has a twin_link of the field's link (linkUUID param) to the
+     * given twin id(s) as dstTwin. The link id comes from the field typer params, the searched dst twin ids come
+     * as {@link TwinFieldValueSearchId#getIdList()} / {@link TwinFieldValueSearchId#getIdExcludeList()}.
+     * The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff), when present in a list, means
+     * "no twin_link of this link at all" (idList) / "at least one twin_link of this link" (idExcludeList);
+     * the marker must be the only element of its list and can not be sent in both lists at the same time —
+     * validated together with the predicate in {@link TwinSpecification#checkFieldLink}.
+     * <p>
+     * Supported for forward links only (isForward param, default true — the searched twin's class is the link
+     * src, the matched far twin is the dst): for fields displaying a backward link (isForward=false) the field
+     * value is the link src twin (see {@link #deserializeValue}), so a dst-oriented search would silently
+     * contradict the displayed value — such fields are rejected with
+     * {@link ErrorCodeTwins#FIELD_TYPER_SEARCH_NOT_IMPLEMENTED} until a direction-aware search exists.
+     */
+    @Override
+    public Specification<TwinEntity> searchBy(TwinFieldValueSearchId search) throws ServiceException {
+        TwinClassFieldEntity twinClassField = search.getTwinClassFieldEntity();
+        if (twinClassField == null)
+            throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
+                    this.getClass().getSimpleName() + " searchBy: twinClassFieldEntity is not set in the search object");
+        Properties properties = featurerService.extractProperties(this, twinClassField.getFieldTyperParams());
+        UUID linkId = linkUUID.extract(properties);
+        validateLinkIsForwardForField(twinClassField, properties);
+        return TwinSpecification.checkFieldLink(search, linkId);
+    }
+
+    /**
+     * Fails fast for fields configured with a backward link (isForward=false) instead of silently returning
+     * rows that contradict the displayed field value: the search matches twin_link.dst_twin_id (the searched
+     * twin is the link src), while a backward link field displays the link src twin of the stored twin_link rows.
+     */
+    private void validateLinkIsForwardForField(TwinClassFieldEntity twinClassField, Properties properties) throws ServiceException {
+        if (!isForward.extract(properties))
+            throw new ServiceException(ErrorCodeTwins.FIELD_TYPER_SEARCH_NOT_IMPLEMENTED,
+                    twinClassField.logNormal() + " twin search by a link-typed field is supported for forward links only (isForward=true), this field is configured with isForward=false");
     }
 }

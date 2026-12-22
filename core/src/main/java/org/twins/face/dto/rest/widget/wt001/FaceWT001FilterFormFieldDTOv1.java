@@ -12,8 +12,8 @@ import java.util.UUID;
 
 @Data
 @Accessors(chain = true)
-@Schema(name = "FaceWT001FilterV1")
-public class FaceWT001FilterDTOv1 {
+@Schema(name = "FaceWT001FilterFormFieldV1")
+public class FaceWT001FilterFormFieldDTOv1 {
     @Schema(description = "id")
     public UUID id;
 
@@ -33,18 +33,15 @@ public class FaceWT001FilterDTOv1 {
             "the client MUST degrade gracefully (fall back to an unrestricted search), not fail")
     public UUID searchId;
 
-    @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")
-    public UUID faceWT001Id;
-
-    @Schema(description = "parent face filter id - a filter can be nested in another filter to narrow its dropdown options " +
-            "(only correct when the parent filter's twinClassField points to a twin via a link; mapped only in MANAGED face mode - " +
-            "rendered clients read the nesting from chainFilter)")
-    public UUID parentFaceFilterId;
-
-    @Schema(description = "nested filter narrowing this filter's dropdown options " +
-            "(a cascade is a chain, not a tree: at most one nested filter per filter; chains may be arbitrarily deep)")
+    @Schema(description = "chain filter form bound to this field: the panel that narrows the dropdown of a link " +
+            "field. A full form config (fields of the linked twin class). A chain, not a tree: a field of the " +
+            "chain form can carry a chainFilterForm of its own. A chain form whose variant rule is not valid " +
+            "for the twin is not sent. Null when the field has no chain form bound")
     @RenderedConfig
-    public FaceWT001FilterDTOv1 chainFilter;
+    public FaceWT001FilterFormDTOv1 chainFilterForm;
+
+    @Schema(description = "parent filter form config id (mapped only in MANAGED face mode)")
+    public UUID faceWT001FilterFormId;
 
     @Schema(description = "twin pointer validator rule id, selecting this filter among variants (mapped only in MANAGED face mode)")
     @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")

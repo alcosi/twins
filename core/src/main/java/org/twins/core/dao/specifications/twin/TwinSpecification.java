@@ -4,6 +4,7 @@ import jakarta.persistence.criteria.*;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.util.CollectionUtils;
+import org.cambium.common.util.UuidUtils;
 import org.hibernate.query.sqm.tree.expression.SqmExpression;
 import org.hibernate.query.sqm.tree.expression.ValueBindJpaCriteriaParameter;
 import org.hibernate.query.sqm.tree.predicate.SqmComparisonPredicate;
@@ -15,14 +16,12 @@ import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.dao.twinclass.TwinClassFreezeEntity;
 import org.twins.core.domain.search.*;
+import org.twins.core.exception.ErrorCodeTwins;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static org.cambium.common.util.SpecificationUtils.getPredicate;
 
@@ -301,19 +300,58 @@ public class TwinSpecification extends AbstractTwinEntityBasicSearchSpecificatio
     }
 
     //TODO    Need a load test to compare subquery execution speed with join
-    public static Specification<TwinEntity> checkFieldList(final TwinFieldValueSearchList search) {
+    /**
+     * Twin search by a datalist-typed field ({@code FieldTyperList} heirs: the selectListV1 / selectLongV1 fields).
+     * <p>
+     * The NULLIFY_MARKER uuid (ffffffff-ffff-ffff-ffff-ffffffffffff) in a list stands for the "no value" state of
+     * the field: the twin has no twin_field_data_list row of the field at all — the same twins as the "not set"
+     * group of the group API. In an include list ({@code optionsAnyOfList} / {@code optionsAllOfList}) it matches
+     * the twins without any value, in an exclude list ({@code optionsNoAnyOfList} / {@code optionsNoAllOfList}) —
+     * the twins with at least one value. The marker must be the only element of its list; a marker in an include
+     * list can not be combined with real option ids of another include list ("no value" and "has the option" is
+     * a contradiction) and can not be sent in an include list and in an exclude list of one search at the same
+     * time. A marker in an include list combines with exclude lists as expected — a twin without any value has
+     * nothing to exclude.
+     * <p>
+     * The storage is joined with a LEFT join, so twins without any value stay in the row set for the "no value"
+     * search. Every other search adds an explicit "has at least one value" predicate (its former inner join
+     * semantic) instead of relying on the join type: {@link #getOrCreateFieldJoin} reuses the first join created
+     * for the field whatever join type is requested next, so the result must not depend on that join type.
+     */
+    public static Specification<TwinEntity> checkFieldList(final TwinFieldValueSearchList search) throws ServiceException {
+        TwinClassFieldEntity twinClassField = search.getTwinClassFieldEntity();
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getOptionsAnyOfList(), "optionsAnyOfList");
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getOptionsAllOfList(), "optionsAllOfList");
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getOptionsNoAnyOfList(), "optionsNoAnyOfList");
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getOptionsNoAllOfList(), "optionsNoAllOfList");
+        boolean includeEmpty = containsNullifyMarker(search.getOptionsAnyOfList()) || containsNullifyMarker(search.getOptionsAllOfList());
+        boolean excludeEmpty = containsNullifyMarker(search.getOptionsNoAnyOfList()) || containsNullifyMarker(search.getOptionsNoAllOfList());
+        // the flags above carry the marker meaning — the predicates deal with the real option ids only
+        Set<UUID> optionsAnyOfList = stripNullifyMarker(search.getOptionsAnyOfList());
+        Set<UUID> optionsAllOfList = stripNullifyMarker(search.getOptionsAllOfList());
+        Set<UUID> optionsNoAnyOfList = stripNullifyMarker(search.getOptionsNoAnyOfList());
+        Set<UUID> optionsNoAllOfList = stripNullifyMarker(search.getOptionsNoAllOfList());
+        if (includeEmpty && excludeEmpty)
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
+                    twinClassField.logNormal() + " NULLIFY_MARKER can not be used in include and exclude lists at the same time");
+        if (includeEmpty && (CollectionUtils.isNotEmpty(optionsAnyOfList) || CollectionUtils.isNotEmpty(optionsAllOfList)))
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
+                    twinClassField.logNormal() + " NULLIFY_MARKER can not be combined with option ids of another include list");
         return (root, query, cb) -> {
             if(search.isEmptySearch()) return cb.conjunction();
-            Join<TwinEntity, TwinFieldDataListEntity> twinFieldListJoin = getOrCreateFieldJoin(root, cb, search.getTwinClassFieldEntity().getId(), TwinEntity.Fields.fieldsListSpecOnly, JoinType.INNER);
+            Join<TwinEntity, TwinFieldDataListEntity> twinFieldListJoin = getOrCreateFieldJoin(root, cb, twinClassField.getId(), TwinEntity.Fields.fieldsListSpecOnly, JoinType.LEFT);
+            Path<UUID> storedTwinId = twinFieldListJoin.get(TwinFieldBaseEntity.Fields.twinId); // null exactly when the twin has no value of the field
 
             Predicate includeAny = cb.conjunction();
-            if (CollectionUtils.isNotEmpty(search.getOptionsAnyOfList()))
-                includeAny = twinFieldListJoin.get(TwinFieldDataListEntity.Fields.dataListOptionId).in(search.getOptionsAnyOfList());
+            if (includeEmpty)
+                includeAny = cb.isNull(storedTwinId);
+            else if (CollectionUtils.isNotEmpty(optionsAnyOfList))
+                includeAny = twinFieldListJoin.get(TwinFieldDataListEntity.Fields.dataListOptionId).in(optionsAnyOfList);
 
             Predicate includeAll = cb.conjunction();
-            if (CollectionUtils.isNotEmpty(search.getOptionsAllOfList())) {
+            if (CollectionUtils.isNotEmpty(optionsAllOfList)) {
                 List<Predicate> allOfPredicates = new ArrayList<>();
-                for (UUID option : search.getOptionsAllOfList()) {
+                for (UUID option : optionsAllOfList) {
                     Join<TwinEntity, TwinFieldDataListEntity> twinFieldJoinForAll = root.join(TwinEntity.Fields.fieldsListSpecOnly, JoinType.INNER);
                     twinFieldJoinForAll.on(
                             cb.equal(twinFieldJoinForAll.get(TwinFieldBaseEntity.Fields.twinClassFieldId), search.getTwinClassFieldEntity().getId()),
@@ -329,14 +367,19 @@ public class TwinSpecification extends AbstractTwinEntityBasicSearchSpecificatio
 
 
             Predicate excludeAny = cb.conjunction();
-            if (CollectionUtils.isNotEmpty(search.getOptionsNoAnyOfList()))
-                excludeAny = cb.not(twinFieldListJoin.get(TwinFieldDataListEntity.Fields.dataListOptionId).in(search.getOptionsNoAnyOfList()));
+            if (CollectionUtils.isNotEmpty(optionsNoAnyOfList))
+                excludeAny = cb.not(twinFieldListJoin.get(TwinFieldDataListEntity.Fields.dataListOptionId).in(optionsNoAnyOfList));
+            if (excludeEmpty)
+                excludeAny = cb.and(excludeAny, cb.isNotNull(storedTwinId));
+            else if (includeEmpty && CollectionUtils.isNotEmpty(optionsNoAnyOfList))
+                // a twin without any value has nothing to exclude — the exclusion must not drop its null row
+                excludeAny = cb.or(cb.isNull(storedTwinId), excludeAny);
 
 
             Predicate excludeAll = cb.conjunction();
-            if (CollectionUtils.isNotEmpty(search.getOptionsNoAllOfList())) {
+            if (CollectionUtils.isNotEmpty(optionsNoAllOfList)) {
                 List<Predicate> noAllOfPredicates = new ArrayList<>();
-                for (UUID option : search.getOptionsNoAllOfList()) {
+                for (UUID option : optionsNoAllOfList) {
                     Join<TwinEntity, TwinFieldDataListEntity> twinFieldJoinForNoAll = root.join(TwinEntity.Fields.fieldsListSpecOnly, JoinType.LEFT);
                     twinFieldJoinForNoAll.on(
                             cb.equal(twinFieldJoinForNoAll.get(TwinFieldBaseEntity.Fields.twinClassFieldId), search.getTwinClassFieldEntity().getId()),
@@ -349,7 +392,9 @@ public class TwinSpecification extends AbstractTwinEntityBasicSearchSpecificatio
 
             Predicate exclude = cb.and(excludeAny, excludeAll);
 
-            return cb.and(include, exclude);
+            // a search without the marker in an include list keeps its former inner join semantic: the twin has at least one value of the field
+            Predicate hasValue = includeEmpty ? cb.conjunction() : cb.isNotNull(storedTwinId);
+            return cb.and(include, exclude, hasValue);
 
         };
     }
@@ -511,27 +556,124 @@ public class TwinSpecification extends AbstractTwinEntityBasicSearchSpecificatio
         };
     }
 
-    public static Specification<TwinEntity> checkFieldUser(final TwinFieldValueSearchUser search) {
+    /**
+     * Twin search by a user-typed field ({@code FieldTyperUser} / {@code FieldTyperUserIncrement}: the selectUserV1
+     * fields). The NULLIFY_MARKER uuid in a list stands for the "no value" state of the field — the twin has no
+     * twin_field_user row of the field at all: in {@code idList} it matches the twins without any value, in
+     * {@code idExcludeList} — the twins with at least one user. The marker must be the only element of its list
+     * and can not be sent in both lists at the same time. The join and the "has at least one value" predicate
+     * follow {@link #checkFieldList}.
+     */
+    public static Specification<TwinEntity> checkFieldUser(final TwinFieldValueSearchUser search) throws ServiceException {
+        TwinClassFieldEntity twinClassField = search.getTwinClassFieldEntity();
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdList(), "idList");
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdExcludeList(), "idExcludeList");
+        boolean includeEmpty = containsNullifyMarker(search.getIdList());
+        boolean excludeEmpty = containsNullifyMarker(search.getIdExcludeList());
+        if (includeEmpty && excludeEmpty)
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
+                    twinClassField.logNormal() + " NULLIFY_MARKER can not be used in both idList and idExcludeList at the same time");
+        Set<UUID> idList = stripNullifyMarker(search.getIdList());
+        Set<UUID> idExcludeList = stripNullifyMarker(search.getIdExcludeList());
         return (root, query, cb) -> {
             if(search.isEmptySearch()) return cb.conjunction();
-            Join<TwinEntity, TwinFieldUserEntity> twinFieldUserJoin = getOrCreateFieldJoin(root, cb, search.getTwinClassFieldEntity().getId(), TwinEntity.Fields.fieldsUserSpecOnly, JoinType.INNER);
+            Join<TwinEntity, TwinFieldUserEntity> twinFieldUserJoin = getOrCreateFieldJoin(root, cb, twinClassField.getId(), TwinEntity.Fields.fieldsUserSpecOnly, JoinType.LEFT);
+            Path<UUID> storedTwinId = twinFieldUserJoin.get(TwinFieldBaseEntity.Fields.twinId); // null exactly when the twin has no value of the field
 
             Predicate include;
-            if (CollectionUtils.isNotEmpty(search.getIdList())) {
-                include = twinFieldUserJoin.get(TwinFieldUserEntity.Fields.userId).in(search.getIdList());
+            if (includeEmpty) {
+                include = cb.isNull(storedTwinId);
+            } else if (CollectionUtils.isNotEmpty(idList)) {
+                include = twinFieldUserJoin.get(TwinFieldUserEntity.Fields.userId).in(idList);
             } else {
                 include = cb.conjunction();
             }
 
-            Predicate exclude;
-            if (CollectionUtils.isNotEmpty(search.getIdExcludeList())) {
-                exclude = cb.not(twinFieldUserJoin.get(TwinFieldUserEntity.Fields.userId).in(search.getIdExcludeList()));
-            } else {
-                exclude = cb.conjunction();
+            Predicate exclude = cb.conjunction();
+            if (CollectionUtils.isNotEmpty(idExcludeList)) {
+                // a twin without any value has nothing to exclude — the exclusion must not drop its null row
+                Predicate notExcludedUsers = cb.not(twinFieldUserJoin.get(TwinFieldUserEntity.Fields.userId).in(idExcludeList));
+                exclude = includeEmpty ? cb.or(cb.isNull(storedTwinId), notExcludedUsers) : notExcludedUsers;
             }
+            if (excludeEmpty)
+                exclude = cb.and(exclude, cb.isNotNull(storedTwinId));
 
-            return cb.and(include, exclude);
+            // a search without the marker in idList keeps its former inner join semantic: the twin has at least one user of the field
+            Predicate hasValue = includeEmpty ? cb.conjunction() : cb.isNotNull(storedTwinId);
+            return cb.and(include, exclude, hasValue);
         };
+    }
+
+    /**
+     * Search by a link-typed field (FieldTyperLink, featurer 1310). The searched twin is always the link src,
+     * the search value ids are matched against twin_link.dst_twin_id (dst-only match — see the limitation note
+     * in {@code FieldTyperLink.searchBy}). The NULLIFY_MARKER uuid inside idList/idExcludeList carries the
+     * "no link at all" / "at least one link" semantics: it must be the only element of its list and can not be
+     * sent in both lists at the same time (validated eagerly here, the same way as the marker of the datalist
+     * and the user field search — see {@link #checkFieldList}).
+     */
+    public static Specification<TwinEntity> checkFieldLink(final TwinFieldValueSearchId search, final UUID linkId) throws ServiceException {
+        TwinClassFieldEntity twinClassField = search.getTwinClassFieldEntity();
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdList(), "idList");
+        validateNullifyMarkerIsNotMixed(twinClassField, search.getIdExcludeList(), "idExcludeList");
+        if (containsNullifyMarker(search.getIdList()) && containsNullifyMarker(search.getIdExcludeList()))
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
+                    twinClassField.logNormal() + " NULLIFY_MARKER can not be used in both idList and idExcludeList at the same time");
+        return (root, query, cb) -> {
+            if (search.isEmptySearch())
+                return cb.conjunction();
+            Set<UUID> idList = stripNullifyMarker(search.getIdList());
+            Set<UUID> idExcludeList = stripNullifyMarker(search.getIdExcludeList());
+            boolean includeEmpty = containsNullifyMarker(search.getIdList());
+            boolean excludeEmpty = containsNullifyMarker(search.getIdExcludeList());
+            List<Predicate> predicates = new ArrayList<>();
+            if (includeEmpty)
+                // no twin_link of this link_id from the twin at all, regardless of dst
+                predicates.add(cb.not(existsTwinLink(root, query, cb, linkId, null)));
+            else if (CollectionUtils.isNotEmpty(idList))
+                predicates.add(existsTwinLink(root, query, cb, linkId, idList));
+            if (excludeEmpty)
+                // mirror of the include marker: the field is not empty (at least one link of this link_id)
+                predicates.add(existsTwinLink(root, query, cb, linkId, null));
+            else if (CollectionUtils.isNotEmpty(idExcludeList))
+                predicates.add(cb.not(existsTwinLink(root, query, cb, linkId, idExcludeList)));
+            return predicates.isEmpty() ? cb.conjunction() : cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    private static Predicate existsTwinLink(Root<TwinEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb, UUID linkId, Set<UUID> dstTwinIds) {
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<TwinLinkEntity> linkRoot = subquery.from(TwinLinkEntity.class);
+        subquery.select(cb.literal(1L));
+        List<Predicate> predicates = new ArrayList<>();
+        predicates.add(cb.equal(linkRoot.get(TwinLinkEntity.Fields.srcTwinId), root.get(TwinEntity.Fields.id)));
+        predicates.add(cb.equal(linkRoot.get(TwinLinkEntity.Fields.linkId), linkId));
+        if (CollectionUtils.isNotEmpty(dstTwinIds))
+            predicates.add(linkRoot.get(TwinLinkEntity.Fields.dstTwinId).in(dstTwinIds));
+        subquery.where(predicates.toArray(new Predicate[0]));
+        return cb.exists(subquery);
+    }
+
+    private static boolean containsNullifyMarker(Set<UUID> ids) {
+        return ids != null && ids.contains(UuidUtils.NULLIFY_MARKER);
+    }
+
+    private static Set<UUID> stripNullifyMarker(Set<UUID> ids) {
+        if (ids == null || !ids.contains(UuidUtils.NULLIFY_MARKER))
+            return ids;
+        Set<UUID> stripped = new HashSet<>(ids);
+        stripped.remove(UuidUtils.NULLIFY_MARKER);
+        return stripped;
+    }
+
+    /**
+     * The NULLIFY_MARKER must be the only element of its list: "no value at all" is not combined with
+     * concrete ids of the same list.
+     */
+    private static void validateNullifyMarkerIsNotMixed(TwinClassFieldEntity twinClassField, Set<UUID> ids, String listName) throws ServiceException {
+        if (ids != null && ids.contains(UuidUtils.NULLIFY_MARKER) && ids.size() > 1)
+            throw new ServiceException(ErrorCodeTwins.TWIN_FIELD_VALUE_INCORRECT,
+                    twinClassField.logNormal() + " NULLIFY_MARKER can not be combined with other ids in " + listName);
     }
 
     public static Specification<TwinEntity> checkSpaceRoleUser(final TwinFieldValueSearchSpaceRoleUser search) {
