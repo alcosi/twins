@@ -21,7 +21,7 @@ Consult it before code tasks; read only the docs matching the task.
 - Разработка ведется на ОС Windows 11.
 - При проведении code review PR при помощи expert-panel skill, сохраняй результат в файл <JIRA-KEY>-review.md в каталоге ai/review в корне проекта.
 - При проработке новых фичей при помощи expert-panel skill, сохраняй результат в файл <JIRA-KEY>-plan.md в каталоге ai/plans в корне проекта. Хандофф — <JIRA-KEY>-handoff.md в каталоге ai/handoff.
-- Имена документов в ai/plans, ai/review, ai/handoff обязательны (например TWINS-977-review.md); повторный документ того же тикета — с номером (TWINS-840-review-2.md). Их проверяет ./gradlew checkDocLinks. После создания файла добавь строку для него в ai/README.md.
+- Имена документов в ai/plans, ai/review, ai/handoff обязательны (например TWINS-977-review.md); повторный документ того же тикета — с номером (TWINS-840-review-2.md). Их проверяет ./gradlew checkDocLinks; в `build` эта задача не входит. После создания файла добавь строку для него в ai/README.md.
 - После окончания работы над веткой (мерж) перенеси её документы в ai/archive, а их строки — в ai/archive/README.md. Удалять документы нельзя, кроме устаревшей версии того же документа.
 - В ai/archive не заходи без необходимости — только чтобы понять причину старых правок. Начинай со строки в ai/archive/README.md; открывай сам документ, только если строки мало.
 - Новые Flyway-миграции складывай в core/src/main/resources/db/migration_backlog — пользователь переносит их вручную при сборке версии.

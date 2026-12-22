@@ -6,7 +6,7 @@ Documents of the branches in progress. Finished branches are in the [archive](ar
 
 - **Name:** `<JIRA-KEY>-plan.md` in `plans/`, `<JIRA-KEY>-review.md` in `review/`, `<JIRA-KEY>-handoff.md` in
   `handoff/` (e.g. `TWINS-980-handoff.md`). A repeated document of the same ticket has a number
-  (`TWINS-961-handoff-2.md`). `./gradlew checkDocLinks` fails the build on anything else.
+  (`TWINS-961-handoff-2.md`). `./gradlew checkDocLinks` reports a name that does not match; the task is not part of `build`.
 - **Index:** add a row here for every new document. `checkDocLinks` warns about documents missing from this index.
 - **Lifecycle:** when the branch is finished (merged), move its documents to `archive/` and their rows to
   `archive/README.md`. Nothing is deleted — only a superseded version of a document is.

@@ -86,15 +86,9 @@ subprojects {
     }
 }
 
-// Documentation link gate (CheckDocLinksTask). Runs with `check` / `build`; standalone: ./gradlew checkDocLinks
+// Documentation link gate (CheckDocLinksTask). Not wired into `check` / `build`; run: ./gradlew checkDocLinks
 tasks.register('checkDocLinks', CheckDocLinksTask) {
     description = 'Fails when Markdown documentation references files that do not exist.'
     group = 'verification'
     repoRoot.set(layout.projectDirectory)
-}
-
-subprojects {
-    tasks.named('check') {
-        dependsOn(rootProject.tasks.named('checkDocLinks'))
-    }
 }

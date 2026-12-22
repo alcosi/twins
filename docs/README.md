@@ -189,8 +189,8 @@ touching". When both apply, the union of the docs applies.
   [archive index](../ai/archive/README.md) is usually enough.
 - Documents under `ai/` are named `<JIRA-KEY>-plan.md`, `<JIRA-KEY>-review.md` or `<JIRA-KEY>-handoff.md`
   and live in `ai/plans/`, `ai/review/`, `ai/handoff/` respectively; a repeated document of the same ticket
-  gets a number (`TWINS-840-review-2.md`). The name is mandatory (`./gradlew checkDocLinks` enforces it);
-  add a row for every new document to the [AI index](../ai/README.md).
+  gets a number (`TWINS-840-review-2.md`). The name is mandatory; `./gradlew checkDocLinks` reports a mismatch
+  and is not part of `build`. Add a row for every new document to the [AI index](../ai/README.md).
 - When the work on a branch is finished (merged), move its documents to `ai/archive/` and their rows to
   `ai/archive/README.md`. Documents are not deleted — only a superseded version of a document is.
 - Leave `ai/archive/` alone by default: open or search it only to understand why an older change was
