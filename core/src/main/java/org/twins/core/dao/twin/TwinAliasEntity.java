@@ -52,7 +52,7 @@ public class TwinAliasEntity implements Identifiable<UUID> {
     private boolean archived;
 
     /**
-     * Number allocated by the counter for this alias (D: domain_alias_register.alias_counter, C: twin_class.domain_alias_counter,
+     * Number allocated by the counter for this alias (D: domain_alias_register.alias_counter, C: twin_class_alias_register.alias_counter,
      * B: twin_business_account_alias_counter.alias_counter, S/K/T: space counters). Allocated once at creation;
      * the alias generator only reads it.
      */

@@ -144,13 +144,6 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Type(value = LtreeUserType.class)
     private String extendsHierarchyTree;
 
-    /**
-     * Read-only: reserved in blocks with {@code update twin_class set domain_alias_counter = ... returning} during twin
-     * creation, so the value in the persistence context may be stale and must never be written back.
-     */
-    @Column(name = "domain_alias_counter", insertable = false, updatable = false)
-    private int domainAliasCounter;
-
     @Column(name = "marker_data_list_id")
     private UUID markerDataListId;
 
@@ -231,10 +224,11 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     private Integer extendsHierarchyCounterDirectChildren;
 
     /**
-     * Read-only after insert: maintained by twin insert/delete triggers, so a stale persistence-context
-     * value must never be written back.
+     * Runtime instance count loaded from {@code twin_class_counter_register}. Not a column of {@code twin_class}.
      */
-    @Column(name = "twin_counter", nullable = false, updatable = false)
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Integer twinCounter;
 
     @Type(PostgreSQLHStoreType.class)

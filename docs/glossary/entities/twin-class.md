@@ -49,7 +49,7 @@ Classes can extend each other via `extendsTwinClassId` (inheritance): a child cl
 - `extendsTwinClassId` — FK to TwinClass, class being extended (inheritance)
 - `headHierarchyTree` / `extendsHierarchyTree` — materialized ltree paths
 - `segment` / `hasSegment` — booleans, segment-support flags
-- `domainAliasCounter` — int, sequence for alias generation
+- `domainAliasCounter` — alias sequence stored in `twin_class_alias_register`, not a column of `twin_class`
 - `markerDataListId` — FK to [DataList](data-list.md), allowed markers
 - `tagDataListId` — FK to [DataList](data-list.md), allowed tags
 - `ownerType` — enum `OwnerType` (domain, business_account, user, …)
@@ -60,7 +60,7 @@ Classes can extend each other via `extendsTwinClassId` (inheritance): a child cl
 - `generalAttachmentRestrictionId` / `commentAttachmentRestrictionId` — FK to restriction entities
 - `externalId` — identifier from external system
 - `headHierarchyCounterDirectChildren` / `extendsHierarchyCounterDirectChildren` — materialized counts
-- `twinCounter` — materialized count of instances of this class; twin insert/delete triggers increment or decrement it
+- `twinCounter` — runtime count of instances of this class; loaded from `twin_class_counter_register` when `TwinClassTwinCounterMode.SHOW` is requested
 
 ## Relations
 
@@ -113,3 +113,5 @@ In production, typical TwinClass examples include:
 - **Deterministic id** — `UUID.nameUUIDFromBytes((key + domainId).getBytes())` in `@PrePersist`. Same key in same domain always produces the same id, so migrations and admin-UI creation are interchangeable.
 - **Renaming `key` is breaking** — the deterministic id changes, so existing Twins reference a non-existent class. To rename, create a new class with the new key and migrate Twins in batches.
 - **`abstractt`** is intentionally misspelled (Java reserved word) — do not "fix" it; the field stays `abstractt` in the entity, `abstract` in the DB column.
+- **C alias numbers** are reserved from `twin_class_alias_register`. The former `twin_class.domain_alias_counter` column is dropped after the value is copied into the register.
+- **`twinCounter`** is maintained on `twin_class_counter_register` by twin insert/delete triggers. The former `twin_class.twin_counter` column is dropped after the value is copied into the register. The API returns it only for `showTwinClassTwinCounterMode=SHOW`, which requires `TWIN_CLASS_MANAGE`. Search filter `twinCounterRange` and sort `twinCounter` join `twin_class_counter_register`.

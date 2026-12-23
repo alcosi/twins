@@ -139,7 +139,7 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
      *       its class is an alias space, otherwise the space of its loaded head — the generator needs it before the DB
      *       materializes {@code twin.alias_space_id} on insert;</li>
      *   <li>C (twin class) numbers are reserved in blocks in a short separate transaction ({@link #reserveClassNumbers}),
-     *       so the {@code twin_class} row is not locked for the whole stage;</li>
+     *       so the {@code twin_class_alias_register} row is not locked for the whole stage;</li>
      *   <li>B (business account + twin class) counters are reserved in blocks inside the creation transaction;</li>
      *   <li>S (space) numbers are reserved in blocks from {@code space.alias_counter} for the twins with a non-null
      *       {@code alias_space_id}: one register per space, the class owner type does not matter. The space twin
@@ -258,9 +258,10 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
 
     /**
      * Reserves C-numbers of every twin class of the stage. Runs in its own short transaction on purpose: the
-     * {@code twin_class} row is shared with {@code twin_counter} maintenance, so its alias lock is held for one
-     * UPDATE only and is released before the twins are inserted. Class ids are reserved in UUID order to keep
-     * concurrent stages from deadlocking. Price: numbers of a stage that fails afterwards are skipped.
+     * counter lives in {@code twin_class_alias_register}, while twin insert/delete triggers update
+     * {@code twin_class_counter_register}. The alias lock is held for one UPDATE only and is released before
+     * the twins are inserted. Class ids are reserved in UUID order to keep concurrent stages from deadlocking.
+     * Price: numbers of a stage that fails afterwards are skipped.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Throwable.class)
     public void reserveClassNumbers(Map<UUID, List<TwinEntity>> twinsByClass,

@@ -21,8 +21,7 @@ public record TwinClassNoRelationsProjection(
         Timestamp createdAt,
         String logo,
         UUID headTwinClassId,
-        UUID extendsTwinClassId,
-        int domainAliasCounter
+        UUID extendsTwinClassId
 ) implements EasyLoggable {
 
 

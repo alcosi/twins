@@ -19,6 +19,7 @@ import org.twins.core.dao.recompute.TwinRecomputeOnActionRepository;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinLinkRepository;
 import org.twins.core.dao.twin.TwinRepository;
+import org.twins.core.dao.twinclass.TwinClassCounterRegisterRepository;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassRepository;
 import org.twins.core.dao.twinclass.TwinClassSchemaMapRepository;
@@ -109,6 +110,7 @@ class TwinLinkServiceFindValidDstTwinsTest {
         TwinClassService twinClassService = new TwinClassService(
                 mock(TwinRepository.class),
                 twinClassRepository,
+                mock(TwinClassCounterRegisterRepository.class),
                 mock(TwinClassSchemaRepository.class),
                 mock(TwinClassSchemaMapRepository.class),
                 mock(TwinClassFieldService.class),

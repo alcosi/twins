@@ -42,13 +42,16 @@ public class TwinAliasCounterDao {
     }
 
     /**
-     * Reserves {@code count} C-numbers of the twin class (the class row is locked until the reserving transaction ends).
+     * Reserves {@code count} C-numbers of the twin class. The counter lives in {@code twin_class_alias_register},
+     * so twin insert/delete triggers that update {@code twin_class_counter_register} do not block alias reservation.
      */
     public CounterBlock reserveClassNumbers(UUID twinClassId, int count) {
         return jdbcTemplate.queryForObject(
-                "update twin_class set domain_alias_counter = coalesce(domain_alias_counter, 0) + ? " +
-                        "where id = ? returning key, domain_alias_counter",
-                (rs, rowNum) -> new CounterBlock(rs.getString("key"), rs.getLong("domain_alias_counter")),
+                "update twin_class_alias_register " +
+                        "set alias_counter = coalesce(alias_counter, 0) + ? " +
+                        "where twin_class_id = ? " +
+                        "returning (select key from twin_class where id = twin_class_alias_register.twin_class_id) as key, alias_counter",
+                (rs, rowNum) -> new CounterBlock(rs.getString("key"), rs.getLong("alias_counter")),
                 count, twinClassId);
     }
 

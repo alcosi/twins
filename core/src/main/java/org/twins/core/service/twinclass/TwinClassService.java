@@ -80,6 +80,7 @@ import static org.cambium.common.util.CacheUtils.evictCache;
 public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEntity> {
     private final TwinRepository twinRepository;
     private final TwinClassRepository twinClassRepository;
+    private final TwinClassCounterRegisterRepository twinClassCounterRegisterRepository;
     private final TwinClassSchemaRepository twinClassSchemaRepository;
     private final TwinClassSchemaMapRepository twinClassSchemaMapRepository;
     private final TwinClassFieldService twinClassFieldService;
@@ -828,6 +829,31 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
                     TwinRecomputeOnActionEntity::getId,
                     TwinRecomputeOnActionEntity::getPublisherTwinAction));
         }
+    }
+
+    public void loadTwinCounter(TwinClassEntity src) {
+        loadTwinCounter(Collections.singletonList(src));
+    }
+
+    /**
+     * Loads {@link TwinClassEntity#getTwinCounter()} from {@code twin_class_counter_register} in one query.
+     * A missing register row is treated as 0: the class insert trigger creates the row, and the counter is not a class column.
+     */
+    public void loadTwinCounter(Collection<TwinClassEntity> twinClassCollection) {
+        Kit<TwinClassEntity, UUID> needLoad = new Kit<>(TwinClassEntity::getId);
+        for (TwinClassEntity twinClass : twinClassCollection) {
+            if (twinClass.getTwinCounter() == null)
+                needLoad.add(twinClass);
+        }
+        if (KitUtils.isEmpty(needLoad))
+            return;
+
+        Map<UUID, Integer> counters = new HashMap<>();
+        for (TwinClassCounterRegisterEntity register : twinClassCounterRegisterRepository.findByTwinClassIdIn(needLoad.getIdSet()))
+            counters.put(register.getTwinClassId(), register.getTwinCounter());
+
+        for (TwinClassEntity twinClass : needLoad)
+            twinClass.setTwinCounter(counters.getOrDefault(twinClass.getId(), 0));
     }
 
     public void loadSegments(TwinClassEntity src) {

@@ -116,7 +116,7 @@ public class TwinClassSearchService extends EntitySearchService
                         .and(checkUuidIn(twinClassSearch.getViewPermissionIdExcludeList(), true, false, TwinClassEntity.Fields.viewPermissionId))
                         .and(checkUuidIn(twinClassSearch.getCreatePermissionIdList(), false, false, TwinClassEntity.Fields.createPermissionId))
                         .and(checkUuidIn(twinClassSearch.getCreatePermissionIdExcludeList(), true, false, TwinClassEntity.Fields.createPermissionId))
-                        .and(checkFieldIntegerRange(twinClassSearch.getTwinCounterRange(), TwinClassEntity.Fields.twinCounter))
+                        .and(checkTwinCounterRange(twinClassSearch.getTwinCounterRange()))
                         .and(checkIntegerIn(twinClassSearch.getHeadHunterFeaturerIdList(), false, TwinClassEntity.Fields.headHunterFeaturerId))
                         .and(checkTernary(twinClassSearch.getHasDynamicMarkers(), TwinClassEntity.Fields.hasDynamicMarkers))
                         .and(checkUuidIn(twinClassSearch.getNavbarFaceIdList(), false, false, TwinClassEntity.Fields.navbarFaceId))
@@ -140,7 +140,7 @@ public class TwinClassSearchService extends EntitySearchService
             case createdAt -> toSortSpecification(ascending, TwinClassEntity.Fields.createdAt);
             case externalId -> toSortSpecification(ascending, TwinClassEntity.Fields.externalId);
             case ownerType -> toSortSpecification(ascending, TwinClassEntity.Fields.ownerType);
-            case twinCounter -> toSortSpecification(ascending, TwinClassEntity.Fields.twinCounter);
+            case twinCounter -> sortByTwinCounter(ascending);
             case abstractt -> toSortSpecification(ascending, TwinClassEntity.Fields.abstractt);
             case segment -> toSortSpecification(ascending, TwinClassEntity.Fields.segment);
             case uniqueName -> toSortSpecification(ascending, TwinClassEntity.Fields.uniqueName);

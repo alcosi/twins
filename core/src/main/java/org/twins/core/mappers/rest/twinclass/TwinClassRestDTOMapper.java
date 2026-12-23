@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import org.twins.core.controller.rest.annotation.MapperModeBinding;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
@@ -39,6 +40,7 @@ import static java.util.function.Predicate.not;
 @Component
 @RequiredArgsConstructor
 @Slf4j
+@MapperModeBinding(modes = {TwinClassTwinCounterMode.class})
 public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity, TwinClassDTOv1> {
 
     @Lazy
@@ -49,7 +51,8 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
             TwinClassSegmentMode.class,
             TwinClassFieldCollectionMode.class,
             TwinClassFieldCollectionFilterRequiredMode.class,
-            TwinClassFieldCollectionFilterSystemMode.class
+            TwinClassFieldCollectionFilterSystemMode.class,
+            TwinClassTwinCounterMode.class
     })
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
 
@@ -146,8 +149,7 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
                         .setSegment(src.getSegment())
                         .setHasSegment(src.getHasSegment())
                         .setHeadHierarchyCounterDirectChildren(src.getHeadHierarchyCounterDirectChildren())
-                        .setExtendsHierarchyCounterDirectChildren(src.getExtendsHierarchyCounterDirectChildren())
-                        .setTwinCounter(src.getTwinCounter());
+                        .setExtendsHierarchyCounterDirectChildren(src.getExtendsHierarchyCounterDirectChildren());
                 if (mapperContext.hasModeButNot(ResourceMode.TwinClass2ResourceMode.HIDE)) {
                     // icon resources are already loaded above (icon urls are mapped in DETAILED/MANAGED)
                     resourceRestDTOMapper.postpone(src.getIconLightResource(), mapperContext.forkOnPoint(ResourceMode.TwinClass2ResourceMode.SHORT));
@@ -271,6 +273,10 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
             twinClassService.loadFreeze(src);
             twinClassFreezeDTOMapper.postpone(src.getTwinClassFreeze(), mapperContext.forkOnPoint(TwinClassFreezeMode.TwinClass2TwinClassFreezeMode.SHORT));
         }
+        if (mapperContext.hasModeButNot(TwinClassTwinCounterMode.HIDE)) {
+            twinClassService.loadTwinCounter(src);
+            dst.setTwinCounter(src.getTwinCounter());
+        }
     }
 
     @Override
@@ -308,6 +314,9 @@ public class TwinClassRestDTOMapper extends RestSimpleDTOMapper<TwinClassEntity,
         }
         if (mapperContext.hasMode(TwinClassMode.DETAILED) || mapperContext.hasMode(TwinClassMode.MANAGED)) {
             resourceService.loadIconResources(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(TwinClassTwinCounterMode.HIDE)) {
+            twinClassService.loadTwinCounter(srcCollection);
         }
     }
 
