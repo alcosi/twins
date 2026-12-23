@@ -60,7 +60,7 @@ Classes can extend each other via `extendsTwinClassId` (inheritance): a child cl
 - `generalAttachmentRestrictionId` / `commentAttachmentRestrictionId` — FK to restriction entities
 - `externalId` — identifier from external system
 - `headHierarchyCounterDirectChildren` / `extendsHierarchyCounterDirectChildren` — materialized counts
-- `twinCounter` — materialized count of instances of this class
+- `twinCounter` — materialized count of instances of this class; twin insert/delete triggers increment or decrement it
 
 ## Relations
 

@@ -54,8 +54,8 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
     @Lazy
     private final TwinService twinService;
     /**
-     * Proxy of this service: the domain counter block has to be reserved in its own short transaction
-     * ({@link #reserveDomainNumbers}), which only works through the Spring proxy.
+     * Proxy of this service: class and domain counter blocks have to be reserved in their own short transactions
+     * ({@link #reserveClassNumbers}, {@link #reserveDomainNumbers}), which only works through the Spring proxy.
      */
     @Autowired
     private TwinAliasService self;
@@ -138,16 +138,19 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
      *   <li>the alias space of every twin is resolved in memory ({@link #resolveAliasSpaces}): the twin itself when
      *       its class is an alias space, otherwise the space of its loaded head — the generator needs it before the DB
      *       materializes {@code twin.alias_space_id} on insert;</li>
-     *   <li>C (twin class) and B (business account + twin class) counters are reserved in blocks inside the creation transaction;</li>
+     *   <li>C (twin class) numbers are reserved in blocks in a short separate transaction ({@link #reserveClassNumbers}),
+     *       so the {@code twin_class} row is not locked for the whole stage;</li>
+     *   <li>B (business account + twin class) counters are reserved in blocks inside the creation transaction;</li>
      *   <li>S (space) numbers are reserved in blocks from {@code space.alias_counter} for the twins with a non-null
      *       {@code alias_space_id}: one register per space, the class owner type does not matter. The space twin
      *       itself is not inside its own space and gets no S alias;</li>
      *   <li>D (domain) counter is reserved in blocks in a short separate transaction ({@link #reserveDomainNumbers}),
-     *       so the hot {@code domain} row is not locked for the whole stage;</li>
+     *       so the hot {@code domain_alias_register} row is not locked for the whole stage;</li>
      *   <li>the alias generator of each twin class is run once with all reserved numbers and its result is set as
      *       {@code twin.mainAlias}, so the twin INSERT already carries it.</li>
      * </ol>
-     * Lock order is twin_class -> business account counter -> space counter -> domain everywhere.
+     * Short reservations run class counters first, then domain counters. Inside the creation transaction the
+     * remaining lock order is business account counter -> space counter.
      *
      * @return alias rows to insert with {@link #createAliases(List, Collection)} after the twins are saved
      * (twin_alias.twin_id is an FK), never null
@@ -184,11 +187,8 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
             if (twin.getAliasSpaceId() != null && !twin.getAliasSpaceId().equals(twin.getId()))
                 twinsBySpace.computeIfAbsent(twin.getAliasSpaceId(), k -> new ArrayList<>()).add(twin);
 
-        // 1. class counters (C), creation transaction
-        for (Map.Entry<UUID, List<TwinEntity>> entry : twinsByClass.entrySet()) {
-            CounterBlock block = twinAliasCounterDao.reserveClassNumbers(entry.getKey(), entry.getValue().size());
-            assignNumbers(entry.getValue(), C, block, allocatedByTwin, rows);
-        }
+        // 1. class counters (C), short separate transaction
+        self.reserveClassNumbers(twinsByClass, allocatedByTwin, rows);
         // 2. business account counters (B), creation transaction. B counter is per (business account, class),
         //   the key of a B alias is the class key.
         for (Map.Entry<BusinessAccountClass, List<TwinEntity>> entry : twinsByBusinessAccountClass.entrySet()) {
@@ -257,9 +257,30 @@ public class TwinAliasService extends TwinsEntitySecureFindService<TwinAliasEnti
     }
 
     /**
-     * Reserves D-numbers of every domain of the stage. Runs in its own short transaction on purpose: the {@code domain}
-     * row is the hottest counter (shared by all classes and business accounts), so its lock is held for one UPDATE
-     * only and is released before the twins are inserted. Price: numbers of a stage that fails afterwards are skipped.
+     * Reserves C-numbers of every twin class of the stage. Runs in its own short transaction on purpose: the
+     * {@code twin_class} row is shared with {@code twin_counter} maintenance, so its alias lock is held for one
+     * UPDATE only and is released before the twins are inserted. Class ids are reserved in UUID order to keep
+     * concurrent stages from deadlocking. Price: numbers of a stage that fails afterwards are skipped.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Throwable.class)
+    public void reserveClassNumbers(Map<UUID, List<TwinEntity>> twinsByClass,
+                                    Map<UUID, Map<TwinAliasType, ReservedAlias>> allocatedByTwin,
+                                    List<TwinAliasEntity> rows) {
+        List<UUID> classIds = new ArrayList<>(twinsByClass.keySet());
+        classIds.sort(UUID::compareTo);
+        for (UUID classId : classIds) {
+            List<TwinEntity> twins = twinsByClass.get(classId);
+            CounterBlock block = twinAliasCounterDao.reserveClassNumbers(classId, twins.size());
+            assignNumbers(twins, C, block, allocatedByTwin, rows);
+        }
+    }
+
+    /**
+     * Reserves D-numbers of every domain of the stage. Runs in its own short transaction on purpose: the
+     * {@code domain_alias_register} row is the hottest counter (shared by all classes and business accounts), so its
+     * lock is held for one UPDATE only and is released before the twins are inserted. The {@code domain} row itself
+     * is not updated, so attachment deletes do not block this reservation. Price: numbers of a stage that fails
+     * afterwards are skipped.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Throwable.class)
     public void reserveDomainNumbers(Map<UUID, List<TwinEntity>> twinsByDomain,

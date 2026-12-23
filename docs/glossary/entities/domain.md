@@ -136,7 +136,8 @@ When an admin creates the first TwinClass in this domain, the class inherits `pe
 
 - **`domainType` is stored via `DomainTypeConverter`** as a string; resolves to a `DomainType` enum that itself maps to a `DomainTypeEntity` row carrying featurer bindings. Changing the type at runtime has wide effects (initiator featurers, user-group manager).
 - **Hstore params** (`businessAccountInitiatorParams`, `domainUserInitiatorParams`, `userGroupManagerParams`) use PostgreSQL `hstore` type — not portable to H2 tests. Mock or skip in unit tests.
-- **Materialized storage counters** (`attachmentsStorageUsedCount`, `attachmentsStorageUsedSize`) are updated by background jobs; do not write to them directly.
+- **Materialized storage counters** (`attachmentsStorageUsedCount`, `attachmentsStorageUsedSize`) are updated by attachment triggers; do not write to them directly.
+- **D alias numbers** are reserved from `domain_alias_register`. The former `domain.alias_counter` column is dropped after the value is copied into the register.
 - **Domain deletion is destructive and not exposed via API** — there is no `DELETE /private/domain/{id}/v1` endpoint. To decommission a Domain, set `domainStatusId` to `DISABLED` and rely on background cleanup jobs.
 - **Identity provider binding** (`identityProviderId`) affects authentication — changing it logs out all current users in the Domain.
 - **Template Twins** (`businessAccountTemplateTwinId`, `domainUserTemplateTwinId`) drive initial Twin creation when a BA or DomainUser is added. Editing the template affects only new entities, not existing ones.

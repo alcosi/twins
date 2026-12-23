@@ -230,7 +230,11 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @Column(name = "extends_hierarchy_counter_direct_children", nullable = false)
     private Integer extendsHierarchyCounterDirectChildren;
 
-    @Column(name = "twin_counter", nullable = false)
+    /**
+     * Read-only after insert: maintained by twin insert/delete triggers, so a stale persistence-context
+     * value must never be written back.
+     */
+    @Column(name = "twin_counter", nullable = false, updatable = false)
     private Integer twinCounter;
 
     @Type(PostgreSQLHStoreType.class)
