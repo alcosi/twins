@@ -156,7 +156,7 @@ Everything follows from the table name. Nothing here is a decision.
 | Mapper | `FaceConfig{C}{Child}Mapper` | `FaceConfigPG002TabWidgetMapper` |
 | Kit on the owner entity | `Kit<Face{C}{Child}Entity, UUID> {children}` | `widgets` |
 | List on the owner DTO | `@RenderedConfig List<Face{C}{Child}DTOv1> {children}` | `widgets` |
-| Collection show mode | `Face{C}{Child}CollectionMode` → `showFace{C}{Child}CollectionMode` | `showFacePG002TabWidgetCollectionMode` |
+| Collection show mode | `Face{C}{Child}CollectionMode` → `showFace{C}{Child}CollectionMode` (not on a level of the `FaceConfig` pattern) | `showFacePG001WidgetCollectionMode` |
 | Related-object show mode | `Face{C}{Child}2{Target}Mode` → `showFace{C}{Child}2{Target}Mode` | `showFacePG002TabWidget2FaceMode` |
 | DTO field for the owner | camelCase of the owner FK column | `facePG002TabId` |
 | FK column | `<owner_table>_id` (DB convention: every FK is `<ref table>_id`) | `face_pg002_tab_id` |
@@ -376,11 +376,18 @@ if (mapperContext.hasModeButNot(Face{C}Modes.Face{C}{Child}CollectionMode.HIDE))
 
 Ordered rows: `filterVariantsSorted(...)` instead of `filterVariants(...)`.
 
-This is for plain collections — a validity filter without request data. When the owner mapper also evaluates
-something for the request (recursion into children, counters, resolved twins, translations), the level goes
-on the `FaceConfig` pattern instead: the service assembles a wrapper, the mapper copies its fields — see
-"FaceConfig" in [twinfaces_core_architecture.md](../architecture/twinfaces_core_architecture.md) §4 and the
-PG002 tabs in the Appendix.
+Steps 7–9 are the legacy shape: how the components not yet moved to the `FaceConfig` pattern still work (PG001,
+NB001, the widgets) — the mapper filters the collection and the DTO carries the validator-rule fields behind
+`MANAGED`. Do not copy it into a component that is already on the pattern. There (PG002):
+
+- the service resolves the collection into the config (valid rows, sorted) and the mapper only converts it — no
+  collection mode, no `filterVariants` in the mapper;
+- no detail mode (`FaceMode`) and no validator-rule fields in the DTO: it is a rendering DTO, the admin DTOs will
+  carry the config-management data;
+- the only modes are the related-object ones (`…2FaceMode`, the icon resource mode).
+
+See "FaceConfig" in [twinfaces_core_architecture.md](../architecture/twinfaces_core_architecture.md) §4 and the
+PG002 rows in the Appendix.
 
 ### Step 10 — sweep
 
@@ -398,12 +405,14 @@ Run the third search of §3 for every renamed or removed name. Update the `@Oper
 | `…2{Target}Mode` | the **child** mapper field that postpones the object (`@MapperModePointerBinding`) | how detailed that related object is | `showFace{C}{Child}2{Target}Mode` |
 | Shared modes (`TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode`, `ResourceMode.FaceVariant2ResourceMode`) | the mapper field that postpones that object | same, reused across components | `show` + enum name |
 
+**A level on the `FaceConfig` pattern has no collection mode and no detail mode.** PG002 (2026-12-23) is rendered the same way on every request, and its controller blocks the detail mode (`@MapperContextBinding(block = FaceMode.class)`); only the two related-object rows apply to it. The collection modes belong to the levels not moved to the pattern yet (PG001, NB001, the widgets).
+
 **The first constant is the default.** When a request has no value for a parameter, `MapperContextHandlerMethodArgumentResolver` puts the first constant of the enum into the context, and Swagger shows it as the default (`MapperContextOperationCustomizer`). Consequences:
 
-- `{ HIDE(0), SHOW(1) }` means *hidden unless the FE sends `SHOW`*. This is the usual pattern of collection modes — PG001 / PG002 (`showFacePG001WidgetCollectionMode`, `showFacePG002TabCollectionMode`, `showFacePG002TabWidgetCollectionMode`), NB001: the FE sends `SHOW` for every part it renders.
+- `{ HIDE(0), SHOW(1) }` means *hidden unless the FE sends `SHOW`*. This is the usual pattern of collection modes — PG001 (`showFacePG001WidgetCollectionMode`), NB001, the widgets: the FE sends `SHOW` for every part it renders.
 - `{ SHOW(0), HIDE(1) }` means *shown unless the FE sends `HIDE`*. Use it when the part must appear for clients that do not know the parameter yet. Precedent: `FaceWT001CreateFormCollectionMode`.
 - `…2{Target}Mode` enums of config tables start with `HIDE`: a related object is added only when the FE asks for `SHORT` or `DETAILED`.
-- `showFaceMode` comes from `FaceRestDTOMapper` and defaults to `HIDE` as well: a request without it gets a page DTO without its own fields (`id`, title, …).
+- `showFaceMode` comes from `FaceRestDTOMapper` and defaults to `HIDE` as well: a request without it gets a page DTO without its own fields (`id`, title, …). PG002 is the exception: the parameter is blocked there, and the page DTO always has its own fields.
 - A protected constant cannot be the first one. `FaceMode.MANAGED` carries `@ProtectedBy(FACE_MANAGE)`; a pointer enum with `MANAGED` inherits the gate through `point()`.
 
 So the order of the constants is part of the FE contract. Decide it on purpose and state the default in the report.

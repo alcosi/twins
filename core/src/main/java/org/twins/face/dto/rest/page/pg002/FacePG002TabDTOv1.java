@@ -7,7 +7,6 @@ import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.List;
 import java.util.Set;
@@ -52,14 +51,10 @@ public class FacePG002TabDTOv1 {
     @Schema(name = "order")
     public Integer order;
 
-    @Schema(description = "parent page config id (mapped only in MANAGED face mode)")
+    @Schema(description = "parent page config id")
     public UUID facePG002Id;
 
-    @Schema(description = "twin pointer validator rule id (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
-
-    @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
+    @Schema(description = "icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
     public UUID iconResourceId;
 }

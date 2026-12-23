@@ -30,36 +30,35 @@ Both families have the same class shape (§3) and the same loading rules (§4–
 | Source | an entity, most often a cached one (a cacheable entity carries no request-dependent data) | the config of the level resolved for the request: a `FaceConfig` wrapper (`FaceXxxConfig`), a `PointedFace`, or the entity row itself when the row has no request data of its own |
 | Who assembles the source | the mapper, load by load, through the services — gated by the show modes | the owning service, before the mapping: variant rules, recursion, counters, presets, translations |
 | Is the contract known in advance? | No — one endpoint serves many needs, the client picks the parts with show modes | Yes — the client renders the whole config of the component |
-| Role of the show modes | Optimization of loading: a part the client did not ask for is neither loaded nor mapped | Nothing to optimize — the config arrives assembled. A mode at most controls what goes through `relatedObjects` (a related face, a twin class field, a validator rule, an icon) and whether a collection is rendered |
+| Role of the show modes | Optimization of loading: a part the client did not ask for is neither loaded nor mapped | Nothing to optimize — the config arrives assembled. A mode at most controls what goes through `relatedObjects` (a related face, a twin class field, an icon) |
 | Nested elements | not embedded: flat ids + `relatedObjects` (`postpone()`) | embedded: the children, the widgets and the fields come INSIDE the config |
 | What the mapper does | copies fields, loads by the modes, postpones | copies fields and loads the entity relations it reads — nothing else |
 
 The same list of widgets, in both styles:
 
 ```java
-// core style: the mapper loads and filters — only when the client asked for the widgets
-if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002WidgetCollectionMode.HIDE)) {
-    facePG002WidgetService.loadWidgets(src);
-    dst.setWidgets(widgetMapper.convertCollection(facePG002WidgetService.filterVariants(src.getWidgets()), mapperContext));
+// core style (and the face mappers before the migration): the mapper loads and filters, gated by a collection mode
+if (mapperContext.hasModeButNot(WidgetCollectionMode.HIDE)) {
+    widgetService.loadWidgets(src);
+    dst.setWidgets(widgetMapper.convertCollection(widgetService.filterVariants(src.getWidgets()), mapperContext));
 }
 
-// FaceConfig style (PG002 today): the service has already put the valid rows into the config
-if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002WidgetCollectionMode.HIDE)) {
-    dst.setWidgets(faceConfigPG002WidgetMapper.convertCollection(src.getWidgets(), mapperContext));
-}
+// FaceConfig style (PG002): the service has already put the valid rows into the config — always rendered, no gate
+dst.setWidgets(faceConfigPG002WidgetMapper.convertCollection(src.getWidgets(), mapperContext));
 ```
 
 Rules for a FaceConfig mapper:
 
 - **No evaluation in the mapper.** No variant filtering, no recursion, no counters, no `get…Configs` call: the config arrives ready. When a mapping needs something request-dependent, the service entry of the level (`getConfig(faceId, twinId)`, `getTabConfigs(page)`, …) resolves it into the config.
 - **One private `loadRelations(collection, mapperContext)`** holds the entity relations the mapping reads. It is called from `map()` (single path) and from `beforeCollectionConversion` (collection path) — the two paths of §5.
-- **Modes are render gates only.** `hasModeButNot(X.HIDE)` decides whether a collection of the config is rendered and whether a related object is postponed. Today the `FaceMode` detail level (`SHORT` / `DETAILED` / `MANAGED`) also selects which fields are copied — it never selects what is loaded for the config.
+- **Modes control related objects only.** A `…2{Target}Mode` decides whether a related object is added and how detailed it is (`hasModeButNot(X.HIDE)` → `load` → `postpone`). There is no detail mode and no collection mode: the config is rendered the same way on every request. A detail level (`FaceMode` `SHORT` / `DETAILED` / `MANAGED`) is a tool of core and admin mappers. The endpoint blocks it: `@MapperContextBinding(…, block = FaceMode.class)`. When a base mapper still reads `FaceMode` (the face part of the page DTO goes through `FaceRestDTOMapper`), the FaceConfig mapper passes it a fork with the single level: `mapperContext.fork().setMode(FaceMode.DETAILED)`.
+- **The DTO is a rendering DTO.** It carries what the client renders. Config-management data — the validator rules of the variants and the like — does not belong to it, not even as a related object: the admin DTOs will carry it. PG002: the validator-rule fields and their show mode were removed (2026-12-23).
 - **A row without request data of its own** (a widget slot, a button) stays a plain entity inside the config of its owner. It gets a wrapper class only when request data of its own appears.
 - **Admin mappers are another family.** Config-management mappers (all variants of a cached config row, to edit them) will need the core-style show modes. When they appear, they follow the core rules and get their own name — not `FaceConfig…Mapper` — and never share a class with a rendering mapper.
 
 The two base mappers shared by every face mapper keep their names: `FaceRestDTOMapper` (the cached `FaceEntity` with `FaceMode` — a core-style mapper) and `FaceWidgetRestDTOMapper` (the pointed-widget part of every widget config mapper).
 
-State (2026-12-23): PG002 and the two WT001 forms follow these rules. The other face levels still assemble part of their config inside the mapper (variant filtering, the NB001 tree, the WT003 translations); they are being moved — `ai/plans/face-config-migration.md`.
+State (2026-12-23): PG002 follows all of these rules (its detail and collection modes were removed the same day). The two WT001 forms are on the wrapper shape, but the WT001 widget mapper still carries its detail and collection modes. The other face levels still assemble part of their config inside the mapper (variant filtering, the NB001 tree, the WT003 translations) — they are being moved, `ai/plans/face-config-migration.md`.
 
 ---
 
@@ -206,7 +205,7 @@ if (mapperContext.hasModeButNot(FacePG001Modes.FacePG001WidgetCollectionMode.HID
 - `hasModeButNot(X.HIDE)` — optional relation/collection; gates both the load and the DTO assignment.
 - Never check modes with string comparisons or raw `contains`.
 
-What a mode may gate depends on the family (§2): in a core mapper it gates the loads; in a FaceConfig mapper it gates the rendering only.
+What a mode may gate depends on the family (§2): in a core mapper it gates the loads; in a FaceConfig mapper it gates the related objects only.
 
 ---
 

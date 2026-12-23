@@ -3,38 +3,14 @@ package org.twins.face.mappers.rest.page.pg002;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.FieldNameConstants;
-import org.twins.core.mappers.rest.mappercontext.MapperMode;
 import org.twins.core.mappers.rest.mappercontext.MapperModePointer;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 
+/**
+ * Show modes of the PG002 config mappers. The config itself is rendered the same way on every request — there
+ * is no detail mode and no collection mode; the modes only decide which related objects are added.
+ */
 public class FacePG002Modes {
-    @Getter
-    @AllArgsConstructor
-    @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum FacePG002WidgetCollectionMode implements MapperMode {
-        @FieldNameConstants.Include HIDE(0),
-        @FieldNameConstants.Include SHOW(1);
-        final int priority;
-    }
-
-    @Getter
-    @AllArgsConstructor
-    @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum FacePG002TabCollectionMode implements MapperMode {
-        @FieldNameConstants.Include HIDE(0),
-        @FieldNameConstants.Include SHOW(1);
-        final int priority;
-    }
-
-    @Getter
-    @AllArgsConstructor
-    @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum FacePG002TabWidgetCollectionMode implements MapperMode {
-        @FieldNameConstants.Include HIDE(0),
-        @FieldNameConstants.Include SHOW(1);
-        final int priority;
-    }
-
     @Getter
     @AllArgsConstructor
     @FieldNameConstants(onlyExplicitlyIncluded = true)

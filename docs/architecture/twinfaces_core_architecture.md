@@ -164,6 +164,11 @@ GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { wi
   breadcrumbs trail. `showFaceWT001CreateFormCollectionMode=HIDE` skips the WT001 create forms (the default
   `SHOW` maps them in `DETAILED`/`MANAGED` face mode only; `SHORT` never maps them) — nothing is resolved then:
   no draft twins, no preset initializer evaluation, no per-field edit-permission checks.
+- PG002 is the exception by design: a rendered config has one shape. The endpoint has no detail mode (`showFaceMode`
+  is blocked there) and no collection modes — the page, its widgets and the tab tree are always rendered. Its only
+  show modes are the related-object ones (`showFacePG002Widget2FaceMode`, `showFacePG002TabWidget2FaceMode` and the
+  shared resource mode for the tab icon), and its DTOs carry no validator-rule fields: those are config-management
+  data and belong to the admin DTOs. See `conventions/mapper_code_convention.md` §2.
 - DTO nesting rule: unlike core DTOs (flat ids + `@RelatedObject`/postpone, child entities of an aggregate
   are not reachable from the parent DTO), face component DTOs DO embed their child config — but only the
   config resolved for the request context (variant picked by the validator rule for the current twin,
