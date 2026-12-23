@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * A PG002 page variant resolved for the current request context — the source object of
- * {@code FacePG002RestDTOMapper}, assembled per request by {@code FacePG002Service.getConfig}: the page row with
+ * {@code FaceConfigPG002Mapper}, assembled per request by {@code FacePG002Service.getConfig}: the page row with
  * its page-level widgets and its tab tree — everything the mapping reads. The page row itself ({@link #config})
  * is a cacheable entity and carries no request-dependent data; the widgets and the tabs are resolved by the
  * same assembly.

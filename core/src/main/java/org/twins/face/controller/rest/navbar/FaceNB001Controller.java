@@ -23,7 +23,7 @@ import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001ViewRsDTOv1;
-import org.twins.face.mappers.rest.navbar.nb001.FaceNB001RestDTOMapper;
+import org.twins.face.mappers.rest.navbar.nb001.FaceConfigNB001Mapper;
 import org.twins.face.service.navbar.FaceNB001Service;
 
 import java.util.UUID;
@@ -35,7 +35,7 @@ import java.util.UUID;
 @ProtectedBy({Permissions.FACE_MANAGE, Permissions.FACE_VIEW})
 public class FaceNB001Controller extends ApiController {
     private final FaceNB001Service faceNB001Service;
-    private final FaceNB001RestDTOMapper faceNB001RestDTOMapper;
+    private final FaceConfigNB001Mapper faceConfigNB001Mapper;
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOConverter;
 
     @ParametersApiUserHeaders
@@ -49,13 +49,13 @@ public class FaceNB001Controller extends ApiController {
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/nb001/{faceId}/v1")
     public ResponseEntity<?> faceNB001ViewV1(
-            @MapperContextBinding(roots = FaceNB001RestDTOMapper.class, response = FaceNB001ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
+            @MapperContextBinding(roots = FaceConfigNB001Mapper.class, response = FaceNB001ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @Parameter(description = "current twin: enables breadcrumbs + active menu item resolution (also selects the navbar variant when several are configured)") @RequestParam(required = false) UUID twinId) {
         FaceNB001ViewRsDTOv1 rs = new FaceNB001ViewRsDTOv1();
         try {
             FaceNB001Entity faceNB001Entity = faceNB001Service.findSingleVariant(faceId, twinId);
-            rs.setNavbar(faceNB001RestDTOMapper.convert(faceNB001Entity, mapperContext));
+            rs.setNavbar(faceConfigNB001Mapper.convert(faceNB001Entity, mapperContext));
             rs.setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);

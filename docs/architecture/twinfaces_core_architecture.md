@@ -236,7 +236,9 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
    delegate read check to `FaceService.isEntityReadDenied(face)`; add bulk child loaders.
 5. **DTO + mapper**: response DTO extending `FaceWidgetDTOv1` (widgets) or plain DTO + `ResponseRelatedObjectsDTOv1`
    envelope; mapper mapping the face wrapper via `FaceRestDTOMapper` / `FaceWidgetRestDTOMapper`; declare
-   `*Modes.java` for related objects; register i18n ids via `I18nCacheHolder`.
+   `*Modes.java` for related objects; register i18n ids via `I18nCacheHolder`. The mapper is a FaceConfig mapper:
+   named `FaceConfig<Component>Mapper` (a child level: `FaceConfig<Component><Part>Mapper`) — the difference from a
+   core `<Entity>RestDTOMapper` is §2 of `conventions/mapper_code_convention.md`.
 6. **Controller**: `GET /private/face/{component}/{faceId}/v1` (+ `twinId` param when pointed), `ApiTag.FACE`,
    `MapperContextBinding` with the component mapper root.
 7. **Confluence page**: create a child page for the component under the Components repository (see §11) and add
@@ -255,10 +257,10 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
 - `WT007`: `FaceWT007DTOv1.searchId` is declared but never populated by the mapper (dead field); the button entity's
   `active` flag is not exposed in the DTO either.
 - `WT010`: `FaceWT010DTOv1.twinClassSearchParams` is never populated.
-- `TC001`: `FaceTC001OptionRestDTOMapper` does not populate `twinClassSearchParams`, `twinClassFieldsSearchParams`
+- `TC001`: `FaceConfigTC001OptionMapper` does not populate `twinClassSearchParams`, `twinClassFieldsSearchParams`
   and `optionLabel`; `FaceTC001Modes` is declared but not referenced by any mapper; the domain holder
   `FaceTC001Twin` has no consumers.
-- `PG002`: `FacePG002TabRestDTOMapper` never maps the tab `icon` (entity has `icon_resource_id`, DTO has the field).
+- `PG002`: `FaceConfigPG002TabMapper` never maps the tab `icon` (entity has `icon_resource_id`, DTO has the field).
 - `NB001`: `targetPageFaceId` (direct face pointer) is deprecated in favor of `targetTwinId`; items with status
   `HIDDEN` are loaded and filtered client-side (only `disabled` is derived server-side).
 - `TC002` ("Create twin sketch modal widget") is registered in `face_component` but has no backend implementation yet.

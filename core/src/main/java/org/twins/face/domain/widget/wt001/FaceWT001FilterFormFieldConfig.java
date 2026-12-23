@@ -8,7 +8,7 @@ import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 /**
  * A field row of a WT001 filter form resolved for the current request context (inside a
  * {@link FaceWT001FilterFormConfig}) — the source object of the field mapping of
- * {@code FaceWT001FilterFormRestDTOMapper}.
+ * {@code FaceConfigWT001FilterFormMapper}.
  */
 @Data
 @Accessors(chain = true)

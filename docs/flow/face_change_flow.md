@@ -68,7 +68,7 @@ Packages for a component of family `{f}` (`navbar`, `page`, `tc`, `widget`):
 | Entities, repositories | `org.twins.face.dao.{f}.{c}` | `org.twins.face.dao.page.pg002` |
 | Services | `org.twins.face.service.{f}` — flat, all components of the family | `org.twins.face.service.page.FacePG002TabService` |
 | DTOs | `org.twins.face.dto.rest.{f}.{c}` | `org.twins.face.dto.rest.page.pg002` |
-| Mappers, modes | `org.twins.face.mappers.rest.{f}.{c}` | `FacePG002TabRestDTOMapper`, `FacePG002Modes` |
+| Mappers, modes | `org.twins.face.mappers.rest.{f}.{c}` | `FaceConfigPG002TabMapper`, `FacePG002Modes` |
 | Controller | `org.twins.face.controller.rest.{f}` | `FacePG002Controller` |
 
 Base classes are in `org.twins.core.service.face`, interfaces in `org.twins.core.dao.face`:
@@ -98,7 +98,7 @@ A split of one child table needs about 15–20 component files and the migration
 3. **Services** (`service/{f}/Face{C}*Service.java`).
 4. **DTOs** (`dto/rest/{f}/{c}`).
 5. **Mappers and `Face{C}Modes`** (`mappers/rest/{f}/{c}`).
-6. **Controller** — only to confirm the root mapper in `@MapperContextBinding(roots = Face{C}RestDTOMapper.class, …)`. It is almost never edited.
+6. **Controller** — only to confirm the root mapper in `@MapperContextBinding(roots = FaceConfig{C}Mapper.class, …)`. It is almost never edited.
 
 Then find everything that can break:
 
@@ -153,7 +153,7 @@ Everything follows from the table name. Nothing here is a decision.
 | Repository | `Face{C}{Child}Repository` | `FacePG002TabWidgetRepository` |
 | Service | `Face{C}{Child}Service` | `FacePG002TabWidgetService` |
 | DTO | `Face{C}{Child}DTOv1`, `@Schema(name = "Face{C}{Child}V1")` | `FacePG002TabWidgetV1` |
-| Mapper | `Face{C}{Child}RestDTOMapper` | `FacePG002TabWidgetRestDTOMapper` |
+| Mapper | `FaceConfig{C}{Child}Mapper` | `FaceConfigPG002TabWidgetMapper` |
 | Kit on the owner entity | `Kit<Face{C}{Child}Entity, UUID> {children}` | `widgets` |
 | List on the owner DTO | `@RenderedConfig List<Face{C}{Child}DTOv1> {children}` | `widgets` |
 | Collection show mode | `Face{C}{Child}CollectionMode` → `showFace{C}{Child}CollectionMode` | `showFacePG002TabWidgetCollectionMode` |
@@ -164,6 +164,8 @@ Everything follows from the table name. Nothing here is a decision.
 | Migration file | `V1.4.xxx.<TICKET>.<nn>__TWINS-<TICKET>_<description>.sql` | `V1.4.xxx.976.01__TWINS-976_face_pg002_tab_parent_and_counters.sql` |
 
 A table keeps its entity / DTO / service names when it is re-purposed. The rows that move to a new table get the new names. So a moved collection changes its swagger schema name (`FacePG002WidgetV1` → `FacePG002TabWidgetV1`). The FE generates its types from these names — list every rename in the report.
+
+The `FaceConfig…Mapper` name marks the face mapper family: the client renders the whole config and the show modes only gate the rendering, unlike a core `<Entity>RestDTOMapper` — see §2 of [mapper_code_convention.md](../conventions/mapper_code_convention.md).
 
 ---
 
@@ -359,13 +361,13 @@ Both are boilerplate — copy an enum of the same kind from the same file. The o
 ### Step 9 — owner mapper: three edits
 
 1. Class: `@MapperModeBinding(modes = {…, Face{C}Modes.Face{C}{Child}CollectionMode.class})`.
-2. Fields: `Face{C}{Child}RestDTOMapper`, `Face{C}{Child}Service`.
+2. Fields: `FaceConfig{C}{Child}Mapper`, `Face{C}{Child}Service`.
 3. `map()`:
 
 ```java
 if (mapperContext.hasModeButNot(Face{C}Modes.Face{C}{Child}CollectionMode.HIDE)) {
     face{C}{Child}Service.loadChildren(src);
-    dst.setChildren(face{C}{Child}RestDTOMapper.convertCollection(
+    dst.setChildren(faceConfig{C}{Child}Mapper.convertCollection(
             face{C}{Child}Service.filterVariants(src.getChildren()), mapperContext));
 }
 ```
@@ -491,9 +493,9 @@ Short, in this order:
 
 | Need | Copy from |
 |---|---|
-| Owner → widgets without an order | PG001: `dao/page/pg001/FacePG001Widget*`, `service/page/FacePG001WidgetService`, `dto/rest/page/pg001/FacePG001WidgetDTOv1`, `mappers/rest/page/pg001/FacePG001WidgetRestDTOMapper`, `FacePG001RestDTOMapper`, `FacePG001Modes` |
+| Owner → widgets without an order | PG001: `dao/page/pg001/FacePG001Widget*`, `service/page/FacePG001WidgetService`, `dto/rest/page/pg001/FacePG001WidgetDTOv1`, `mappers/rest/page/pg001/FaceConfigPG001WidgetMapper`, `FaceConfigPG001Mapper`, `FacePG001Modes` |
 | Owner → ordered tabs → tab widgets (two levels) | PG002: the same names with `PG002Tab` and `PG002TabWidget` |
-| A level that evaluates something for the request (a tree with counters) | PG002 tabs on the `FaceConfig` pattern: `domain/page/pg002/FacePG002TabConfig`, `FacePG002TabService#getTabConfigs` (called by the page service), the mapper `FacePG002TabRestDTOMapper` (`loadRelations`), test `FacePG002TabServiceTest`; forms: the two WT001 form configs and mappers |
+| A level that evaluates something for the request (a tree with counters) | PG002 tabs on the `FaceConfig` pattern: `domain/page/pg002/FacePG002TabConfig`, `FacePG002TabService#getTabConfigs` (called by the page service), the mapper `FaceConfigPG002TabMapper` (`loadRelations`), test `FacePG002TabServiceTest`; forms: the two WT001 form configs and mappers |
 | A whole component on the `FaceConfig` pattern — the wrapper tree mirrors the config tree, the service hands the mapper a ready config | PG002: `FacePG002Service#getConfig` assembles `FacePG002Config` with its `widgets` and `tabs`; `FacePG002TabConfig` holds its `widgets`, `children` and `counter`; a row without request data of its own stays a plain entity inside the owner's config (`FacePG002Config.widgets`); tests `FacePG002ServiceTest`, `FacePG002TabServiceTest` |
 | Ordered items + related-object modes (resource, twin pointer, permission) | NB001: the `navbar/nb001` packages, `FaceNB001Modes` |
 | Counter badge on a config row | `FaceCounterBadgeOwner`, `service/face/FaceCounterBadgeService`, test `FaceCounterBadgeServiceTest` |

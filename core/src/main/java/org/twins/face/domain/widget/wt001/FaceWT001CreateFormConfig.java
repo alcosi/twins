@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * A WT001 create form resolved for the current request context — the source object of
- * {@code FaceWT001CreateFormRestDTOMapper}, assembled per request by
+ * {@code FaceConfigWT001CreateFormMapper}, assembled per request by
  * {@code FaceWT001CreateFormService.getCreateFormConfigs}. The form row itself ({@link #config}) is a
  * cacheable entity and carries no request-dependent data; the twin class and the fields kit of the form are
  * loaded by the same assembly.

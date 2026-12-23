@@ -24,7 +24,7 @@ import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
 import org.twins.face.dao.widget.wt010.FaceWT010Entity;
 import org.twins.face.dto.rest.widget.wt010.FaceWT010ViewRsDTOv1;
-import org.twins.face.mappers.rest.widget.wt010.FaceWT010RestDTOMapper;
+import org.twins.face.mappers.rest.widget.wt010.FaceConfigWT010Mapper;
 import org.twins.face.service.widget.FaceWT010Service;
 
 import java.util.UUID;
@@ -37,7 +37,7 @@ import java.util.UUID;
 public class FaceWT010Controller extends ApiController {
 
     private final FaceWT010Service faceWT010Service;
-    private final FaceWT010RestDTOMapper faceWT010RestDTOMapper;
+    private final FaceConfigWT010Mapper faceConfigWT010Mapper;
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOConverter;
 
     @ParametersApiUserHeaders
@@ -49,7 +49,7 @@ public class FaceWT010Controller extends ApiController {
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/wt010/{faceId}/v1")
     public ResponseEntity<?> faceWT010ViewV1(
-            @MapperContextBinding(roots = FaceWT010RestDTOMapper.class, response = FaceWT010ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
+            @MapperContextBinding(roots = FaceConfigWT010Mapper.class, response = FaceWT010ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
         FaceWT010ViewRsDTOv1 rs = new FaceWT010ViewRsDTOv1();
@@ -58,7 +58,7 @@ public class FaceWT010Controller extends ApiController {
             PointedFace<FaceWT010Entity> config = faceWT010Service.findPointedFace(faceId, twinId);
 
             rs
-                    .setWidget(faceWT010RestDTOMapper.convert(config, mapperContext))
+                    .setWidget(faceConfigWT010Mapper.convert(config, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);

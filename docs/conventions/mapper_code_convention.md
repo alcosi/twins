@@ -2,8 +2,11 @@
 
 **Status:** Accepted
 **Date:** 2026-11-25
+**Updated:** 2026-12-23 — two mapper families, core and FaceConfig (§2)
 
 This document defines how REST DTO mappers (`org.twins.core.mappers.rest`, `org.twins.face.mappers.rest`) are written in Twins: class shape, loading of transient entity fields, mode handling, and related-objects (`postpone`) usage.
+
+There are two families — **core mappers** and **FaceConfig mappers** (§2). The class shape and the loading rules are shared; the role of the show modes is not.
 
 Related documents: [`entity_code_convention.md`](entity_code_convention.md) (entities, SpecOnly/runtime field split), [`load_method_pattern.md`](load_method_pattern.md) (service-side bulk loading), [`dto_code_convention.md`](dto_code_convention.md) (DTO naming).
 
@@ -17,20 +20,65 @@ All data access goes through services, exposed as **one-line calls**. If the cal
 
 ---
 
-## 2. Class Shape
+## 2. Two Families: Core Mappers and FaceConfig Mappers
+
+Both families have the same class shape (§3) and the same loading rules (§4–§10). They differ in what the show modes are for.
+
+| | Core mapper | FaceConfig mapper |
+|---|---|---|
+| Where, how named | `org.twins.core.mappers.rest.**` — `<Entity>RestDTOMapper` | `org.twins.face.mappers.rest.**` — `FaceConfig<Component>[<Part>]Mapper` |
+| Source | an entity, most often a cached one (a cacheable entity carries no request-dependent data) | the config of the level resolved for the request: a `FaceConfig` wrapper (`FaceXxxConfig`), a `PointedFace`, or the entity row itself when the row has no request data of its own |
+| Who assembles the source | the mapper, load by load, through the services — gated by the show modes | the owning service, before the mapping: variant rules, recursion, counters, presets, translations |
+| Is the contract known in advance? | No — one endpoint serves many needs, the client picks the parts with show modes | Yes — the client renders the whole config of the component |
+| Role of the show modes | Optimization of loading: a part the client did not ask for is neither loaded nor mapped | Nothing to optimize — the config arrives assembled. A mode at most controls what goes through `relatedObjects` (a related face, a twin class field, a validator rule, an icon) and whether a collection is rendered |
+| Nested elements | not embedded: flat ids + `relatedObjects` (`postpone()`) | embedded: the children, the widgets and the fields come INSIDE the config |
+| What the mapper does | copies fields, loads by the modes, postpones | copies fields and loads the entity relations it reads — nothing else |
+
+The same list of widgets, in both styles:
+
+```java
+// core style: the mapper loads and filters — only when the client asked for the widgets
+if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002WidgetCollectionMode.HIDE)) {
+    facePG002WidgetService.loadWidgets(src);
+    dst.setWidgets(widgetMapper.convertCollection(facePG002WidgetService.filterVariants(src.getWidgets()), mapperContext));
+}
+
+// FaceConfig style (PG002 today): the service has already put the valid rows into the config
+if (mapperContext.hasModeButNot(FacePG002Modes.FacePG002WidgetCollectionMode.HIDE)) {
+    dst.setWidgets(faceConfigPG002WidgetMapper.convertCollection(src.getWidgets(), mapperContext));
+}
+```
+
+Rules for a FaceConfig mapper:
+
+- **No evaluation in the mapper.** No variant filtering, no recursion, no counters, no `get…Configs` call: the config arrives ready. When a mapping needs something request-dependent, the service entry of the level (`getConfig(faceId, twinId)`, `getTabConfigs(page)`, …) resolves it into the config.
+- **One private `loadRelations(collection, mapperContext)`** holds the entity relations the mapping reads. It is called from `map()` (single path) and from `beforeCollectionConversion` (collection path) — the two paths of §5.
+- **Modes are render gates only.** `hasModeButNot(X.HIDE)` decides whether a collection of the config is rendered and whether a related object is postponed. Today the `FaceMode` detail level (`SHORT` / `DETAILED` / `MANAGED`) also selects which fields are copied — it never selects what is loaded for the config.
+- **A row without request data of its own** (a widget slot, a button) stays a plain entity inside the config of its owner. It gets a wrapper class only when request data of its own appears.
+- **Admin mappers are another family.** Config-management mappers (all variants of a cached config row, to edit them) will need the core-style show modes. When they appear, they follow the core rules and get their own name — not `FaceConfig…Mapper` — and never share a class with a rendering mapper.
+
+The two base mappers shared by every face mapper keep their names: `FaceRestDTOMapper` (the cached `FaceEntity` with `FaceMode` — a core-style mapper) and `FaceWidgetRestDTOMapper` (the pointed-widget part of every widget config mapper).
+
+State (2026-12-23): PG002 and the two WT001 forms follow these rules. The other face levels still assemble part of their config inside the mapper (variant filtering, the NB001 tree, the WT003 translations); they are being moved — `ai/plans/face-config-migration.md`.
+
+---
+
+## 3. Class Shape
+
+The shape is the same for both families (§2). The example shows a FaceConfig mapper; a core mapper is named `<Entity>RestDTOMapper` and sits in `org.twins.core.mappers.rest`.
 
 ```java
 @Component
 @RequiredArgsConstructor
 @MapperModeBinding(modes = {FacePG001Modes.FacePG001WidgetCollectionMode.class})
-public class FacePG001RestDTOMapper extends RestSimpleDTOMapper<FacePG001Entity, FacePG001DTOv1> {
+public class FaceConfigPG001Mapper extends RestSimpleDTOMapper<FacePG001Entity, FacePG001DTOv1> {
 
     protected final FaceRestDTOMapper faceRestDTOMapper;                 // nested mapper
     protected final FacePG001Service facePG001Service;                   // service owning the SRC entity
     protected final FacePG001WidgetService facePG001WidgetService;       // service owning child entities
 
     @MapperModePointerBinding(modes = FacePG001Modes.FacePG001Widget2FaceMode.class)
-    protected final FacePG001WidgetRestDTOMapper facePG001WidgetRestDTOMapper;
+    protected final FaceConfigPG001WidgetMapper faceConfigPG001WidgetMapper;
 
     @Override
     public void map(FacePG001Entity src, FacePG001DTOv1 dst, MapperContext mapperContext) throws Exception { ... }
@@ -48,7 +96,7 @@ public class FacePG001RestDTOMapper extends RestSimpleDTOMapper<FacePG001Entity,
 
 ---
 
-## 3. Loading `@Transient` Fields — the One-Line Rule
+## 4. Loading `@Transient` Fields — the One-Line Rule
 
 Entities carry runtime relations as `@Transient` fields, bulk-loaded by services (see `entity_code_convention.md` §2). In a mapper every such load is a **single call to the parent entity's own service**:
 
@@ -59,7 +107,7 @@ faceService.loadFace(pointedFace);                 // loads pointedFace.config.f
 faceService.loadTwin(pointedFace);                 // loads pointedFace.targetTwin
 ```
 
-### 3.1 Forbidden — inline load machinery
+### 4.1 Forbidden — inline load machinery
 
 Never write the load delegation itself in a mapper:
 
@@ -73,7 +121,7 @@ faceService.load(Collections.singletonList(src.getConfig()),
 
 If no suitable one-line method exists, add it to the **service that owns the entity holding the `@Transient` field** (see `load_method_pattern.md` — Variant A delegates to `EntitySecureFindServiceImpl.load`, exactly like the snippet above, but *inside the service*). For generic wrappers (`PointedFace<E>`) the method lives next to its peers — e.g. `FaceService.loadFace(PointedFace)` beside `FaceService.loadTwin(PointedFace)`.
 
-### 3.2 Load placement checklist
+### 4.2 Load placement checklist
 
 | Who holds the `@Transient` field | Who exposes the load method | Mapper calls |
 | -------------------------------- | --------------------------- | ------------ |
@@ -81,13 +129,13 @@ If no suitable one-line method exists, add it to the **service that owns the ent
 | A child collection element (`FaceNB001BreadcrumbsItemEntity.iconResource`) | Its own service (`FaceNB001BreadcrumbsItemService`) | `faceNB001BreadcrumbsItemService.loadIconResources(items)` |
 | A generic wrapper (`PointedFace.config.face`, `PointedFace.targetTwin`) | The wrapper's service (`FaceService`) | `faceService.loadFace(src)` |
 
-### 3.3 Null-FK safety
+### 4.3 Null-FK safety
 
 The base `EntitySecureFindServiceImpl.load` skips elements whose FK id is null and whose field is already set — so load calls are unconditional; do not wrap them in `if (src.getXxxId() != null)`.
 
 ---
 
-## 4. `map()` vs `beforeCollectionConversion()` — Load in BOTH
+## 5. `map()` vs `beforeCollectionConversion()` — Load in BOTH
 
 `RestSimpleDTOMapper` has two conversion paths:
 
@@ -121,7 +169,7 @@ Rules:
 - Mode-gated loads must use the same condition in both paths.
 - The service `load(...)` skips already-loaded fields, so the per-element call in `map()` is a no-op on the bulk path — keep it anyway for the single path.
 
-### 4.1 Delegating to nested mappers
+### 5.1 Delegating to nested mappers
 
 If `map()` delegates to another mapper's `map()` (e.g. a widget mapper delegating to the generic `FaceWidgetRestDTOMapper`), the bulk path must delegate likewise:
 
@@ -136,7 +184,7 @@ public void beforeCollectionConversion(Collection<PointedFace<FaceWT001Entity>> 
 
 ---
 
-## 5. Mode Handling
+## 6. Mode Handling
 
 Two complementary mechanisms:
 
@@ -150,7 +198,7 @@ switch (mapperContext.getModeOrUse(FaceMode.SHORT)) {   // primary detail switch
 
 if (mapperContext.hasModeButNot(FacePG001Modes.FacePG001WidgetCollectionMode.HIDE)) {  // optional parts
     facePG001WidgetService.loadWidgets(src);
-    dst.setWidgets(facePG001WidgetRestDTOMapper.convertCollection(facePG001WidgetService.filterVariants(src.getWidgets()), mapperContext));
+    dst.setWidgets(faceConfigPG001WidgetMapper.convertCollection(facePG001WidgetService.filterVariants(src.getWidgets()), mapperContext));
 }
 ```
 
@@ -158,9 +206,11 @@ if (mapperContext.hasModeButNot(FacePG001Modes.FacePG001WidgetCollectionMode.HID
 - `hasModeButNot(X.HIDE)` — optional relation/collection; gates both the load and the DTO assignment.
 - Never check modes with string comparisons or raw `contains`.
 
+What a mode may gate depends on the family (§2): in a core mapper it gates the loads; in a FaceConfig mapper it gates the rendering only.
+
 ---
 
-## 6. Related Objects — `postpone()`
+## 7. Related Objects — `postpone()`
 
 Related entities are **not** mapped inline. They are postponed into `MapperContext` related objects with a pointed fork:
 
@@ -181,22 +231,29 @@ Rules:
 
 ---
 
-## 7. Child Collections
+## 8. Child Collections
 
 The kit is loaded by the parent's service, filtered, and converted in one flow:
 
 ```java
 facePG001WidgetService.loadWidgets(src);
-dst.setWidgets(facePG001WidgetRestDTOMapper.convertCollection(facePG001WidgetService.filterVariants(src.getWidgets()), mapperContext));
+dst.setWidgets(faceConfigPG001WidgetMapper.convertCollection(facePG001WidgetService.filterVariants(src.getWidgets()), mapperContext));
 ```
 
 - `loadXxx(src)` — kit load (Variant D of `load_method_pattern.md`).
 - `filterVariants(...)` — strips variants not applicable to the current context (optionally with a sort key extractor).
 - `convertCollection(...)` — never loop `convert(...)` manually.
 
+In a FaceConfig mapper the collection arrives inside the config — already loaded, filtered and resolved by the
+service — so only the last step stays in the mapper (§2):
+
+```java
+dst.setTabs(faceConfigPG002TabMapper.convertCollection(src.getTabs(), mapperContext));
+```
+
 ---
 
-## 8. Common Value Mappings
+## 9. Common Value Mappings
 
 ```java
 // i18n: DTO carries the raw i18n id; translation is resolved by the cache holder
@@ -216,27 +273,29 @@ Entities never carry `@ManyToOne` i18n relations (`entity_code_convention.md` §
 
 ---
 
-## 9. What a Mapper Must NOT Do
+## 10. What a Mapper Must NOT Do
 
 - Access repositories or build queries.
 - Contain business logic, permission checks, or validation (service layer).
 - Touch `*SpecOnly` relation fields (`entity_code_convention.md` §9.2).
 - Traverse a `@Transient` relation that was not loaded on this path (NPE / lazy-load risk).
-- Inline load machinery — see §3.1.
-- Map related entities inline into the DTO — use `postpone()` (§6).
-- Loop `convert(...)` for collections — use `convertCollection(...)` (§7).
+- Inline load machinery — see §4.1.
+- Map related entities inline into the DTO — use `postpone()` (§7).
+- Loop `convert(...)` for collections — use `convertCollection(...)` (§8).
 - Load anything in controllers — loads happen here, in the mapper layer (controller stays thin).
+- Evaluate anything request-dependent in a FaceConfig mapper (filtering, recursion, counters, a `get…Configs` call) — the service assembles the config first (§2).
 
 ---
 
-## 10. Checklist for a New Mapper
+## 11. Checklist for a New Mapper
 
-1. `@Component @RequiredArgsConstructor`, extends `RestSimpleDTOMapper<SRC, DST>`.
-2. Mode annotations: `@MapperModeBinding` on the class, `@MapperModePointerBinding` on nested mapper fields used for postpone.
-3. Every `@Transient` field you dereference is loaded via a **one-line** service call — in `map()` **and** in `beforeCollectionConversion()`.
-4. `super.beforeCollectionConversion(...)` is the first statement; nested mappers' `beforeCollectionConversion` delegated.
-5. Optional parts gated by `hasModeButNot(...)` identically in both paths.
-6. Related entities postponed with `forkOnPoint(...)`; DTO gets the raw FK id; postponed entity implements `Identifiable`.
-7. Child collections: `loadXxx` → `filterVariants` → `convertCollection`.
-8. i18n via `I18nCacheHolder.addId(...)`; resources via `resourceService.getResourceUri(...)`.
-9. No repositories, no SpecOnly access, no business logic.
+1. Family chosen (§2): core — `<Entity>RestDTOMapper` under `org.twins.core.mappers.rest`; or a face config rendered by the client — `FaceConfig<Component>[<Part>]Mapper` under `org.twins.face.mappers.rest`.
+2. `@Component @RequiredArgsConstructor`, extends `RestSimpleDTOMapper<SRC, DST>`.
+3. Mode annotations: `@MapperModeBinding` on the class, `@MapperModePointerBinding` on nested mapper fields used for postpone.
+4. Every `@Transient` field you dereference is loaded via a **one-line** service call — in `map()` **and** in `beforeCollectionConversion()`.
+5. `super.beforeCollectionConversion(...)` is the first statement; nested mappers' `beforeCollectionConversion` delegated.
+6. Optional parts gated by `hasModeButNot(...)` identically in both paths.
+7. Related entities postponed with `forkOnPoint(...)`; DTO gets the raw FK id; postponed entity implements `Identifiable`.
+8. Child collections: core mapper — `loadXxx` → `filterVariants` → `convertCollection`; FaceConfig mapper — the collection is inside the config, `convertCollection` only, and no evaluation anywhere in the mapper.
+9. i18n via `I18nCacheHolder.addId(...)`; resources via `resourceService.getResourceUri(...)`.
+10. No repositories, no SpecOnly access, no business logic.

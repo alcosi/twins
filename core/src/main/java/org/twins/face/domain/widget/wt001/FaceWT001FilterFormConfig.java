@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * A WT001 filter form resolved for the current request context — the source object of
- * {@code FaceWT001FilterFormRestDTOMapper}, assembled per request by
+ * {@code FaceConfigWT001FilterFormMapper}, assembled per request by
  * {@code FaceWT001FilterFormService.getFilterFormConfigs}. The form row itself ({@link #config}) is a
  * cacheable entity and carries no request-dependent data; the fields kit of the form is loaded by the
  * same assembly.

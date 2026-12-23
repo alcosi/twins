@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * A PG002 tab resolved for the current request context — the source object of
- * {@code FacePG002TabRestDTOMapper}, assembled per request by {@code FacePG002TabService.getTabConfigs}. The
+ * {@code FaceConfigPG002TabMapper}, assembled per request by {@code FacePG002TabService.getTabConfigs}. The
  * tab row itself ({@link #config}) is a cacheable entity and carries no request-dependent data; its widgets,
  * the nested tabs and the counter badge are resolved by the same assembly.
  */

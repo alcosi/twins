@@ -10,7 +10,7 @@ import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 /**
  * A field row of a WT001 create form resolved for the current request context (inside a
  * {@link FaceWT001CreateFormConfig}) — the source object of the field mapping of
- * {@code FaceWT001CreateFormRestDTOMapper}.
+ * {@code FaceConfigWT001CreateFormMapper}.
  */
 @Data
 @Accessors(chain = true)
