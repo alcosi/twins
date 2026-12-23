@@ -22,9 +22,6 @@ public class FacePG002TabDTOv1 {
     @Schema(description = "page title")
     public String title;
 
-    @Schema(description = "Icon url. Might be relative")
-    public String icon;
-
     @Schema(description = "page layout")
     public Set<String> styleClasses;
 
@@ -42,10 +39,7 @@ public class FacePG002TabDTOv1 {
     @Schema(description = "saved twin search id for the counter badge", example = DTOExamples.SEARCH_ID)
     public UUID counterTwinSearchId;
 
-    @Schema(description = "when true and no counterTwinSearchId is set, the counter badge is computed as the sum of direct children counters (no extra search execution)")
-    public boolean counterAggregate;
-
-    @Schema(description = "twins count matching the saved search; filled only when counterTwinSearchId is set or counterAggregate is true")
+    @Schema(description = "twins count matching the saved search; null when the tab has no own search and no aggregate")
     public Long counter;
 
     @Schema(name = "order")
@@ -53,6 +47,10 @@ public class FacePG002TabDTOv1 {
 
     @Schema(description = "parent page config id")
     public UUID facePG002Id;
+
+    @Deprecated
+    @Schema(deprecated = true, description = "icon url. Deprecated: use iconResourceId with the iconResource related object; never filled today")
+    public String icon;
 
     @Schema(description = "icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")

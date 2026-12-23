@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceVariantsService;
 import org.twins.face.dao.navbar.nb001.*;
+import org.twins.face.domain.navbar.nb001.FaceNB001BreadcrumbsConfig;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -28,6 +29,7 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
     private final FaceNB001BreadcrumbsItemRepository faceNB001BreadcrumbsItemRepository;
     private final FaceNB001Repository faceNB001Repository;
     private final FaceNB001MenuItemService faceNB001MenuItemService;
+    private final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
     private final FaceService faceService;
 
     @Override
@@ -76,6 +78,20 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
                 }
         }
         return true;
+    }
+
+    /**
+     * Resolves the breadcrumbs variant of the navbar for the current request context — part of the assembly of
+     * the navbar config ({@code FaceNB001Service.getConfig}): the breadcrumbs row with its item configs valid for
+     * the twin. The caller passes a variant already selected for the twin
+     * ({@code findSingleVariantOrNull}); the items kit is loaded here.
+     */
+    public FaceNB001BreadcrumbsConfig getBreadcrumbsConfig(FaceNB001BreadcrumbsEntity breadcrumbs) throws ServiceException {
+        loadBreadcrumbsItems(breadcrumbs);
+        List<FaceNB001BreadcrumbsItemEntity> validItems = faceNB001BreadcrumbsItemService.filterVariantsSorted(breadcrumbs.getItems());
+        return new FaceNB001BreadcrumbsConfig()
+                .setConfig(breadcrumbs)
+                .setItems(faceNB001BreadcrumbsItemService.getItemConfigs(validItems));
     }
 
     public void loadBreadcrumbsItems(FaceNB001BreadcrumbsEntity src) {

@@ -17,12 +17,12 @@ import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.domain.face.PointedFace;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
-import org.twins.face.dao.widget.wt007.FaceWT007Entity;
+import org.twins.face.domain.widget.wt007.FaceWT007Config;
 import org.twins.face.dto.rest.widget.wt007.FaceWT007ViewRsDTOv1;
 import org.twins.face.mappers.rest.widget.wt007.FaceConfigWT007Mapper;
 import org.twins.face.service.widget.FaceWT007Service;
@@ -48,12 +48,13 @@ public class FaceWT007Controller extends ApiController {
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/wt007/{faceId}/v1")
     public ResponseEntity<?> faceWT007ViewV1(
-            @MapperContextBinding(roots = FaceConfigWT007Mapper.class, response = FaceWT007ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
+            // the config is rendered the same way on every request: the face detail mode is not accepted here
+            @MapperContextBinding(roots = FaceConfigWT007Mapper.class, response = FaceWT007ViewRsDTOv1.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
         FaceWT007ViewRsDTOv1 rs = new FaceWT007ViewRsDTOv1();
         try {
-            PointedFace<FaceWT007Entity> config = faceWT007Service.findPointedFace(faceId, twinId);
+            FaceWT007Config config = faceWT007Service.getConfig(faceId, twinId);
             rs
                     .setWidget(faceConfigWT007Mapper.convert(config, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));

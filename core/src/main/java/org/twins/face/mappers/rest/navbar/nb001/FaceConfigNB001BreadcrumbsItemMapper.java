@@ -1,109 +1,67 @@
 package org.twins.face.mappers.rest.navbar.nb001;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.cambium.featurer.FeaturerService;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
-import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.featurer.stringifier.Stringifier;
-import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.RestSimpleDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
-import org.twins.core.mappers.rest.twinpointer.TwinPointerRestDTOMapper;
-import org.twins.core.service.face.FaceService;
-import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001BreadcrumbsItemEntity;
+import org.twins.face.domain.navbar.nb001.FaceNB001BreadcrumbsItemConfig;
 import org.twins.face.dto.rest.navbar.nb001.FaceNB001BreadcrumbsItemDTOv1;
 import org.twins.face.service.navbar.FaceNB001BreadcrumbsItemService;
 
 import java.util.Collection;
-import java.util.UUID;
 
-@Slf4j
+
+
+/**
+ * Maps an NB001 breadcrumbs item resolved for the request — a {@link FaceNB001BreadcrumbsItemConfig}, assembled
+ * per request by {@code FaceNB001BreadcrumbsItemService.getItemConfigs}: the item row with its target twin
+ * resolved by the pointer and its label computed. The DTO is a rendering DTO: it carries what the client renders,
+ * nothing of the config management (the target twin pointer and the stringifier configuration belong to the admin
+ * DTOs). The config is rendered the same way on every request; the show modes only decide which related objects
+ * are added (the target twin, the icon). Nothing request-dependent is evaluated here.
+ */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigNB001BreadcrumbsItemMapper extends RestSimpleDTOMapper<FaceNB001BreadcrumbsItemEntity, FaceNB001BreadcrumbsItemDTOv1> {
-    private final ResourceService resourceService;
-    private final FaceService faceService;
-    private final FaceTwinPointerService faceTwinPointerService;
+public class FaceConfigNB001BreadcrumbsItemMapper extends FaceConfigMapper<FaceNB001BreadcrumbsItemConfig, FaceNB001BreadcrumbsItemEntity, FaceNB001BreadcrumbsItemDTOv1> {
     private final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
-    private final FeaturerService featurerService;
-    @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.class)
-    private final TwinPointerRestDTOMapper twinPointerRestDTOMapper;
+    private final ResourceService resourceService;
     @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.class)
     private final TwinRestDTOMapperV2 twinRestDTOMapper;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    public void map(FaceNB001BreadcrumbsItemEntity src, FaceNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
-        faceNB001BreadcrumbsItemService.loadIconResources(src);
-        // Contract: an unresolved breadcrumb pointer yields targetTwinId=null (and i18n label),
-        // it must not fail the whole NB001 response (see ai/handoff/TWINS-961-handoff-2.md).
-        TwinEntity twin = resolveTargetTwinOrNull(src.getTargetTwinPointerId());
-
-        // label priority: the stringifier featurer (twin-derived) wins over the static i18n
-        // label; a null stringifier result (or no target twin resolved) falls back to i18n
-        String stringifiedLabel = null;
-        if (twin != null && src.getStringifierFeaturerId() != null) {
-            Stringifier stringifier = featurerService.getFeaturer(src.getStringifierFeaturerId(), Stringifier.class);
-            stringifiedLabel = stringifier.stringify(twin, src.getStringifierParams());
-        }
-
+    public void map(FaceNB001BreadcrumbsItemConfig src, FaceNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
+        FaceNB001BreadcrumbsItemEntity item = src.getConfig();
+        faceNB001BreadcrumbsItemService.loadIconResources(item); // the deprecated icon url is always rendered
         dst
-                .setId(src.getId())
-                .setOrder(src.getOrder())
-                .setTargetTwinId(twin != null ? twin.getId() : null)
-                .setLabel(stringifiedLabel != null ? stringifiedLabel : I18nCacheHolder.addId(src.getLabelI18nId()))
-                .setIconUrl(resourceService.getResourceUri(src.getIconResource()));
+                .setId(item.getId())
+                .setOrder(item.getOrder())
+                .setTargetTwinId(src.getTargetTwin() != null ? src.getTargetTwin().getId() : null)
+                .setLabel(src.getLabel())
+                .setIconUrl(resourceService.getResourceUri(item.getIconResource())) // deprecated url kept for FE compatibility
+                .setFaceNB001BreadcrumbsId(item.getFaceNB001BreadcrumbsId())
+                .setIconResourceId(item.getIconResourceId());
         // the twin DTO carries mainAlias - FE builds the link from it (SHORT by default); the twin is already
-        // resolved above for the label, no extra loading
-        if (twin != null && mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.HIDE)) {
-            twinRestDTOMapper.postpone(twin, mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.SHORT));
+        // resolved by the config assembly, no extra loading
+        if (src.getTargetTwin() != null && mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.HIDE)) {
+            twinRestDTOMapper.postpone(src.getTargetTwin(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.SHORT));
         }
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
-            dst
-                    .setFaceNB001BreadcrumbsId(src.getFaceNB001BreadcrumbsId())
-                    .setTargetTwinPointerId(src.getTargetTwinPointerId())
-                    .setIconResourceId(src.getIconResourceId())
-                    .setLabelI18nId(src.getLabelI18nId())
-                    .setStringifierFeaturerId(src.getStringifierFeaturerId())
-                    .setStringifierParams(src.getStringifierParams());
-            if (mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.HIDE)) {
-                faceNB001BreadcrumbsItemService.loadTargetTwinPointers(src);
-                twinPointerRestDTOMapper.postpone(src.getTargetTwinPointer(), mapperContext.forkOnPoint(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.SHORT));
-            }
-            if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
-                // icon resources are already loaded above (icon url is mapped in every mode)
-                resourceRestDTOMapper.postpone(src.getIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
-            }
+        if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
+            // icon resources are already loaded above (the deprecated icon url is always rendered)
+            resourceRestDTOMapper.postpone(item.getIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
         }
     }
 
     @Override
-    public void beforeCollectionConversion(Collection<FaceNB001BreadcrumbsItemEntity> srcCollection, MapperContext mapperContext) throws Exception {
+    public void beforeCollectionConversion(Collection<FaceNB001BreadcrumbsItemConfig> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceNB001BreadcrumbsItemService.loadIconResources(srcCollection);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
-                && mapperContext.hasModeButNot(FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinPointerMode.HIDE))
-            faceNB001BreadcrumbsItemService.loadTargetTwinPointers(srcCollection);
-    }
-
-    private TwinEntity resolveTargetTwinOrNull(UUID targetTwinPointerId) {
-        if (faceService.getRequestFacePointers().getCurrentTwin() == null || targetTwinPointerId == null) {
-            return null;
-        }
-        try {
-            return faceTwinPointerService.getPointer(targetTwinPointerId);
-        } catch (Exception e) {
-            log.warn("Breadcrumb pointer[{}] unresolved for current twin: {}", targetTwinPointerId, e.getMessage());
-            return null;
-        }
+        faceNB001BreadcrumbsItemService.loadIconResources(configs(srcCollection)); // the deprecated icon url is always rendered
     }
 }

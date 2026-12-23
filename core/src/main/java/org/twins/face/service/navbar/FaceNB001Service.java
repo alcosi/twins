@@ -11,6 +11,7 @@ import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceVariantsService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.*;
+import org.twins.face.domain.navbar.nb001.FaceNB001Config;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -29,6 +30,8 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
     private final FaceNB001BreadcrumbsRepository faceNB001BreadcrumbsRepository;
     private final FaceService faceService;
     private final ResourceService resourceService;
+    private final FaceNB001MenuItemService faceNB001MenuItemService;
+    private final FaceNB001BreadcrumbsService faceNB001BreadcrumbsService;
 
     @Override
     public CrudRepository<FaceNB001Entity, UUID> entityRepository() {
@@ -55,6 +58,28 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
     @Override
     public List<FaceNB001Entity> getVariants(UUID of) {
         return faceNB001Repository.findByFaceId(of);
+    }
+
+    /**
+     * Resolves the NB001 navbar variant for the current request context — the model the navbar mapper converts:
+     * the navbar row with its menu tree and — when the request carries a current twin — the breadcrumbs variant
+     * valid for that twin, together with the active menu item. Without a current twin only the menu is served.
+     */
+    public FaceNB001Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        FaceNB001Entity navbar = findSingleVariant(faceId, currentTwinId);
+        loadMenuItems(navbar);
+        FaceNB001Config config = new FaceNB001Config()
+                .setConfig(navbar)
+                .setMenuItems(faceNB001MenuItemService.getMenuItemConfigs(navbar));
+        // breadcrumbs resolve only with a twin context: without a current twin no breadcrumbs block is served,
+        // and rule-based variants are treated as unsuitable (fail-closed, see FaceTwinPointerValidatorRuleService.isValid)
+        if (faceService.getRequestFacePointers().getCurrentTwin() != null) {
+            loadBreadcrumbs(navbar);
+            FaceNB001BreadcrumbsEntity breadcrumbs = faceNB001BreadcrumbsService.findSingleVariantOrNull(navbar.getBreadcrumbs().getCollection());
+            if (breadcrumbs != null)
+                config.setBreadcrumbs(faceNB001BreadcrumbsService.getBreadcrumbsConfig(breadcrumbs));
+        }
+        return config;
     }
 
     public void loadFaces(FaceNB001Entity src) throws ServiceException {

@@ -8,7 +8,6 @@ import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.List;
 import java.util.Set;
@@ -31,9 +30,6 @@ public class FaceTC001DTOv1 extends FaceDTOv1 {
     @Schema(description = "optionSelectLabel")
     public String optionSelectLabel;
 
-    @Schema(description = "Header icon url. Might be relative")
-    public String icon;
-
     @Schema(description = "Style classes")
     public Set<String> styleClasses;
 
@@ -47,11 +43,11 @@ public class FaceTC001DTOv1 extends FaceDTOv1 {
     @RenderedConfig
     public List<FaceTC001OptionDTOv1> options;
 
-    @Schema(description = "twin pointer validator rule id (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
+    @Deprecated
+    @Schema(deprecated = true, description = "icon url. Deprecated: use iconResourceId with the iconResource related object")
+    public String icon;
 
-    @Schema(description = "header icon resource id (mapped only in MANAGED face mode)")
+    @Schema(description = "header icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
     public UUID iconResourceId;
 }

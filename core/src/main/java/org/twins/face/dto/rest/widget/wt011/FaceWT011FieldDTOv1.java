@@ -5,7 +5,6 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.Set;
 import java.util.UUID;
@@ -33,10 +32,7 @@ public class FaceWT011FieldDTOv1 {
     @Schema(description = "styles, converted to css classes")
     public Set<String> styleClasses;
 
-    @Schema(description = "parent row id (mapped only in MANAGED face mode)")
+    @Schema(description = "parent row id")
     public UUID faceWT011RowId;
 
-    @Schema(description = "twin pointer validator rule id, selecting this field among siblings (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
 }

@@ -29,9 +29,6 @@ public class FaceNB001MenuItemDTOv1 {
     @Schema(description = "item is not selectable")
     public boolean disabled;
 
-    @Schema(description = "Icon url. Might be relative")
-    public String icon;
-
     @RelatedObject(type = PermissionDTOv1.class, name = "permission")
     @Schema(description = "permission id")
     public UUID guardedByPermissionId;
@@ -50,19 +47,20 @@ public class FaceNB001MenuItemDTOv1 {
     @Schema(description = "saved twin search id for the counter badge", example = DTOExamples.SEARCH_ID)
     public UUID counterTwinSearchId;
 
-    @Schema(description = "when true and no counterTwinSearchId is set, the counter badge is computed as the sum of direct children counters (no extra search execution)")
-    public boolean counterAggregate;
-
-    @Schema(description = "twins count matching the saved search; filled only when counterTwinSearchId is set or counterAggregate is true")
+    @Schema(description = "twins count matching the saved search; null when the item has no own search and no aggregate")
     public Long counter;
 
     @Schema(description = "display order among siblings, smaller values are shown first")
     public Integer order;
 
-    @Schema(description = "owning navbar config variant row id (mapped only in MANAGED face mode)")
+    @Schema(description = "owning navbar config variant row id")
     public UUID faceNB001Id;
 
-    @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
+    @Deprecated
+    @Schema(deprecated = true, description = "icon url. Deprecated: use iconResourceId with the iconResource related object")
+    public String icon;
+
+    @Schema(description = "icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
     public UUID iconResourceId;
 }

@@ -19,6 +19,7 @@ import org.twins.core.service.face.FaceService;
 import org.twins.core.service.twinclassfield.TwinClassFieldSearchConfigService;
 import org.twins.face.dao.widget.wt006.FaceWT006Entity;
 import org.twins.face.dao.widget.wt006.FaceWT006Repository;
+import org.twins.face.domain.widget.wt006.FaceWT006Config;
 import org.twins.face.domain.widget.wt006.FaceWT006TwinClassField;
 
 import java.util.*;
@@ -59,6 +60,23 @@ public class FaceWT006Service extends FacePointedService<FaceWT006Entity> {
     @Override
     public List<FaceWT006Entity> getVariants(UUID faceId) {
         return faceWT006Repository.findByFaceId(faceId);
+    }
+
+    /**
+     * Resolves the WT006 widget config for the current request context — the model the widget mappers convert:
+     * the pointed config row with its field rows, resolved by the field search of the widget against the target
+     * twin. The target twin is loaded here whatever the twin show mode of the request says: the field search
+     * reads it even when the twin is not added as a related object. The widget mappers receive the config ready
+     * and evaluate nothing.
+     */
+    public FaceWT006Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        PointedFace<FaceWT006Entity> pointedFace = findPointedFace(faceId, currentTwinId);
+        FaceWT006Config config = new FaceWT006Config();
+        config.setConfig(pointedFace.getConfig());
+        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        faceService.loadTwin(config);
+        config.setFields(loadFields(config));
+        return config;
     }
 
     public List<FaceWT006TwinClassField> loadFields(PointedFace<FaceWT006Entity> pointedFace) throws ServiceException {

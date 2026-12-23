@@ -20,21 +20,15 @@ public class FaceNB001DTOv1 extends FaceDTOv1 {
     @Schema(description = "label for admin area menu")
     public String adminAreaLabel;
 
-    @Schema(description = "Icon for admin area menu")
-    public String adminAreaIcon;
-
     @Schema(description = "label for user area menu")
     public String userAreaLabel;
-
-    @Schema(description = "Icon for user area menu")
-    public String userAreaIcon;
 
     @Schema(description = "menu items list")
     @RenderedConfig
     public List<FaceNB001MenuItemDTOv1> userAreaMenuItems;
 
-    @Schema(description = "breadcrumbs items for the current twin (mapped when showFaceNB001BreadcrumbsCollectionMode=SHOW " +
-            "and the twinId request param is given); null when no breadcrumbs variant applies to the twin")
+    @Schema(description = "breadcrumbs items for the current twin (mapped when the twinId request param is given); " +
+            "null when no breadcrumbs variant applies to the twin")
     @RenderedConfig
     public List<FaceNB001BreadcrumbsItemDTOv1> breadcrumbs;
 
@@ -42,11 +36,19 @@ public class FaceNB001DTOv1 extends FaceDTOv1 {
             "when null the FE falls back to matching menu item targetTwinId against breadcrumbs twinIds")
     public UUID activeMenuItemId;
 
-    @Schema(description = "admin area icon resource id (mapped only in MANAGED face mode)")
+    @Deprecated
+    @Schema(deprecated = true, description = "icon url. Deprecated: use adminAreaIconResourceId with the iconResource related object")
+    public String adminAreaIcon;
+
+    @Schema(description = "admin area icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "adminAreaIconResource")
     public UUID adminAreaIconResourceId;
 
-    @Schema(description = "user area icon resource id (mapped only in MANAGED face mode)")
+    @Deprecated
+    @Schema(deprecated = true, description = "icon url. Deprecated: use userAreaIconResourceId with the iconResource related object")
+    public String userAreaIcon;
+
+    @Schema(description = "user area icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "userAreaIconResource")
     public UUID userAreaIconResourceId;
 }

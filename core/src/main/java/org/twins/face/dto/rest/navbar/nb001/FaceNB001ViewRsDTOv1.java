@@ -11,7 +11,6 @@ import org.twins.core.dto.rest.ResponseRelatedObjectsDTOv1;
 @EqualsAndHashCode(callSuper = true)
 @Schema(name = "FaceNB001ViewRsV1")
 public class FaceNB001ViewRsDTOv1 extends ResponseRelatedObjectsDTOv1 {
-    @Schema(description = "navbar config: menu items (showFaceNB001MenuItemCollectionMode), breadcrumbs for the " +
-            "current twin (showFaceNB001BreadcrumbsCollectionMode + twinId request param)")
+    @Schema(description = "navbar config: menu items, breadcrumbs for the current twin (twinId request param)")
     public FaceNB001DTOv1 navbar;
 }

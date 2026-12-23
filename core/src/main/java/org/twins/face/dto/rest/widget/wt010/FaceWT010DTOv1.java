@@ -30,10 +30,11 @@ public class FaceWT010DTOv1 extends FaceWidgetDTOv1 {
     @Schema(description = "label")
     public String label;
 
-    @Schema(description = "icon url")
+    @Deprecated
+    @Schema(deprecated = true, description = "icon url. Deprecated: use iconResourceId with the iconResource related object")
     public String iconUrl;
 
-    @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
+    @Schema(description = "icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
     public UUID iconResourceId;
 }

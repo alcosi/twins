@@ -5,7 +5,7 @@ import org.cambium.common.util.KitUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.RestSimpleDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigMapper;
 import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
@@ -21,7 +21,6 @@ import org.twins.face.service.widget.FaceWT001FilterFormService;
 import org.twins.face.service.widget.FaceWT001FilterService;
 import org.twins.face.service.widget.FaceWT001Service;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +38,7 @@ import java.util.Map;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001Mapper extends RestSimpleDTOMapper<FaceWT001Config, FaceWT001DTOv1> {
+public class FaceConfigWT001Mapper extends FaceConfigMapper<FaceWT001Config, FaceWT001Entity, FaceWT001DTOv1> {
     /**
      * Maps the face part of the widget DTO (always, in its single detail level — see {@link #faceContext}) and the
      * modal face as a related object; the binding is for the modal face.
@@ -97,24 +96,14 @@ public class FaceConfigWT001Mapper extends RestSimpleDTOMapper<FaceWT001Config, 
         }
     }
 
-    /**
-     * The face part of the widget DTO in its single detail level: the base face mapper reads {@code FaceMode}, and
-     * the mode of the request does not matter for a rendered config.
-     */
-    private static MapperContext faceContext(MapperContext mapperContext) {
-        return mapperContext.fork().setMode(FaceMode.DETAILED);
-    }
-
     @Override
     public void beforeCollectionConversion(Collection<FaceWT001Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceService.loadFace(srcCollection);
-        List<FaceWT001Entity> configs = new ArrayList<>(srcCollection.size());
-        for (FaceWT001Config src : srcCollection)
-            configs.add(src.getConfig());
+        List<FaceWT001Entity> widgets = configs(srcCollection);
         // chain filter forms bypass the root-form conversion (they are nested through single convert() recursion):
         // batch their fields and twin class fields over the FULL widget kits
-        List<FaceWT001FilterFormEntity> allFilterForms = KitUtils.collectKitItems(configs, FaceWT001Entity::getFilterForms);
+        List<FaceWT001FilterFormEntity> allFilterForms = KitUtils.collectKitItems(widgets, FaceWT001Entity::getFilterForms);
         faceWT001FilterFormService.loadFields(allFilterForms);
         List<FaceWT001FilterFormFieldEntity> allFilters = KitUtils.collectKitItems(allFilterForms, FaceWT001FilterFormEntity::getFields);
         faceWT001FilterService.loadTwinClassFields(allFilters);
@@ -122,7 +111,7 @@ public class FaceConfigWT001Mapper extends RestSimpleDTOMapper<FaceWT001Config, 
             faceService.loadTwin(srcCollection);
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
-            faceWT001Service.loadModalFaces(configs);
+            faceWT001Service.loadModalFaces(widgets);
         }
     }
 }

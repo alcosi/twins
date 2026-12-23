@@ -12,7 +12,7 @@ import java.util.UUID;
 @Schema(name = "FaceWT009ActionV1", description = "WT009 action dto")
 public class FaceWT009ActionDTOv1 {
 
-    @Schema(description = "id (mapped only in MANAGED face mode)")
+    @Schema(description = "id")
     private UUID id;
 
     private UUID faceWT009Id;

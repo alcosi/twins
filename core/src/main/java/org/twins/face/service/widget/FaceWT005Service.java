@@ -7,6 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
+import org.twins.core.domain.face.PointedFace;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
@@ -14,11 +15,9 @@ import org.twins.face.dao.widget.wt005.FaceWT005AccordionItemEntity;
 import org.twins.face.dao.widget.wt005.FaceWT005AccordionItemRepository;
 import org.twins.face.dao.widget.wt005.FaceWT005Entity;
 import org.twins.face.dao.widget.wt005.FaceWT005Repository;
+import org.twins.face.domain.widget.wt005.FaceWT005Config;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 
 @Slf4j
@@ -71,6 +70,22 @@ public class FaceWT005Service extends FacePointedService<FaceWT005Entity> {
     @Override
     public List<FaceWT005Entity> getVariants(UUID of) {
         return faceWT005Repository.findByFaceId(of);
+    }
+
+    /**
+     * Resolves the WT005 widget config for the current request context — the model the widget mapper converts:
+     * the pointed config row with its accordion item rows. The widget mapper receives it ready and evaluates
+     * nothing.
+     */
+    public FaceWT005Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        PointedFace<FaceWT005Entity> pointedFace = findPointedFace(faceId, currentTwinId);
+        FaceWT005Entity widget = pointedFace.getConfig();
+        loadAccordionItems(widget);
+        FaceWT005Config config = new FaceWT005Config();
+        config.setAccordionItems(new ArrayList<>(widget.getAccordionItems().getCollection()));
+        config.setConfig(widget);
+        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        return config;
     }
 
     public void loadI18nTwinClassFields(FaceWT005Entity src) throws ServiceException {

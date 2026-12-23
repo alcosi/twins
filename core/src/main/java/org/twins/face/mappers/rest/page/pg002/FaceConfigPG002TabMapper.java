@@ -5,7 +5,7 @@ import org.cambium.common.util.StringUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.RestSimpleDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
@@ -14,9 +14,7 @@ import org.twins.face.domain.page.pg002.FacePG002TabConfig;
 import org.twins.face.dto.rest.page.pg002.FacePG002TabDTOv1;
 import org.twins.face.service.page.FacePG002TabService;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 
 
 /**
@@ -31,7 +29,7 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigPG002TabMapper extends RestSimpleDTOMapper<FacePG002TabConfig, FacePG002TabDTOv1> {
+public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfig, FacePG002TabEntity, FacePG002TabDTOv1> {
     protected final FaceConfigPG002TabWidgetMapper faceConfigPG002TabWidgetMapper;
     protected final FacePG002TabService facePG002TabService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
@@ -47,7 +45,6 @@ public class FaceConfigPG002TabMapper extends RestSimpleDTOMapper<FacePG002TabCo
                 .setOrder(tab.getOrder())
                 .setParentFaceTabId(tab.getParentFaceTabId())
                 .setCounterTwinSearchId(tab.getCounterTwinSearchId())
-                .setCounterAggregate(Boolean.TRUE.equals(tab.getCounterAggregate()))
                 .setFacePG002Id(tab.getFacePG002Id())
                 .setIconResourceId(tab.getIconResourceId())
                 // the badge is sent only when positive
@@ -64,10 +61,7 @@ public class FaceConfigPG002TabMapper extends RestSimpleDTOMapper<FacePG002TabCo
     public void beforeCollectionConversion(Collection<FacePG002TabConfig> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
-            List<FacePG002TabEntity> tabs = new ArrayList<>(srcCollection.size());
-            for (FacePG002TabConfig src : srcCollection)
-                tabs.add(src.getConfig());
-            facePG002TabService.loadIconResources(tabs);
+            facePG002TabService.loadIconResources(configs(srcCollection));
         }
     }
 }

@@ -4,8 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.RenderedConfig;
-import org.twins.core.dto.rest.related.RelatedObject;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.List;
 import java.util.Set;
@@ -34,10 +32,7 @@ public class FaceWT011ColumnDTOv1 {
     @RenderedConfig
     public List<FaceWT011SectionDTOv1> sections;
 
-    @Schema(description = "parent face config id (mapped only in MANAGED face mode)")
+    @Schema(description = "parent face config id")
     public UUID faceWT011Id;
 
-    @Schema(description = "twin pointer validator rule id, selecting this column among siblings (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
 }

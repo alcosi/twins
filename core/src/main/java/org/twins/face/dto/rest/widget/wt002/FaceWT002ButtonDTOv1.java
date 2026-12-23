@@ -6,7 +6,6 @@ import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.resource.ResourceDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.Set;
 import java.util.UUID;
@@ -24,9 +23,6 @@ public class FaceWT002ButtonDTOv1 {
     @Schema(description = "label")
     public String label;
 
-    @Schema(description = "Icon url. Might be relative")
-    public String icon;
-
     @Schema(description = "widget layout")
     public Set<String> styleClasses;
 
@@ -34,14 +30,14 @@ public class FaceWT002ButtonDTOv1 {
     @RelatedObject(type = FaceDTOv1.class, name = "modalFace")
     public UUID modalFaceId;
 
-    @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")
+    @Schema(description = "parent widget config id")
     public UUID faceWT002Id;
 
-    @Schema(description = "twin pointer validator rule id, selecting this button among variants (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
+    @Deprecated
+    @Schema(deprecated = true, description = "icon url. Deprecated: use iconResourceId with the iconResource related object")
+    public String icon;
 
-    @Schema(description = "icon resource id (mapped only in MANAGED face mode)")
+    @Schema(description = "icon resource id")
     @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
     public UUID iconResourceId;
 }

@@ -20,6 +20,7 @@ import org.twins.core.controller.rest.annotation.ProtectedBy;
 import org.twins.core.domain.face.PointedFace;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
 import org.twins.face.dao.widget.wt004.FaceWT004Entity;
@@ -48,7 +49,8 @@ public class FaceWT004Controller extends ApiController {
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/wt004/{faceId}/v1")
     public ResponseEntity<?> faceWT004ViewV1(
-            @MapperContextBinding(roots = FaceConfigWT004Mapper.class, response = FaceWT004ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
+            // the config is rendered the same way on every request: the face detail mode is not accepted here
+            @MapperContextBinding(roots = FaceConfigWT004Mapper.class, response = FaceWT004ViewRsDTOv1.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
         FaceWT004ViewRsDTOv1 rs = new FaceWT004ViewRsDTOv1();

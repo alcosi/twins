@@ -3,18 +3,15 @@ package org.twins.face.mappers.rest.page.pg002;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.RestSimpleDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigMapper;
 import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.domain.page.pg002.FacePG002Config;
 import org.twins.face.dto.rest.page.pg002.FacePG002DTOv1;
 import org.twins.face.service.page.FacePG002Service;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 
 
 /**
@@ -26,7 +23,7 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigPG002Mapper extends RestSimpleDTOMapper<FacePG002Config, FacePG002DTOv1> {
+public class FaceConfigPG002Mapper extends FaceConfigMapper<FacePG002Config, FacePG002Entity, FacePG002DTOv1> {
     protected final FaceRestDTOMapper faceRestDTOMapper;
     protected final FaceConfigPG002WidgetMapper faceConfigPG002WidgetMapper;
     protected final FaceConfigPG002TabMapper faceConfigPG002TabMapper;
@@ -44,20 +41,9 @@ public class FaceConfigPG002Mapper extends RestSimpleDTOMapper<FacePG002Config, 
                 .setTabs(faceConfigPG002TabMapper.convertCollection(src.getTabs(), mapperContext));
     }
 
-    /**
-     * The face part of the page DTO in its single detail level: the base face mapper reads {@code FaceMode}, and
-     * the mode of the request does not matter for a rendered config.
-     */
-    private static MapperContext faceContext(MapperContext mapperContext) {
-        return mapperContext.fork().setMode(FaceMode.DETAILED);
-    }
-
     @Override
     public void beforeCollectionConversion(Collection<FacePG002Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        List<FacePG002Entity> configs = new ArrayList<>(srcCollection.size());
-        for (FacePG002Config src : srcCollection)
-            configs.add(src.getConfig());
-        facePG002Service.loadFace(configs);
+        facePG002Service.loadFace(configs(srcCollection));
     }
 }

@@ -7,17 +7,16 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
+import org.twins.core.domain.face.PointedFace;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt009.FaceWT009ActionEntity;
 import org.twins.face.dao.widget.wt009.FaceWT009ActionRepository;
 import org.twins.face.dao.widget.wt009.FaceWT009Entity;
 import org.twins.face.dao.widget.wt009.FaceWT009Repository;
+import org.twins.face.domain.widget.wt009.FaceWT009Config;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 
 @Slf4j
@@ -54,6 +53,21 @@ public class FaceWT009Service extends FacePointedService<FaceWT009Entity> {
     @Override
     public List<FaceWT009Entity> getVariants(UUID faceId) {
         return faceWT009Repository.findByFaceId(faceId);
+    }
+
+    /**
+     * Resolves the WT009 widget config for the current request context — the model the widget mapper converts:
+     * the pointed config row with its action rows. The widget mapper receives it ready and evaluates nothing.
+     */
+    public FaceWT009Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        PointedFace<FaceWT009Entity> pointedFace = findPointedFace(faceId, currentTwinId);
+        FaceWT009Entity widget = pointedFace.getConfig();
+        loadActions(widget);
+        FaceWT009Config config = new FaceWT009Config();
+        config.setActions(new ArrayList<>(widget.getActions().getCollection()));
+        config.setConfig(widget);
+        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        return config;
     }
 
     public void loadActions(FaceWT009Entity entity) {
