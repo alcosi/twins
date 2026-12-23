@@ -64,6 +64,6 @@ public class FaceWT001DTOv1 extends FaceWidgetDTOv1 {
     @RelatedObject(type = FaceDTOv1.class, name = "modalFace")
     public UUID modalFaceId;
 
-    @Schema(description = "context id, providing named search params values (mapped only in MANAGED face mode)")
+    @Schema(description = "context id providing the named search params values")
     public UUID contextId;
 }

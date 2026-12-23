@@ -377,17 +377,18 @@ if (mapperContext.hasModeButNot(Face{C}Modes.Face{C}{Child}CollectionMode.HIDE))
 Ordered rows: `filterVariantsSorted(...)` instead of `filterVariants(...)`.
 
 Steps 7–9 are the legacy shape: how the components not yet moved to the `FaceConfig` pattern still work (PG001,
-NB001, the widgets) — the mapper filters the collection and the DTO carries the validator-rule fields behind
-`MANAGED`. Do not copy it into a component that is already on the pattern. There (PG002):
+NB001, the widgets other than WT001) — the mapper filters the collection and the DTO carries the validator-rule
+fields behind `MANAGED`. Do not copy it into a component that is already on the pattern. There (PG002, WT001):
 
 - the service resolves the collection into the config (valid rows, sorted) and the mapper only converts it — no
   collection mode, no `filterVariants` in the mapper;
 - no detail mode (`FaceMode`) and no validator-rule fields in the DTO: it is a rendering DTO, the admin DTOs will
-  carry the config-management data;
-- the only modes are the related-object ones (`…2FaceMode`, the icon resource mode).
+  carry the config-management data (WT001: the raw form configuration went too — the root flag, the chain
+  binding ids, the initializer featurer and params);
+- the only modes are the related-object ones (`…2FaceMode`, `…2TwinClassFieldMode`, the icon resource mode).
 
 See "FaceConfig" in [twinfaces_core_architecture.md](../architecture/twinfaces_core_architecture.md) §4 and the
-PG002 rows in the Appendix.
+PG002 / WT001 rows in the Appendix.
 
 ### Step 10 — sweep
 
@@ -409,10 +410,10 @@ Run the third search of §3 for every renamed or removed name. Update the `@Oper
 
 **The first constant is the default.** When a request has no value for a parameter, `MapperContextHandlerMethodArgumentResolver` puts the first constant of the enum into the context, and Swagger shows it as the default (`MapperContextOperationCustomizer`). Consequences:
 
-- `{ HIDE(0), SHOW(1) }` means *hidden unless the FE sends `SHOW`*. This is the usual pattern of collection modes — PG001 (`showFacePG001WidgetCollectionMode`), NB001, the widgets: the FE sends `SHOW` for every part it renders.
-- `{ SHOW(0), HIDE(1) }` means *shown unless the FE sends `HIDE`*. Use it when the part must appear for clients that do not know the parameter yet. Precedent: `FaceWT001CreateFormCollectionMode`.
+- `{ HIDE(0), SHOW(1) }` means *hidden unless the FE sends `SHOW`*. This is the usual pattern of collection modes — PG001 (`showFacePG001WidgetCollectionMode`), NB001, the widgets other than WT001: the FE sends `SHOW` for every part it renders.
+- `{ SHOW(0), HIDE(1) }` means *shown unless the FE sends `HIDE`*. Use it when the part must appear for clients that do not know the parameter yet. No face mapper uses it today.
 - `…2{Target}Mode` enums of config tables start with `HIDE`: a related object is added only when the FE asks for `SHORT` or `DETAILED`.
-- `showFaceMode` comes from `FaceRestDTOMapper` and defaults to `HIDE` as well: a request without it gets a page DTO without its own fields (`id`, title, …). PG002 is the exception: the parameter is blocked there, and the page DTO always has its own fields.
+- `showFaceMode` comes from `FaceRestDTOMapper` and defaults to `HIDE` as well: a request without it gets a page DTO without its own fields (`id`, title, …). PG002 and WT001 are the exception: the parameter is not accepted there, and the DTO always has its own fields.
 - A protected constant cannot be the first one. `FaceMode.MANAGED` carries `@ProtectedBy(FACE_MANAGE)`; a pointer enum with `MANAGED` inherits the gate through `point()`.
 
 So the order of the constants is part of the FE contract. Decide it on purpose and state the default in the report.
@@ -504,11 +505,11 @@ Short, in this order:
 |---|---|
 | Owner → widgets without an order | PG001: `dao/page/pg001/FacePG001Widget*`, `service/page/FacePG001WidgetService`, `dto/rest/page/pg001/FacePG001WidgetDTOv1`, `mappers/rest/page/pg001/FaceConfigPG001WidgetMapper`, `FaceConfigPG001Mapper`, `FacePG001Modes` |
 | Owner → ordered tabs → tab widgets (two levels) | PG002: the same names with `PG002Tab` and `PG002TabWidget` |
-| A level that evaluates something for the request (a tree with counters) | PG002 tabs on the `FaceConfig` pattern: `domain/page/pg002/FacePG002TabConfig`, `FacePG002TabService#getTabConfigs` (called by the page service), the mapper `FaceConfigPG002TabMapper` (`loadRelations`), test `FacePG002TabServiceTest`; forms: the two WT001 form configs and mappers |
-| A whole component on the `FaceConfig` pattern — the wrapper tree mirrors the config tree, the service hands the mapper a ready config | PG002: `FacePG002Service#getConfig` assembles `FacePG002Config` with its `widgets` and `tabs`; `FacePG002TabConfig` holds its `widgets`, `children` and `counter`; a row without request data of its own stays a plain entity inside the owner's config (`FacePG002Config.widgets`); tests `FacePG002ServiceTest`, `FacePG002TabServiceTest` |
+| A level that evaluates something for the request (a tree with counters) | PG002 tabs on the `FaceConfig` pattern: `domain/page/pg002/FacePG002TabConfig`, `FacePG002TabService#getTabConfigs` (called by the page service), the mapper `FaceConfigPG002TabMapper`, test `FacePG002TabServiceTest`; forms: the two WT001 form configs and mappers |
+| A whole component on the `FaceConfig` pattern — the wrapper tree mirrors the config tree, the service hands the mapper a ready config | PG002: `FacePG002Service#getConfig` assembles `FacePG002Config` with its `widgets` and `tabs`; `FacePG002TabConfig` holds its `widgets`, `children` and `counter`; a row without request data of its own stays a plain entity inside the owner's config (`FacePG002Config.widgets`); tests `FacePG002ServiceTest`, `FacePG002TabServiceTest`. WT001: `FaceWT001Service#getConfig` assembles `FaceWT001Config` (a `PointedFace` with `searchParams`, `columns`, `groupings`, `filterForms`, `createForms`); test `FaceWT001ServiceTest` |
+| A pointed widget on the `FaceConfig` pattern — its mapper no longer uses `FaceWidgetRestDTOMapper` | WT001: the pointed part is mapped in `FaceConfigWT001Mapper` itself (the face part in its single detail level, `pointedTwinId`, the pointed twin as a related object) |
 | Ordered items + related-object modes (resource, twin pointer, permission) | NB001: the `navbar/nb001` packages, `FaceNB001Modes` |
 | Counter badge on a config row | `FaceCounterBadgeOwner`, `service/face/FaceCounterBadgeService`, test `FaceCounterBadgeServiceTest` |
-| Collection shown by default | `FaceWT001CreateFormCollectionMode` (`SHOW` first) |
 | Migration: data move with guards | `V1.4.403.01__TWINS-961_face_bc001_to_nb001_breadcrumbs.sql` |
 | Migration: recipe B (first use: `face_pg002_widget` → `face_pg002_tab_widget`) | the PG002 tab-widget split migration (`__face_pg002_tab_widget.sql`) |
 | Migration: recipe C, nesting with a hierarchy tree and triggers | `V1.4.412.01__TWINS-976_face_pg002_tab_parent_and_counters.sql` |

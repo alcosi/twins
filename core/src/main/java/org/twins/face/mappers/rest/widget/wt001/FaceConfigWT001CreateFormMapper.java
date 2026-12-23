@@ -8,12 +8,9 @@ import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
-import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.twin.TwinFieldValueRestDTOMapperV2;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
-import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
 import org.twins.face.domain.widget.wt001.FaceWT001CreateFormConfig;
@@ -28,16 +25,17 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Maps a WT001 create form resolved for the request — a {@link FaceWT001CreateFormConfig}, the model the form
- * service assembles per request ({@code FaceWT001CreateFormService.getCreateFormConfigs}): the form row, its
- * draft twin and the field configs of the rows valid for the twin (the effective mode and the preset of each).
- * Nothing request-dependent is evaluated here: the only loads are the entity relations the mapping reads (the
- * twin class of the forms, the twin class fields of the rows and, in MANAGED face mode, their validator rules),
- * on both conversion paths like in every mapper. The form AND its fields are mapped here — there is no field
- * mapper of its own. The chain forms bound to a field arrive already resolved for the twin: the chain create
- * form ({@code chainCreateForm}) is nested into the field DTO by a recursive {@code convert} through THIS
- * mapper, the chain filter form ({@code chainFilterForm} — the filter panel narrowing the dropdown of the
- * field) is converted by the filter form mapper, under the modes of the filter form level.
+ * Maps a WT001 create form resolved for the request — a {@link FaceWT001CreateFormConfig}, assembled per request by
+ * {@code FaceWT001CreateFormService.getCreateFormConfigs} (inside the widget config, or as a chain form of a field):
+ * the form row, its draft twin and the field configs of the rows valid for the twin (the effective mode and the
+ * preset of each). The DTO is a rendering DTO — it carries what the client renders, nothing of the config management
+ * (the validator rules and the raw form configuration belong to the admin DTOs) — and has no detail mode: the show
+ * modes only decide whether the twin class and the twin class fields are added as related objects. Nothing
+ * request-dependent is evaluated here; the only loads are the entity relations the mapping reads. The form AND its
+ * fields are mapped here — there is no field mapper of its own. The chain forms bound to a field arrive already
+ * resolved for the twin: the chain create form ({@code chainCreateForm}) is nested into the field DTO by a recursive
+ * {@code convert} through THIS mapper, the chain filter form ({@code chainFilterForm} — the filter panel narrowing
+ * the dropdown of the field) is converted by the filter form mapper.
  */
 @Component
 @RequiredArgsConstructor
@@ -46,8 +44,6 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateFormField2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
-    @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
-    private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
     private final TwinFieldValueRestDTOMapperV2 twinFieldValueRestDTOMapperV2;
     private final FaceConfigWT001FilterFormMapper faceConfigWT001FilterFormMapper;
     private final FaceWT001CreateFormService faceWT001CreateFormService;
@@ -55,26 +51,18 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
 
     @Override
     public void map(FaceWT001CreateFormConfig src, FaceWT001CreateFormDTOv1 dst, MapperContext mapperContext) throws Exception {
+        loadRelations(List.of(src));
         FaceWT001CreateFormEntity form = src.getConfig();
-        loadRelations(List.of(src), mapperContext);
         dst
                 .setId(form.getId())
                 .setLabel(I18nCacheHolder.addId(form.getLabelI18nId() != null ? form.getLabelI18nId() : form.getTwinClass().getNameI18NId()))
                 .setOrder(form.getOrder())
                 .setTwinClassId(form.getTwinClassId())
+                .setFaceWT001Id(form.getFaceWT001Id())
                 .setFields(mapFields(src.getFields(), mapperContext));
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.HIDE)) {
             twinClassRestDTOMapper.postpone(form.getTwinClass(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.SHORT));
-        }
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
-            dst
-                    .setFaceWT001Id(form.getFaceWT001Id())
-                    .setRoot(form.getRoot())
-                    .setTwinPointerValidatorRuleId(form.getTwinPointerValidatorRuleId());
-            if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
-                twinPointerValidatorRuleRestDTOMapper.postpone(form.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
-            }
         }
     }
 
@@ -111,7 +99,8 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
                 .setTwinClassFieldId(field.getTwinClassFieldId())
                 .setRequired(Boolean.TRUE.equals(twinClassField.getRequired()) || Boolean.TRUE.equals(field.getForceRequired()))
                 .setMode(src.getMode())
-                .setSearchId(field.getSearchId());
+                .setSearchId(field.getSearchId())
+                .setFaceWT001CreateFormId(field.getFaceWT001CreateFormId());
         FieldValue presetValue = src.getPresetValue();
         if (presetValue != null) {
             dst.setPresetValue(twinFieldValueRestDTOMapperV2.convert(presetValue, mapperContext).getValue());
@@ -120,29 +109,15 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001CreateFormField2TwinClassFieldMode.HIDE)) {
             twinClassFieldRestDTOMapper.postpone(twinClassField, mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001CreateFormField2TwinClassFieldMode.SHORT));
         }
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
-            dst
-                    .setFaceWT001CreateFormId(field.getFaceWT001CreateFormId())
-                    .setChainFaceWT001CreateFormId(field.getChainFaceWT001CreateFormId())
-                    .setChainFaceWT001FilterFormId(field.getChainFaceWT001FilterFormId())
-                    .setTwinPointerValidatorRuleId(field.getTwinPointerValidatorRuleId())
-                    .setFieldInitializerFeaturerId(field.getFieldInitializerFeaturerId())
-                    .setFieldInitializerParams(field.getFieldInitializerParams())
-                    .setFieldInitializerRootTwinPointerId(field.getFieldInitializerRootTwinPointerId());
-            if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
-                twinPointerValidatorRuleRestDTOMapper.postpone(field.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
-            }
-        }
         return dst;
     }
 
     /**
-     * Loads the entity relations the mapping reads: the twin class of the forms, the twin class fields of their
-     * rows and, in MANAGED face mode, the validator rules of both. The first two are already loaded by the
-     * assembly of the configs ({@code FaceWT001CreateFormService.getCreateFormConfigs}); the calls stay for the
-     * single path, as in every mapper. The collection path loads for all the forms at once.
+     * Loads the entity relations the mapping reads: the twin class of the forms and the twin class fields of their
+     * rows. They are already loaded by the assembly of the configs ({@code FaceWT001CreateFormService.getCreateFormConfigs});
+     * the calls stay for the single path, as in every mapper.
      */
-    private void loadRelations(Collection<FaceWT001CreateFormConfig> srcCollection, MapperContext mapperContext) throws Exception {
+    private void loadRelations(Collection<FaceWT001CreateFormConfig> srcCollection) throws Exception {
         List<FaceWT001CreateFormEntity> forms = new ArrayList<>(srcCollection.size());
         List<FaceWT001CreateFormFieldEntity> fields = new ArrayList<>();
         for (FaceWT001CreateFormConfig src : srcCollection) {
@@ -153,18 +128,11 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
         faceWT001CreateFormService.loadTwinClasses(forms);
         if (!fields.isEmpty())
             faceWT001CreateFormFieldService.loadTwinClassFields(fields);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
-                && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
-            faceWT001CreateFormService.loadTwinPointerValidatorRules(forms);
-            if (!fields.isEmpty())
-                faceWT001CreateFormFieldService.loadTwinPointerValidatorRules(fields);
-        }
     }
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT001CreateFormConfig> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        loadRelations(srcCollection, mapperContext);
+        loadRelations(srcCollection);
     }
-
 }

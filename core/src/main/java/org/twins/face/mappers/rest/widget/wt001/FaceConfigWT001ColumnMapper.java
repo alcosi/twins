@@ -6,24 +6,24 @@ import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
-import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
-import org.twins.core.mappers.rest.mappercontext.modes.TwinPointerValidatorRuleMode;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
-import org.twins.core.mappers.rest.twinpointer.TwinPointerValidatorRuleRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001ColumnEntity;
 import org.twins.face.dto.rest.widget.wt001.FaceWT001ColumnDTOv1;
 import org.twins.face.service.widget.FaceWT001ColumnService;
 
 import java.util.Collection;
 
+/**
+ * Maps a column row of a WT001 widget valid for the twin — a {@link FaceWT001ColumnEntity}, one of the rows of
+ * {@code FaceWT001Config.columns}. A column row carries no request data of its own. The only load is the entity
+ * relation the mapping reads (the twin class field, also added as a related object by its show mode).
+ */
 @Component
 @RequiredArgsConstructor
 public class FaceConfigWT001ColumnMapper extends RestSimpleDTOMapper<FaceWT001ColumnEntity, FaceWT001ColumnDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
     private final FaceWT001ColumnService faceWT001ColumnService;
-    @MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class)
-    private final TwinPointerValidatorRuleRestDTOMapper twinPointerValidatorRuleRestDTOMapper;
 
     @Override
     public void map(FaceWT001ColumnEntity src, FaceWT001ColumnDTOv1 dst, MapperContext mapperContext) throws Exception {
@@ -33,19 +33,11 @@ public class FaceConfigWT001ColumnMapper extends RestSimpleDTOMapper<FaceWT001Co
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClassField().getNameI18nId()))
                 .setOrder(src.getOrder())
                 .setShowByDefault(src.getShowByDefault())
-                .setTwinClassFieldId(src.getTwinClassFieldId());
+                .setTwinClassFieldId(src.getTwinClassFieldId())
+                .setFaceWT001Id(src.getFaceWT001Id());
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.HIDE)) {
             twinClassFieldRestDTOMapper.postpone(src.getTwinClassField(), mapperContext.forkOnPoint(FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.SHORT));
-        }
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED) {
-            dst
-                    .setFaceWT001Id(src.getFaceWT001Id())
-                    .setTwinPointerValidatorRuleId(src.getTwinPointerValidatorRuleId());
-            if (mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE)) {
-                faceWT001ColumnService.loadTwinPointerValidatorRules(src);
-                twinPointerValidatorRuleRestDTOMapper.postpone(src.getTwinPointerValidatorRule(), mapperContext.forkOnPoint(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.SHORT));
-            }
         }
     }
 
@@ -53,8 +45,5 @@ public class FaceConfigWT001ColumnMapper extends RestSimpleDTOMapper<FaceWT001Co
     public void beforeCollectionConversion(Collection<FaceWT001ColumnEntity> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWT001ColumnService.loadTwinClassFields(srcCollection);
-        if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED
-                && mapperContext.hasModeButNot(TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.HIDE))
-            faceWT001ColumnService.loadTwinPointerValidatorRules(srcCollection);
     }
 }

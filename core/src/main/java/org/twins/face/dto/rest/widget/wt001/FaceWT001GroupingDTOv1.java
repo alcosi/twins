@@ -5,7 +5,6 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.UUID;
 
@@ -29,10 +28,6 @@ public class FaceWT001GroupingDTOv1 {
     @Schema(description = "the grouping is pre-applied on widget load")
     public Boolean byDefault;
 
-    @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")
+    @Schema(description = "parent widget config id")
     public UUID faceWT001Id;
-
-    @Schema(description = "twin pointer validator rule id, selecting this grouping among variants (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
 }

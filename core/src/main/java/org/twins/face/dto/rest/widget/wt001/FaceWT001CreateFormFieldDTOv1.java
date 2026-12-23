@@ -6,10 +6,8 @@ import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 
-import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -76,31 +74,6 @@ public class FaceWT001CreateFormFieldDTOv1 {
     @RenderedConfig
     public FaceWT001FilterFormDTOv1 chainFilterForm;
 
-    @Schema(description = "parent create form config id (mapped only in MANAGED face mode)")
+    @Schema(description = "parent create form config id")
     public UUID faceWT001CreateFormId;
-
-    @Schema(description = "the create form this field opens (the \"+ create\" affordance; the binding is stored on the field). " +
-            "Null => the field opens no form (raw config for the admin area, mapped only in MANAGED face mode)")
-    public UUID chainFaceWT001CreateFormId;
-
-    @Schema(description = "the filter form this field is bound to (the filter panel narrowing the dropdown options " +
-            "of the field; the binding is stored on the field). Null => no filter form bound " +
-            "(raw config for the admin area, mapped only in MANAGED face mode)")
-    public UUID chainFaceWT001FilterFormId;
-
-    @Schema(description = "twin pointer validator rule id, selecting this field among variants (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
-
-    @Schema(description = "field initializer featurer id defining the preset (raw config for the admin area, mapped only in MANAGED face mode)")
-    public Integer fieldInitializerFeaturerId;
-
-    @Schema(description = "field initializer params defining the preset (raw config for the admin area, mapped only in MANAGED face mode)")
-    public Map<String, String> fieldInitializerParams;
-
-    @Schema(description = "twin pointer the field initializer's root twin is resolved from (against the twin of the " +
-            "request): the RootTwin initializer returns it as the preset value. The base_head field row of a create " +
-            "form is built this way - the resolved twin is the head of the created twin. Null when the initializer " +
-            "needs no root twin (raw config for the admin area, mapped only in MANAGED face mode)")
-    public UUID fieldInitializerRootTwinPointerId;
 }

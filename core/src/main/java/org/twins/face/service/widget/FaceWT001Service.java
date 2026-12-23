@@ -8,14 +8,15 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.domain.face.PointedFace;
 import org.twins.core.exception.ErrorCodeTwins;
-import org.twins.core.holder.EntityRequestCacheHolder;
 import org.twins.core.service.context.ContextService;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt001.FaceWT001ColumnRepository;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001Repository;
+import org.twins.face.domain.widget.wt001.FaceWT001Config;
 
 import java.util.*;
 import java.util.function.Function;
@@ -25,13 +26,14 @@ import java.util.function.Function;
 @Lazy
 @RequiredArgsConstructor
 public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
-    /** Request cache prefix (FaceWT001Entity namespace) for search params collected from the widget's context (batch-loaded, no N+1). */
-    private static final String SEARCH_PARAMS_CACHE_PREFIX = "searchParams:";
-
     private final FaceWT001Repository faceWT001Repository;
     private final FaceWT001ColumnRepository faceWT001ColumnRepository;
     private final FaceService faceService;
     private final ContextService contextService;
+    private final FaceWT001ColumnService faceWT001ColumnService;
+    private final FaceWT001GroupingService faceWT001GroupingService;
+    private final FaceWT001FilterFormService faceWT001FilterFormService;
+    private final FaceWT001CreateFormService faceWT001CreateFormService;
 
     @Override
     public CrudRepository<FaceWT001Entity, UUID> entityRepository() {
@@ -60,6 +62,28 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
         return faceWT001Repository.findByFaceId(of);
     }
 
+    /**
+     * Resolves the WT001 widget config for the current request context — the model the widget mapper converts:
+     * the pointed config row with its search params, its columns, its groupings, its filter forms and its create
+     * forms, everything valid for the twin. The widget mapper receives it ready and evaluates nothing.
+     */
+    public FaceWT001Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        PointedFace<FaceWT001Entity> pointedFace = findPointedFace(faceId, currentTwinId);
+        FaceWT001Entity widget = pointedFace.getConfig();
+        FaceWT001Config config = new FaceWT001Config();
+        config.setConfig(widget);
+        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        loadSearchParams(List.of(config));
+        faceWT001ColumnService.loadColumns(widget);
+        faceWT001GroupingService.loadGroupings(widget);
+        faceWT001FilterFormService.loadFilterForms(widget);
+        return config
+                .setColumns(faceWT001ColumnService.filterVariantsSorted(widget.getColumns()))
+                .setGroupings(faceWT001GroupingService.filterVariantsSorted(widget.getGroupings()))
+                .setFilterForms(faceWT001FilterFormService.getFilterFormConfigs(widget))
+                .setCreateForms(faceWT001CreateFormService.getCreateFormConfigs(widget));
+    }
+
     public void loadModalFaces(FaceWT001Entity src) throws ServiceException {
         loadModalFaces(Collections.singletonList(src));
     }
@@ -72,17 +96,16 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
     }
 
     /**
-     * Bulk-collects search params from the widgets' contexts ({@code face_wt001.context_id}) for the
-     * current request twin — one {@code collectContextsForTwin} call for the whole collection (collector
-     * configs shared by several widgets run once) — and puts them into the request cache
-     * (see {@link #getSearchParams}). Widgets whose context collected nothing get an EMPTY map cached,
-     * so {@link #getSearchParams} will not re-collect them.
+     * Collects the search params of the widgets' contexts ({@code face_wt001.context_id}) for the current request
+     * twin — one {@code collectContextsForTwin} call for the whole collection (collector configs shared by several
+     * widgets run once) — and sets them on every config. A widget without a context keeps null; a context that
+     * collected nothing gives an empty map.
      */
-    public void loadSearchParams(Collection<FaceWT001Entity> srcCollection) throws ServiceException {
+    public void loadSearchParams(Collection<FaceWT001Config> srcCollection) throws ServiceException {
         Set<UUID> contextIds = new HashSet<>();
-        for (FaceWT001Entity src : srcCollection) {
-            if (src.getContextId() != null) {
-                contextIds.add(src.getContextId());
+        for (FaceWT001Config src : srcCollection) {
+            if (src.getConfig().getContextId() != null) {
+                contextIds.add(src.getConfig().getContextId());
             }
         }
         if (contextIds.isEmpty()) {
@@ -93,28 +116,11 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
             throw new ServiceException(ErrorCodeTwins.POINTER_ON_NULL, "configured search context requires a current twin");
         }
         Map<UUID, Map<String, String>> searchParamsByContextId = contextService.collectContextsForTwin(contextIds, currentTwin);
-        for (FaceWT001Entity src : srcCollection) {
-            if (src.getContextId() != null) {
-                EntityRequestCacheHolder.put(FaceWT001Entity.class, SEARCH_PARAMS_CACHE_PREFIX + src.getId(),
-                        searchParamsByContextId.getOrDefault(src.getContextId(), Map.of()));
+        for (FaceWT001Config src : srcCollection) {
+            UUID contextId = src.getConfig().getContextId();
+            if (contextId != null) {
+                src.setSearchParams(searchParamsByContextId.getOrDefault(contextId, Map.of()));
             }
         }
-    }
-
-    /**
-     * Search params of the widget from the request cache; on a miss (single-entity convert path —
-     * map() runs without beforeCollectionConversion) collects just this widget's params — no batch
-     * to leverage.
-     */
-    public Map<String, String> getSearchParams(FaceWT001Entity src) throws ServiceException {
-        if (src.getContextId() == null) {
-            return null;
-        }
-        Map<String, String> searchParams = EntityRequestCacheHolder.get(FaceWT001Entity.class, SEARCH_PARAMS_CACHE_PREFIX + src.getId());
-        if (searchParams == null) {
-            loadSearchParams(List.of(src));
-            searchParams = EntityRequestCacheHolder.get(FaceWT001Entity.class, SEARCH_PARAMS_CACHE_PREFIX + src.getId());
-        }
-        return searchParams;
     }
 }

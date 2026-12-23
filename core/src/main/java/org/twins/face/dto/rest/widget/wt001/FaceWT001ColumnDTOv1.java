@@ -5,7 +5,6 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
-import org.twins.core.dto.rest.twinpointer.TwinPointerValidatorRuleDTOv1;
 
 import java.util.UUID;
 
@@ -29,10 +28,6 @@ public class FaceWT001ColumnDTOv1 {
     @Schema(description = "show by default")
     public Boolean showByDefault;
 
-    @Schema(description = "parent widget config id (mapped only in MANAGED face mode)")
+    @Schema(description = "parent widget config id")
     public UUID faceWT001Id;
-
-    @Schema(description = "twin pointer validator rule id, selecting this column among variants (mapped only in MANAGED face mode)")
-    @RelatedObject(type = TwinPointerValidatorRuleDTOv1.class, name = "twinPointerValidatorRule")
-    public UUID twinPointerValidatorRuleId;
 }
