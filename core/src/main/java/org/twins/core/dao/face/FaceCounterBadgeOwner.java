@@ -15,7 +15,7 @@ import java.util.UUID;
  * Counter loading and aggregation live once in
  * {@link org.twins.core.service.face.FaceCounterBadgeService}.
  */
-public interface FaceCounterBadgeOwner {
+public interface FaceCounterBadgeOwner extends FaceConfigEntity {
     UUID getCounterTwinSearchId();
 
     Boolean getCounterAggregate();

@@ -9,6 +9,7 @@ import org.cambium.featurer.dao.FeaturerEntity;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FacePointedEntity;
+import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldSearchEntity;
@@ -22,7 +23,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_wt006")
-public class FaceWT006Entity implements FacePointedEntity {
+public class FaceWT006Entity implements FaceRootEntity, FacePointedEntity {
     @Id
     @Column(name = "id")
     private UUID id;

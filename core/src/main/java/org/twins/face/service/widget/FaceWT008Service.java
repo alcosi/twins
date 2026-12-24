@@ -11,6 +11,7 @@ import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt008.FaceWT008Entity;
 import org.twins.face.dao.widget.wt008.FaceWT008Repository;
+import org.twins.face.domain.widget.wt008.FaceWT008Config;
 
 import java.util.List;
 import java.util.UUID;
@@ -20,7 +21,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT008Service extends FacePointedService<FaceWT008Entity> {
+public class FaceWT008Service extends FacePointedService<FaceWT008Entity, FaceWT008Config> {
 
     private final FaceWT008Repository faceWT008Repository;
     private final FaceService faceService;
@@ -50,5 +51,9 @@ public class FaceWT008Service extends FacePointedService<FaceWT008Entity> {
     @Override
     public List<FaceWT008Entity> getVariants(UUID of) {
         return faceWT008Repository.findByFaceId(of);
+    }
+    @Override
+    public FaceWT008Config createConfig() {
+        return new FaceWT008Config();
     }
 }

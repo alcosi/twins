@@ -4,11 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.enums.consts.SystemIds;
+import org.twins.core.service.face.FaceCounterBadgeService;
 import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.i18n.I18nService;
@@ -20,6 +22,7 @@ import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemEntity;
 import org.twins.face.dao.navbar.nb001.FaceNB001MenuItemRepository;
 import org.twins.face.dao.navbar.nb001.FaceNB001Repository;
+import org.twins.face.domain.navbar.nb001.FaceNB001MenuItemConfig;
 
 import java.util.*;
 import java.util.function.Function;
@@ -38,6 +41,7 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
     private final TwinSearchConfigService twinSearchConfigService;
     @Lazy
     private final TwinService twinService;
+    private final FaceCounterBadgeService faceCounterBadgeService;
 
     @Override
     public CrudRepository<FaceNB001MenuItemEntity, UUID> entityRepository() {
@@ -94,6 +98,40 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
         List<FaceNB001MenuItemEntity> list = new ArrayList<>(items);
         list.sort(Comparator.comparing(FaceNB001MenuItemEntity::getOrder, Comparator.nullsLast(Integer::compareTo)));
         return list;
+    }
+
+    /**
+     * Resolves the menu item tree of the navbar for the current request context — the model the menu item mapper
+     * converts: the root items valid for the twin, sorted by order, each with its children and its counter badge.
+     * Part of the assembly of the navbar config ({@code FaceNB001Service.getConfig}). The menu items kit of the
+     * navbar row is loaded by the caller.
+     */
+    public List<FaceNB001MenuItemConfig> getMenuItemConfigs(FaceNB001Entity navbar) throws ServiceException {
+        return menuItemConfigs(navbar.getMenuItems());
+    }
+
+    /**
+     * Resolves one level of menu items together with everything below it. Per level: the rows valid for the twin,
+     * sorted by order; the children kits — one query for the whole level; the counter of every row counted from
+     * its own saved search; the level below resolved the same way; and only then the aggregate counters, as the
+     * sum of the direct children counters. A row hidden by its variant rule leaves the tree together with its
+     * subtree and contributes nothing to the counter of its parent. The tree is loop-free (parent cycles are
+     * rejected by the face_nb001_menu_item_compute_tree trigger), so the recursion needs no depth guard.
+     */
+    private List<FaceNB001MenuItemConfig> menuItemConfigs(Kit<FaceNB001MenuItemEntity, UUID> items) throws ServiceException {
+        List<FaceNB001MenuItemEntity> validItems = filterVariantsSorted(items);
+        loadChildren(validItems);
+        faceCounterBadgeService.loadCounters(validItems);
+        List<FaceNB001MenuItemConfig> menuItemConfigs = new ArrayList<>(validItems.size());
+        for (FaceNB001MenuItemEntity item : validItems) {
+            List<FaceNB001MenuItemConfig> children = menuItemConfigs(item.getChildren()); // the whole subtree, its counters filled
+            faceCounterBadgeService.aggregateCounter(item);                               // after children counters are filled
+            menuItemConfigs.add(new FaceNB001MenuItemConfig()
+                    .setConfigEntity(item)
+                    .setChildren(children)
+                    .setCounter(item.getCounter()));
+        }
+        return menuItemConfigs;
     }
 
     public void loadChildren(FaceNB001MenuItemEntity src) {

@@ -17,16 +17,16 @@ import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.domain.face.PointedFace;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
-import org.twins.face.dao.widget.wt006.FaceWT006Entity;
-import org.twins.face.dto.rest.widget.wt006.FaceWT006ViewRsDTOv1;
-import org.twins.face.dto.rest.widget.wt006.FaceWT006ViewRsDTOv2;
-import org.twins.face.mappers.rest.widget.wt006.FaceWT006RestDTOMapper;
-import org.twins.face.mappers.rest.widget.wt006.FaceWT006v2RestDTOMapper;
+import org.twins.face.domain.widget.wt006.FaceWT006Config;
+import org.twins.face.dto.rest.widget.wt006.FaceConfigWT006ViewRsDTOv1;
+import org.twins.face.dto.rest.widget.wt006.FaceConfigWT006ViewRsDTOv2;
+import org.twins.face.mappers.rest.widget.wt006.FaceConfigWT006Mapper;
+import org.twins.face.mappers.rest.widget.wt006.FaceConfigWT006v2Mapper;
 import org.twins.face.service.widget.FaceWT006Service;
 
 import java.util.UUID;
@@ -38,8 +38,8 @@ import java.util.UUID;
 @ProtectedBy({Permissions.FACE_MANAGE, Permissions.FACE_VIEW})
 public class FaceWT006Controller extends ApiController {
     private final FaceWT006Service faceWT006Service;
-    private final FaceWT006RestDTOMapper faceWT006RestDTOMapper;
-    private final FaceWT006v2RestDTOMapper faceWT006RestDTOMapperV2;
+    private final FaceConfigWT006Mapper faceConfigWT006Mapper;
+    private final FaceConfigWT006v2Mapper faceConfigWT006v2Mapper;
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOConverter;
 
     @Deprecated
@@ -48,18 +48,19 @@ public class FaceWT006Controller extends ApiController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "WT006 face config", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = FaceWT006ViewRsDTOv1.class))}),
+                    @Schema(implementation = FaceConfigWT006ViewRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/wt006/{faceId}/v1")
     public ResponseEntity<?> faceWT006ViewV1(
-            @MapperContextBinding(roots = FaceWT006RestDTOMapper.class, response = FaceWT006ViewRsDTOv1.class) @Schema(hidden = true) MapperContext mapperContext,
+            // the config is rendered the same way on every request: the face detail mode is not accepted here
+            @MapperContextBinding(roots = FaceConfigWT006Mapper.class, response = FaceConfigWT006ViewRsDTOv1.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
-        FaceWT006ViewRsDTOv1 rs = new FaceWT006ViewRsDTOv1();
+        FaceConfigWT006ViewRsDTOv1 rs = new FaceConfigWT006ViewRsDTOv1();
         try {
-            PointedFace<FaceWT006Entity> config = faceWT006Service.findPointedFace(faceId, twinId);
+            FaceWT006Config config = faceWT006Service.getConfig(faceId, twinId);
             rs
-                    .setWidget(faceWT006RestDTOMapper.convert(config, mapperContext))
+                    .setWidget(faceConfigWT006Mapper.convert(config, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);
@@ -74,18 +75,19 @@ public class FaceWT006Controller extends ApiController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "WT006 face config", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = FaceWT006ViewRsDTOv2.class))}),
+                    @Schema(implementation = FaceConfigWT006ViewRsDTOv2.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/wt006/{faceId}/v2")
     public ResponseEntity<?> faceWT006ViewV2(
-            @MapperContextBinding(roots = FaceWT006v2RestDTOMapper.class, response = FaceWT006ViewRsDTOv2.class) @Schema(hidden = true) MapperContext mapperContext,
+            // the config is rendered the same way on every request: the face detail mode is not accepted here
+            @MapperContextBinding(roots = FaceConfigWT006v2Mapper.class, response = FaceConfigWT006ViewRsDTOv2.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
-        FaceWT006ViewRsDTOv2 rs = new FaceWT006ViewRsDTOv2();
+        FaceConfigWT006ViewRsDTOv2 rs = new FaceConfigWT006ViewRsDTOv2();
         try {
-            PointedFace<FaceWT006Entity> config = faceWT006Service.findPointedFace(faceId, twinId);
+            FaceWT006Config config = faceWT006Service.getConfig(faceId, twinId);
             rs
-                    .setWidget(faceWT006RestDTOMapperV2.convert(config, mapperContext))
+                    .setWidget(faceConfigWT006v2Mapper.convert(config, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));
         } catch (ServiceException se) {
             return createErrorRs(se, rs);

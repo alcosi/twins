@@ -1,0 +1,34 @@
+package org.twins.face.mappers.rest.page.pg001;
+
+import lombok.RequiredArgsConstructor;
+import org.cambium.common.util.StringUtils;
+import org.springframework.stereotype.Component;
+import org.twins.core.holder.I18nCacheHolder;
+import org.twins.core.mappers.rest.face.FaceConfigRootMapper;
+import org.twins.core.mappers.rest.mappercontext.MapperContext;
+import org.twins.face.dao.page.pg001.FacePG001Entity;
+import org.twins.face.domain.page.pg001.FacePG001Config;
+import org.twins.face.dto.rest.page.pg001.FaceConfigPG001DTOv1;
+
+
+/**
+ * Maps a PG001 page variant resolved for the request — a {@link FacePG001Config}, assembled per request by
+ * {@code FacePG001Service.getConfig}: the page row with its widget rows. The DTO is a rendering DTO: it carries
+ * what the client renders, nothing of the config management (the validator rules belong to the admin DTOs). This
+ * mapper has no show mode of its own; the nested widget mapper decides which related objects are added. Nothing
+ * request-dependent is evaluated here; the only load is the entity relation the mapping reads.
+ */
+@Component
+@RequiredArgsConstructor
+public class FaceConfigPG001Mapper extends FaceConfigRootMapper<FacePG001Config, FaceConfigPG001DTOv1, FacePG001Entity> {
+    protected final FaceConfigPG001WidgetMapper faceConfigPG001WidgetMapper;
+
+    @Override
+    protected void mapRoot(FacePG001Config src, FaceConfigPG001DTOv1 dst, MapperContext mapperContext) throws Exception {
+        FacePG001Entity config = src.getConfigEntity();
+        dst
+                .setStyleClasses(StringUtils.splitToSet(config.getStyleClasses(), " "))
+                .setTitle(I18nCacheHolder.addId(config.getTitleI18nId()))
+                .setWidgets(faceConfigPG001WidgetMapper.convertCollection(src.getWidgets(), mapperContext));
+    }
+}

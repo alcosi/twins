@@ -109,13 +109,13 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
      * last one applied wins.
      */
     public void loadDraftTwinFields(Collection<FaceWT001CreateFormConfig> formConfigs) throws ServiceException {
-        Kit<FaceWT001CreateFormConfig, UUID> formConfigsKit = new Kit<>(formConfigs, FaceWT001CreateFormConfig::getConfigId);
+        Kit<FaceWT001CreateFormConfig, UUID> formConfigsKit = new Kit<>(formConfigs, FaceWT001CreateFormConfig::getConfigEntityId);
         KitGroupedObj<FaceWT001CreateFormFieldEntity, UUID, UUID, FaceWT001CreateFormConfig> neadProccess = new KitGroupedObj<>(
                 FaceWT001CreateFormFieldEntity::getId,
                 FaceWT001CreateFormFieldEntity::getFaceWT001CreateFormId,
                 field -> formConfigsKit.get(field.getFaceWT001CreateFormId()));
         for (FaceWT001CreateFormConfig formConfig : formConfigs)
-            neadProccess.addAll(filterVariantsSorted(formConfig.getConfig().getFields()));
+            neadProccess.addAll(filterVariantsSorted(formConfig.getConfigEntity().getFields()));
 
         if (!neadProccess.isEmpty())
             loadTwinClassFields(neadProccess.getList());
@@ -129,7 +129,7 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
         }
         twinService.loadFieldEditability(formConfigs.stream().map(FaceWT001CreateFormConfig::getDraftTwin).toList()); // last: a head landed by a head row preset switched the draft to the head's permission schema
         for (FaceWT001CreateFormConfig formConfig : formConfigs)
-            formConfig.setFields(createFormFieldConfigs(formConfig.getDraftTwin(), neadProccess.getGrouped(formConfig.getConfigId())));
+            formConfig.setFields(createFormFieldConfigs(formConfig.getDraftTwin(), neadProccess.getGrouped(formConfig.getConfigEntityId())));
     }
 
     /**
@@ -141,7 +141,7 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
         List<FaceWT001CreateFormFieldConfig> ret = new ArrayList<>(fields.size());
         for (FaceWT001CreateFormFieldEntity field : fields)
             ret.add(new FaceWT001CreateFormFieldConfig()
-                    .setConfig(field)
+                    .setConfigEntity(field)
                     .setMode(getCreateFormFieldMode(draftTwin, field))
                     .setPresetValue(getCreateFormFieldPresetValue(draftTwin, field)));
         return ret;

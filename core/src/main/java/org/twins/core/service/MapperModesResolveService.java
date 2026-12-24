@@ -84,8 +84,13 @@ public class MapperModesResolveService {
             }
         }
 
-        // Scan fields for MapperModePointerBinding and MapperModeBinding annotations
-        Field[] fields = mapperClass.getDeclaredFields();
+        // Scan fields for MapperModePointerBinding and MapperModeBinding annotations. The walk covers the whole
+        // superclass chain: a mapper may inherit a bound nested mapper from its base class (the face widget
+        // mappers inherit twinRestDTOMapper from FaceConfigPointedMapper) — the declared fields of the root
+        // mapper alone would miss such a binding.
+        List<Field> fields = new ArrayList<>();
+        for (Class<?> c = mapperClass; c != null && c != Object.class; c = c.getSuperclass())
+            fields.addAll(Arrays.asList(c.getDeclaredFields()));
         for (Field field : fields) {
             if (RestDTOMapper.class.isAssignableFrom(field.getType())) {
                 Class<? extends RestDTOMapper<?, ?>> fieldMapperClass = (Class<? extends RestDTOMapper<?, ?>>) field.getType();

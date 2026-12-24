@@ -88,16 +88,16 @@ FE request: GET /private/face/wt001/{faceId}/v1?twinId=<currentTwinId>
         ├─ targetTwinPointerId == null → current twin
         └─ else FaceTwinPointerService.getPointer(pointerId) // featurer-resolved, request-cached
             → null → POINTER_ON_NULL
-    → PointedFace { config, targetTwinId, targetTwin }
+    → FaceConfigPointed { configEntity, targetTwin }   // the twin id is derived from the twin
 ```
 
 Key services (`core/src/main/java/org/twins/core/service/face/`):
 
 | Class | Role |
 |---|---|
-| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/navbar faces; `loadTwin(pointedFaces)` bulk-loads target twins. |
+| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/navbar faces; `loadTwin(faceConfigRootPointeds)` bulk-loads target twins. |
 | `FaceVariantsService<T>` | `findSingleVariant` / `filterVariants` — validator-rule driven variant selection. |
-| `FacePointedService<T>` | Extends variants service with target-twin resolution → `PointedFace`. |
+| `FacePointedService<T>` | Extends variants service with target-twin resolution → `FaceConfigPointed` (per-widget config + `createConfig()`). |
 | `FaceTwinPointerService` | Resolves `TwinPointerEntity` against the current twin; caches per request. |
 | `FaceTwinPointerValidatorRuleService` | Evaluates validator rules against the current twin; caches per request. |
 | `RequestTwinPointers` | `@RequestScope` bean holding the current twin + resolved pointers + rule results for the whole request. |
@@ -106,6 +106,30 @@ Every component service extends `FaceVariantsService` or `FacePointedService` an
 `getVariants(faceId)` plus bulk child loaders (`loadColumns`, `loadButtons`, … — Kit-based, `findBy...IdIn`,
 called from mapper `beforeCollectionConversion` to avoid N+1).
 
+**`FaceConfig` — levels that carry request data.** A config row is a cacheable entity and must carry no
+request-dependent data. When a level needs something resolved for the current request (the current twin, the
+user, the variant rules), its service assembles a wrapper per request — `FaceXxxConfig implements
+FaceConfig<FaceXxxEntity>` (`org.twins.core.domain.face.FaceConfig`, wrappers under
+`org.twins.face.domain.<family>.<component>`) — and the mapper converts the wrapper: field copying plus the
+entity relations it reads, nothing else. A row that carries no request data of its own stays a plain entity
+inside the config of its owner (`List<ItsEntity>`): it gets a wrapper class only when such data appears. The
+evaluation (variant rules, recursion, counters, presets, translations) lives in the service: a public entry
+`getXxxConfigs(owner)` / `getConfig(faceId, twinId)` and a private batch resolver. A pointed widget wrapper
+implements `FaceConfigPointed` (it already extends `FaceConfigVariant`).
+Levels on the pattern today: every level — PG001, PG002, TC001, WT001–WT011, NB001. The owning service assembles a ready config
+(`FacePG002Service.getConfig`): the page with its page-level widget rows (`FacePG002Config`) and its tabs, each with
+its widget rows, its nested tabs and its counter badge (`FacePG002TabConfig`, resolved by `FacePG002TabService`).
+The WT001 service does the same (`FaceWT001Service.getConfig` → `FaceWT001Config`): the pointed config row with its
+search params, its column and grouping rows, and its filter and create forms — each form a config of its own with
+its field configs (`FaceWT001FilterFormConfig`, `FaceWT001CreateFormConfig`). The same shape carries the other
+families: `FacePG001Service.getConfig` (page + widget rows), `FaceTC001Service.getConfig` (options with the head
+twin resolved by the pointer), the simple widgets (`FaceWT002Config`, `FaceWT005Config`, `FaceWT007Config`,
+`FaceWT009Config` — the pointed row plus one plain child collection; WT003 adds the translated title and message,
+WT006 the field search rows), the WT011 form tree (`FaceWT011Config` → columns → sections → rows, one query per
+level) and NB001 (menu tree with counters, breadcrumbs items with the resolved twin and the computed label). A
+component whose config row carries nothing request-dependent keeps the bare pointed config as the model (WT004, WT008,
+WT010). Every face config mapper only copies fields: it calls no service entry and evaluates nothing.
+
 ## 5. How the FE learns face ids
 
 | Surface | Source |
@@ -113,7 +137,7 @@ called from mapper `beforeCollectionConversion` to avoid N+1).
 | Domain navbar | `domain.navbar_face_id` → exposed as `DomainViewDTOv1.navbarFaceId` (related object `navbarFace`). |
 | Twin view page | `twin.page_face_id` → fallback `twin_class.page_face_id` → fallback `twin_class.inherited_page_face_id` (from the extends hierarchy). Exposed as `TwinBaseDTOv1.pageFaceId`. |
 | Twin navbar (menu + breadcrumbs) | same chain via `navbar_face_id` / `inherited_navbar_face_id`, then fallback to `domain.navbar_face_id` → `TwinBaseDTOv1.navbarFaceId`. |
-| Page widgets / tabs | page config (PG001/PG002) lists `widget_face_id` per widget slot — each slot points to another face (usually a WT* widget face). |
+| Page widgets / tabs | page config (PG001/PG002) lists `widget_face_id` per widget slot — each slot points to another face (usually a WT* widget face). PG002 has two slot levels: page-level widgets (`face_pg002_widget`, rendered above the tabs) and tab widgets (`face_pg002_tab_widget`, rendered inside a tab). |
 | Modal forms | WT002 configs (and WT001 configs) carry `modal_face_id`: a face opened in a modal, e.g. a TC001 twin-create face. In WT001 it is a plain navigation link only — WT001-native creation is driven by the `createForms` collection (see §7), not by `modal_face_id`. |
 
 Resolution logic lives in `FaceService.resolvePageFaceId / resolveNavbarFaceId` (twin → class → inherited; navbar additionally falls back to the domain navbar face).
@@ -141,12 +165,16 @@ GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { wi
   menu only (a single null-rule navbar variant is expected); with it the variant is selected by validator
   rule and the navbar DTO also carries the resolved `breadcrumbs` + `activeMenuItemId` for that twin
   (null when no breadcrumbs variant applies).
-- Response shape is controlled by the standard show-mode params, never by dedicated request flags:
-  `showFaceNB001MenuItemCollectionMode=HIDE` skips the menu (cheap breadcrumbs-only reload when the FE
-  navigates twin → twin inside the same section), `showFaceNB001BreadcrumbsCollectionMode=SHOW` maps the
-  breadcrumbs trail. `showFaceWT001CreateFormCollectionMode=HIDE` skips the WT001 create forms (the default
-  `SHOW` maps them in `DETAILED`/`MANAGED` face mode only; `SHORT` never maps them) — nothing is resolved then:
-  no draft twins, no preset initializer evaluation, no per-field edit-permission checks.
+- The config is always rendered in full (the former collection-mode params are not read any more); the show
+  modes only decide which related objects ride the response (the item twins, permissions, icons, pointers).
+- Every rendered config has one shape by design: no face endpoint accepts a detail mode (`showFaceMode`) or a
+  collection mode — the config is always rendered in full, the WT001 create forms and the NB001 menu included (the
+  old NB001 collection params are not read any more). The only show modes are the related-object ones (the pointed
+  twin through the `FaceConfigPointedMapper` base, the modal face, the twin class fields / twin classes of the rows, icons,
+  permissions, twin pointers). The rendering DTOs carry no validator-rule fields and no raw admin configuration
+  (the WT006 field-filter featurer and params and the NB001 stringifier configuration went with them) — that is
+  config-management data and belongs to the admin DTOs. See
+  `conventions/mapper_code_convention.md` §2.
 - DTO nesting rule: unlike core DTOs (flat ids + `@RelatedObject`/postpone, child entities of an aggregate
   are not reachable from the parent DTO), face component DTOs DO embed their child config — but only the
   config resolved for the request context (variant picked by the validator rule for the current twin,
@@ -172,7 +200,7 @@ Current registry (`face_component` rows + code under `org.twins.face`):
 |---|---|---|---|
 | `NB001` | NAVBAR | Domain navigation bar (user/admin area menus, hierarchical items) + per-twin breadcrumb trail; the config itself is a variant row like in every other component (own `id` PK + `twin_pointer_validator_rule_id`), its child tables (`face_nb001_menu_item`, `face_nb001_breadcrumbs`) reference the concrete variant row via `face_nb001_id`, so each variant owns its own menu tree and breadcrumbs; a breadcrumbs variant can point at its menu item via `active_face_nb001_menu_item_id` (intra-component FK, so face isolation is preserved) | `face_nb001`, `face_nb001_menu_item`, `face_nb001_breadcrumbs`, `face_nb001_breadcrumbs_item` |
 | `PG001` | PAGE | Single-column page: widget slots in declaration order | `face_pg001`, `face_pg001_widget` |
-| `PG002` | PAGE | Multi-tab page: tabs → widget slots | `face_pg002`, `face_pg002_tab`, `face_pg002_widget` |
+| `PG002` | PAGE | Multi-tab page: page-level widgets (rendered above the tabs, `page.widgets`) + tabs → tab widgets | `face_pg002`, `face_pg002_widget`, `face_pg002_tab`, `face_pg002_tab_widget` |
 | `TC001` | TWIN_CREATE | Twin create form/modal | `face_tc001`, `face_tc001_option` |
 | `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params.twinId = pointedTwinId` plus the config's `searchParams` merged into `params`. Twin creation is WT001-native (TWINS-972): the DTO carries `createForms` (one form per creatable twin class, variant rows like columns) with per-field `required` / `presetValue` / `mode` / `searchId` (one value instead of separate flags: `HIDDEN` — not rendered, the preset is sent; `EDITABLE` — input, the value is sent; `TRANSIENT` — rendered read-only with its preset, not sent; `IMMUTABLE` — rendered read-only with its preset, which is sent; the value is effective — a field the current user has no right to edit arrives as `TRANSIENT`); the FE renders a "create" button when the collection is non-empty and sends `POST /private/twin/v2` with `classId`, `headTwinId` and `fields`. The head of the created twin travels as the field row on the system field `base_head` — a configured row with the `RootTwin` field initializer (5310) and the row's `fieldInitializerRootTwinPointerId` pointer (resolved against the twin of the request, passed to the initializer as the root twin): the row's `presetValue` is the head twin to send as `headTwinId`; the row's `mode` / `searchId` / chain create form binding are the regular field row config. Other field presets are `FieldInitializer` featurers evaluated per request on a draft twin (the root twin pointer column serves any single-link row needing a context twin); `searchId` narrows the dropdown options of value-picking fields (abstract reference, same as on the filters) | `face_wt001`, `face_wt001_column`, `face_wt001_create_form`, `face_wt001_create_form_field` |
 | `WT002` | WIDGET | Create-buttons panel (each button opens a modal face) | `face_wt002`, `face_wt002_button` |
@@ -218,8 +246,10 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
 4. **Service**: extend `FacePointedService` (or `FaceVariantsService` when not pointed); implement `getVariants`;
    delegate read check to `FaceService.isEntityReadDenied(face)`; add bulk child loaders.
 5. **DTO + mapper**: response DTO extending `FaceWidgetDTOv1` (widgets) or plain DTO + `ResponseRelatedObjectsDTOv1`
-   envelope; mapper mapping the face wrapper via `FaceRestDTOMapper` / `FaceWidgetRestDTOMapper`; declare
-   `*Modes.java` for related objects; register i18n ids via `I18nCacheHolder`.
+   envelope; mapper mapping the face wrapper via `FaceRestDTOMapper` / the `FaceConfigPointedMapper` base; declare
+   `*Modes.java` for related objects; register i18n ids via `I18nCacheHolder`. The mapper is a FaceConfig mapper:
+   named `FaceConfig<Component>Mapper` (a child level: `FaceConfig<Component><Part>Mapper`) — the difference from a
+   core `<Entity>RestDTOMapper` is §2 of `conventions/mapper_code_convention.md`.
 6. **Controller**: `GET /private/face/{component}/{faceId}/v1` (+ `twinId` param when pointed), `ApiTag.FACE`,
    `MapperContextBinding` with the component mapper root.
 7. **Confluence page**: create a child page for the component under the Components repository (see §11) and add
@@ -238,10 +268,10 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
 - `WT007`: `FaceWT007DTOv1.searchId` is declared but never populated by the mapper (dead field); the button entity's
   `active` flag is not exposed in the DTO either.
 - `WT010`: `FaceWT010DTOv1.twinClassSearchParams` is never populated.
-- `TC001`: `FaceTC001OptionRestDTOMapper` does not populate `twinClassSearchParams`, `twinClassFieldsSearchParams`
-  and `optionLabel`; `FaceTC001Modes` is declared but not referenced by any mapper; the domain holder
+- `TC001`: `FaceConfigTC001OptionMapper` does not populate `twinClassSearchParams`, `twinClassFieldsSearchParams`
+  and `optionLabel`; the domain holder
   `FaceTC001Twin` has no consumers.
-- `PG002`: `FacePG002TabRestDTOMapper` never maps the tab `icon` (entity has `icon_resource_id`, DTO has the field).
+- `PG002`: `FaceConfigPG002TabMapper` never maps the tab `icon` (entity has `icon_resource_id`, DTO has the field).
 - `NB001`: `targetPageFaceId` (direct face pointer) is deprecated in favor of `targetTwinId`; items with status
   `HIDDEN` are loaded and filtered client-side (only `disabled` is derived server-side).
 - `TC002` ("Create twin sketch modal widget") is registered in `face_component` but has no backend implementation yet.

@@ -228,14 +228,14 @@ public class FaceWT001CreateFormService extends FaceMultiVariantsService<FaceWT0
         loadFields(forms);
         List<FaceWT001CreateFormConfig> formConfigs = new ArrayList<>(forms.size());
         for (FaceWT001CreateFormEntity form : forms)
-            formConfigs.add(new FaceWT001CreateFormConfig().setConfig(form).setDraftTwin(newDraftTwin(form)));
+            formConfigs.add(new FaceWT001CreateFormConfig().setConfigEntity(form).setDraftTwin(newDraftTwin(form)));
         faceWT001CreateFormFieldService.loadDraftTwinFields(formConfigs);
         for (FaceWT001CreateFormConfig formConfig : formConfigs)
             for (FaceWT001CreateFormFieldConfig fieldConfig : formConfig.getFields()) {
-                FaceWT001CreateFormEntity chainForm = filterVariant(fieldConfig.getConfig().getChainCreateForm());
+                FaceWT001CreateFormEntity chainForm = filterVariant(fieldConfig.getConfigEntity().getChainCreateForm());
                 if (chainForm != null)
                     fieldConfig.setChainCreateForm(createFormConfigs(List.of(chainForm)).getFirst());
-                fieldConfig.setChainFilterForm(faceWT001FilterFormService.getFilterFormConfig(fieldConfig.getConfig().getChainFilterForm()));
+                fieldConfig.setChainFilterForm(faceWT001FilterFormService.getFilterFormConfig(fieldConfig.getConfigEntity().getChainFilterForm()));
             }
         return formConfigs;
     }

@@ -13,18 +13,16 @@ import org.twins.face.dao.widget.wt007.FaceWT007ButtonEntity;
 import org.twins.face.dao.widget.wt007.FaceWT007ButtonRepository;
 import org.twins.face.dao.widget.wt007.FaceWT007Entity;
 import org.twins.face.dao.widget.wt007.FaceWT007Repository;
+import org.twins.face.domain.widget.wt007.FaceWT007Config;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 
 @Slf4j
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT007Service extends FacePointedService<FaceWT007Entity> {
+public class FaceWT007Service extends FacePointedService<FaceWT007Entity, FaceWT007Config> {
     private final FaceWT007Repository faceWT007Repository;
     private final FaceWT007ButtonRepository faceWT007ButtonRepository;
     private final FaceService faceService;
@@ -56,6 +54,19 @@ public class FaceWT007Service extends FacePointedService<FaceWT007Entity> {
         return faceWT007Repository.findByFaceId(of);
     }
 
+    /**
+     * Resolves the WT007 widget config for the current request context — the model the widget mapper converts:
+     * the pointed config row with its active button rows. The widget mapper receives it ready and evaluates
+     * nothing.
+     */
+    public FaceWT007Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        FaceWT007Config config = findPointedFace(faceId, currentTwinId);
+        FaceWT007Entity widget = config.getConfigEntity();
+        loadButtons(widget);
+        config.setButtons(new ArrayList<>(widget.getButtons().getCollection()));
+        return config;
+    }
+
     public void loadButtons(FaceWT007Entity src) {
         loadButtons(Collections.singletonList(src));
     }
@@ -69,5 +80,9 @@ public class FaceWT007Service extends FacePointedService<FaceWT007Entity> {
                 FaceWT007ButtonEntity::getId,
                 FaceWT007ButtonEntity::getFaceWT007Id,
                 FaceWT007ButtonEntity::setFaceWT007);
+    }
+    @Override
+    public FaceWT007Config createConfig() {
+        return new FaceWT007Config();
     }
 }

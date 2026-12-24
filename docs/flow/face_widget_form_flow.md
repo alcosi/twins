@@ -173,7 +173,7 @@ The search of the table and the filters of the table work together: the search s
 4. Insert the final order, label, mode, required flag, `active = true`, and validator rule. A null rule is the row that every twin sees. A later correction pass is not part of the first configuration.
 5. Shift existing orders only when the new row must occupy a position already taken. Keep the relative order of the rows that move.
 6. Keep the script failing when a required face, class, field, search, or pointer is absent.
-7. After the write, read `GET /private/face/wt001/{faceId}/v1` with the `twinId` of the screen and `showFaceMode=DETAILED`. `twinId` is required on that endpoint, and on `GET /private/face/wt011/{faceId}/v1`. Create forms are mapped in `DETAILED` and `MANAGED` only. Check the rendered columns, filters, groupings, and create forms: field, order, label, required flag, and effective mode. Check the same face again with a twin that should hide a ruled row, when the configuration uses variants.
+7. After the write, read `GET /private/face/wt001/{faceId}/v1` with the `twinId` of the screen. `twinId` is required on that endpoint, and on `GET /private/face/wt011/{faceId}/v1`. The response is the whole rendered config — the columns, filters, groupings, and create forms need no show mode. Check the rendered columns, filters, groupings, and create forms: field, order, label, required flag, and effective mode. Check the same face again with a twin that should hide a ruled row, when the configuration uses variants.
 
 Domain face configuration is applied as a data migration of that domain. The platform migration set owns schema and shared face behaviour; it does not own the screens of one domain.
 
@@ -192,4 +192,4 @@ Domain face configuration is applied as a data migration of that domain. The pla
 - [ ] A chain create form stays on the same widget, matches the link class, and fills the link field that opened it
 - [ ] Labels are `faceElement` i18n ids of the domain, with translations for the locales in use
 - [ ] Rows that every twin must see have a null validator rule; ruled rows were checked with a matching `twinId`
-- [ ] The face response for that required `twinId` with `showFaceMode=DETAILED` shows the configured columns, filters, groupings, and forms
+- [ ] The face response for that required `twinId` shows the configured columns, filters, groupings, and forms

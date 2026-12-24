@@ -25,7 +25,6 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class FacePG001WidgetService extends FaceVariantsService<FacePG001WidgetEntity> {
     private final FacePG001WidgetRepository facePG001WidgetRepository;
-    private final FacePG001Service facePG001Service;
     private final FaceService faceService;
 
     @Override

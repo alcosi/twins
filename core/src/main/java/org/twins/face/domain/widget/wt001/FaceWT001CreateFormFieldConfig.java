@@ -2,7 +2,7 @@ package org.twins.face.domain.widget.wt001;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
@@ -10,12 +10,12 @@ import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 /**
  * A field row of a WT001 create form resolved for the current request context (inside a
  * {@link FaceWT001CreateFormConfig}) — the source object of the field mapping of
- * {@code FaceWT001CreateFormRestDTOMapper}.
+ * {@code FaceConfigWT001CreateFormMapper}.
  */
 @Data
 @Accessors(chain = true)
-public class FaceWT001CreateFormFieldConfig implements FaceConfig<FaceWT001CreateFormFieldEntity> {
-    private FaceWT001CreateFormFieldEntity config;
+public class FaceWT001CreateFormFieldConfig implements FaceConfigVariant<FaceWT001CreateFormFieldEntity> {
+    private FaceWT001CreateFormFieldEntity configEntity;
 
     /**
      * Mode sent to the client: the configured one, or {@link FaceWT001CreateFormFieldMode#TRANSIENT TRANSIENT}

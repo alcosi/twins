@@ -4,21 +4,24 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.featurer.FeaturerService;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
+import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.featurer.stringifier.Stringifier;
+import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.service.face.FaceMultiVariantsService;
 import org.twins.core.service.face.FaceService;
+import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.i18n.I18nService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.twinpointer.TwinPointerService;
 import org.twins.face.dao.navbar.nb001.*;
+import org.twins.face.domain.navbar.nb001.FaceNB001BreadcrumbsItemConfig;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 
 /**
@@ -41,6 +44,8 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
     private final I18nService i18nService;
     private final ResourceService resourceService;
     private final TwinPointerService twinPointerService;
+    private final FaceTwinPointerService faceTwinPointerService;
+    private final FeaturerService featurerService;
 
     @Override
     public CrudRepository<FaceNB001BreadcrumbsItemEntity, UUID> entityRepository() {
@@ -98,6 +103,49 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
         return repository.findByFaceNB001BreadcrumbsIdAndActiveTrueOrderByOrderAsc(of);
     }
 
+    /**
+     * Resolves the breadcrumb items for the current request context — the model the item mapper converts: every
+     * row with its target twin resolved by the pointer and its label computed. Part of the assembly of the navbar
+     * config ({@code FaceNB001Service.getConfig}); the caller passes the rows valid for the twin, sorted by
+     * order.
+     */
+    public List<FaceNB001BreadcrumbsItemConfig> getItemConfigs(List<FaceNB001BreadcrumbsItemEntity> items) throws ServiceException {
+        List<FaceNB001BreadcrumbsItemConfig> itemConfigs = new ArrayList<>(items.size());
+        for (FaceNB001BreadcrumbsItemEntity item : items) {
+            // Contract: an unresolved breadcrumb pointer yields a null target twin (and the i18n label),
+            // it must not fail the whole NB001 response (see ai/handoff/TWINS-961-handoff-2.md).
+            TwinEntity twin = resolveTargetTwinOrNull(item.getTargetTwinPointerId());
+            // label priority: the stringifier featurer (twin-derived) wins over the static i18n
+            // label; a null stringifier result (or no target twin resolved) falls back to i18n
+            String stringifiedLabel = null;
+            if (twin != null && item.getStringifierFeaturerId() != null) {
+                Stringifier stringifier = featurerService.getFeaturer(item.getStringifierFeaturerId(), Stringifier.class);
+                stringifiedLabel = stringifier.stringify(twin, item.getStringifierParams());
+            }
+            itemConfigs.add(new FaceNB001BreadcrumbsItemConfig()
+                    .setConfigEntity(item)
+                    .setTargetTwin(twin)
+                    .setLabel(stringifiedLabel != null ? stringifiedLabel : I18nCacheHolder.addId(item.getLabelI18nId())));
+        }
+        return itemConfigs;
+    }
+
+    /**
+     * The target twin of a breadcrumb item, resolved by the pointer for the current request twin. Fail-soft: an
+     * unresolved pointer yields null with a warning, the response is not failed.
+     */
+    private TwinEntity resolveTargetTwinOrNull(UUID targetTwinPointerId) {
+        if (faceService.getRequestFacePointers().getCurrentTwin() == null || targetTwinPointerId == null) {
+            return null;
+        }
+        try {
+            return faceTwinPointerService.getPointer(targetTwinPointerId);
+        } catch (Exception e) {
+            log.warn("Breadcrumb pointer[{}] unresolved for current twin: {}", targetTwinPointerId, e.getMessage());
+            return null;
+        }
+    }
+
     public void loadIconResources(FaceNB001BreadcrumbsItemEntity src) throws ServiceException {
         loadIconResources(Collections.singletonList(src));
     }
@@ -109,14 +157,4 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
                 FaceNB001BreadcrumbsItemEntity::setIconResource);
     }
 
-    public void loadTargetTwinPointers(FaceNB001BreadcrumbsItemEntity src) throws ServiceException {
-        loadTargetTwinPointers(Collections.singletonList(src));
-    }
-
-    public void loadTargetTwinPointers(Collection<FaceNB001BreadcrumbsItemEntity> srcCollection) throws ServiceException {
-        twinPointerService.load(srcCollection,
-                FaceNB001BreadcrumbsItemEntity::getTargetTwinPointerId,
-                FaceNB001BreadcrumbsItemEntity::getTargetTwinPointer,
-                FaceNB001BreadcrumbsItemEntity::setTargetTwinPointer);
-    }
 }

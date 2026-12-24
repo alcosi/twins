@@ -10,7 +10,7 @@ checklists / critical rules that encode past review findings.
 |---|---|
 | `conventions/` | Mandatory how-to-write-code rules (entities, DTOs, mappers, load methods, migrations) |
 | `architecture/` | How subsystems are designed (service base classes, search/count/group, sorting, export, duplicate, configured search, featurers, faces, REST design) |
-| `flow/` | Step-by-step workflows (API creation, entity change propagation, API/DTO changes → JIRA + FE handoff) |
+| `flow/` | Step-by-step workflows (API creation, entity change propagation, face component config changes, API/DTO changes → JIRA + FE handoff) |
 | `glossary.md`, `glossary/` | Domain entity reference |
 
 ## Project Overview
@@ -132,6 +132,7 @@ controller/rest/{priv,pub,auth}  →  service/{domain}/  →  dao/{domain}/  →
 | API versioning, smart endpoints, showModes, lazyRelations | [architecture/rest_api.md](architecture/rest_api.md) | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) |
 | Create/update an entity with i18n fields | [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) §6 |
 | TwinFaces backend: face components (NB/PG/BC/WT…), face config, variants, pointed configs | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) |
+| Face component: change its config structure (add / split / re-parent config tables, add a column, add a show mode) | [flow/face_change_flow.md](flow/face_change_flow.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md); [flow/api_or_dto_changes_flow.md](flow/api_or_dto_changes_flow.md) after the change |
 | Configure a page widget, table, detail form, create form, or filter form | [flow/face_widget_form_flow.md](flow/face_widget_form_flow.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md); [architecture/configured_search_architecture.md](architecture/configured_search_architecture.md) |
 | TWINFACES JIRA UI-element design system (UI element / UI pointer links) | [conventions/ui_element_design_system.md](conventions/ui_element_design_system.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) |
 | New permission, `@ProtectedBy`, `*_MANAGE` semantics, system user group grants (DOMAIN_ADMIN / viewer) | [conventions/permission_convention.md](conventions/permission_convention.md) | [architecture/service_architecture.md](architecture/service_architecture.md) |
@@ -149,7 +150,7 @@ the change is small (a one-field DTO addition must still follow `dto_code_conven
 |---|---|---|
 | `controller/rest/**` — new/changed endpoints | [flow/api_create_flow.md](flow/api_create_flow.md) (endpoint set, permissions, templates) | [architecture/rest_api.md](architecture/rest_api.md); [flow/api_or_dto_changes_flow.md](flow/api_or_dto_changes_flow.md) after the change |
 | `dto/**` — any DTO (also `org.twins.face.dto/**`) | [conventions/dto_code_convention.md](conventions/dto_code_convention.md) | [architecture/rest_api.md](architecture/rest_api.md); [flow/api_or_dto_changes_flow.md](flow/api_or_dto_changes_flow.md) after the change |
-| `mappers/rest/**` — any mapper, modes, related objects | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) | [conventions/load_method_pattern.md](conventions/load_method_pattern.md) |
+| `mappers/rest/**` — any mapper, modes, related objects | [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) — §2 tells the core and the FaceConfig mapper families apart | [conventions/load_method_pattern.md](conventions/load_method_pattern.md) |
 | `service/**` — CRUD/search services, `load*` methods | [architecture/service_architecture.md](architecture/service_architecture.md) (base-class routing), [conventions/load_method_pattern.md](conventions/load_method_pattern.md) | [flow/api_create_flow.md](flow/api_create_flow.md) §4; [conventions/domain_save_envelope.md](conventions/domain_save_envelope.md) for i18n create/update |
 | `dao/**` — entities, repositories | [conventions/entity_code_convention.md](conventions/entity_code_convention.md) | [conventions/load_method_pattern.md](conventions/load_method_pattern.md); [flow/entity_changes_flow.md](flow/entity_changes_flow.md) for field add/remove/rename |
 | `dao/specifications/**` — Criteria API specs | [architecture/api_sorting_architecture.md](architecture/api_sorting_architecture.md) (`CommonSpecification`) | [architecture/api_counting_architecture.md](architecture/api_counting_architecture.md) |
@@ -157,7 +158,7 @@ the change is small (a one-field DTO addition must still follow `dto_code_conven
 | `featurer/**` — featurer types/implementations | [architecture/featurer_architecture.md](architecture/featurer_architecture.md) | — |
 | `service/permission/**`, `enums/consts/SystemIds.java`, `bootstrap/**` — permissions, grants, system entities | [conventions/permission_convention.md](conventions/permission_convention.md) | — |
 | `db/migration_backlog/**` — SQL migrations | Golden rule #9 (above) | [conventions/db_trigger_functions_convention.md](conventions/db_trigger_functions_convention.md) for triggers |
-| `org.twins.face.**` — TwinFaces backend | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) | mapper/DTO conventions apply unchanged |
+| `org.twins.face.**` — TwinFaces backend | [flow/face_change_flow.md](flow/face_change_flow.md) for a config-structure change, otherwise [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md); FaceConfig mappers (`FaceConfig…Mapper`) — [conventions/mapper_code_convention.md](conventions/mapper_code_convention.md) §2 | mapper / DTO / entity conventions apply unchanged — see the row of the layer being changed (`dao` / `service` / `dto` / `mappers`) |
 | Domain face rows: widget columns, detail forms, create forms, filter forms | [flow/face_widget_form_flow.md](flow/face_widget_form_flow.md) | [architecture/twinfaces_core_architecture.md](architecture/twinfaces_core_architecture.md) |
 | JIRA `TWINFACES` issues — UI design system | [conventions/ui_element_design_system.md](conventions/ui_element_design_system.md) | — |
 

@@ -12,6 +12,7 @@ import org.twins.core.service.face.FaceService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.widget.wt010.FaceWT010Entity;
 import org.twins.face.dao.widget.wt010.FaceWT010Repository;
+import org.twins.face.domain.widget.wt010.FaceWT010Config;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -23,7 +24,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT010Service extends FacePointedService<FaceWT010Entity> {
+public class FaceWT010Service extends FacePointedService<FaceWT010Entity, FaceWT010Config> {
 
     private final FaceWT010Repository faceWT010Repository;
     private final FaceService faceService;
@@ -66,5 +67,9 @@ public class FaceWT010Service extends FacePointedService<FaceWT010Entity> {
                 FaceWT010Entity::getIconResourceId,
                 FaceWT010Entity::getIconResource,
                 FaceWT010Entity::setIconResource);
+    }
+    @Override
+    public FaceWT010Config createConfig() {
+        return new FaceWT010Config();
     }
 }

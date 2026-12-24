@@ -3,11 +3,14 @@ package org.twins.face.mappers.rest.widget.wt001;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.FieldNameConstants;
-import org.twins.core.mappers.rest.mappercontext.MapperMode;
 import org.twins.core.mappers.rest.mappercontext.MapperModePointer;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassFieldMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassMode;
 
+/**
+ * Show modes of the WT001 config mappers. The config itself is rendered the same way on every request — there
+ * is no detail mode and no collection mode; the modes only decide which related objects are added.
+ */
 public class FaceWT001Modes {
     @Getter
     @AllArgsConstructor
@@ -70,19 +73,6 @@ public class FaceWT001Modes {
                 case MANAGED -> TwinClassFieldMode.MANAGED;
             };
         }
-    }
-
-    /**
-     * Collection mode of the WT001 create forms ({@code FaceWT001DTOv1.createForms}), mapped in DETAILED/MANAGED
-     * face mode only. SHOW is the default: a forgotten request parameter costs payload, not the create button.
-     */
-    @Getter
-    @AllArgsConstructor
-    @FieldNameConstants(onlyExplicitlyIncluded = true)
-    public enum FaceWT001CreateFormCollectionMode implements MapperMode {
-        @FieldNameConstants.Include SHOW(0),
-        @FieldNameConstants.Include HIDE(1);
-        final int priority;
     }
 
     @Getter
