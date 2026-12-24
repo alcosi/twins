@@ -236,10 +236,13 @@ public class TwinflowService extends EntitySecureFindServiceImpl<TwinflowEntity>
             throw new ServiceException(ErrorCodeTwins.TWINFLOW_INIT_STATUS_INCORRECT, twinStatusEntity.logShort() + " is not allowed for " + twinClassEntity.logShort());
         String twinflowName = "Default " + twinClassEntity.getKey() + " twinflow";
         TwinflowEntity twinflowEntity = new TwinflowEntity()
+                .setTwinClass(twinClassEntity)
                 .setTwinClassId(twinClassEntity.getId())
                 .setNameI18NId(i18nService.createI18nAndDefaultTranslation(I18nType.TWINFLOW_NAME, twinflowName).getId())
                 .setDescriptionI18NId(i18nService.createI18nAndDefaultTranslation(I18nType.TWINFLOW_DESCRIPTION, twinflowName).getId())
+                .setInitialTwinStatus(twinStatusEntity)
                 .setInitialTwinStatusId(twinStatusEntity.getId())
+                .setInheritable(true)
                 .setCreatedAt(Timestamp.from(Instant.now()))
                 .setCreatedByUserId(SystemIds.User.SYSTEM);
         return saveSafe(twinflowEntity);

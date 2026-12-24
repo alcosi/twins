@@ -389,7 +389,9 @@ public class TwinClassService extends TwinsEntitySecureFindService<TwinClassEnti
         List<TwinClassEntity> savedClasses = StreamSupport.stream(savedIterable.spliterator(), false).toList();
 
         for (TwinClassEntity savedClass : savedClasses) {
-            Boolean autoCreatePerms = createByOriginalKey.get(savedClass.getKey()).getAutoCreatePermission();
+            evictCache(cacheManager, TwinClassRepository.CACHE_TWIN_CLASS_BY_ID, savedClass.getId());
+            evictCache(cacheManager, TwinClassEntity.class.getSimpleName(), savedClass.getId());
+            Boolean autoCreatePerms =createByOriginalKey.get(savedClass.getKey()).getAutoCreatePermission();
             Boolean autoCreateTwinflow = createByOriginalKey.get(savedClass.getKey()).getAutoCreateTwinflow();
 
             refreshExtendsHierarchyTree(savedClass);
