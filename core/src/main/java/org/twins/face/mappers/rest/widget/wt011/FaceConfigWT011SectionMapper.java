@@ -20,7 +20,7 @@ public class FaceConfigWT011SectionMapper extends RestSimpleDTOMapper<FaceWT011S
 
     @Override
     public void map(FaceWT011SectionConfig src, FaceWT011SectionDTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceWT011SectionEntity section = src.getConfig();
+        FaceWT011SectionEntity section = src.getConfigEntity();
         dst
                 .setId(section.getId())
                 .setLabel(I18nCacheHolder.addId(section.getLabelI18nId()))

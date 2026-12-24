@@ -3,7 +3,7 @@ package org.twins.face.domain.widget.wt005;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.face.dao.widget.wt005.FaceWT005AccordionItemEntity;
 import org.twins.face.dao.widget.wt005.FaceWT005Entity;
 
@@ -19,7 +19,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT005Config extends PointedFace<FaceWT005Entity> {
+public class FaceWT005Config extends FaceConfigRootPointed<FaceWT005Entity> {
     /**
      * The accordion items of the widget — the active rows of the config. An item row carries no request data of
      * its own, so the rows stay plain entities here (a config class of its own appears only when a row gets such

@@ -3,7 +3,7 @@ package org.twins.face.domain.widget.wt003;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.face.dao.widget.wt003.FaceWT003Entity;
 
 import java.util.Map;
@@ -20,7 +20,7 @@ import java.util.Map;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT003Config extends PointedFace<FaceWT003Entity> {
+public class FaceWT003Config extends FaceConfigRootPointed<FaceWT003Entity> {
     /**
      * The {@code field.value} substitution context of the title, or null when the widget substitutes nothing.
      */

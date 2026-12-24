@@ -5,7 +5,7 @@ import org.cambium.common.util.KitUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.face.FaceConfigMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootMapper;
 import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
@@ -38,11 +38,7 @@ import java.util.Map;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001Mapper extends FaceConfigMapper<FaceWT001Config, FaceWT001Entity, FaceWT001DTOv1> {
-    /**
-     * Maps the face part of the widget DTO (always, in its single detail level — see {@link #faceContext}) and the
-     * modal face as a related object; the binding is for the modal face.
-     */
+public class FaceConfigWT001Mapper extends FaceConfigRootMapper<FaceWT001Config, FaceWT001DTOv1, FaceWT001Entity> {
     @MapperModePointerBinding(modes = FaceMode.ModalFace2FaceMode.class)
     protected final FaceRestDTOMapper faceRestDTOMapper;
     protected final FaceService faceService;
@@ -64,10 +60,8 @@ public class FaceConfigWT001Mapper extends FaceConfigMapper<FaceWT001Config, Fac
 
     @Override
     public void map(FaceWT001Config src, FaceWT001DTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceWT001Entity config = src.getConfig();
-        // the face part of the widget DTO in its single detail level
-        faceService.loadFace(src);
-        faceRestDTOMapper.map(config.getFace(), dst, faceContext(mapperContext));
+        FaceWT001Entity config = src.getConfigEntity();
+        mapFace(config,  dst, mapperContext);
         dst
                 .setKey(config.getKey())
                 .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
@@ -99,7 +93,6 @@ public class FaceConfigWT001Mapper extends FaceConfigMapper<FaceWT001Config, Fac
     @Override
     public void beforeCollectionConversion(Collection<FaceWT001Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceService.loadFace(srcCollection);
         List<FaceWT001Entity> widgets = configs(srcCollection);
         // chain filter forms bypass the root-form conversion (they are nested through single convert() recursion):
         // batch their fields and twin class fields over the FULL widget kits

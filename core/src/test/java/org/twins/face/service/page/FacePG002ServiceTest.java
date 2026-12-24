@@ -69,7 +69,7 @@ class FacePG002ServiceTest {
 
         FacePG002Config config = service.getConfig(FACE_ID, TWIN_ID);
 
-        assertSame(page, config.getConfig());
+        assertSame(page, config.getConfigEntity());
         assertEquals(List.of(widget), config.getWidgets());
         assertEquals(List.of(tabConfig), config.getTabs());
         // the widgets are loaded and filtered, the tree is resolved — everything for the twin of the request

@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.cambium.common.util.StringUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt002.FaceWT002Entity;
 import org.twins.face.domain.widget.wt002.FaceWT002Config;
@@ -23,22 +23,22 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT002Mapper extends FaceConfigMapper<FaceWT002Config, FaceWT002Entity, FaceWT002DTOv1> {
-    protected final FaceWidgetRestDTOMapper<FaceWT002Entity> faceWidgetRestDTOMapper;
+public class FaceConfigWT002Mapper extends FaceConfigMapper<FaceWT002Config, FaceWT002DTOv1, FaceWT002Entity> {
+    protected final FaceConfigRootPointedRestDTOMapper<FaceWT002Entity> faceWidgetRestDTOMapper;
     protected final FaceConfigWT002ButtonMapper faceConfigWT002ButtonMapper;
 
     @Override
     public void map(FaceWT002Config src, FaceWT002DTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
         dst
-                .setKey(src.getConfig().getKey())
-                .setStyleClasses(StringUtils.splitToSet(src.getConfig().getStyleClasses(), " "))
+                .setKey(src.getConfigEntity().getKey())
+                .setStyleClasses(StringUtils.splitToSet(src.getConfigEntity().getStyleClasses(), " "))
                 .setButtons(faceConfigWT002ButtonMapper.convertCollection(src.getButtons(), mapperContext));
     }
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT002Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(pointedFaces(srcCollection), mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
     }
 }

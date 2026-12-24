@@ -52,7 +52,7 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
     @Override
     public void map(FaceWT001CreateFormConfig src, FaceWT001CreateFormDTOv1 dst, MapperContext mapperContext) throws Exception {
         loadRelations(List.of(src));
-        FaceWT001CreateFormEntity form = src.getConfig();
+        FaceWT001CreateFormEntity form = src.getConfigEntity();
         dst
                 .setId(form.getId())
                 .setLabel(I18nCacheHolder.addId(form.getLabelI18nId() != null ? form.getLabelI18nId() : form.getTwinClass().getNameI18NId()))
@@ -90,7 +90,7 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
      * {@code presetValue} evaluated on the draft twin of the form.
      */
     private FaceWT001CreateFormFieldDTOv1 mapField(FaceWT001CreateFormFieldConfig src, MapperContext mapperContext) throws Exception {
-        FaceWT001CreateFormFieldEntity field = src.getConfig();
+        FaceWT001CreateFormFieldEntity field = src.getConfigEntity();
         TwinClassFieldEntity twinClassField = field.getTwinClassField();
         FaceWT001CreateFormFieldDTOv1 dst = new FaceWT001CreateFormFieldDTOv1()
                 .setId(field.getId())
@@ -121,9 +121,9 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
         List<FaceWT001CreateFormEntity> forms = new ArrayList<>(srcCollection.size());
         List<FaceWT001CreateFormFieldEntity> fields = new ArrayList<>();
         for (FaceWT001CreateFormConfig src : srcCollection) {
-            forms.add(src.getConfig());
+            forms.add(src.getConfigEntity());
             for (FaceWT001CreateFormFieldConfig fieldConfig : src.getFields())
-                fields.add(fieldConfig.getConfig());
+                fields.add(fieldConfig.getConfigEntity());
         }
         faceWT001CreateFormService.loadTwinClasses(forms);
         if (!fields.isEmpty())

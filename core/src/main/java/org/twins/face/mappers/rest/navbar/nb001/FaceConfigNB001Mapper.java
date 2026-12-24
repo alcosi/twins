@@ -4,8 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
@@ -17,7 +16,6 @@ import org.twins.face.dto.rest.navbar.nb001.FaceNB001DTOv1;
 import org.twins.face.service.navbar.FaceNB001Service;
 
 import java.util.Collection;
-import java.util.List;
 
 
 /**
@@ -31,21 +29,19 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigNB001Mapper extends FaceConfigMapper<FaceNB001Config, FaceNB001Entity, FaceNB001DTOv1> {
-    protected final FaceRestDTOMapper faceRestDTOMapper;
+public class FaceConfigNB001Mapper extends FaceConfigRootMapper<FaceNB001Config, FaceNB001DTOv1, FaceNB001Entity> {
     protected final FaceConfigNB001MenuItemMapper faceConfigNB001MenuItemMapper;
     protected final FaceConfigNB001BreadcrumbsItemMapper faceConfigNB001BreadcrumbsItemMapper;
-    protected final FaceNB001Service faceNB001Service;
+    private final FaceNB001Service faceNB001Service;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
     public void map(FaceNB001Config src, FaceNB001DTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceNB001Entity config = src.getConfig();
-        faceNB001Service.loadFaces(config);
+        FaceNB001Entity config = src.getConfigEntity();
         faceNB001Service.loadIconResources(config); // the deprecated icon urls are always rendered
-        faceRestDTOMapper.map(config.getFace(), dst, faceContext(mapperContext));
+        mapFace(config, dst, mapperContext);
         dst
                 .setAdminAreaLabel(I18nCacheHolder.addId(config.getAdminAreaLabelI18nId()))
                 .setAdminAreaIcon(resourceService.getResourceUri(config.getAdminAreaIconResource())) // deprecated url kept for FE compatibility
@@ -58,7 +54,7 @@ public class FaceConfigNB001Mapper extends FaceConfigMapper<FaceNB001Config, Fac
         if (breadcrumbs != null) {
             dst
                     .setBreadcrumbs(faceConfigNB001BreadcrumbsItemMapper.convertCollection(breadcrumbs.getItems(), mapperContext))
-                    .setActiveMenuItemId(breadcrumbs.getConfig().getActiveFaceNB001MenuItemId());
+                    .setActiveMenuItemId(breadcrumbs.getConfigEntity().getActiveFaceNB001MenuItemId());
         }
         if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
             // icon resources are already loaded above (the deprecated icon urls are always rendered)
@@ -69,9 +65,7 @@ public class FaceConfigNB001Mapper extends FaceConfigMapper<FaceNB001Config, Fac
 
     @Override
     public void beforeCollectionConversion(Collection<FaceNB001Config> srcCollection, MapperContext mapperContext) throws Exception {
-        super.beforeCollectionConversion(srcCollection, mapperContext);
-        List<FaceNB001Entity> entities = configs(srcCollection);
-        faceNB001Service.loadFaces(entities);
-        faceNB001Service.loadIconResources(entities); // the deprecated icon urls are always rendered
+        super.beforeCollectionConversion(srcCollection, mapperContext); // the base batch-loads the faces
+        faceNB001Service.loadIconResources(configs(srcCollection)); // the deprecated icon urls are always rendered
     }
 }

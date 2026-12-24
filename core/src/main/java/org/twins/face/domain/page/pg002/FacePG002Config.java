@@ -11,14 +11,14 @@ import java.util.List;
 /**
  * A PG002 page variant resolved for the current request context — the source object of
  * {@code FaceConfigPG002Mapper}, assembled per request by {@code FacePG002Service.getConfig}: the page row with
- * its page-level widgets and its tab tree — everything the mapping reads. The page row itself ({@link #config})
+ * its page-level widgets and its tab tree — everything the mapping reads. The page row itself ({@link #configEntity})
  * is a cacheable entity and carries no request-dependent data; the widgets and the tabs are resolved by the
  * same assembly.
  */
 @Data
 @Accessors(chain = true)
 public class FacePG002Config implements FaceConfig<FacePG002Entity> {
-    private FacePG002Entity config;
+    private FacePG002Entity configEntity;
 
     /**
      * The page-level widgets valid for the twin — rendered above the tabs. A widget row carries no request

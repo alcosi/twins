@@ -1,15 +1,16 @@
 package org.twins.face.domain.widget.wt001;
 
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.face.dao.widget.wt001.FaceWT001ColumnEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001GroupingEntity;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * A WT001 table widget resolved for the current request context — the source object of
@@ -19,9 +20,11 @@ import java.util.Map;
  * request-dependent data; everything else is resolved by the same assembly.
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT001Config extends PointedFace<FaceWT001Entity> {
+public class FaceWT001Config implements FaceConfigRootPointed<FaceWT001Entity> {
+    private UUID targetTwinId;
+    private TwinEntity targetTwin;
+    private FaceWT001Entity configEntity;
     /**
      * Named search params collected from the context of the widget ({@code face_wt001.context_id}) for the current
      * twin. Null when the widget has no context; empty when the context collected nothing.

@@ -69,7 +69,7 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
         FaceNB001Entity navbar = findSingleVariant(faceId, currentTwinId);
         loadMenuItems(navbar);
         FaceNB001Config config = new FaceNB001Config()
-                .setConfig(navbar)
+                .setConfigEntity(navbar)
                 .setMenuItems(faceNB001MenuItemService.getMenuItemConfigs(navbar));
         // breadcrumbs resolve only with a twin context: without a current twin no breadcrumbs block is served,
         // and rule-based variants are treated as unsuitable (fail-closed, see FaceTwinPointerValidatorRuleService.isValid)
@@ -80,17 +80,6 @@ public class FaceNB001Service extends FaceVariantsService<FaceNB001Entity> {
                 config.setBreadcrumbs(faceNB001BreadcrumbsService.getBreadcrumbsConfig(breadcrumbs));
         }
         return config;
-    }
-
-    public void loadFaces(FaceNB001Entity src) throws ServiceException {
-        loadFaces(Collections.singletonList(src));
-    }
-
-    public void loadFaces(Collection<FaceNB001Entity> srcList) throws ServiceException {
-        faceService.load(srcList,
-                FaceNB001Entity::getFaceId,
-                FaceNB001Entity::getFace,
-                FaceNB001Entity::setFace);
     }
 
     public void loadIconResources(FaceNB001Entity src) throws ServiceException {

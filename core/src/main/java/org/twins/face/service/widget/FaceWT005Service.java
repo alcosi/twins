@@ -7,7 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
@@ -78,13 +78,13 @@ public class FaceWT005Service extends FacePointedService<FaceWT005Entity> {
      * nothing.
      */
     public FaceWT005Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        PointedFace<FaceWT005Entity> pointedFace = findPointedFace(faceId, currentTwinId);
-        FaceWT005Entity widget = pointedFace.getConfig();
+        FaceConfigRootPointed<FaceWT005Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceWT005Entity widget = faceConfigRootPointed.getConfigEntity();
         loadAccordionItems(widget);
         FaceWT005Config config = new FaceWT005Config();
         config.setAccordionItems(new ArrayList<>(widget.getAccordionItems().getCollection()));
-        config.setConfig(widget);
-        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        config.setConfigEntity(widget);
+        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
         return config;
     }
 

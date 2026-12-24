@@ -123,7 +123,7 @@ public class FaceNB001BreadcrumbsItemService extends FaceMultiVariantsService<Fa
                 stringifiedLabel = stringifier.stringify(twin, item.getStringifierParams());
             }
             itemConfigs.add(new FaceNB001BreadcrumbsItemConfig()
-                    .setConfig(item)
+                    .setConfigEntity(item)
                     .setTargetTwin(twin)
                     .setLabel(stringifiedLabel != null ? stringifiedLabel : I18nCacheHolder.addId(item.getLabelI18nId())));
         }

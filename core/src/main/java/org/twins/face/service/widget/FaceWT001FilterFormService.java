@@ -180,12 +180,12 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
         for (FaceWT001FilterFormEntity form : forms) {
             List<FaceWT001FilterFormFieldConfig> fieldConfigs = new ArrayList<>();
             for (FaceWT001FilterFormFieldEntity field : faceWT001FilterService.filterVariantsSorted(form.getFields()))
-                fieldConfigs.add(new FaceWT001FilterFormFieldConfig().setConfig(field));
-            formConfigs.add(new FaceWT001FilterFormConfig().setConfig(form).setFields(fieldConfigs));
+                fieldConfigs.add(new FaceWT001FilterFormFieldConfig().setConfigEntity(field));
+            formConfigs.add(new FaceWT001FilterFormConfig().setConfigEntity(form).setFields(fieldConfigs));
         }
         for (FaceWT001FilterFormConfig formConfig : formConfigs)
             for (FaceWT001FilterFormFieldConfig fieldConfig : formConfig.getFields()) {
-                FaceWT001FilterFormEntity chainForm = filterVariant(fieldConfig.getConfig().getChainFilterForm());
+                FaceWT001FilterFormEntity chainForm = filterVariant(fieldConfig.getConfigEntity().getChainFilterForm());
                 if (chainForm != null)
                     fieldConfig.setChainFilterForm(filterFormConfigs(List.of(chainForm)).getFirst());
             }

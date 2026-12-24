@@ -9,6 +9,7 @@ import org.cambium.common.kit.Kit;
 import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FacePointedEntity;
+import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
@@ -23,7 +24,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_wt001")
-public class FaceWT001Entity implements FacePointedEntity {
+public class FaceWT001Entity implements FaceRootEntity, FacePointedEntity {
     @Id
     @Column(name = "id")
     private UUID id;

@@ -13,8 +13,6 @@ import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.dao.page.pg002.FacePG002Repository;
 import org.twins.face.domain.page.pg002.FacePG002Config;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
@@ -64,19 +62,8 @@ public class FacePG002Service extends FaceVariantsService<FacePG002Entity> {
         FacePG002Entity page = findSingleVariant(faceId, currentTwinId);
         facePG002WidgetService.loadWidgets(page);
         return new FacePG002Config()
-                .setConfig(page)
+                .setConfigEntity(page)
                 .setWidgets(facePG002WidgetService.filterVariants(page.getWidgets()))
                 .setTabs(facePG002TabService.getTabConfigs(page));
-    }
-
-    public void loadFace(FacePG002Entity src) throws ServiceException {
-        loadFace(Collections.singletonList(src));
-    }
-
-    public void loadFace(Collection<FacePG002Entity> srcCollection) throws ServiceException {
-        faceService.load(srcCollection,
-                FacePG002Entity::getFaceId,
-                FacePG002Entity::getFace,
-                FacePG002Entity::setFace);
     }
 }

@@ -9,13 +9,13 @@ import org.twins.face.dao.tc.tc001.FaceTC001OptionEntity;
 /**
  * A TC001 option resolved for the current request context — the source object of
  * {@code FaceConfigTC001OptionMapper}, assembled per request by {@code FaceTC001Service.getConfig}. The option row
- * itself ({@link #config}) is a cacheable entity; the head twin is resolved from the request twin by the pointer
+ * itself ({@link #configEntity}) is a cacheable entity; the head twin is resolved from the request twin by the pointer
  * of the option (a distinct pointer is resolved once per request). Null when the option has no head twin pointer.
  */
 @Data
 @Accessors(chain = true)
 public class FaceTC001OptionConfig implements FaceConfig<FaceTC001OptionEntity> {
-    private FaceTC001OptionEntity config;
+    private FaceTC001OptionEntity configEntity;
 
     /**
      * The head twin the option points at, resolved by the pointer for the current request twin. Null when the

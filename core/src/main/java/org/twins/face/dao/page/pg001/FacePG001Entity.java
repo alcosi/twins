@@ -6,6 +6,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
 import org.twins.core.dao.face.FaceEntity;
+import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.face.FaceVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
@@ -17,7 +18,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_pg001")
-public class FacePG001Entity implements FaceVariantEntity {
+public class FacePG001Entity implements FaceVariantEntity, FaceRootEntity {
     @Id
     @Column(name = "id")
     private UUID id;

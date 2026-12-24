@@ -11,13 +11,13 @@ import java.util.List;
  * An NB001 navbar variant resolved for the current request context — the source object of
  * {@code FaceConfigNB001Mapper}, assembled per request by {@code FaceNB001Service.getConfig}: the navbar row with
  * its menu tree and — when the request carries a current twin — the breadcrumbs variant valid for that twin.
- * The navbar row itself ({@link #config}) is a cacheable entity and carries no request-dependent data; the menu
+ * The navbar row itself ({@link #configEntity}) is a cacheable entity and carries no request-dependent data; the menu
  * items and the breadcrumbs are resolved by the same assembly.
  */
 @Data
 @Accessors(chain = true)
 public class FaceNB001Config implements FaceConfig<FaceNB001Entity> {
-    private FaceNB001Entity config;
+    private FaceNB001Entity configEntity;
 
     /**
      * The root menu items valid for the twin, sorted by order — each resolved with its children and its counter

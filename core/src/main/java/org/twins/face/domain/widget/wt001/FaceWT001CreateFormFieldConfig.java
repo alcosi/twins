@@ -15,7 +15,7 @@ import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 @Data
 @Accessors(chain = true)
 public class FaceWT001CreateFormFieldConfig implements FaceConfig<FaceWT001CreateFormFieldEntity> {
-    private FaceWT001CreateFormFieldEntity config;
+    private FaceWT001CreateFormFieldEntity configEntity;
 
     /**
      * Mode sent to the client: the configured one, or {@link FaceWT001CreateFormFieldMode#TRANSIENT TRANSIENT}

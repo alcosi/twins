@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt011.FaceWT011Entity;
 import org.twins.face.domain.widget.wt011.FaceWT011Config;
@@ -16,8 +16,8 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT011Mapper extends FaceConfigMapper<FaceWT011Config, FaceWT011Entity, FaceWT011DTOv1> {
-    protected final FaceWidgetRestDTOMapper<FaceWT011Entity> faceWidgetRestDTOMapper;
+public class FaceConfigWT011Mapper extends FaceConfigMapper<FaceWT011Config, FaceWT011DTOv1, FaceWT011Entity> {
+    protected final FaceConfigRootPointedRestDTOMapper<FaceWT011Entity> faceWidgetRestDTOMapper;
 
     @MapperModePointerBinding(modes = FaceWT011Modes.FaceWT011Field2TwinClassFieldMode.class)
     protected final FaceConfigWT011ColumnMapper faceConfigWT011ColumnMapper;
@@ -26,17 +26,17 @@ public class FaceConfigWT011Mapper extends FaceConfigMapper<FaceWT011Config, Fac
     public void map(FaceWT011Config src, FaceWT011DTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
         dst
-                .setKey(src.getConfig().getKey())
-                .setLabel(I18nCacheHolder.addId(src.getConfig().getLabelI18nId()))
-                .setSubmitLabel(I18nCacheHolder.addId(src.getConfig().getSubmitLabelI18nId()))
-                .setCancelLabel(I18nCacheHolder.addId(src.getConfig().getCancelLabelI18nId()))
-                .setStyleClasses(StringUtils.splitToSet(src.getConfig().getStyleClasses(), " "))
+                .setKey(src.getConfigEntity().getKey())
+                .setLabel(I18nCacheHolder.addId(src.getConfigEntity().getLabelI18nId()))
+                .setSubmitLabel(I18nCacheHolder.addId(src.getConfigEntity().getSubmitLabelI18nId()))
+                .setCancelLabel(I18nCacheHolder.addId(src.getConfigEntity().getCancelLabelI18nId()))
+                .setStyleClasses(StringUtils.splitToSet(src.getConfigEntity().getStyleClasses(), " "))
                 .setColumns(faceConfigWT011ColumnMapper.convertCollection(src.getColumns(), mapperContext));
     }
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT011Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(pointedFaces(srcCollection), mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigRootPointeds(srcCollection), mapperContext);
     }
 }

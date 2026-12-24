@@ -10,13 +10,13 @@ import java.util.List;
 /**
  * An NB001 menu item resolved for the current request context — the source object of
  * {@code FaceConfigNB001MenuItemMapper}, assembled per request by {@code FaceNB001MenuItemService.getMenuItemConfigs}.
- * The item row itself ({@link #config}) is a cacheable entity and carries no request-dependent data; its children
+ * The item row itself ({@link #configEntity}) is a cacheable entity and carries no request-dependent data; its children
  * and its counter badge are resolved by the same assembly.
  */
 @Data
 @Accessors(chain = true)
 public class FaceNB001MenuItemConfig implements FaceConfig<FaceNB001MenuItemEntity> {
-    private FaceNB001MenuItemEntity config;
+    private FaceNB001MenuItemEntity configEntity;
 
     /**
      * The nested menu items valid for the twin, sorted by order — each resolved the same way, with its own

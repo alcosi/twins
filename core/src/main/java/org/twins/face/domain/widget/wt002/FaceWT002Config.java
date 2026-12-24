@@ -1,13 +1,14 @@
 package org.twins.face.domain.widget.wt002;
 
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.face.dao.widget.wt002.FaceWT002ButtonEntity;
 import org.twins.face.dao.widget.wt002.FaceWT002Entity;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * A WT002 twin-create widget resolved for the current request context — the source object of
@@ -17,9 +18,11 @@ import java.util.List;
  * same assembly.
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT002Config extends PointedFace<FaceWT002Entity> {
+public class FaceWT002Config implements FaceConfigRootPointed<FaceWT002Entity> {
+    private UUID targetTwinId;
+    private TwinEntity targetTwin;
+    private FaceWT002Entity configEntity;
     /**
      * The buttons valid for the twin. A button row carries no request data of its own, so the rows stay plain
      * entities here (a config class of its own appears only when a row gets such data). Empty when the widget has

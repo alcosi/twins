@@ -127,7 +127,7 @@ public class FaceNB001MenuItemService extends FaceMultiVariantsService<FaceNB001
             List<FaceNB001MenuItemConfig> children = menuItemConfigs(item.getChildren()); // the whole subtree, its counters filled
             faceCounterBadgeService.aggregateCounter(item);                               // after children counters are filled
             menuItemConfigs.add(new FaceNB001MenuItemConfig()
-                    .setConfig(item)
+                    .setConfigEntity(item)
                     .setChildren(children)
                     .setCounter(item.getCounter()));
         }

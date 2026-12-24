@@ -41,10 +41,10 @@ public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT0
     public void map(FaceWT001FilterFormConfig src, FaceWT001FilterFormDTOv1 dst, MapperContext mapperContext) throws Exception {
         loadRelations(List.of(src));
         dst
-                .setId(src.getConfig().getId())
-                .setLabel(I18nCacheHolder.addId(src.getConfig().getLabelI18nId()))
-                .setOrder(src.getConfig().getOrder())
-                .setFaceWT001Id(src.getConfig().getFaceWT001Id())
+                .setId(src.getConfigEntity().getId())
+                .setLabel(I18nCacheHolder.addId(src.getConfigEntity().getLabelI18nId()))
+                .setOrder(src.getConfigEntity().getOrder())
+                .setFaceWT001Id(src.getConfigEntity().getFaceWT001Id())
                 .setFields(mapFields(src.getFields(), mapperContext));
     }
 
@@ -69,7 +69,7 @@ public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT0
      * Maps one field row of the form from its config: the row itself.
      */
     private FaceWT001FilterFormFieldDTOv1 mapField(FaceWT001FilterFormFieldConfig src, MapperContext mapperContext) throws Exception {
-        FaceWT001FilterFormFieldEntity field = src.getConfig();
+        FaceWT001FilterFormFieldEntity field = src.getConfigEntity();
         TwinClassFieldEntity twinClassField = field.getTwinClassField();
         FaceWT001FilterFormFieldDTOv1 dst = new FaceWT001FilterFormFieldDTOv1()
                 .setId(field.getId())
@@ -94,7 +94,7 @@ public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT0
         List<FaceWT001FilterFormFieldEntity> fields = new ArrayList<>();
         for (FaceWT001FilterFormConfig src : srcCollection)
             for (FaceWT001FilterFormFieldConfig fieldConfig : src.getFields())
-                fields.add(fieldConfig.getConfig());
+                fields.add(fieldConfig.getConfigEntity());
         if (!fields.isEmpty())
             faceWT001FilterService.loadTwinClassFields(fields);
     }

@@ -119,21 +119,6 @@ public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEn
     }
 
     /**
-     * Wraps the valid tabs of one level, sorted as given, with their widget rows valid for the twin. The widget
-     * kits are loaded with one query for the whole level; the valid widget rows of a tab are then filtered from
-     * its kit without a query.
-     */
-    private List<FacePG002TabConfig> tabConfigsWithWidgets(List<FacePG002TabEntity> validTabs) throws ServiceException {
-        facePG002TabWidgetService.loadWidgets(validTabs);
-        List<FacePG002TabConfig> tabConfigs = new ArrayList<>(validTabs.size());
-        for (FacePG002TabEntity tab : validTabs)
-            tabConfigs.add(new FacePG002TabConfig()
-                    .setConfig(tab)
-                    .setWidgets(facePG002TabWidgetService.filterVariants(tab.getWidgets())));
-        return tabConfigs;
-    }
-
-    /**
      * Resolves one level of tabs together with everything below it. Per level: the rows valid for the twin,
      * sorted by order, with their widgets; the children kits — one query for the whole level; the counter of
      * every row counted from its own saved search; the level below resolved the same way; and only then the
@@ -147,7 +132,12 @@ public class FacePG002TabService extends FaceMultiVariantsService<FacePG002TabEn
         List<FacePG002TabEntity> validTabs = filterVariantsSorted(tabs);
         loadChildren(validTabs);
         faceCounterBadgeService.loadCounters(validTabs);
-        List<FacePG002TabConfig> tabConfigs = tabConfigsWithWidgets(validTabs);
+        facePG002TabWidgetService.loadWidgets(validTabs);
+        List<FacePG002TabConfig> tabConfigs = new ArrayList<>(validTabs.size());
+        for (FacePG002TabEntity tab : validTabs)
+            tabConfigs.add(new FacePG002TabConfig()
+                    .setConfigEntity(tab)
+                    .setWidgets(facePG002TabWidgetService.filterVariants(tab.getWidgets())));
         for (int i = 0; i < validTabs.size(); i++) {
             FacePG002TabEntity tab = validTabs.get(i);
             List<FacePG002TabConfig> children = tabConfigs(tab.getChildren()); // the whole subtree, its counters filled

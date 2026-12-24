@@ -10,13 +10,13 @@ import java.util.List;
 /**
  * An NB001 breadcrumbs variant resolved for the current request context — assembled per request by
  * {@code FaceNB001BreadcrumbsService.getBreadcrumbsConfig}: the breadcrumbs row with its item configs valid for
- * the twin. The breadcrumbs row itself ({@link #config}) is a cacheable entity; the items are resolved by the
+ * the twin. The breadcrumbs row itself ({@link #configEntity}) is a cacheable entity; the items are resolved by the
  * same assembly.
  */
 @Data
 @Accessors(chain = true)
 public class FaceNB001BreadcrumbsConfig implements FaceConfig<FaceNB001BreadcrumbsEntity> {
-    private FaceNB001BreadcrumbsEntity config;
+    private FaceNB001BreadcrumbsEntity configEntity;
 
     /**
      * The breadcrumb items valid for the twin, sorted by order — each with its target twin resolved by the

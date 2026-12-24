@@ -11,7 +11,7 @@ import java.util.UUID;
  * (see entity_code_convention.md §15): implementors get {@link EasyLoggable} and
  * {@link Identifiable}&lt;UUID&gt; for free and must not redeclare them.
  */
-public interface FaceVariantEntity extends EasyLoggable, Identifiable<UUID> {
+public interface FaceVariantEntity extends FaceConfigEntity {
     UUID getTwinPointerValidatorRuleId();
     TwinPointerValidatorRuleEntity getTwinPointerValidatorRule();
     /**

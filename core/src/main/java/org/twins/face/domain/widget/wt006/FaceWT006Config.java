@@ -3,7 +3,7 @@ package org.twins.face.domain.widget.wt006;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.face.dao.widget.wt006.FaceWT006Entity;
 
 import java.util.List;
@@ -19,7 +19,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT006Config extends PointedFace<FaceWT006Entity> {
+public class FaceWT006Config extends FaceConfigRootPointed<FaceWT006Entity> {
     /**
      * The fields of the widget: the rows the field search of the widget returned for the target twin, each with
      * its editable flag and order. A field row carries no request data of its own beyond what it already wraps.

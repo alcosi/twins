@@ -348,10 +348,10 @@ Both are boilerplate — copy an enum of the same kind from the same file. The o
 
 ### Step 8 — child mapper
 
-- `@Component @RequiredArgsConstructor`, `extends RestSimpleDTOMapper<Entity, DTO>`. No class-level `@MapperModeBinding` (the collection mode lives on the owner).
+- `@Component @RequiredArgsConstructor`, `extends RestSimpleDTOMapper<Entity, DTO>` (the owner config mapper extends `FaceConfigMapper<Config, DTO, Entity>`). No class-level `@MapperModeBinding`.
 - Fields: `@MapperModePointerBinding(modes = Face{C}{Child}2FaceMode.class) FaceRestDTOMapper`; the child service; `@MapperModePointerBinding(modes = TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode.class) TwinPointerValidatorRuleRestDTOMapper`.
 - `map()`:
-  1. Scalar fields. Usual conversions: `StringUtils.splitToSet(src.getStyleClasses(), " ")`, `I18nCacheHolder.addId(...)`, `resourceService.getResourceUri(...)`.
+  1. Scalar fields. Usual conversions: `StringUtils.splitToSet(src.getStyleClasses(), " ")`, `I18nCacheHolder.addId(...)`; a resource ships as its id plus a related object (no resource urls in the face DTOs).
   2. `if (mapperContext.hasModeButNot(…2FaceMode.HIDE))` → load, then `faceRestDTOMapper.postpone(src.getWidgetFace(), mapperContext.forkOnPoint(…2FaceMode.SHORT))`.
   3. `if (mapperContext.getModeOrUse(FaceMode.SHORT) == FaceMode.MANAGED)` → the owner id and the rule id; postpone the rule unless its mode is `HIDE`.
 - `beforeCollectionConversion()`: `super…` first, then the same loads in bulk (`loadWidgetFaces(srcCollection)`, `loadTwinPointerValidatorRules(srcCollection)`) under the same conditions.
@@ -376,9 +376,8 @@ if (mapperContext.hasModeButNot(Face{C}Modes.Face{C}{Child}CollectionMode.HIDE))
 
 Ordered rows: `filterVariantsSorted(...)` instead of `filterVariants(...)`.
 
-Steps 7–9 are the legacy shape: how the components not yet moved to the `FaceConfig` pattern still work (PG001,
-NB001, the widgets other than WT001) — the mapper filters the collection and the DTO carries the validator-rule
-fields behind `MANAGED`. Do not copy it into a component that is already on the pattern. There (PG002, WT001):
+Steps 7–9 are the legacy shape, kept for reference only: no component works this way any more (every level moved
+to the `FaceConfig` pattern on 2026-12-23). Do not copy it into a new component. On the pattern (every level now):
 
 - the service resolves the collection into the config (valid rows, sorted) and the mapper only converts it — no
   collection mode, no `filterVariants` in the mapper;
@@ -388,7 +387,7 @@ fields behind `MANAGED`. Do not copy it into a component that is already on the 
 - the only modes are the related-object ones (`…2FaceMode`, `…2TwinClassFieldMode`, the icon resource mode).
 
 See "FaceConfig" in [twinfaces_core_architecture.md](../architecture/twinfaces_core_architecture.md) §4 and the
-PG002 / WT001 rows in the Appendix.
+pattern rows in the Appendix.
 
 ### Step 10 — sweep
 
@@ -406,14 +405,13 @@ Run the third search of §3 for every renamed or removed name. Update the `@Oper
 | `…2{Target}Mode` | the **child** mapper field that postpones the object (`@MapperModePointerBinding`) | how detailed that related object is | `showFace{C}{Child}2{Target}Mode` |
 | Shared modes (`TwinPointerValidatorRuleMode.FaceVariant2TwinPointerValidatorRuleMode`, `ResourceMode.FaceVariant2ResourceMode`) | the mapper field that postpones that object | same, reused across components | `show` + enum name |
 
-**A level on the `FaceConfig` pattern has no collection mode and no detail mode.** PG002 (2026-12-23) is rendered the same way on every request, and its controller blocks the detail mode (`@MapperContextBinding(block = FaceMode.class)`); only the two related-object rows apply to it. The collection modes belong to the levels not moved to the pattern yet (PG001, NB001, the widgets).
+**A level on the `FaceConfig` pattern has no collection mode and no detail mode.** Every level (2026-12-23) is rendered the same way on every request, and its controller blocks the detail mode (`@MapperContextBinding(block = FaceMode.class)`); only the related-object rows apply. The old collection-mode parameters (`showFacePG001WidgetCollectionMode`, the two NB001 ones) are not read any more.
 
 **The first constant is the default.** When a request has no value for a parameter, `MapperContextHandlerMethodArgumentResolver` puts the first constant of the enum into the context, and Swagger shows it as the default (`MapperContextOperationCustomizer`). Consequences:
 
-- `{ HIDE(0), SHOW(1) }` means *hidden unless the FE sends `SHOW`*. This is the usual pattern of collection modes — PG001 (`showFacePG001WidgetCollectionMode`), NB001, the widgets other than WT001: the FE sends `SHOW` for every part it renders.
-- `{ SHOW(0), HIDE(1) }` means *shown unless the FE sends `HIDE`*. Use it when the part must appear for clients that do not know the parameter yet. No face mapper uses it today.
-- `…2{Target}Mode` enums of config tables start with `HIDE`: a related object is added only when the FE asks for `SHORT` or `DETAILED`.
-- `showFaceMode` comes from `FaceRestDTOMapper` and defaults to `HIDE` as well: a request without it gets a page DTO without its own fields (`id`, title, …). PG002 and WT001 are the exception: the parameter is not accepted there, and the DTO always has its own fields.
+- `{ HIDE(0), SHOW(1) }` means *hidden unless the FE sends `SHOW`*. No face collection mode is left; new collection modes must not appear — the config is rendered in full.
+- `…2{Target}Mode` enums of config tables start with `HIDE`: a related object is added only when the FE asks for `SHORT` or `DETAILED`. (The two NB001 twin modes are the deliberate exception: `SHORT` first, so the twin DTO rides the response by default.)
+- `showFaceMode` is not accepted by any face endpoint: the parameter is blocked on the controller and the DTO always has its own fields (the base face part is mapped through a fork set to `DETAILED`).
 - A protected constant cannot be the first one. `FaceMode.MANAGED` carries `@ProtectedBy(FACE_MANAGE)`; a pointer enum with `MANAGED` inherits the gate through `point()`.
 
 So the order of the constants is part of the FE contract. Decide it on purpose and state the default in the report.
@@ -507,8 +505,8 @@ Short, in this order:
 | Owner → ordered tabs → tab widgets (two levels) | PG002: the same names with `PG002Tab` and `PG002TabWidget` |
 | A level that evaluates something for the request (a tree with counters) | PG002 tabs on the `FaceConfig` pattern: `domain/page/pg002/FacePG002TabConfig`, `FacePG002TabService#getTabConfigs` (called by the page service), the mapper `FaceConfigPG002TabMapper`, test `FacePG002TabServiceTest`; forms: the two WT001 form configs and mappers |
 | A whole component on the `FaceConfig` pattern — the wrapper tree mirrors the config tree, the service hands the mapper a ready config | PG002: `FacePG002Service#getConfig` assembles `FacePG002Config` with its `widgets` and `tabs`; `FacePG002TabConfig` holds its `widgets`, `children` and `counter`; a row without request data of its own stays a plain entity inside the owner's config (`FacePG002Config.widgets`); tests `FacePG002ServiceTest`, `FacePG002TabServiceTest`. WT001: `FaceWT001Service#getConfig` assembles `FaceWT001Config` (a `PointedFace` with `searchParams`, `columns`, `groupings`, `filterForms`, `createForms`); test `FaceWT001ServiceTest` |
-| A pointed widget on the `FaceConfig` pattern — its mapper no longer uses `FaceWidgetRestDTOMapper` | WT001: the pointed part is mapped in `FaceConfigWT001Mapper` itself (the face part in its single detail level, `pointedTwinId`, the pointed twin as a related object) |
-| Ordered items + related-object modes (resource, twin pointer, permission) | NB001: the `navbar/nb001` packages, `FaceNB001Modes` |
+| A pointed widget on the `FaceConfig` pattern — the shared pointed part of the DTO | `FaceWidgetRestDTOMapper` maps it in its rendering shape for every widget (the face part in its single detail level, `pointedTwinId`, the pointed twin as a related object); WT001 adds the modal face on top of it |
+| Ordered items + related-object modes (resource, twin pointer, permission) | NB001: the `navbar/nb001` packages, `FaceNB001Modes` (menu tree: `FaceNB001MenuItemService#getMenuItemConfigs`, breadcrumbs: `FaceNB001BreadcrumbsItemService#getItemConfigs`) |
 | Counter badge on a config row | `FaceCounterBadgeOwner`, `service/face/FaceCounterBadgeService`, test `FaceCounterBadgeServiceTest` |
 | Migration: data move with guards | `V1.4.403.01__TWINS-961_face_bc001_to_nb001_breadcrumbs.sql` |
 | Migration: recipe B (first use: `face_pg002_widget` → `face_pg002_tab_widget`) | the PG002 tab-widget split migration (`__face_pg002_tab_widget.sql`) |

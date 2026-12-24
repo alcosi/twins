@@ -3,7 +3,7 @@ package org.twins.face.domain.widget.wt007;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.face.dao.widget.wt007.FaceWT007ButtonEntity;
 import org.twins.face.dao.widget.wt007.FaceWT007Entity;
 
@@ -19,7 +19,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT007Config extends PointedFace<FaceWT007Entity> {
+public class FaceWT007Config extends FaceConfigRootPointed<FaceWT007Entity> {
     /**
      * The buttons of the widget — the active rows of the config. A button row carries no request data of its own,
      * so the rows stay plain entities here (a config class of its own appears only when a row gets such data).

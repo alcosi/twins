@@ -28,7 +28,7 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigNB001BreadcrumbsItemMapper extends FaceConfigMapper<FaceNB001BreadcrumbsItemConfig, FaceNB001BreadcrumbsItemEntity, FaceNB001BreadcrumbsItemDTOv1> {
+public class FaceConfigNB001BreadcrumbsItemMapper extends FaceConfigMapper<FaceNB001BreadcrumbsItemConfig, FaceNB001BreadcrumbsItemDTOv1, FaceNB001BreadcrumbsItemEntity> {
     private final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.class)
@@ -38,7 +38,7 @@ public class FaceConfigNB001BreadcrumbsItemMapper extends FaceConfigMapper<FaceN
 
     @Override
     public void map(FaceNB001BreadcrumbsItemConfig src, FaceNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceNB001BreadcrumbsItemEntity item = src.getConfig();
+        FaceNB001BreadcrumbsItemEntity item = src.getConfigEntity();
         faceNB001BreadcrumbsItemService.loadIconResources(item); // the deprecated icon url is always rendered
         dst
                 .setId(item.getId())

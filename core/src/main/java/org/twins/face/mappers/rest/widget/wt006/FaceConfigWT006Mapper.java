@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
-import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt006.FaceWT006Entity;
@@ -22,7 +22,7 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class FaceConfigWT006Mapper extends RestSimpleDTOMapper<FaceWT006Config, FaceWT006DTOv1> {
-    protected final FaceWidgetRestDTOMapper<FaceWT006Entity> faceWidgetRestDTOMapper;
+    protected final FaceConfigRootPointedRestDTOMapper<FaceWT006Entity> faceWidgetRestDTOMapper;
     @MapperModePointerBinding(modes = FaceWT006Modes.FaceWT0062TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
 

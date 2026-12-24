@@ -8,7 +8,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt011.*;
@@ -67,13 +67,13 @@ public class FaceWT011Service extends FacePointedService<FaceWT011Entity> {
      * with its rows, each with its fields. The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT011Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        PointedFace<FaceWT011Entity> pointedFace = findPointedFace(faceId, currentTwinId);
-        FaceWT011Entity widget = pointedFace.getConfig();
+        FaceConfigRootPointed<FaceWT011Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceWT011Entity widget = faceConfigRootPointed.getConfigEntity();
         loadColumns(widget);
         FaceWT011Config config = new FaceWT011Config();
         config.setColumns(columnConfigs(widget.getColumns()));
-        config.setConfig(widget);
-        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        config.setConfigEntity(widget);
+        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
         return config;
     }
 
@@ -87,7 +87,7 @@ public class FaceWT011Service extends FacePointedService<FaceWT011Entity> {
         List<FaceWT011ColumnConfig> columnConfigs = new ArrayList<>(validColumns.size());
         for (FaceWT011ColumnEntity column : validColumns)
             columnConfigs.add(new FaceWT011ColumnConfig()
-                    .setConfig(column)
+                    .setConfigEntity(column)
                     .setSections(sectionConfigs(column.getSections())));
         return columnConfigs;
     }
@@ -102,7 +102,7 @@ public class FaceWT011Service extends FacePointedService<FaceWT011Entity> {
         List<FaceWT011SectionConfig> sectionConfigs = new ArrayList<>(validSections.size());
         for (FaceWT011SectionEntity section : validSections)
             sectionConfigs.add(new FaceWT011SectionConfig()
-                    .setConfig(section)
+                    .setConfigEntity(section)
                     .setRows(rowConfigs(section.getRows())));
         return sectionConfigs;
     }
@@ -117,7 +117,7 @@ public class FaceWT011Service extends FacePointedService<FaceWT011Entity> {
         List<FaceWT011RowConfig> rowConfigs = new ArrayList<>(validRows.size());
         for (FaceWT011RowEntity row : validRows)
             rowConfigs.add(new FaceWT011RowConfig()
-                    .setConfig(row)
+                    .setConfigEntity(row)
                     .setFields(faceWT011FieldService.filterVariantsSorted(row.getFields())));
         return rowConfigs;
     }

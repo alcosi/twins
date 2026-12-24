@@ -13,7 +13,7 @@ import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 @Data
 @Accessors(chain = true)
 public class FaceWT001FilterFormFieldConfig implements FaceConfig<FaceWT001FilterFormFieldEntity> {
-    private FaceWT001FilterFormFieldEntity config;
+    private FaceWT001FilterFormFieldEntity configEntity;
 
     /**
      * The chain filter form bound to the field (the panel narrowing the dropdown of a link field), resolved

@@ -19,7 +19,7 @@ public class FaceConfigWT011ColumnMapper extends RestSimpleDTOMapper<FaceWT011Co
 
     @Override
     public void map(FaceWT011ColumnConfig src, FaceWT011ColumnDTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceWT011ColumnEntity column = src.getConfig();
+        FaceWT011ColumnEntity column = src.getConfigEntity();
         dst
                 .setId(column.getId())
                 .setOrder(column.getOrder())

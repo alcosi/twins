@@ -4,15 +4,11 @@ import lombok.RequiredArgsConstructor;
 import org.cambium.common.util.StringUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.page.pg001.FacePG001Entity;
 import org.twins.face.domain.page.pg001.FacePG001Config;
 import org.twins.face.dto.rest.page.pg001.FacePG001DTOv1;
-import org.twins.face.service.page.FacePG001Service;
-
-import java.util.Collection;
 
 
 /**
@@ -24,25 +20,16 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigPG001Mapper extends FaceConfigMapper<FacePG001Config, FacePG001Entity, FacePG001DTOv1> {
-    protected final FaceRestDTOMapper faceRestDTOMapper;
+public class FaceConfigPG001Mapper extends FaceConfigRootMapper<FacePG001Config, FacePG001DTOv1, FacePG001Entity> {
     protected final FaceConfigPG001WidgetMapper faceConfigPG001WidgetMapper;
-    protected final FacePG001Service facePG001Service;
 
     @Override
     public void map(FacePG001Config src, FacePG001DTOv1 dst, MapperContext mapperContext) throws Exception {
-        FacePG001Entity config = src.getConfig();
-        facePG001Service.loadFace(config);
-        faceRestDTOMapper.map(config.getFace(), dst, faceContext(mapperContext));
+        FacePG001Entity config = src.getConfigEntity();
+        mapFace(config, dst, mapperContext);
         dst
                 .setStyleClasses(StringUtils.splitToSet(config.getStyleClasses(), " "))
                 .setTitle(I18nCacheHolder.addId(config.getTitleI18nId()))
                 .setWidgets(faceConfigPG001WidgetMapper.convertCollection(src.getWidgets(), mapperContext));
-    }
-
-    @Override
-    public void beforeCollectionConversion(Collection<FacePG001Config> srcCollection, MapperContext mapperContext) throws Exception {
-        super.beforeCollectionConversion(srcCollection, mapperContext);
-        facePG001Service.loadFace(configs(srcCollection));
     }
 }

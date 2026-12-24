@@ -88,16 +88,16 @@ FE request: GET /private/face/wt001/{faceId}/v1?twinId=<currentTwinId>
         ├─ targetTwinPointerId == null → current twin
         └─ else FaceTwinPointerService.getPointer(pointerId) // featurer-resolved, request-cached
             → null → POINTER_ON_NULL
-    → PointedFace { config, targetTwinId, targetTwin }
+    → FaceConfigRootPointed { configEntity, targetTwinId, targetTwin }
 ```
 
 Key services (`core/src/main/java/org/twins/core/service/face/`):
 
 | Class | Role |
 |---|---|
-| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/navbar faces; `loadTwin(pointedFaces)` bulk-loads target twins. |
+| `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/navbar faces; `loadTwin(faceConfigRootPointeds)` bulk-loads target twins. |
 | `FaceVariantsService<T>` | `findSingleVariant` / `filterVariants` — validator-rule driven variant selection. |
-| `FacePointedService<T>` | Extends variants service with target-twin resolution → `PointedFace`. |
+| `FacePointedService<T>` | Extends variants service with target-twin resolution → `FaceConfigRootPointed`. |
 | `FaceTwinPointerService` | Resolves `TwinPointerEntity` against the current twin; caches per request. |
 | `FaceTwinPointerValidatorRuleService` | Evaluates validator rules against the current twin; caches per request. |
 | `RequestTwinPointers` | `@RequestScope` bean holding the current twin + resolved pointers + rule results for the whole request. |
@@ -115,15 +115,20 @@ entity relations it reads, nothing else. A row that carries no request data of i
 inside the config of its owner (`List<ItsEntity>`): it gets a wrapper class only when such data appears. The
 evaluation (variant rules, recursion, counters, presets, translations) lives in the service: a public entry
 `getXxxConfigs(owner)` / `getConfig(faceId, twinId)` and a private batch resolver. A pointed widget wrapper
-extends `PointedFace` (it already implements `FaceConfig`).
-Levels on the pattern today: PG002 and WT001. The page service assembles a ready config
+extends `FaceConfigRootPointed` (it already implements `FaceConfig`).
+Levels on the pattern today: every level — PG001, PG002, TC001, WT001–WT011, NB001. The owning service assembles a ready config
 (`FacePG002Service.getConfig`): the page with its page-level widget rows (`FacePG002Config`) and its tabs, each with
 its widget rows, its nested tabs and its counter badge (`FacePG002TabConfig`, resolved by `FacePG002TabService`).
 The WT001 service does the same (`FaceWT001Service.getConfig` → `FaceWT001Config`): the pointed config row with its
 search params, its column and grouping rows, and its filter and create forms — each form a config of its own with
-its field configs (`FaceWT001FilterFormConfig`, `FaceWT001CreateFormConfig`). The PG002 and WT001 mappers only copy
-fields: they call no service entry and evaluate nothing. In the other components plain child collections keep the
-entity as the mapper source: the kit is loaded and the rows are filtered by the variant rules in the mapper.
+its field configs (`FaceWT001FilterFormConfig`, `FaceWT001CreateFormConfig`). The same shape carries the other
+families: `FacePG001Service.getConfig` (page + widget rows), `FaceTC001Service.getConfig` (options with the head
+twin resolved by the pointer), the simple widgets (`FaceWT002Config`, `FaceWT005Config`, `FaceWT007Config`,
+`FaceWT009Config` — the pointed row plus one plain child collection; WT003 adds the translated title and message,
+WT006 the field search rows), the WT011 form tree (`FaceWT011Config` → columns → sections → rows, one query per
+level) and NB001 (menu tree with counters, breadcrumbs items with the resolved twin and the computed label). A
+component whose config row carries nothing request-dependent keeps `FaceConfigRootPointed` as the model (WT004, WT008,
+WT010). Every face config mapper only copies fields: it calls no service entry and evaluates nothing.
 
 ## 5. How the FE learns face ids
 
@@ -160,16 +165,15 @@ GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { wi
   menu only (a single null-rule navbar variant is expected); with it the variant is selected by validator
   rule and the navbar DTO also carries the resolved `breadcrumbs` + `activeMenuItemId` for that twin
   (null when no breadcrumbs variant applies).
-- Response shape is controlled by the standard show-mode params, never by dedicated request flags:
-  `showFaceNB001MenuItemCollectionMode=HIDE` skips the menu (cheap breadcrumbs-only reload when the FE
-  navigates twin → twin inside the same section), `showFaceNB001BreadcrumbsCollectionMode=SHOW` maps the
-  breadcrumbs trail.
-- PG002 and WT001 are the exception by design: a rendered config has one shape. Both endpoints have no detail
-  mode (`showFaceMode` is not accepted) and no collection modes — the config is always rendered in full, the WT001
-  create forms included. Their only show modes are the related-object ones (PG002: `showFacePG002Widget2FaceMode`,
-  `showFacePG002TabWidget2FaceMode` and the shared resource mode for the tab icon; WT001: the pointed twin, the
-  modal face and the twin class fields / twin classes of the rows). Their DTOs are rendering DTOs: no validator-rule
-  fields and no raw form configuration — that is config-management data and belongs to the admin DTOs. See
+- The config is always rendered in full (the former collection-mode params are not read any more); the show
+  modes only decide which related objects ride the response (the item twins, permissions, icons, pointers).
+- Every rendered config has one shape by design: no face endpoint accepts a detail mode (`showFaceMode`) or a
+  collection mode — the config is always rendered in full, the WT001 create forms and the NB001 menu included (the
+  old NB001 collection params are not read any more). The only show modes are the related-object ones (the pointed
+  twin through `FaceWidgetRestDTOMapper`, the modal face, the twin class fields / twin classes of the rows, icons,
+  permissions, twin pointers). The rendering DTOs carry no validator-rule fields and no raw admin configuration
+  (the WT006 field-filter featurer and params and the NB001 stringifier configuration went with them) — that is
+  config-management data and belongs to the admin DTOs. See
   `conventions/mapper_code_convention.md` §2.
 - DTO nesting rule: unlike core DTOs (flat ids + `@RelatedObject`/postpone, child entities of an aggregate
   are not reachable from the parent DTO), face component DTOs DO embed their child config — but only the

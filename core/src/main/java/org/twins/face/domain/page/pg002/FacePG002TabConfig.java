@@ -11,13 +11,13 @@ import java.util.List;
 /**
  * A PG002 tab resolved for the current request context — the source object of
  * {@code FaceConfigPG002TabMapper}, assembled per request by {@code FacePG002TabService.getTabConfigs}. The
- * tab row itself ({@link #config}) is a cacheable entity and carries no request-dependent data; its widgets,
+ * tab row itself ({@link #configEntity}) is a cacheable entity and carries no request-dependent data; its widgets,
  * the nested tabs and the counter badge are resolved by the same assembly.
  */
 @Data
 @Accessors(chain = true)
 public class FacePG002TabConfig implements FaceConfig<FacePG002TabEntity> {
-    private FacePG002TabEntity config;
+    private FacePG002TabEntity configEntity;
 
     /**
      * The widgets of the tab valid for the twin — rendered inside the tab. A widget row carries no request data

@@ -74,23 +74,12 @@ public class FaceTC001Service extends FaceVariantsService<FaceTC001Entity> {
         for (FaceTC001OptionEntity option : validOptions) {
             TwinEntity headTwin = option.getHeadTwinPointerId() == null ? null : faceTwinPointerService.getPointer(option.getHeadTwinPointerId());
             optionConfigs.add(new FaceTC001OptionConfig()
-                    .setConfig(option)
+                    .setConfigEntity(option)
                     .setHeadTwin(headTwin));
         }
         return new FaceTC001Config()
-                .setConfig(widget)
+                .setConfigEntity(widget)
                 .setOptions(optionConfigs);
-    }
-
-    public void loadFace(FaceTC001Entity src) throws ServiceException {
-        loadFace(Collections.singletonList(src));
-    }
-
-    public void loadFace(Collection<FaceTC001Entity> srcCollection) throws ServiceException {
-        faceService.load(srcCollection,
-                FaceTC001Entity::getFaceId,
-                FaceTC001Entity::getFace,
-                FaceTC001Entity::setFace);
     }
 
     public void loadIconResources(FaceTC001Entity src) throws ServiceException {

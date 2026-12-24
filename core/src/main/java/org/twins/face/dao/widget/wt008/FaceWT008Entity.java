@@ -7,6 +7,7 @@ import lombok.experimental.FieldNameConstants;
 import org.twins.core.dao.comment.TwinCommentSearchEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FacePointedEntity;
+import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
@@ -18,7 +19,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_wt008")
-public class FaceWT008Entity implements FacePointedEntity {
+public class FaceWT008Entity implements FaceRootEntity, FacePointedEntity {
     @Id
     @Column(name = "id")
     private UUID id;

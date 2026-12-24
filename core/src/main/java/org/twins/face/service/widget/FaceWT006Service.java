@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.featurer.classfield.filter.FieldFilter;
 import org.twins.core.featurer.classfield.finder.FieldFinder;
 import org.twins.core.service.face.FacePointedService;
@@ -70,26 +70,26 @@ public class FaceWT006Service extends FacePointedService<FaceWT006Entity> {
      * and evaluate nothing.
      */
     public FaceWT006Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        PointedFace<FaceWT006Entity> pointedFace = findPointedFace(faceId, currentTwinId);
+        FaceConfigRootPointed<FaceWT006Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT006Config config = new FaceWT006Config();
-        config.setConfig(pointedFace.getConfig());
-        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        config.setConfigEntity(faceConfigRootPointed.getConfigEntity());
+        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
         faceService.loadTwin(config);
         config.setFields(loadFields(config));
         return config;
     }
 
-    public List<FaceWT006TwinClassField> loadFields(PointedFace<FaceWT006Entity> pointedFace) throws ServiceException {
+    public List<FaceWT006TwinClassField> loadFields(FaceConfigRootPointed<FaceWT006Entity> faceConfigRootPointed) throws ServiceException {
         Map<String, String> params = new HashMap<>();
-        params.put(FieldFinder.PARAM_CURRENT_TWIN_ID, pointedFace.getTargetTwin().getId().toString());
-        params.put(FieldFinder.PARAM_CURRENT_TWIN_CLASS_ID, pointedFace.getTargetTwin().getTwinClassId().toString());
-        List<TwinClassFieldEntity> fields = twinClassFieldSearchConfigService.findConfigured(pointedFace.getConfig().getTwinClassFieldSearchId(), params, null, SimplePagination.FRIENDLY).getList();
+        params.put(FieldFinder.PARAM_CURRENT_TWIN_ID, faceConfigRootPointed.getTargetTwin().getId().toString());
+        params.put(FieldFinder.PARAM_CURRENT_TWIN_CLASS_ID, faceConfigRootPointed.getTargetTwin().getTwinClassId().toString());
+        List<TwinClassFieldEntity> fields = twinClassFieldSearchConfigService.findConfigured(faceConfigRootPointed.getConfigEntity().getTwinClassFieldSearchId(), params, null, SimplePagination.FRIENDLY).getList();
 
         Set<UUID> editableFieldIds = null;
 
-        if (pointedFace.getConfig().getFieldFilterFeaturerId() != null) {
-            FieldFilter fieldFilter = featurerService.getFeaturer(pointedFace.getConfig().getFieldFilterFeaturerId(), FieldFilter.class);
-            Kit<TwinClassFieldEntity, UUID> fieldsKit = fieldFilter.filterFields(pointedFace.getConfig().getFieldFilterParams(), fields, pointedFace.getTargetTwin());
+        if (faceConfigRootPointed.getConfigEntity().getFieldFilterFeaturerId() != null) {
+            FieldFilter fieldFilter = featurerService.getFeaturer(faceConfigRootPointed.getConfigEntity().getFieldFilterFeaturerId(), FieldFilter.class);
+            Kit<TwinClassFieldEntity, UUID> fieldsKit = fieldFilter.filterFields(faceConfigRootPointed.getConfigEntity().getFieldFilterParams(), fields, faceConfigRootPointed.getTargetTwin());
             editableFieldIds = fieldsKit.getIdSetSafe();
         }
 

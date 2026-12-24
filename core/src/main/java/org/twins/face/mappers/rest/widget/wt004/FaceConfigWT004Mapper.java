@@ -3,11 +3,11 @@ package org.twins.face.mappers.rest.widget.wt004;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.attachment.AttachmentRestrictionRestDTOMapper;
 import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt004.FaceWT004Entity;
@@ -18,7 +18,7 @@ import java.util.Collection;
 
 
 /**
- * Maps a WT004 images gallery widget resolved for the request — a pointed face ({@code PointedFace}), found per
+ * Maps a WT004 images gallery widget resolved for the request — a pointed config ({@code FaceConfigRootPointed}), found per
  * request by {@code FaceWT004Service.findPointedFace}: the widget carries no request data of its own. The DTO is
  * a rendering DTO: it carries what the client renders, nothing of the config management. The config is rendered
  * the same way on every request; the show modes only decide which related objects are added (the pointed part
@@ -27,8 +27,8 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT004Mapper extends FaceConfigMapper<PointedFace<FaceWT004Entity>, FaceWT004Entity, FaceWT004DTOv1> {
-    protected final FaceWidgetRestDTOMapper<FaceWT004Entity> faceWidgetRestDTOMapper;
+public class FaceConfigWT004Mapper extends FaceConfigMapper<FaceConfigRootPointed<FaceWT004Entity>, FaceWT004DTOv1, FaceWT004Entity> {
+    protected final FaceConfigRootPointedRestDTOMapper<FaceWT004Entity> faceWidgetRestDTOMapper;
     @MapperModePointerBinding(modes = FaceWT004Modes.FaceWT0042TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
     private final FaceWT004Service faceWT004Service;
@@ -36,9 +36,9 @@ public class FaceConfigWT004Mapper extends FaceConfigMapper<PointedFace<FaceWT00
     private final AttachmentRestrictionRestDTOMapper attachmentRestrictionRestDTOMapper;
 
     @Override
-    public void map(PointedFace<FaceWT004Entity> src, FaceWT004DTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceConfigRootPointed<FaceWT004Entity> src, FaceWT004DTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
-        FaceWT004Entity wt004 = src.getConfig();
+        FaceWT004Entity wt004 = src.getConfigEntity();
         faceWT004Service.loadRestriction(src);
 
         dst
@@ -62,7 +62,7 @@ public class FaceConfigWT004Mapper extends FaceConfigMapper<PointedFace<FaceWT00
     }
 
     @Override
-    public void beforeCollectionConversion(Collection<PointedFace<FaceWT004Entity>> srcCollection, MapperContext mapperContext) throws Exception {
+    public void beforeCollectionConversion(Collection<FaceConfigRootPointed<FaceWT004Entity>> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
         if (mapperContext.hasModeButNot(FaceWT004Modes.FaceWT0042TwinClassFieldMode.HIDE)) {

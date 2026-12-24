@@ -3,10 +3,10 @@ package org.twins.face.mappers.rest.widget.wt008;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.util.StringUtils;
 import org.springframework.stereotype.Component;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
-import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt008.FaceWT008Entity;
 import org.twins.face.dto.rest.widget.wt008.FaceWT008DTOv1;
@@ -15,13 +15,13 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT008Mapper extends RestSimpleDTOMapper<PointedFace<FaceWT008Entity>, FaceWT008DTOv1> {
+public class FaceConfigWT008Mapper extends RestSimpleDTOMapper<FaceConfigRootPointed<FaceWT008Entity>, FaceWT008DTOv1> {
 
-    protected final FaceWidgetRestDTOMapper<FaceWT008Entity> faceWidgetRestDTOMapper;
+    protected final FaceConfigRootPointedRestDTOMapper<FaceWT008Entity> faceWidgetRestDTOMapper;
 
     @Override
-    public void map(PointedFace<FaceWT008Entity> src, FaceWT008DTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceWT008Entity config = src.getConfig();
+    public void map(FaceConfigRootPointed<FaceWT008Entity> src, FaceWT008DTOv1 dst, MapperContext mapperContext) throws Exception {
+        FaceWT008Entity config = src.getConfigEntity();
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
 
         dst
@@ -32,7 +32,7 @@ public class FaceConfigWT008Mapper extends RestSimpleDTOMapper<PointedFace<FaceW
     }
 
     @Override
-    public void beforeCollectionConversion(Collection<PointedFace<FaceWT008Entity>> srcCollection, MapperContext mapperContext) throws Exception {
+    public void beforeCollectionConversion(Collection<FaceConfigRootPointed<FaceWT008Entity>> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
     }

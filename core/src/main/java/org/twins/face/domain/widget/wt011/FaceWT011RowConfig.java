@@ -10,13 +10,13 @@ import java.util.List;
 
 /**
  * A WT011 row resolved for the current request context — the source object of {@code FaceConfigWT011RowMapper},
- * assembled per request by {@code FaceWT011Service.getConfig}. The row row itself ({@link #config}) is a
+ * assembled per request by {@code FaceWT011Service.getConfig}. The row row itself ({@link #configEntity}) is a
  * cacheable entity; its fields are resolved by the same assembly.
  */
 @Data
 @Accessors(chain = true)
 public class FaceWT011RowConfig implements FaceConfig<FaceWT011RowEntity> {
-    private FaceWT011RowEntity config;
+    private FaceWT011RowEntity configEntity;
 
     /**
      * The fields valid for the twin, sorted by order. A field row carries no request data of its own, so the rows

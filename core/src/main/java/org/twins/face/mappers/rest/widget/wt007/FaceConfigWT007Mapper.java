@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.cambium.common.util.StringUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceWidgetRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt007.FaceWT007Entity;
 import org.twins.face.domain.widget.wt007.FaceWT007Config;
@@ -23,23 +23,23 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT007Mapper extends FaceConfigMapper<FaceWT007Config, FaceWT007Entity, FaceWT007DTOv1> {
-    protected final FaceWidgetRestDTOMapper<FaceWT007Entity> faceWidgetRestDTOMapper;
+public class FaceConfigWT007Mapper extends FaceConfigMapper<FaceWT007Config, FaceWT007DTOv1, FaceWT007Entity> {
+    protected final FaceConfigRootPointedRestDTOMapper<FaceWT007Entity> faceWidgetRestDTOMapper;
     protected final FaceConfigWT007ButtonMapper faceConfigWT007ButtonMapper;
 
     @Override
     public void map(FaceWT007Config src, FaceWT007DTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
         dst
-                .setGlue(src.getConfig().getGlue())
-                .setAlignVertical(src.getConfig().getAlignVertical())
-                .setStyleClasses(StringUtils.splitToSet(src.getConfig().getStyleClasses(), " "))
+                .setGlue(src.getConfigEntity().getGlue())
+                .setAlignVertical(src.getConfigEntity().getAlignVertical())
+                .setStyleClasses(StringUtils.splitToSet(src.getConfigEntity().getStyleClasses(), " "))
                 .setButtons(faceConfigWT007ButtonMapper.convertCollection(src.getButtons(), mapperContext));
     }
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT007Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(pointedFaces(srcCollection), mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigRootPointeds(srcCollection), mapperContext);
     }
 }

@@ -109,7 +109,7 @@ class FaceWT001ServiceTest {
 
         FaceWT001Config config = service.getConfig(FACE_ID, TWIN_ID);
 
-        assertSame(widget, config.getConfig());
+        assertSame(widget, config.getConfigEntity());
         // the widget points at the twin of the request
         assertEquals(TWIN_ID, config.getTargetTwinId());
         assertEquals(Map.of("status", "open"), config.getSearchParams());

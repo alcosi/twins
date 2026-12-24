@@ -90,7 +90,7 @@ public class FaceNB001BreadcrumbsService extends FaceVariantsService<FaceNB001Br
         loadBreadcrumbsItems(breadcrumbs);
         List<FaceNB001BreadcrumbsItemEntity> validItems = faceNB001BreadcrumbsItemService.filterVariantsSorted(breadcrumbs.getItems());
         return new FaceNB001BreadcrumbsConfig()
-                .setConfig(breadcrumbs)
+                .setConfigEntity(breadcrumbs)
                 .setItems(faceNB001BreadcrumbsItemService.getItemConfigs(validItems));
     }
 

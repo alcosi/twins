@@ -60,7 +60,7 @@ The two base mappers shared by the face mappers keep their names: `FaceRestDTOMa
 
 A pointed widget on this pattern maps its pointed part itself instead of going through `FaceWidgetRestDTOMapper`: the face part in its single detail level, `pointedTwinId`, and the pointed twin as a related object (WT001 — `FaceConfigWT001Mapper`).
 
-State (2026-12-23): PG002 and WT001 follow all of these rules (their detail and collection modes were removed the same day; in WT001 the validator-rule fields and the raw form configuration went from the DTOs too). The other face levels still assemble part of their config inside the mapper (variant filtering, the NB001 tree, the WT003 translations) — they are being moved, `ai/plans/face-config-migration.md`.
+State (2026-12-23): every face level follows these rules — PG002 and WT001 first, then PG001, TC001, WT002–WT011 and NB001 the same day. All detail and collection modes are gone from the face endpoints (`showFaceMode` is not accepted anywhere; the mode parameters that remain only decide which related objects are added), the validator-rule fields and the raw admin configuration are gone from the rendering DTOs, and the shared pointed part of every widget DTO is mapped by `FaceWidgetRestDTOMapper` in its rendering shape. History: `ai/plans/face-config-migration.md`.
 
 ---
 
@@ -90,7 +90,18 @@ public class FaceConfigPG001Mapper extends RestSimpleDTOMapper<FacePG001Entity, 
 ```
 
 - `@Component` + `@RequiredArgsConstructor` — mappers are Spring beans, dependencies via `final` fields.
-- Extends `RestSimpleDTOMapper<SRC, DST>` — never hand-rolled converter classes.
+- Extends `RestSimpleDTOMapper<SRC, DST>` — never hand-rolled converter classes. A face config mapper (its SRC is
+  a config wrapper) extends `FaceConfigMapper<Config, DTO, Entity>` instead: the base carries the collection
+  helpers (`configs()`, `faceConfigRootPointeds()`) and the `faceContext()` fork of the face part. The DTO is the **second**
+  type parameter deliberately: the `RestSimpleDTOMapper` reflection constructor reads the DTO class from position
+  `[1]` of the immediate generic superclass — every layer between a concrete mapper and it (e.g.
+  `FaceConfigRootMapper`) must keep the DTO there.
+- A mapper whose config row owns the rendered face itself (a `FaceRootEntity`: page, navbar, standalone widget
+  config) extends `FaceConfigRootMapper<Config, DTO, Entity>` instead: the base loads the config's face row (in
+  one batch for a collection conversion) and maps the face part of the DTO (`mapFace`), so the subclass maps only
+  its own fields. The base's dependencies are field-injected (`@Autowired`, like in `FaceVariantsService`) —
+  Lombok's `@RequiredArgsConstructor` cannot chain a parameterized super constructor, so constructor injection
+  there would force manual constructors in every subclass.
 - `@MapperModeBinding` — for collection/property modes this mapper reacts to (`hasModeButNot`).
 - `@MapperModePointerBinding` — for modes of **postponed** relations (related objects); placed on the nested mapper field used for the postpone.
 - Inject the service that **owns the source entity** (and services owning its child collections). Never inject repositories.
@@ -104,8 +115,8 @@ Entities carry runtime relations as `@Transient` fields, bulk-loaded by services
 ```java
 facePG001Service.loadFace(src);                    // loads src.face
 faceTC001Service.loadIconResources(srcCollection); // loads iconResource of every element
-faceService.loadFace(pointedFace);                 // loads pointedFace.config.face
-faceService.loadTwin(pointedFace);                 // loads pointedFace.targetTwin
+faceService.loadFace(faceConfigRootPointed);                 // loads faceConfigRootPointed.config.face
+faceService.loadTwin(faceConfigRootPointed);                 // loads faceConfigRootPointed.targetTwin
 ```
 
 ### 4.1 Forbidden — inline load machinery
@@ -264,7 +275,7 @@ dst.setTabs(faceConfigPG002TabMapper.convertCollection(src.getTabs(), mapperCont
 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClassField().getNameI18nId()))
 
 // resources: URI from the loaded ResourceEntity (load via service first)
-.setIcon(resourceService.getResourceUri(src.getIconResource()))
+.setIconResourceId(src.getIconResourceId())
 
 // style classes: space-separated string -> Set<String>
 .setStyleClasses(StringUtils.splitToSet(src.getStyleClasses(), " "))
@@ -291,12 +302,13 @@ Entities never carry `@ManyToOne` i18n relations (`entity_code_convention.md` §
 ## 11. Checklist for a New Mapper
 
 1. Family chosen (§2): core — `<Entity>RestDTOMapper` under `org.twins.core.mappers.rest`; or a face config rendered by the client — `FaceConfig<Component>[<Part>]Mapper` under `org.twins.face.mappers.rest`.
-2. `@Component @RequiredArgsConstructor`, extends `RestSimpleDTOMapper<SRC, DST>`.
+2. `@Component @RequiredArgsConstructor`, extends `RestSimpleDTOMapper<SRC, DST>` — or `FaceConfigMapper<Config, DTO, Entity>` when the SRC is a face config wrapper, `FaceConfigRootMapper<Config, DTO, Entity>` when the config row owns the rendered face (`org.twins.core.mappers.rest.face`).
 3. Mode annotations: `@MapperModeBinding` on the class, `@MapperModePointerBinding` on nested mapper fields used for postpone.
 4. Every `@Transient` field you dereference is loaded via a **one-line** service call — in `map()` **and** in `beforeCollectionConversion()`.
 5. `super.beforeCollectionConversion(...)` is the first statement; nested mappers' `beforeCollectionConversion` delegated.
 6. Optional parts gated by `hasModeButNot(...)` identically in both paths.
 7. Related entities postponed with `forkOnPoint(...)`; DTO gets the raw FK id; postponed entity implements `Identifiable`.
 8. Child collections: core mapper — `loadXxx` → `filterVariants` → `convertCollection`; FaceConfig mapper — the collection is inside the config, `convertCollection` only, and no evaluation anywhere in the mapper.
-9. i18n via `I18nCacheHolder.addId(...)`; resources via `resourceService.getResourceUri(...)`.
+9. i18n via `I18nCacheHolder.addId(...)`; a resource ships as its id plus a related object
+   (`resourceRestDTOMapper.postpone(...)` behind the resource show mode) — no resource urls in the face DTOs.
 10. No repositories, no SpecOnly access, no business logic.

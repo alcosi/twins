@@ -7,7 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.face.dao.widget.wt002.FaceWT002Entity;
 import org.twins.face.dao.widget.wt002.FaceWT002Repository;
@@ -56,13 +56,13 @@ public class FaceWT002Service extends FacePointedService<FaceWT002Entity> {
      * evaluates nothing.
      */
     public FaceWT002Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        PointedFace<FaceWT002Entity> pointedFace = findPointedFace(faceId, currentTwinId);
-        FaceWT002Entity widget = pointedFace.getConfig();
+        FaceConfigRootPointed<FaceWT002Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceWT002Entity widget = faceConfigRootPointed.getConfigEntity();
         faceWT002ButtonService.loadButtons(widget);
         FaceWT002Config config = new FaceWT002Config();
         config.setButtons(faceWT002ButtonService.filterVariants(widget.getButtons()));
-        config.setConfig(widget);
-        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        config.setConfigEntity(widget);
+        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
         return config;
     }
 }

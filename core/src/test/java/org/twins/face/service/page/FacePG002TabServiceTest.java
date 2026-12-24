@@ -113,7 +113,7 @@ class FacePG002TabServiceTest {
     }
 
     private static List<UUID> configIds(List<FacePG002TabConfig> tabConfigs) {
-        return tabConfigs.stream().map(FacePG002TabConfig::getConfigId).toList();
+        return tabConfigs.stream().map(FacePG002TabConfig::getConfigEntityId).toList();
     }
 
     /** The widget query answers with the widgets of the requested tabs, as the real query does. */
@@ -156,8 +156,8 @@ class FacePG002TabServiceTest {
         assertEquals(List.of(a1.getId(), a2.getId()), configIds(rootAConfig.getChildren()));
         FacePG002TabConfig a1Config = rootAConfig.getChildren().get(0);
         FacePG002TabConfig a2Config = rootAConfig.getChildren().get(1);
-        assertSame(a1, a1Config.getConfig());
-        assertSame(a2, a2Config.getConfig());
+        assertSame(a1, a1Config.getConfigEntity());
+        assertSame(a2, a2Config.getConfigEntity());
         assertEquals(3L, a2Config.getCounter());
         assertEquals(3L, a1Config.getCounter());
         assertEquals(List.of(a11.getId()), configIds(a1Config.getChildren()));

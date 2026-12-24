@@ -23,7 +23,7 @@ public class FaceConfigTC001OptionMapper extends RestSimpleDTOMapper<FaceTC001Op
 
     @Override
     public void map(FaceTC001OptionConfig src, FaceTC001OptionDTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceTC001OptionEntity option = src.getConfig();
+        FaceTC001OptionEntity option = src.getConfigEntity();
         dst
                 .setId(option.getId())
                 .setClassSelectorLabel(I18nCacheHolder.addId(option.getClassSelectorLabelI18nId()))

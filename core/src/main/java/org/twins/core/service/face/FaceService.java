@@ -13,13 +13,11 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.dao.face.FaceEntity;
-import org.twins.core.dao.face.FacePointedEntity;
-import org.twins.core.dao.face.FaceRepository;
+import org.twins.core.dao.face.*;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.domain.ApiUser;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinpointer.TwinPointerService;
@@ -68,11 +66,11 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
         return true;
     }
 
-    public void loadTwin(PointedFace<? extends FacePointedEntity> src) throws ServiceException {
+    public void loadTwin(FaceConfigRootPointed<?> src) throws ServiceException {
         loadTwin(Collections.singletonList(src));
     }
 
-    public void loadTwin(Collection<? extends PointedFace<? extends FacePointedEntity>> srcCollection) throws ServiceException {
+    public void loadTwin(Collection<? extends FaceConfigRootPointed<?>> srcCollection) throws ServiceException {
         Set<UUID> needLoad = new HashSet<>();
         for (var config : srcCollection) {
             if (config.getTargetTwin() == null || !config.getTargetTwinId().equals(config.getTargetTwin().getId())) {
@@ -89,29 +87,33 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
         }
     }
 
-    public void loadFace(PointedFace<? extends FacePointedEntity> src) throws ServiceException {
+    public void loadFace(FaceRootEntity src) throws ServiceException {
         loadFace(Collections.singletonList(src));
     }
 
-    public void loadFace(Collection<? extends PointedFace<? extends FacePointedEntity>> srcCollection) throws ServiceException {
-        load(srcCollection.stream().map(PointedFace::getConfig).toList(),
-                FacePointedEntity::getFaceId,
-                FacePointedEntity::getFace,
-                FacePointedEntity::setFace);
+    /**
+     * Bulk-loads the transient face of each pointed config — the pointed config row is a root config row
+     * (it carries the rendered face itself), so the load reads the FaceRootEntity accessors.
+     */
+    public void loadFace(Collection<? extends FaceRootEntity> srcCollection) throws ServiceException {
+        load(srcCollection,
+                FaceRootEntity::getFaceId,
+                FaceRootEntity::getFace,
+                FaceRootEntity::setFace);
     }
 
-    public void loadTargetTwinPointers(PointedFace<? extends FacePointedEntity> src) throws ServiceException {
+    public void loadTargetTwinPointers(FaceConfigRootPointed<?> src) throws ServiceException {
         loadTargetTwinPointers(Collections.singletonList(src));
     }
 
-    public void loadTargetTwinPointers(Collection<? extends PointedFace<? extends FacePointedEntity>> srcCollection) throws ServiceException {
-        twinPointerService.load(srcCollection.stream().map(PointedFace::getConfig).toList(),
+    public void loadTargetTwinPointers(Collection<? extends FaceConfigRootPointed<?>> srcCollection) throws ServiceException {
+        twinPointerService.load(srcCollection.stream().map(FaceConfigRootPointed::getConfigEntity).toList(),
                 FacePointedEntity::getTargetTwinPointerId,
                 FacePointedEntity::getTargetTwinPointer,
                 FacePointedEntity::setTargetTwinPointer);
     }
 
-    public void loadTwinPointerValidatorRules(PointedFace<? extends FacePointedEntity> src) throws ServiceException {
+    public void loadTwinPointerValidatorRules(FaceConfigRootPointed<?> src) throws ServiceException {
         loadTwinPointerValidatorRules(Collections.singletonList(src));
     }
 
@@ -119,11 +121,11 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
      * Bulk-loads the transient twinPointerValidatorRule of each pointed config (shipped as a related
      * object in MANAGED face mode).
      */
-    public void loadTwinPointerValidatorRules(Collection<? extends PointedFace<? extends FacePointedEntity>> srcCollection) throws ServiceException {
-        twinPointerValidatorRuleService.load(srcCollection.stream().map(PointedFace::getConfig).toList(),
-                FacePointedEntity::getTwinPointerValidatorRuleId,
-                FacePointedEntity::getTwinPointerValidatorRule,
-                FacePointedEntity::setTwinPointerValidatorRule);
+    public void loadTwinPointerValidatorRules(Collection<? extends FaceConfigRootPointed<?>> srcCollection) throws ServiceException {
+        twinPointerValidatorRuleService.load(srcCollection.stream().map(FaceConfigRootPointed::getConfigEntity).toList(),
+                FaceVariantEntity::getTwinPointerValidatorRuleId,
+                FaceVariantEntity::getTwinPointerValidatorRule,
+                FaceVariantEntity::setTwinPointerValidatorRule);
     }
 
     public void loadFaces(TwinEntity src) throws ServiceException {

@@ -31,7 +31,7 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigNB001MenuItemMapper extends FaceConfigMapper<FaceNB001MenuItemConfig, FaceNB001MenuItemEntity, FaceNB001MenuItemDTOv1> {
+public class FaceConfigNB001MenuItemMapper extends FaceConfigMapper<FaceNB001MenuItemConfig, FaceNB001MenuItemDTOv1, FaceNB001MenuItemEntity> {
     private final FaceNB001MenuItemService faceNB001MenuItemService;
     private final ResourceService resourceService;
 
@@ -44,7 +44,7 @@ public class FaceConfigNB001MenuItemMapper extends FaceConfigMapper<FaceNB001Men
 
     @Override
     public void map(FaceNB001MenuItemConfig src, FaceNB001MenuItemDTOv1 dst, MapperContext mapperContext) throws Exception {
-        FaceNB001MenuItemEntity item = src.getConfig();
+        FaceNB001MenuItemEntity item = src.getConfigEntity();
         faceNB001MenuItemService.loadIconResources(item); // the deprecated icon url is always rendered
         dst
                 .setId(item.getId())

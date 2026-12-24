@@ -3,7 +3,7 @@ package org.twins.face.domain.widget.wt011;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.face.dao.widget.wt011.FaceWT011Entity;
 
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT011Config extends PointedFace<FaceWT011Entity> {
+public class FaceWT011Config extends FaceConfigRootPointed<FaceWT011Entity> {
     /**
      * The columns valid for the twin, sorted by order — each resolved with its sections. Empty when the widget
      * has none.

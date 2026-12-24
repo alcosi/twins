@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.PointedFace;
+import org.twins.core.domain.face.FaceConfigRootPointed;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.context.ContextService;
 import org.twins.core.service.face.FacePointedService;
@@ -68,11 +68,11 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
      * forms, everything valid for the twin. The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT001Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        PointedFace<FaceWT001Entity> pointedFace = findPointedFace(faceId, currentTwinId);
-        FaceWT001Entity widget = pointedFace.getConfig();
+        FaceConfigRootPointed<FaceWT001Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceWT001Entity widget = faceConfigRootPointed.getConfigEntity();
         FaceWT001Config config = new FaceWT001Config();
-        config.setConfig(widget);
-        config.setTargetTwinId(pointedFace.getTargetTwinId());
+        config.setConfigEntity(widget);
+        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
         loadSearchParams(List.of(config));
         faceWT001ColumnService.loadColumns(widget);
         faceWT001GroupingService.loadGroupings(widget);
@@ -104,8 +104,8 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
     public void loadSearchParams(Collection<FaceWT001Config> srcCollection) throws ServiceException {
         Set<UUID> contextIds = new HashSet<>();
         for (FaceWT001Config src : srcCollection) {
-            if (src.getConfig().getContextId() != null) {
-                contextIds.add(src.getConfig().getContextId());
+            if (src.getConfigEntity().getContextId() != null) {
+                contextIds.add(src.getConfigEntity().getContextId());
             }
         }
         if (contextIds.isEmpty()) {
@@ -117,7 +117,7 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
         }
         Map<UUID, Map<String, String>> searchParamsByContextId = contextService.collectContextsForTwin(contextIds, currentTwin);
         for (FaceWT001Config src : srcCollection) {
-            UUID contextId = src.getConfig().getContextId();
+            UUID contextId = src.getConfigEntity().getContextId();
             if (contextId != null) {
                 src.setSearchParams(searchParamsByContextId.getOrDefault(contextId, Map.of()));
             }

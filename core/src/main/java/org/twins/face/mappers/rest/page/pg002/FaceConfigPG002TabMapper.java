@@ -29,7 +29,7 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfig, FacePG002TabEntity, FacePG002TabDTOv1> {
+public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfig, FacePG002TabDTOv1, FacePG002TabEntity> {
     protected final FaceConfigPG002TabWidgetMapper faceConfigPG002TabWidgetMapper;
     protected final FacePG002TabService facePG002TabService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
@@ -37,7 +37,7 @@ public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfi
 
     @Override
     public void map(FacePG002TabConfig src, FacePG002TabDTOv1 dst, MapperContext mapperContext) throws Exception {
-        FacePG002TabEntity tab = src.getConfig();
+        FacePG002TabEntity tab = src.getConfigEntity();
         dst
                 .setId(tab.getId())
                 .setStyleClasses(StringUtils.splitToSet(tab.getStyleClasses(), " "))
@@ -52,7 +52,7 @@ public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfi
                 .setWidgets(faceConfigPG002TabWidgetMapper.convertCollection(src.getWidgets(), mapperContext))
                 .setChildren(convertCollection(src.getChildren(), mapperContext));
         if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {
-            facePG002TabService.loadIconResources(src.getConfig());
+            facePG002TabService.loadIconResources(src.getConfigEntity());
             resourceRestDTOMapper.postpone(tab.getIconResource(), mapperContext.forkOnPoint(ResourceMode.FaceVariant2ResourceMode.SHORT));
         }
     }

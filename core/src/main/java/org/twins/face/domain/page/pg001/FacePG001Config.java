@@ -11,13 +11,13 @@ import java.util.List;
 /**
  * A PG001 page variant resolved for the current request context — the source object of
  * {@code FaceConfigPG001Mapper}, assembled per request by {@code FacePG001Service.getConfig}: the page row with
- * its widget rows — everything the mapping reads. The page row itself ({@link #config}) is a cacheable entity and
+ * its widget rows — everything the mapping reads. The page row itself ({@link #configEntity}) is a cacheable entity and
  * carries no request-dependent data; the widgets are resolved by the same assembly.
  */
 @Data
 @Accessors(chain = true)
 public class FacePG001Config implements FaceConfig<FacePG001Entity> {
-    private FacePG001Entity config;
+    private FacePG001Entity configEntity;
 
     /**
      * The widgets of the page valid for the twin. A widget row carries no request data of its own, so the rows
