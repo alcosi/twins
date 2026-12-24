@@ -7,7 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt007.FaceWT007ButtonEntity;
@@ -23,7 +23,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT007Service extends FacePointedService<FaceWT007Entity> {
+public class FaceWT007Service extends FacePointedService<FaceWT007Entity, FaceWT007Config> {
     private final FaceWT007Repository faceWT007Repository;
     private final FaceWT007ButtonRepository faceWT007ButtonRepository;
     private final FaceService faceService;
@@ -61,13 +61,13 @@ public class FaceWT007Service extends FacePointedService<FaceWT007Entity> {
      * nothing.
      */
     public FaceWT007Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigRootPointed<FaceWT007Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceConfigPointed<FaceWT007Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT007Entity widget = faceConfigRootPointed.getConfigEntity();
         loadButtons(widget);
         FaceWT007Config config = new FaceWT007Config();
         config.setButtons(new ArrayList<>(widget.getButtons().getCollection()));
         config.setConfigEntity(widget);
-        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
+        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         return config;
     }
 
@@ -84,5 +84,9 @@ public class FaceWT007Service extends FacePointedService<FaceWT007Entity> {
                 FaceWT007ButtonEntity::getId,
                 FaceWT007ButtonEntity::getFaceWT007Id,
                 FaceWT007ButtonEntity::setFaceWT007);
+    }
+    @Override
+    public FaceWT007Config createConfig() {
+        return new FaceWT007Config();
     }
 }

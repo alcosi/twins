@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.featurer.classfield.filter.FieldFilter;
 import org.twins.core.featurer.classfield.finder.FieldFinder;
 import org.twins.core.service.face.FacePointedService;
@@ -29,7 +29,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT006Service extends FacePointedService<FaceWT006Entity> {
+public class FaceWT006Service extends FacePointedService<FaceWT006Entity, FaceWT006Config> {
     private final FaceWT006Repository faceWT006Repository;
     private final FeaturerService featurerService;
     private final TwinClassFieldSearchConfigService twinClassFieldSearchConfigService;
@@ -70,16 +70,16 @@ public class FaceWT006Service extends FacePointedService<FaceWT006Entity> {
      * and evaluate nothing.
      */
     public FaceWT006Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigRootPointed<FaceWT006Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceConfigPointed<FaceWT006Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT006Config config = new FaceWT006Config();
         config.setConfigEntity(faceConfigRootPointed.getConfigEntity());
-        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
+        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         faceService.loadTwin(config);
         config.setFields(loadFields(config));
         return config;
     }
 
-    public List<FaceWT006TwinClassField> loadFields(FaceConfigRootPointed<FaceWT006Entity> faceConfigRootPointed) throws ServiceException {
+    public List<FaceWT006TwinClassField> loadFields(FaceConfigPointed<FaceWT006Entity> faceConfigRootPointed) throws ServiceException {
         Map<String, String> params = new HashMap<>();
         params.put(FieldFinder.PARAM_CURRENT_TWIN_ID, faceConfigRootPointed.getTargetTwin().getId().toString());
         params.put(FieldFinder.PARAM_CURRENT_TWIN_CLASS_ID, faceConfigRootPointed.getTargetTwin().getTwinClassId().toString());
@@ -103,5 +103,9 @@ public class FaceWT006Service extends FacePointedService<FaceWT006Entity> {
         }
 
         return result;
+    }
+    @Override
+    public FaceWT006Config createConfig() {
+        return new FaceWT006Config();
     }
 }

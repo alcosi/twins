@@ -7,7 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt009.FaceWT009ActionEntity;
@@ -23,7 +23,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT009Service extends FacePointedService<FaceWT009Entity> {
+public class FaceWT009Service extends FacePointedService<FaceWT009Entity, FaceWT009Config> {
     private final FaceWT009Repository faceWT009Repository;
     private final FaceWT009ActionRepository faceWT009ActionRepository;
     private final FaceService faceService;
@@ -60,13 +60,13 @@ public class FaceWT009Service extends FacePointedService<FaceWT009Entity> {
      * the pointed config row with its action rows. The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT009Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigRootPointed<FaceWT009Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceConfigPointed<FaceWT009Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT009Entity widget = faceConfigRootPointed.getConfigEntity();
         loadActions(widget);
         FaceWT009Config config = new FaceWT009Config();
         config.setActions(new ArrayList<>(widget.getActions().getCollection()));
         config.setConfigEntity(widget);
-        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
+        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         return config;
     }
 
@@ -83,5 +83,9 @@ public class FaceWT009Service extends FacePointedService<FaceWT009Entity> {
                 FaceWT009ActionEntity::getId,
                 FaceWT009ActionEntity::getFaceWT009Id,
                 FaceWT009ActionEntity::setFaceWT009);
+    }
+    @Override
+    public FaceWT009Config createConfig() {
+        return new FaceWT009Config();
     }
 }

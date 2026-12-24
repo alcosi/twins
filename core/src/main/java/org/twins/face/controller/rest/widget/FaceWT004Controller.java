@@ -17,7 +17,7 @@ import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
@@ -55,7 +55,7 @@ public class FaceWT004Controller extends ApiController {
             @RequestParam UUID twinId) {
         FaceWT004ViewRsDTOv1 rs = new FaceWT004ViewRsDTOv1();
         try {
-            FaceConfigRootPointed<FaceWT004Entity> config = faceWT004Service.findPointedFace(faceId, twinId);
+            FaceConfigPointed<FaceWT004Entity> config = faceWT004Service.findPointedFace(faceId, twinId);
             rs
                     .setWidget(faceConfigWT004Mapper.convert(config, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));

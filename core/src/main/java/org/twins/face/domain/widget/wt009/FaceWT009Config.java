@@ -1,9 +1,10 @@
 package org.twins.face.domain.widget.wt009;
 
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.domain.face.FaceConfigPointed;
+import org.twins.core.domain.face.FaceConfigRoot;
 import org.twins.face.dao.widget.wt009.FaceWT009ActionEntity;
 import org.twins.face.dao.widget.wt009.FaceWT009Entity;
 
@@ -17,9 +18,10 @@ import java.util.List;
  * same assembly.
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT009Config extends FaceConfigRootPointed<FaceWT009Entity> {
+public class FaceWT009Config implements FaceConfigRoot<FaceWT009Entity>, FaceConfigPointed<FaceWT009Entity> {
+    private TwinEntity targetTwin;
+    private FaceWT009Entity configEntity;
     /**
      * The actions of the widget — the active rows of the config. An action row carries no request data of its
      * own, so the rows stay plain entities here (a config class of its own appears only when a row gets such

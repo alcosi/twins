@@ -3,7 +3,7 @@ package org.twins.face.mappers.rest.widget.wt008;
 import lombok.RequiredArgsConstructor;
 import org.cambium.common.util.StringUtils;
 import org.springframework.stereotype.Component;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
@@ -15,12 +15,12 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT008Mapper extends RestSimpleDTOMapper<FaceConfigRootPointed<FaceWT008Entity>, FaceWT008DTOv1> {
+public class FaceConfigWT008Mapper extends RestSimpleDTOMapper<FaceConfigPointed<FaceWT008Entity>, FaceWT008DTOv1> {
 
     protected final FaceConfigRootPointedRestDTOMapper<FaceWT008Entity> faceWidgetRestDTOMapper;
 
     @Override
-    public void map(FaceConfigRootPointed<FaceWT008Entity> src, FaceWT008DTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceConfigPointed<FaceWT008Entity> src, FaceWT008DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT008Entity config = src.getConfigEntity();
         faceWidgetRestDTOMapper.map(src, dst, mapperContext);
 
@@ -32,7 +32,7 @@ public class FaceConfigWT008Mapper extends RestSimpleDTOMapper<FaceConfigRootPoi
     }
 
     @Override
-    public void beforeCollectionConversion(Collection<FaceConfigRootPointed<FaceWT008Entity>> srcCollection, MapperContext mapperContext) throws Exception {
+    public void beforeCollectionConversion(Collection<FaceConfigPointed<FaceWT008Entity>> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext);
     }

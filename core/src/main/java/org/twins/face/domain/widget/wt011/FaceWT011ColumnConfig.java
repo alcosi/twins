@@ -2,7 +2,7 @@ package org.twins.face.domain.widget.wt011;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.face.dao.widget.wt011.FaceWT011ColumnEntity;
 
 import java.util.List;
@@ -14,7 +14,7 @@ import java.util.List;
  */
 @Data
 @Accessors(chain = true)
-public class FaceWT011ColumnConfig implements FaceConfig<FaceWT011ColumnEntity> {
+public class FaceWT011ColumnConfig implements FaceConfigVariant<FaceWT011ColumnEntity> {
     private FaceWT011ColumnEntity configEntity;
 
     /**

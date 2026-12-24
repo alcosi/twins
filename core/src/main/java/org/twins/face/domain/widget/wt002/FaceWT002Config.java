@@ -3,12 +3,12 @@ package org.twins.face.domain.widget.wt002;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
+import org.twins.core.domain.face.FaceConfigRoot;
 import org.twins.face.dao.widget.wt002.FaceWT002ButtonEntity;
 import org.twins.face.dao.widget.wt002.FaceWT002Entity;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * A WT002 twin-create widget resolved for the current request context — the source object of
@@ -19,8 +19,7 @@ import java.util.UUID;
  */
 @Data
 @Accessors(chain = true)
-public class FaceWT002Config implements FaceConfigRootPointed<FaceWT002Entity> {
-    private UUID targetTwinId;
+public class FaceWT002Config implements FaceConfigRoot<FaceWT002Entity>, FaceConfigPointed<FaceWT002Entity> {
     private TwinEntity targetTwin;
     private FaceWT002Entity configEntity;
     /**

@@ -3,7 +3,7 @@ package org.twins.face.domain.widget.wt001;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
 
 import java.util.List;
@@ -17,7 +17,7 @@ import java.util.List;
  */
 @Data
 @Accessors(chain = true)
-public class FaceWT001CreateFormConfig implements FaceConfig<FaceWT001CreateFormEntity> {
+public class FaceWT001CreateFormConfig implements FaceConfigVariant<FaceWT001CreateFormEntity> {
     private FaceWT001CreateFormEntity configEntity;
 
     /**

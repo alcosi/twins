@@ -11,7 +11,7 @@ import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.face.FaceVariantEntity;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.exception.ErrorCodeTwins;
 
 import java.util.UUID;
@@ -20,7 +20,7 @@ import java.util.UUID;
 @Service
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
 @Lazy
-public abstract class FacePointedService<T extends FacePointedEntity & FaceVariantEntity & FaceRootEntity, C extends FaceConfigRootPointed<T>> extends FaceVariantsService<T> {
+public abstract class FacePointedService<T extends FacePointedEntity & FaceVariantEntity & FaceRootEntity, C extends FaceConfigPointed<T>> extends FaceVariantsService<T> {
     @Autowired
     private FaceService faceService;
 
@@ -41,7 +41,7 @@ public abstract class FacePointedService<T extends FacePointedEntity & FaceVaria
             throw new ServiceException(ErrorCodeTwins.POINTER_ON_NULL, "can not detect target twin");
         }
         C ret = createConfig();
-        ret.setTargetTwinId(targetTwin.getId());
+        ret.setTargetTwin(targetTwin);
         ret.setConfigEntity(singleVariant);
         return ret;
     }

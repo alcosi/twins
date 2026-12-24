@@ -7,7 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.face.dao.widget.wt002.FaceWT002Entity;
 import org.twins.face.dao.widget.wt002.FaceWT002Repository;
@@ -21,7 +21,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT002Service extends FacePointedService<FaceWT002Entity> {
+public class FaceWT002Service extends FacePointedService<FaceWT002Entity, FaceWT002Config> {
     private final FaceWT002Repository faceWT002Repository;
     private final FaceWT002ButtonService faceWT002ButtonService;
 
@@ -56,13 +56,17 @@ public class FaceWT002Service extends FacePointedService<FaceWT002Entity> {
      * evaluates nothing.
      */
     public FaceWT002Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigRootPointed<FaceWT002Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceConfigPointed<FaceWT002Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT002Entity widget = faceConfigRootPointed.getConfigEntity();
         faceWT002ButtonService.loadButtons(widget);
         FaceWT002Config config = new FaceWT002Config();
         config.setButtons(faceWT002ButtonService.filterVariants(widget.getButtons()));
         config.setConfigEntity(widget);
-        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
+        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         return config;
+    }
+    @Override
+    public FaceWT002Config createConfig() {
+        return new FaceWT002Config();
     }
 }

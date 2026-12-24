@@ -2,7 +2,7 @@ package org.twins.face.domain.navbar.nb001;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigRoot;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 
 import java.util.List;
@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Data
 @Accessors(chain = true)
-public class FaceNB001Config implements FaceConfig<FaceNB001Entity> {
+public class FaceNB001Config implements FaceConfigRoot<FaceNB001Entity> {
     private FaceNB001Entity configEntity;
 
     /**

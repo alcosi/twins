@@ -7,7 +7,7 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
@@ -24,7 +24,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT005Service extends FacePointedService<FaceWT005Entity> {
+public class FaceWT005Service extends FacePointedService<FaceWT005Entity, FaceWT005Config> {
     private final FaceWT005Repository faceWT005Repository;
     private final FaceWT005AccordionItemRepository faceWT005AccordionItemRepository;
     private final FaceService faceService;
@@ -78,13 +78,13 @@ public class FaceWT005Service extends FacePointedService<FaceWT005Entity> {
      * nothing.
      */
     public FaceWT005Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigRootPointed<FaceWT005Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceConfigPointed<FaceWT005Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT005Entity widget = faceConfigRootPointed.getConfigEntity();
         loadAccordionItems(widget);
         FaceWT005Config config = new FaceWT005Config();
         config.setAccordionItems(new ArrayList<>(widget.getAccordionItems().getCollection()));
         config.setConfigEntity(widget);
-        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
+        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         return config;
     }
 
@@ -97,5 +97,9 @@ public class FaceWT005Service extends FacePointedService<FaceWT005Entity> {
                 FaceWT005Entity::getI18nTwinClassFieldId,
                 FaceWT005Entity::getI18nTwinClassField,
                 FaceWT005Entity::setI18nTwinClassField);
+    }
+    @Override
+    public FaceWT005Config createConfig() {
+        return new FaceWT005Config();
     }
 }

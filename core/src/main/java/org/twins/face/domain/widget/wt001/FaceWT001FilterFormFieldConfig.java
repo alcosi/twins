@@ -2,7 +2,7 @@ package org.twins.face.domain.widget.wt001;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 
 /**
@@ -12,7 +12,7 @@ import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
  */
 @Data
 @Accessors(chain = true)
-public class FaceWT001FilterFormFieldConfig implements FaceConfig<FaceWT001FilterFormFieldEntity> {
+public class FaceWT001FilterFormFieldConfig implements FaceConfigVariant<FaceWT001FilterFormFieldEntity> {
     private FaceWT001FilterFormFieldEntity configEntity;
 
     /**

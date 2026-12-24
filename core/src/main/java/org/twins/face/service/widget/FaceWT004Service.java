@@ -10,13 +10,14 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.attachment.TwinAttachmentRestrictionEntity;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.attachment.AttachmentRestrictionService;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.face.dao.widget.wt004.FaceWT004Entity;
 import org.twins.face.dao.widget.wt004.FaceWT004Repository;
+import org.twins.face.domain.widget.wt004.FaceWT004Config;
 
 import java.util.*;
 import java.util.function.Function;
@@ -26,7 +27,7 @@ import java.util.stream.Collectors;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT004Service extends FacePointedService<FaceWT004Entity> {
+public class FaceWT004Service extends FacePointedService<FaceWT004Entity, FaceWT004Config> {
     private final FaceWT004Repository faceWT004Repository;
     private final FaceService faceService;
     private final AttachmentRestrictionService attachmentRestrictionService;
@@ -70,35 +71,35 @@ public class FaceWT004Service extends FacePointedService<FaceWT004Entity> {
                 FaceWT004Entity::setImagesTwinClassField);
     }
 
-    public void loadRestriction(FaceConfigRootPointed<FaceWT004Entity> faceConfigRootPointed) throws ServiceException {
+    public void loadRestriction(FaceConfigPointed<FaceWT004Entity> faceConfigRootPointed) throws ServiceException {
         loadRestriction(Collections.singletonList(faceConfigRootPointed));
     }
 
-    public void loadRestriction(Collection<FaceConfigRootPointed<FaceWT004Entity>> faceConfigRootPointeds) throws ServiceException {
+    public void loadRestriction(Collection<FaceConfigPointed<FaceWT004Entity>> faceConfigRootPointeds) throws ServiceException {
         if (faceConfigRootPointeds.isEmpty()) {
             return;
         }
 
-        Map<Boolean, List<FaceConfigRootPointed<FaceWT004Entity>>> groupedFaces = faceConfigRootPointeds.stream()
+        Map<Boolean, List<FaceConfigPointed<FaceWT004Entity>>> groupedFaces = faceConfigRootPointeds.stream()
                 .filter(pf -> pf.getConfigEntity().getTwinAttachmentRestriction() == null)
                 .collect(Collectors.partitioningBy(
                         pf -> pf.getConfigEntity().getImagesTwinClassFieldId() != null
                 ));
 
-        List<FaceConfigRootPointed<FaceWT004Entity>> facesWithImageFieldId = groupedFaces.get(true);
-        List<FaceConfigRootPointed<FaceWT004Entity>> facesWithoutImageFieldId = groupedFaces.get(false);
+        List<FaceConfigPointed<FaceWT004Entity>> facesWithImageFieldId = groupedFaces.get(true);
+        List<FaceConfigPointed<FaceWT004Entity>> facesWithoutImageFieldId = groupedFaces.get(false);
 
         loadRestrictionsFromFieldTyper(facesWithImageFieldId);
         loadGeneralAttachmentRestrictions(facesWithoutImageFieldId);
     }
 
-    private void loadRestrictionsFromFieldTyper(List<FaceConfigRootPointed<FaceWT004Entity>> faceConfigRootPointedList) throws ServiceException {
+    private void loadRestrictionsFromFieldTyper(List<FaceConfigPointed<FaceWT004Entity>> faceConfigRootPointedList) throws ServiceException {
         if (faceConfigRootPointedList.isEmpty()) {
             return;
         }
 
         KitGrouped<FaceWT004Entity, UUID, UUID> faceWT004GroupedByImageFieldId = new KitGrouped<>(
-                faceConfigRootPointedList.stream().map(FaceConfigRootPointed::getConfigEntity).toList(), FaceWT004Entity::getId, FaceWT004Entity::getImagesTwinClassFieldId);
+                faceConfigRootPointedList.stream().map(FaceConfigPointed::getConfigEntity).toList(), FaceWT004Entity::getId, FaceWT004Entity::getImagesTwinClassFieldId);
 
         Map<UUID, TwinAttachmentRestrictionEntity> restrictionMap = attachmentRestrictionService.getRestrictionsFromFieldTyper(faceWT004GroupedByImageFieldId.getGroupedKeySet());
 
@@ -107,16 +108,20 @@ public class FaceWT004Service extends FacePointedService<FaceWT004Entity> {
         }
     }
 
-    private void loadGeneralAttachmentRestrictions(List<FaceConfigRootPointed<FaceWT004Entity>> faceConfigRootPointedList) throws ServiceException {
+    private void loadGeneralAttachmentRestrictions(List<FaceConfigPointed<FaceWT004Entity>> faceConfigRootPointedList) throws ServiceException {
         if (faceConfigRootPointedList.isEmpty()) {
             return;
         }
 
         attachmentRestrictionService.loadGeneralRestrictions(
-                faceConfigRootPointedList.stream().map(FaceConfigRootPointed::getTargetTwin).map(TwinEntity::getTwinClass).toList());
+                faceConfigRootPointedList.stream().map(FaceConfigPointed::getTargetTwin).map(TwinEntity::getTwinClass).toList());
 
         for (var pointedFace : faceConfigRootPointedList) {
             pointedFace.getConfigEntity().setTwinAttachmentRestriction(pointedFace.getTargetTwin().getTwinClass().getGeneralAttachmentRestriction());
         }
+    }
+    @Override
+    public FaceWT004Config createConfig() {
+        return new FaceWT004Config();
     }
 }

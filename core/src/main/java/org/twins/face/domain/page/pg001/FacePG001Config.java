@@ -2,7 +2,7 @@ package org.twins.face.domain.page.pg001;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigRoot;
 import org.twins.face.dao.page.pg001.FacePG001Entity;
 import org.twins.face.dao.page.pg001.FacePG001WidgetEntity;
 
@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Data
 @Accessors(chain = true)
-public class FacePG001Config implements FaceConfig<FacePG001Entity> {
+public class FacePG001Config implements FaceConfigRoot<FacePG001Entity> {
     private FacePG001Entity configEntity;
 
     /**

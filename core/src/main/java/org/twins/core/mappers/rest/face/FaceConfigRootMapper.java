@@ -2,7 +2,7 @@ package org.twins.core.mappers.rest.face;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.twins.core.dao.face.FaceRootEntity;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.core.dto.rest.face.FaceDTOv1;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
@@ -23,7 +23,7 @@ import java.util.Collection;
  * subclass cannot chain a parameterized super constructor, so constructor injection here would force manual
  * constructors everywhere.
  */
-public abstract class FaceConfigRootMapper<C extends FaceConfig<E>, D extends FaceDTOv1, E extends FaceRootEntity> extends FaceConfigMapper<C, D, E> {
+public abstract class FaceConfigRootMapper<C extends FaceConfigVariant<E>, D extends FaceDTOv1, E extends FaceRootEntity> extends FaceConfigMapper<C, D, E> {
     @Autowired
     protected FaceRestDTOMapper faceRestDTOMapper;
     @Autowired

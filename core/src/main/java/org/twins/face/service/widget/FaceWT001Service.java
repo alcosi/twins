@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.context.ContextService;
 import org.twins.core.service.face.FacePointedService;
@@ -25,7 +25,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
+public class FaceWT001Service extends FacePointedService<FaceWT001Entity, FaceWT001Config> {
     private final FaceWT001Repository faceWT001Repository;
     private final FaceWT001ColumnRepository faceWT001ColumnRepository;
     private final FaceService faceService;
@@ -68,11 +68,11 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
      * forms, everything valid for the twin. The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT001Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigRootPointed<FaceWT001Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceConfigPointed<FaceWT001Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT001Entity widget = faceConfigRootPointed.getConfigEntity();
         FaceWT001Config config = new FaceWT001Config();
         config.setConfigEntity(widget);
-        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
+        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         loadSearchParams(List.of(config));
         faceWT001ColumnService.loadColumns(widget);
         faceWT001GroupingService.loadGroupings(widget);
@@ -122,5 +122,9 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity> {
                 src.setSearchParams(searchParamsByContextId.getOrDefault(contextId, Map.of()));
             }
         }
+    }
+    @Override
+    public FaceWT001Config createConfig() {
+        return new FaceWT001Config();
     }
 }

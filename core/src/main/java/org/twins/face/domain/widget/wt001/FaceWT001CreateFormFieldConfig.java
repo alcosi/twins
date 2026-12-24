@@ -2,7 +2,7 @@ package org.twins.face.domain.widget.wt001;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
@@ -14,7 +14,7 @@ import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
  */
 @Data
 @Accessors(chain = true)
-public class FaceWT001CreateFormFieldConfig implements FaceConfig<FaceWT001CreateFormFieldEntity> {
+public class FaceWT001CreateFormFieldConfig implements FaceConfigVariant<FaceWT001CreateFormFieldEntity> {
     private FaceWT001CreateFormFieldEntity configEntity;
 
     /**

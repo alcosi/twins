@@ -5,11 +5,10 @@ import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRootEntity;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinMode;
 import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
-import org.twins.core.service.face.FaceService;
 import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
 
 import java.util.Collection;
@@ -25,14 +24,12 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigRootPointedRestDTOMapper<E extends FaceRootEntity & FacePointedEntity> extends FaceConfigRootMapper<FaceConfigRootPointed<E>, FaceWidgetDTOv1, E> {
-    protected final FaceRestDTOMapper faceRestDTOMapper;
-    protected final FaceService faceService;
+public class FaceConfigRootPointedRestDTOMapper<E extends FaceRootEntity & FacePointedEntity> extends FaceConfigRootMapper<FaceConfigPointed<E>, FaceWidgetDTOv1, E> {
     @MapperModePointerBinding(modes = TwinMode.FaceWidget2TwinMode.class)
     protected final TwinRestDTOMapperV2 twinRestDTOMapper;
 
     @Override
-    public void map(FaceConfigRootPointed<E> src, FaceWidgetDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceConfigPointed<E> src, FaceWidgetDTOv1 dst, MapperContext mapperContext) throws Exception {
         mapFace(src.getConfigEntity(), dst, mapperContext);
         dst.setPointedTwinId(src.getTargetTwinId());
         if (mapperContext.hasModeButNot(TwinMode.FaceWidget2TwinMode.HIDE)) {
@@ -42,7 +39,7 @@ public class FaceConfigRootPointedRestDTOMapper<E extends FaceRootEntity & FaceP
     }
 
     @Override
-    public void beforeCollectionConversion(Collection<FaceConfigRootPointed<E>> srcCollection, MapperContext mapperContext) throws Exception {
+    public void beforeCollectionConversion(Collection<FaceConfigPointed<E>> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
         if (mapperContext.hasModeButNot(TwinMode.FaceWidget2TwinMode.HIDE)) {
             faceService.loadTwin(srcCollection);

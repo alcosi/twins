@@ -3,7 +3,7 @@ package org.twins.face.domain.tc.tc001;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfig;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.face.dao.tc.tc001.FaceTC001OptionEntity;
 
 /**
@@ -14,7 +14,7 @@ import org.twins.face.dao.tc.tc001.FaceTC001OptionEntity;
  */
 @Data
 @Accessors(chain = true)
-public class FaceTC001OptionConfig implements FaceConfig<FaceTC001OptionEntity> {
+public class FaceTC001OptionConfig implements FaceConfigVariant<FaceTC001OptionEntity> {
     private FaceTC001OptionEntity configEntity;
 
     /**

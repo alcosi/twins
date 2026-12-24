@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.resource.ResourceService;
@@ -25,7 +25,7 @@ import java.util.function.Function;
 @Service
 @Lazy
 @RequiredArgsConstructor
-public class FaceWT003Service extends FacePointedService<FaceWT003Entity> {
+public class FaceWT003Service extends FacePointedService<FaceWT003Entity, FaceWT003Config> {
 
     private static final String FIELD_VAR = "field.value";
     private final FaceWT003Repository faceWT003Repository;
@@ -66,14 +66,14 @@ public class FaceWT003Service extends FacePointedService<FaceWT003Entity> {
      * pointer is resolved once per request). The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT003Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigRootPointed<FaceWT003Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
+        FaceConfigPointed<FaceWT003Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
         FaceWT003Entity widget = faceConfigRootPointed.getConfigEntity();
         loadSubstitutionFields(widget);
         FaceWT003Config config = new FaceWT003Config();
         config.setTitleContext(createSubstitutionMap(widget.getSubstitutionFromTwinPointerId(), widget.getSubstitutionTitleField()));
         config.setMessageContext(createSubstitutionMap(widget.getSubstitutionFromTwinPointerId(), widget.getSubstitutionMessageField()));
         config.setConfigEntity(widget);
-        config.setTargetTwinId(faceConfigRootPointed.getTargetTwinId());
+        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         return config;
     }
 
@@ -109,4 +109,8 @@ public class FaceWT003Service extends FacePointedService<FaceWT003Entity> {
                 new LoadedField<>(FaceWT003Entity::getMessageSubstitutionTwinClassFieldId, FaceWT003Entity::getSubstitutionMessageField, FaceWT003Entity::setSubstitutionMessageField));
     }
 
+    @Override
+    public FaceWT003Config createConfig() {
+        return new FaceWT003Config();
+    }
 }

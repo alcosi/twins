@@ -1,9 +1,10 @@
 package org.twins.face.domain.widget.wt003;
 
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.twins.core.domain.face.FaceConfigRootPointed;
+import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.domain.face.FaceConfigPointed;
+import org.twins.core.domain.face.FaceConfigRoot;
 import org.twins.face.dao.widget.wt003.FaceWT003Entity;
 
 import java.util.Map;
@@ -18,9 +19,10 @@ import java.util.Map;
  * response in one batch.
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-public class FaceWT003Config extends FaceConfigRootPointed<FaceWT003Entity> {
+public class FaceWT003Config implements FaceConfigRoot<FaceWT003Entity>, FaceConfigPointed<FaceWT003Entity> {
+    private TwinEntity targetTwin;
+    private FaceWT003Entity configEntity;
     /**
      * The {@code field.value} substitution context of the title, or null when the widget substitutes nothing.
      */

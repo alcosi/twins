@@ -8,6 +8,7 @@ import lombok.experimental.FieldNameConstants;
 import org.cambium.featurer.dao.FeaturerEntity;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
+import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
@@ -21,7 +22,7 @@ import java.util.UUID;
 @FieldNameConstants
 @Entity
 @Table(name = "face_nb001_breadcrumbs_item")
-public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity {
+public class FaceNB001BreadcrumbsItemEntity implements FaceMultiVariantEntity, FacePointedEntity {
 
     @Id
     @Column(name = "id")
