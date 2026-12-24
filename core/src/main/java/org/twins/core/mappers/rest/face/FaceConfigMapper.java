@@ -40,7 +40,7 @@ public abstract class FaceConfigMapper<C extends FaceConfigVariant<E>, D, E exte
      * take the base type (generics are invariant: a {@code Collection<WidgetConfigSubclass>} is not a
      * {@code Collection<FaceConfigPointed<…>>}).
      */
-    protected static <E extends FaceRootEntity & FacePointedEntity> List<FaceConfigPointed<E>> faceConfigRootPointeds(Collection<? extends FaceConfigPointed<E>> srcCollection) {
+    protected static <E extends FaceRootEntity & FacePointedEntity> List<FaceConfigPointed<E>> faceConfigPointeds(Collection<? extends FaceConfigPointed<E>> srcCollection) {
         return new ArrayList<>(srcCollection);
     }
 

@@ -13,7 +13,6 @@ import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.context.ContextService;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceService;
-import org.twins.face.dao.widget.wt001.FaceWT001ColumnRepository;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001Repository;
 import org.twins.face.domain.widget.wt001.FaceWT001Config;
@@ -27,7 +26,6 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class FaceWT001Service extends FacePointedService<FaceWT001Entity, FaceWT001Config> {
     private final FaceWT001Repository faceWT001Repository;
-    private final FaceWT001ColumnRepository faceWT001ColumnRepository;
     private final FaceService faceService;
     private final ContextService contextService;
     private final FaceWT001ColumnService faceWT001ColumnService;

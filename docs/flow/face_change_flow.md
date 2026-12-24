@@ -77,7 +77,7 @@ Base classes are in `org.twins.core.service.face`, interfaces in `org.twins.core
 |---|---|---|---|
 | Child rows without an order (widget slots, buttons) | `FaceVariantEntity` | `FaceVariantsService<T>` | `filterVariants(...)` |
 | Child rows with an `order` column (tabs, menu items) | `FaceMultiVariantEntity` | `FaceMultiVariantsService<T>` | `filterVariantsSorted(...)` |
-| Root config of a widget that shows a twin (`WT*`) | `FacePointedEntity` | `FacePointedService<T>` | — (resolved with `findPointedFace`) |
+| Root config of a widget that shows a twin (`WT*`) | `FacePointedEntity` | `FacePointedService<T, C>` | — (resolved with `findPointedFace`) |
 
 Five rules of the model. They decide most names and places, so check them before writing:
 

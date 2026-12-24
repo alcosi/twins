@@ -53,7 +53,7 @@ public class FaceConfigWT005Mapper extends FaceConfigMapper<FaceWT005Config, Fac
     @Override
     public void beforeCollectionConversion(Collection<FaceWT005Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigRootPointeds(srcCollection), mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext);
         faceWT005Service.loadI18nTwinClassFields(configs(srcCollection));
     }
 }

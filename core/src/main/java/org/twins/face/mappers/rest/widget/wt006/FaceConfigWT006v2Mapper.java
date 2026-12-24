@@ -33,7 +33,7 @@ public class FaceConfigWT006v2Mapper extends FaceConfigMapper<FaceWT006Config, F
     @Override
     public void beforeCollectionConversion(Collection<FaceWT006Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigRootPointeds(srcCollection), mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext);
         // the fields arrive resolved by the config assembly (FaceWT006Service.getConfig): nothing to load here
     }
 }

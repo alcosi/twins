@@ -27,7 +27,7 @@ Both families have the same class shape (§3) and the same loading rules (§4–
 | | Core mapper | FaceConfig mapper |
 |---|---|---|
 | Where, how named | `org.twins.core.mappers.rest.**` — `<Entity>RestDTOMapper` | `org.twins.face.mappers.rest.**` — `FaceConfig<Component>[<Part>]Mapper` |
-| Source | an entity, most often a cached one (a cacheable entity carries no request-dependent data) | the config of the level resolved for the request: a `FaceConfig` wrapper (`FaceXxxConfig`), a `PointedFace`, or the entity row itself when the row has no request data of its own |
+| Source | an entity, most often a cached one (a cacheable entity carries no request-dependent data) | the config of the level resolved for the request: a `FaceConfigVariant` wrapper (`FaceXxxConfig`), a `FaceConfigPointed`, or the entity row itself when the row has no request data of its own |
 | Who assembles the source | the mapper, load by load, through the services — gated by the show modes | the owning service, before the mapping: variant rules, recursion, counters, presets, translations |
 | Is the contract known in advance? | No — one endpoint serves many needs, the client picks the parts with show modes | Yes — the client renders the whole config of the component |
 | Role of the show modes | Optimization of loading: a part the client did not ask for is neither loaded nor mapped | Nothing to optimize — the config arrives assembled. A mode at most controls what goes through `relatedObjects` (a related face, a twin class field, an icon) |
@@ -92,7 +92,7 @@ public class FaceConfigPG001Mapper extends RestSimpleDTOMapper<FacePG001Entity, 
 - `@Component` + `@RequiredArgsConstructor` — mappers are Spring beans, dependencies via `final` fields.
 - Extends `RestSimpleDTOMapper<SRC, DST>` — never hand-rolled converter classes. A face config mapper (its SRC is
   a config wrapper) extends `FaceConfigMapper<Config, DTO, Entity>` instead: the base carries the collection
-  helpers (`configs()`, `faceConfigRootPointeds()`) and the `faceContext()` fork of the face part. The DTO is the **second**
+  helpers (`configs()`, `faceConfigPointeds()`) and the `faceContext()` fork of the face part. The DTO is the **second**
   type parameter deliberately: the `RestSimpleDTOMapper` reflection constructor reads the DTO class from position
   `[1]` of the immediate generic superclass — every layer between a concrete mapper and it (e.g.
   `FaceConfigRootMapper`) must keep the DTO there.
@@ -131,7 +131,7 @@ faceService.load(Collections.singletonList(src.getConfig()),
         FacePointedEntity::setFace);
 ```
 
-If no suitable one-line method exists, add it to the **service that owns the entity holding the `@Transient` field** (see `load_method_pattern.md` — Variant A delegates to `EntitySecureFindServiceImpl.load`, exactly like the snippet above, but *inside the service*). For generic wrappers (`PointedFace<E>`) the method lives next to its peers — e.g. `FaceService.loadFace(PointedFace)` beside `FaceService.loadTwin(PointedFace)`.
+If no suitable one-line method exists, add it to the **service that owns the entity holding the `@Transient` field** (see `load_method_pattern.md` — Variant A delegates to `EntitySecureFindServiceImpl.load`, exactly like the snippet above, but *inside the service*). For generic wrappers (`FaceConfigPointed<E>`) the method lives next to its peers — e.g. `FaceService.loadFace(FaceRootEntity)` beside `FaceService.loadTwin(FaceConfigPointed)`.
 
 ### 4.2 Load placement checklist
 
@@ -139,7 +139,7 @@ If no suitable one-line method exists, add it to the **service that owns the ent
 | -------------------------------- | --------------------------- | ------------ |
 | The mapped entity itself (`src.face`) | Its own service (`FacePG001Service`) | `facePG001Service.loadFace(src)` |
 | A child collection element (`FaceNB001BreadcrumbsItemEntity.iconResource`) | Its own service (`FaceNB001BreadcrumbsItemService`) | `faceNB001BreadcrumbsItemService.loadIconResources(items)` |
-| A generic wrapper (`PointedFace.config.face`, `PointedFace.targetTwin`) | The wrapper's service (`FaceService`) | `faceService.loadFace(src)` |
+| A generic wrapper (`FaceConfigPointed.configEntity.face`, `FaceConfigPointed.targetTwin`) | The wrapper's service (`FaceService`) | `faceService.loadFace(src.getConfigEntity())` |
 
 ### 4.3 Null-FK safety
 
@@ -183,13 +183,13 @@ Rules:
 
 ### 5.1 Delegating to nested mappers
 
-If `map()` delegates to another mapper's `map()` (e.g. a widget mapper delegating to the generic `FaceWidgetRestDTOMapper`), the bulk path must delegate likewise:
+If `map()` delegates to another mapper's `map()` (e.g. a widget mapper delegating to the generic `FaceConfigRootPointedRestDTOMapper`), the bulk path must delegate likewise:
 
 ```java
 @Override
-public void beforeCollectionConversion(Collection<PointedFace<FaceWT001Entity>> srcCollection, MapperContext mapperContext) throws Exception {
+public void beforeCollectionConversion(Collection<FaceWT001Config> srcCollection, MapperContext mapperContext) throws Exception {
     super.beforeCollectionConversion(srcCollection, mapperContext);
-    faceWidgetRestDTOMapper.beforeCollectionConversion(srcCollection, mapperContext); // faces + twins in bulk
+    faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext); // faces + twins in bulk
     ...
 }
 ```

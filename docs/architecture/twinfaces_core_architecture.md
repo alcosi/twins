@@ -88,7 +88,7 @@ FE request: GET /private/face/wt001/{faceId}/v1?twinId=<currentTwinId>
         ├─ targetTwinPointerId == null → current twin
         └─ else FaceTwinPointerService.getPointer(pointerId) // featurer-resolved, request-cached
             → null → POINTER_ON_NULL
-    → FaceConfigRootPointed { configEntity, targetTwinId, targetTwin }
+    → FaceConfigPointed { configEntity, targetTwin }   // the twin id is derived from the twin
 ```
 
 Key services (`core/src/main/java/org/twins/core/service/face/`):
@@ -97,7 +97,7 @@ Key services (`core/src/main/java/org/twins/core/service/face/`):
 |---|---|
 | `FaceService` | CRUD/security for `face`; `loadFaces(twins)` bulk-resolves page/navbar faces; `loadTwin(faceConfigRootPointeds)` bulk-loads target twins. |
 | `FaceVariantsService<T>` | `findSingleVariant` / `filterVariants` — validator-rule driven variant selection. |
-| `FacePointedService<T>` | Extends variants service with target-twin resolution → `FaceConfigRootPointed`. |
+| `FacePointedService<T>` | Extends variants service with target-twin resolution → `FaceConfigPointed` (per-widget config + `createConfig()`). |
 | `FaceTwinPointerService` | Resolves `TwinPointerEntity` against the current twin; caches per request. |
 | `FaceTwinPointerValidatorRuleService` | Evaluates validator rules against the current twin; caches per request. |
 | `RequestTwinPointers` | `@RequestScope` bean holding the current twin + resolved pointers + rule results for the whole request. |
@@ -115,7 +115,7 @@ entity relations it reads, nothing else. A row that carries no request data of i
 inside the config of its owner (`List<ItsEntity>`): it gets a wrapper class only when such data appears. The
 evaluation (variant rules, recursion, counters, presets, translations) lives in the service: a public entry
 `getXxxConfigs(owner)` / `getConfig(faceId, twinId)` and a private batch resolver. A pointed widget wrapper
-extends `FaceConfigRootPointed` (it already implements `FaceConfig`).
+implements `FaceConfigPointed` (it already extends `FaceConfigVariant`).
 Levels on the pattern today: every level — PG001, PG002, TC001, WT001–WT011, NB001. The owning service assembles a ready config
 (`FacePG002Service.getConfig`): the page with its page-level widget rows (`FacePG002Config`) and its tabs, each with
 its widget rows, its nested tabs and its counter badge (`FacePG002TabConfig`, resolved by `FacePG002TabService`).
@@ -127,7 +127,7 @@ twin resolved by the pointer), the simple widgets (`FaceWT002Config`, `FaceWT005
 `FaceWT009Config` — the pointed row plus one plain child collection; WT003 adds the translated title and message,
 WT006 the field search rows), the WT011 form tree (`FaceWT011Config` → columns → sections → rows, one query per
 level) and NB001 (menu tree with counters, breadcrumbs items with the resolved twin and the computed label). A
-component whose config row carries nothing request-dependent keeps `FaceConfigRootPointed` as the model (WT004, WT008,
+component whose config row carries nothing request-dependent keeps the bare pointed config as the model (WT004, WT008,
 WT010). Every face config mapper only copies fields: it calls no service entry and evaluates nothing.
 
 ## 5. How the FE learns face ids

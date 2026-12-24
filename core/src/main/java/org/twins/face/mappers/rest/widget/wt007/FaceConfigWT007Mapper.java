@@ -40,6 +40,6 @@ public class FaceConfigWT007Mapper extends FaceConfigMapper<FaceWT007Config, Fac
     @Override
     public void beforeCollectionConversion(Collection<FaceWT007Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigRootPointeds(srcCollection), mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext);
     }
 }

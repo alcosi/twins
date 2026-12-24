@@ -61,7 +61,7 @@ public class FaceConfigWT003Mapper extends FaceConfigMapper<FaceWT003Config, Fac
     @Override
     public void beforeCollectionConversion(Collection<FaceWT003Config> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigRootPointeds(srcCollection), mapperContext);
+        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext);
         faceWT003Service.loadIconResources(configs(srcCollection)); // the deprecated icon url is always rendered
     }
 }
