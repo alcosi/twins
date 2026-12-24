@@ -56,11 +56,11 @@ Rules for a FaceConfig mapper:
 - **A row without request data of its own** (a widget slot, a button) stays a plain entity inside the config of its owner. It gets a wrapper class only when request data of its own appears.
 - **Admin mappers are another family.** Config-management mappers (all variants of a cached config row, to edit them) will need the core-style show modes. When they appear, they follow the core rules and get their own name — not `FaceConfig…Mapper` — and never share a class with a rendering mapper.
 
-The two base mappers shared by the face mappers keep their names: `FaceRestDTOMapper` (the cached `FaceEntity` with `FaceMode` — a core-style mapper; a FaceConfig mapper passes it a fork with the single detail level, see below) and `FaceWidgetRestDTOMapper` (the pointed-widget part with a detail mode and admin fields — still used by the widgets that are not on this pattern).
+The two base mappers shared by the face mappers keep their names: `FaceRestDTOMapper` (the cached `FaceEntity` with `FaceMode` — a core-style mapper; a FaceConfig mapper passes it a fork with the single detail level, see below) and the pointed-widget base `FaceConfigPointedMapper` (the face part, `pointedTwinId` and the pointed twin as a related object — every WT* mapper inherits it).
 
-A pointed widget on this pattern maps its pointed part itself instead of going through `FaceWidgetRestDTOMapper`: the face part in its single detail level, `pointedTwinId`, and the pointed twin as a related object (WT001 — `FaceConfigWT001Mapper`).
+Every WT* mapper extends `FaceConfigPointedMapper` (which extends `FaceConfigRootMapper`) and overrides `mapWidget` with its own widget fields; the shared face and pointed parts come from the base.
 
-State (2026-12-23): every face level follows these rules — PG002 and WT001 first, then PG001, TC001, WT002–WT011 and NB001 the same day. All detail and collection modes are gone from the face endpoints (`showFaceMode` is not accepted anywhere; the mode parameters that remain only decide which related objects are added), the validator-rule fields and the raw admin configuration are gone from the rendering DTOs, and the shared pointed part of every widget DTO is mapped by `FaceWidgetRestDTOMapper` in its rendering shape. History: `ai/plans/face-config-migration.md`.
+State (2026-12-23): every face level follows these rules — PG002 and WT001 first, then PG001, TC001, WT002–WT011 and NB001 the same day. All detail and collection modes are gone from the face endpoints (`showFaceMode` is not accepted anywhere; the mode parameters that remain only decide which related objects are added), the validator-rule fields and the raw admin configuration are gone from the rendering DTOs, and the shared pointed part of every widget DTO is carried by the `FaceConfigPointedMapper` base. History: `ai/plans/face-config-migration.md`.
 
 ---
 
@@ -92,7 +92,7 @@ public class FaceConfigPG001Mapper extends RestSimpleDTOMapper<FacePG001Entity, 
 - `@Component` + `@RequiredArgsConstructor` — mappers are Spring beans, dependencies via `final` fields.
 - Extends `RestSimpleDTOMapper<SRC, DST>` — never hand-rolled converter classes. A face config mapper (its SRC is
   a config wrapper) extends `FaceConfigMapper<Config, DTO, Entity>` instead: the base carries the collection
-  helpers (`configs()`, `faceConfigPointeds()`) and the `faceContext()` fork of the face part. The DTO is the **second**
+  helper (`configs()`); the `faceContext()` fork of the face part and `mapFace` live in `FaceConfigRootMapper`, the pointed part in `FaceConfigPointedMapper`. The DTO is the **second**
   type parameter deliberately: the `RestSimpleDTOMapper` reflection constructor reads the DTO class from position
   `[1]` of the immediate generic superclass — every layer between a concrete mapper and it (e.g.
   `FaceConfigRootMapper`) must keep the DTO there.
@@ -183,14 +183,13 @@ Rules:
 
 ### 5.1 Delegating to nested mappers
 
-If `map()` delegates to another mapper's `map()` (e.g. a widget mapper delegating to the generic `FaceConfigRootPointedRestDTOMapper`), the bulk path must delegate likewise:
+The WT* mappers inherit the shared face and pointed parts from `FaceConfigPointedMapper` — `mapWidget` maps only the widget's own fields, and `super.beforeCollectionConversion` already batch-loads the faces and the pointed twins, so an own override stays only for the widget's own loads:
 
 ```java
 @Override
-public void beforeCollectionConversion(Collection<FaceWT001Config> srcCollection, MapperContext mapperContext) throws Exception {
-    super.beforeCollectionConversion(srcCollection, mapperContext);
-    faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext); // faces + twins in bulk
-    ...
+public void beforeCollectionConversion(Collection<FaceWT003Config> srcCollection, MapperContext mapperContext) throws Exception {
+    super.beforeCollectionConversion(srcCollection, mapperContext); // faces + pointed twins in bulk
+    faceWT003Service.loadIconResources(configs(srcCollection));     // the widget's own loads
 }
 ```
 

@@ -4,8 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigPointedMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt005.FaceWT005Entity;
@@ -26,17 +25,14 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT005Mapper extends FaceConfigMapper<FaceWT005Config, FaceWT005DTOv1, FaceWT005Entity> {
-    protected final FaceConfigRootPointedRestDTOMapper<FaceWT005Entity> faceWidgetRestDTOMapper;
+public class FaceConfigWT005Mapper extends FaceConfigPointedMapper<FaceWT005Config, FaceWT005DTOv1, FaceWT005Entity> {
     private final FaceWT005Service faceWT005Service;
     private final FaceConfigWT005AccordionItemMapper faceConfigWT005AccordionItemMapper;
     @MapperModePointerBinding(modes = FaceWT005Modes.FaceWT0052TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
 
-
     @Override
-    public void map(FaceWT005Config src, FaceWT005DTOv1 dst, MapperContext mapperContext) throws Exception {
-        faceWidgetRestDTOMapper.map(src, dst, mapperContext);
+    protected void mapWidget(FaceWT005Config src, FaceWT005DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT005Entity config = src.getConfigEntity();
         faceWT005Service.loadI18nTwinClassFields(config);
         dst
@@ -52,8 +48,7 @@ public class FaceConfigWT005Mapper extends FaceConfigMapper<FaceWT005Config, Fac
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT005Config> srcCollection, MapperContext mapperContext) throws Exception {
-        super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext);
+        super.beforeCollectionConversion(srcCollection, mapperContext); // the base: faces + twins
         faceWT005Service.loadI18nTwinClassFields(configs(srcCollection));
     }
 }

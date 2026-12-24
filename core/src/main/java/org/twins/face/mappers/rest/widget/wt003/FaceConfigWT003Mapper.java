@@ -5,8 +5,7 @@ import org.cambium.common.util.StringUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.face.FaceConfigMapper;
-import org.twins.core.mappers.rest.face.FaceConfigRootPointedRestDTOMapper;
+import org.twins.core.mappers.rest.face.FaceConfigPointedMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
@@ -21,9 +20,7 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT003Mapper extends FaceConfigMapper<FaceWT003Config, FaceWT003DTOv1, FaceWT003Entity> {
-
-    protected final FaceConfigRootPointedRestDTOMapper<FaceWT003Entity> faceWidgetRestDTOMapper;
+public class FaceConfigWT003Mapper extends FaceConfigPointedMapper<FaceWT003Config, FaceWT003DTOv1, FaceWT003Entity> {
     private final FaceWT003Service faceWT003Service;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
@@ -32,9 +29,8 @@ public class FaceConfigWT003Mapper extends FaceConfigMapper<FaceWT003Config, Fac
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
 
     @Override
-    public void map(FaceWT003Config src, FaceWT003DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT003Config src, FaceWT003DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT003Entity config = src.getConfigEntity();
-        faceWidgetRestDTOMapper.map(src, dst, mapperContext);
         faceWT003Service.loadIconResources(config); // the deprecated icon url is always rendered
 
         // the localized strings (with the substitution contexts) are resolved for the whole response in one batch
@@ -60,8 +56,7 @@ public class FaceConfigWT003Mapper extends FaceConfigMapper<FaceWT003Config, Fac
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT003Config> srcCollection, MapperContext mapperContext) throws Exception {
-        super.beforeCollectionConversion(srcCollection, mapperContext);
-        faceWidgetRestDTOMapper.beforeCollectionConversion(faceConfigPointeds(srcCollection), mapperContext);
+        super.beforeCollectionConversion(srcCollection, mapperContext); // the base: faces + twins
         faceWT003Service.loadIconResources(configs(srcCollection)); // the deprecated icon url is always rendered
     }
 }

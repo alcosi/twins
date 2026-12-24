@@ -5,13 +5,10 @@ import org.cambium.common.util.KitUtils;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModePointerBinding;
 import org.twins.core.holder.I18nCacheHolder;
-import org.twins.core.mappers.rest.face.FaceConfigRootMapper;
+import org.twins.core.mappers.rest.face.FaceConfigPointedMapper;
 import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
-import org.twins.core.mappers.rest.mappercontext.modes.TwinMode;
-import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
-import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
@@ -38,12 +35,13 @@ import java.util.Map;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001Mapper extends FaceConfigRootMapper<FaceWT001Config, FaceWT001DTOv1, FaceWT001Entity> {
+public class FaceConfigWT001Mapper extends FaceConfigPointedMapper<FaceWT001Config, FaceWT001DTOv1, FaceWT001Entity> {
+    /**
+     * Maps the modal face as a related object; the binding is for the modal face (the face part of the widget
+     * itself comes from the base pointed mapper).
+     */
     @MapperModePointerBinding(modes = FaceMode.ModalFace2FaceMode.class)
     protected final FaceRestDTOMapper faceRestDTOMapper;
-    protected final FaceService faceService;
-    @MapperModePointerBinding(modes = TwinMode.FaceWidget2TwinMode.class)
-    protected final TwinRestDTOMapperV2 twinRestDTOMapper;
     protected final FaceWT001Service faceWT001Service;
     protected final FaceWT001FilterFormService faceWT001FilterFormService;
     protected final FaceWT001FilterService faceWT001FilterService;
@@ -59,9 +57,8 @@ public class FaceConfigWT001Mapper extends FaceConfigRootMapper<FaceWT001Config,
     protected final FaceConfigWT001CreateFormMapper faceConfigWT001CreateFormMapper;
 
     @Override
-    public void map(FaceWT001Config src, FaceWT001DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT001Config src, FaceWT001DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT001Entity config = src.getConfigEntity();
-        mapFace(config,  dst, mapperContext);
         dst
                 .setKey(config.getKey())
                 .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
@@ -72,16 +69,11 @@ public class FaceConfigWT001Mapper extends FaceConfigRootMapper<FaceWT001Config,
                 .setColumns(faceConfigWT001ColumnMapper.convertCollection(src.getColumns(), mapperContext))
                 .setGroupings(faceConfigWT001GroupingMapper.convertCollection(src.getGroupings(), mapperContext))
                 .setFilterForms(faceConfigWT001FilterFormMapper.convertCollection(src.getFilterForms(), mapperContext))
-                .setCreateForms(faceConfigWT001CreateFormMapper.convertCollection(src.getCreateForms(), mapperContext))
-                .setPointedTwinId(src.getTargetTwinId());
+                .setCreateForms(faceConfigWT001CreateFormMapper.convertCollection(src.getCreateForms(), mapperContext));
         // the params are sent only when the context collected something
         Map<String, String> searchParams = src.getSearchParams();
         if (searchParams != null && !searchParams.isEmpty()) {
             dst.setSearchParams(searchParams);
-        }
-        if (mapperContext.hasModeButNot(TwinMode.FaceWidget2TwinMode.HIDE)) {
-            faceService.loadTwin(src);
-            twinRestDTOMapper.postpone(src.getTargetTwin(), mapperContext.forkOnPoint(TwinMode.FaceWidget2TwinMode.SHORT));
         }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
             faceWT001Service.loadModalFaces(config);
@@ -92,7 +84,7 @@ public class FaceConfigWT001Mapper extends FaceConfigRootMapper<FaceWT001Config,
 
     @Override
     public void beforeCollectionConversion(Collection<FaceWT001Config> srcCollection, MapperContext mapperContext) throws Exception {
-        super.beforeCollectionConversion(srcCollection, mapperContext);
+        super.beforeCollectionConversion(srcCollection, mapperContext); // the base: faces + twins
         List<FaceWT001Entity> widgets = configs(srcCollection);
         // chain filter forms bypass the root-form conversion (they are nested through single convert() recursion):
         // batch their fields and twin class fields over the FULL widget kits
@@ -100,9 +92,6 @@ public class FaceConfigWT001Mapper extends FaceConfigRootMapper<FaceWT001Config,
         faceWT001FilterFormService.loadFields(allFilterForms);
         List<FaceWT001FilterFormFieldEntity> allFilters = KitUtils.collectKitItems(allFilterForms, FaceWT001FilterFormEntity::getFields);
         faceWT001FilterService.loadTwinClassFields(allFilters);
-        if (mapperContext.hasModeButNot(TwinMode.FaceWidget2TwinMode.HIDE)) {
-            faceService.loadTwin(srcCollection);
-        }
         if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
             faceWT001Service.loadModalFaces(widgets);
         }

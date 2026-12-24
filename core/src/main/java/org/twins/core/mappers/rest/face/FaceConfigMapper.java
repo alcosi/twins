@@ -1,9 +1,6 @@
 package org.twins.core.mappers.rest.face;
 
-import org.twins.core.dao.face.FacePointedEntity;
-import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.face.FaceVariantEntity;
-import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 
@@ -34,15 +31,5 @@ public abstract class FaceConfigMapper<C extends FaceConfigVariant<E>, D, E exte
             configs.add(src.getConfigEntity());
         return configs;
     }
-
-    /**
-     * The wrapped configs as base-type pointed configs — for the base widget mapper, whose collection methods
-     * take the base type (generics are invariant: a {@code Collection<WidgetConfigSubclass>} is not a
-     * {@code Collection<FaceConfigPointed<…>>}).
-     */
-    protected static <E extends FaceRootEntity & FacePointedEntity> List<FaceConfigPointed<E>> faceConfigPointeds(Collection<? extends FaceConfigPointed<E>> srcCollection) {
-        return new ArrayList<>(srcCollection);
-    }
-
 
 }

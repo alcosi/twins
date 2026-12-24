@@ -170,7 +170,7 @@ GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { wi
 - Every rendered config has one shape by design: no face endpoint accepts a detail mode (`showFaceMode`) or a
   collection mode — the config is always rendered in full, the WT001 create forms and the NB001 menu included (the
   old NB001 collection params are not read any more). The only show modes are the related-object ones (the pointed
-  twin through `FaceWidgetRestDTOMapper`, the modal face, the twin class fields / twin classes of the rows, icons,
+  twin through the `FaceConfigPointedMapper` base, the modal face, the twin class fields / twin classes of the rows, icons,
   permissions, twin pointers). The rendering DTOs carry no validator-rule fields and no raw admin configuration
   (the WT006 field-filter featurer and params and the NB001 stringifier configuration went with them) — that is
   config-management data and belongs to the admin DTOs. See
@@ -246,7 +246,7 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
 4. **Service**: extend `FacePointedService` (or `FaceVariantsService` when not pointed); implement `getVariants`;
    delegate read check to `FaceService.isEntityReadDenied(face)`; add bulk child loaders.
 5. **DTO + mapper**: response DTO extending `FaceWidgetDTOv1` (widgets) or plain DTO + `ResponseRelatedObjectsDTOv1`
-   envelope; mapper mapping the face wrapper via `FaceRestDTOMapper` / `FaceWidgetRestDTOMapper`; declare
+   envelope; mapper mapping the face wrapper via `FaceRestDTOMapper` / the `FaceConfigPointedMapper` base; declare
    `*Modes.java` for related objects; register i18n ids via `I18nCacheHolder`. The mapper is a FaceConfig mapper:
    named `FaceConfig<Component>Mapper` (a child level: `FaceConfig<Component><Part>Mapper`) — the difference from a
    core `<Entity>RestDTOMapper` is §2 of `conventions/mapper_code_convention.md`.
