@@ -111,8 +111,10 @@ class SystemEntityBootstrapDataTest {
     }
 
     /**
-     * The VIEW_ONLY rule feeds {@code DOMAIN_ADMIN_VIEWER}: it must admit only read-scoped keys
-     * and never a {@code *_MANAGE} (or any other mutating) permission.
+     * The VIEW_ONLY rule feeds {@code DOMAIN_ADMIN_VIEWER}: it must admit {@code *_VIEW} and
+     * {@code *_MANAGE} keys. TwinFaces gates the Settings area with {@code DOMAIN_MANAGE} and
+     * each Settings tab with that section's {@code *_MANAGE} permission.
+     * CREATE / UPDATE / DELETE stay excluded.
      */
     @Test
     void viewOnlyRuleAdmitsOnlyReadScopedPermissions() {
@@ -123,11 +125,18 @@ class SystemEntityBootstrapDataTest {
                 .toList();
         for (String key : admittedKeys) {
             assertTrue(key.endsWith(SystemEntityBootstrapData.VIEW_PERMISSION_KEY_SUFFIX)
+                            || key.endsWith(SystemEntityBootstrapData.MANAGE_PERMISSION_KEY_SUFFIX)
                             || SystemEntityBootstrapData.VIEW_ONLY_EXTRA_PERMISSION_KEYS.contains(key),
-                    "VIEW_ONLY admitted '" + key + "' which is neither *_VIEW nor a declared extra");
-            assertFalse(key.endsWith("_MANAGE"),
+                    "VIEW_ONLY admitted '" + key + "' which is neither *_VIEW, *_MANAGE, nor a declared extra");
+            assertFalse(key.endsWith("_CREATE") || key.endsWith("_UPDATE") || key.endsWith("_DELETE"),
                     "VIEW_ONLY admitted mutating permission '" + key + "' to a view-only group");
         }
+        assertTrue(admittedKeys.contains(Permissions.TWIN_CLASS_MANAGE.name()),
+                "VIEW_ONLY must admit TWIN_CLASS_MANAGE so the Settings Class tab stays visible");
+        assertTrue(admittedKeys.contains(Permissions.USER_MANAGE.name()),
+                "VIEW_ONLY must admit USER_MANAGE so the Settings User tab stays visible");
+        assertTrue(admittedKeys.contains(Permissions.DOMAIN_BUSINESS_ACCOUNT_MANAGE.name()),
+                "VIEW_ONLY must admit DOMAIN_BUSINESS_ACCOUNT_MANAGE so the Settings Business account tab stays visible");
         // every declared extra must actually resolve to a declared permission, or it is dead config
         Set<String> declaredKeys = SystemEntityBootstrapData.SYSTEM_PERMISSIONS.stream()
                 .map(SystemEntityBootstrapData.SystemPermission::key)

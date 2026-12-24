@@ -381,6 +381,7 @@ public class SystemEntityBootstrapService {
             case ALL_PERMISSIONS -> true;
             case VIEW_ONLY -> permission.key() != null
                     && (permission.key().endsWith(VIEW_PERMISSION_KEY_SUFFIX)
+                        || permission.key().endsWith(MANAGE_PERMISSION_KEY_SUFFIX)
                         || VIEW_ONLY_EXTRA_PERMISSION_KEYS.contains(permission.key()));
         };
     }

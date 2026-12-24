@@ -48,9 +48,12 @@ public final class SystemIds {
         public static final UUID DOMAIN_ADMIN = UUID.fromString("00000000-0000-0000-0006-000000000001");
 
         /**
-         * Global "Domain admin viewer" group — members can view everything in their domain but
-         * change nothing. Holds only read-scope permissions ({@code *_VIEW} keys + extras, see
+         * Global "Domain admin viewer" group — members can open every Settings tab and view domain data.
+         * Holds {@code *_VIEW} and {@code *_MANAGE} keys plus extras (see
          * {@code SystemEntityBootstrapData.SystemUserGroupGrantRule#VIEW_ONLY}).
+         * {@code DOMAIN_MANAGE} keeps the Settings area visible; the other {@code *_MANAGE} keys
+         * keep every Settings tab in the menu.
+         * CREATE / UPDATE / DELETE are not granted.
          */
         public static final UUID DOMAIN_ADMIN_VIEWER = UUID.fromString("00000000-0000-0000-0006-000000000003");
 
