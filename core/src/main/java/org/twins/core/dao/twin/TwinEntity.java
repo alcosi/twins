@@ -25,6 +25,7 @@ import org.twins.core.dao.domain.DomainUserEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.permission.PermissionSchemaEntity;
+import org.twins.core.dao.resource.ResourceEntity;
 import org.twins.core.dao.space.SpaceEntity;
 import org.twins.core.dao.space.SpaceRoleUserEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
@@ -187,6 +188,23 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private DataListOptionEntity flavorDataListOption;
+
+    @Column(name = "icon_resource_id")
+    private UUID iconResourceId;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "icon_resource_id", insertable = false, updatable = false)
+    private ResourceEntity iconResourceSpecOnly;
+
+    // resolved display icon (own, or the twin class fallback), loaded on demand: TwinService.loadIconResource
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ResourceEntity iconResource;
 
     @Column(name = "name")
     private String name;
@@ -803,6 +821,7 @@ public class TwinEntity implements Cloneable, EasyLoggable, ResettableTransientS
 
         spaceTwin = null;
         aliasSpace = null;
+        iconResource = null;
         if (headTwin != null) {
             headTwin.resetTransientState();
             headTwin = null;

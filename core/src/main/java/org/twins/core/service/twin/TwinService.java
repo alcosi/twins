@@ -66,6 +66,7 @@ import org.twins.core.service.permission.PermissionSchemaService;
 import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.recompute.TwinRecomputeService;
+import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.space.SpaceService;
 import org.twins.core.service.twinclass.TwinClassFreezeService;
 import org.twins.core.service.twinclass.TwinClassService;
@@ -135,6 +136,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     private final TwinStatusService twinStatusService;
     private final FeaturerService featurerService;
     private final AttachmentService attachmentService;
+    private final ResourceService resourceService;
     @Lazy
     private final TwinLinkService twinLinkService;
     @Lazy
@@ -2455,6 +2457,37 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 TwinEntity::getFlavorDataListOptionId,
                 TwinEntity::getFlavorDataListOption,
                 TwinEntity::setFlavorDataListOption);
+    }
+
+    public void loadIconResource(TwinEntity entity) throws ServiceException {
+        loadIconResource(Collections.singletonList(entity));
+    }
+
+    /**
+     * Loads the resolved display icon into the transient field: the twin's own resource, or the twin class
+     * fallback (light first, then dark) when the twin has no own icon — the same resolution the twin DTO
+     * exposes as iconResourceId (see {@link #resolveIconResourceId(TwinEntity)}).
+     */
+    public void loadIconResource(Collection<TwinEntity> entities) throws ServiceException {
+        resourceService.load(entities,
+                this::resolveIconResourceId,
+                TwinEntity::getIconResource,
+                TwinEntity::setIconResource);
+    }
+
+    /**
+     * Icon resource id resolved for display: the twin's own icon, or the twin class fallback
+     * (icon_light_resource_id first, then icon_dark_resource_id) when the twin has none.
+     */
+    public UUID resolveIconResourceId(TwinEntity twin) {
+        if (twin.getIconResourceId() != null)
+            return twin.getIconResourceId();
+        TwinClassEntity twinClass = twin.getTwinClass();
+        if (twinClass == null)
+            return null;
+        return twinClass.getIconLightResourceId() != null
+                ? twinClass.getIconLightResourceId()
+                : twinClass.getIconDarkResourceId();
     }
 
     public void loadFields(Collection<TwinEntity> twins, Set<TwinClassFieldEntity> twinClassFieldIds) throws ServiceException {

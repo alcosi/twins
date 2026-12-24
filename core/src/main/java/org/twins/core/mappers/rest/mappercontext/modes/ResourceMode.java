@@ -91,4 +91,27 @@ public enum ResourceMode implements MapperMode {
             };
         }
     }
+
+    /**
+     * Pointer for the twin icon resource relation (iconResourceId, resolved: own icon or the twin class fallback).
+     */
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum Twin2ResourceMode implements MapperModePointer<ResourceMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public ResourceMode point() {
+            return switch (this) {
+                case HIDE -> ResourceMode.HIDE;
+                case SHORT -> ResourceMode.SHORT;
+                case DETAILED -> ResourceMode.DETAILED;
+            };
+        }
+    }
 }

@@ -15,6 +15,7 @@ import org.twins.core.mappers.rest.datalist.DataListOptionRestDTOMapper;
 import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.*;
+import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
 import org.twins.core.mappers.rest.twinstatus.TwinStatusRestDTOMapper;
 import org.twins.core.mappers.rest.user.UserRestDTOMapper;
@@ -45,6 +46,9 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
     @MapperModePointerBinding(modes = {DataListOptionMode.TwinFlavor2DataListOptionMode.class})
     private final DataListOptionRestDTOMapper dataListOptionRestDTOMapper;
 
+    @MapperModePointerBinding(modes = {ResourceMode.Twin2ResourceMode.class})
+    private final ResourceRestDTOMapper resourceRestDTOMapper;
+
     @Lazy
     @Autowired
     @MapperModePointerBinding(modes = {TwinClassMode.Twin2TwinClassMode.class})
@@ -69,6 +73,7 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
                         .statusId(twinService.getStatusOrFreeze(src).getId())
                         .twinClassId(src.getTwinClassId())
                         .flavorDataListOptionId(src.getFlavorDataListOptionId())
+                        .iconResourceId(twinService.resolveIconResourceId(src))
                         .description(src.getDescription())
                         .ownerBusinessAccountId(src.getOwnerBusinessAccountId())
                         .ownerUserId(src.getOwnerUserId())
@@ -136,6 +141,12 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
             twinService.loadFlavorDataListOption(src);
             dataListOptionRestDTOMapper.postpone(src.getFlavorDataListOption(), mapperContext.forkOnPoint(DataListOptionMode.TwinFlavor2DataListOptionMode.SHORT));
         }
+        if (mapperContext.hasModeButNot(ResourceMode.Twin2ResourceMode.HIDE)) {
+            // resolved icon: the twin's own resource, or the twin class fallback (light first, then dark)
+            dst.iconResourceId(twinService.resolveIconResourceId(src));
+            twinService.loadIconResource(src);
+            resourceRestDTOMapper.postpone(src.getIconResource(), mapperContext.forkOnPoint(ResourceMode.Twin2ResourceMode.SHORT));
+        }
     }
 
     @Override
@@ -164,6 +175,9 @@ public class TwinBaseRestDTOMapper extends RestSimpleDTOMapper<TwinEntity, TwinB
         }
         if (mapperContext.hasModeButNot(DataListOptionMode.TwinFlavor2DataListOptionMode.HIDE)) {
             twinService.loadFlavorDataListOption(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(ResourceMode.Twin2ResourceMode.HIDE)) {
+            twinService.loadIconResource(srcCollection);
         }
     }
 

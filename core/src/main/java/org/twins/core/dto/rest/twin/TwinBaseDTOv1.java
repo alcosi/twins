@@ -8,6 +8,7 @@ import org.twins.core.dto.rest.DTOConfig;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.datalist.DataListOptionDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
+import org.twins.core.dto.rest.resource.ResourceDTOv1;
 import org.twins.core.dto.rest.twinclass.TwinClassDTOv1;
 import org.twins.core.dto.rest.twinstatus.TwinStatusDTOv1;
 import org.twins.core.dto.rest.user.UserDTOv1;
@@ -70,6 +71,10 @@ public class TwinBaseDTOv1 {
     @RelatedObject(type = DataListOptionDTOv1.class, name = "flavorDataListOption")
     @Schema(description = "flavor data list option id")
     public UUID flavorDataListOptionId;
+
+    @RelatedObject(type = ResourceDTOv1.class, name = "iconResource")
+    @Schema(description = "icon resource id; when the twin has no own icon, the twin class icon is used (light first, then dark)")
+    public UUID iconResourceId;
 
     @Schema(description = "page id")
     public UUID pageFaceId;
