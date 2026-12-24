@@ -30,6 +30,13 @@ public class FaceWT011FieldEntity implements FaceMultiVariantEntity {
     @Column(name = "twin_class_field_id")
     private UUID twinClassFieldId;
 
+    /**
+     * How the client renders this field's value inside the widget — a client-owned vocabulary interpreted per
+     * field type. The server stores and serves it as is; null = the default rendering for the field type.
+     */
+    @Column(name = "display_mode")
+    private String displayMode;
+
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
 

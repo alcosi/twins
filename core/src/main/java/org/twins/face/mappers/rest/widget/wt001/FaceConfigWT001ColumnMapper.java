@@ -34,6 +34,7 @@ public class FaceConfigWT001ColumnMapper extends RestSimpleDTOMapper<FaceWT001Co
                 .setOrder(src.getOrder())
                 .setShowByDefault(src.getShowByDefault())
                 .setTwinClassFieldId(src.getTwinClassFieldId())
+                .setDisplayMode(src.getDisplayMode())
                 .setFaceWT001Id(src.getFaceWT001Id());
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.HIDE)) {

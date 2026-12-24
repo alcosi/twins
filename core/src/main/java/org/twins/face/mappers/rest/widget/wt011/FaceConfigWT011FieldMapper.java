@@ -28,6 +28,7 @@ public class FaceConfigWT011FieldMapper extends RestSimpleDTOMapper<FaceWT011Fie
         dst
                 .setId(src.getId())
                 .setTwinClassFieldId(src.getTwinClassFieldId())
+                .setDisplayMode(src.getDisplayMode())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClassField().getNameI18nId()))
                 .setOrder(src.getOrder())
                 .setWidthWeight(src.getWidthWeight())

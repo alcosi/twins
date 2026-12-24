@@ -30,6 +30,14 @@ public class FaceWT001GroupingEntity implements FaceMultiVariantEntity {
     @Column(name = "twin_class_field_id")
     private UUID twinClassFieldId;
 
+    /**
+     * How the client renders the grouped value — the caption of a group built on this field. A client-owned
+     * vocabulary interpreted per field type; the server stores and serves it as is, null = the default
+     * rendering for the field type.
+     */
+    @Column(name = "display_mode")
+    private String displayMode;
+
     @Column(name = "`order`")
     @Basic
     private Integer order;

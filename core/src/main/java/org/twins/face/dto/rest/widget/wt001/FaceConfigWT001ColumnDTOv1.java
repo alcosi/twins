@@ -22,6 +22,10 @@ public class FaceConfigWT001ColumnDTOv1 {
     @RelatedObject(type = TwinClassFieldDTOv1.class, name = "twinClassField")
     public UUID twinClassFieldId;
 
+    @Schema(description = "how the field's value is rendered inside the widget; the vocabulary is client-defined, "
+            + "interpreted per field type; null = the default rendering for the field type")
+    public String displayMode;
+
     @Schema(description = "order")
     public Integer order;
 

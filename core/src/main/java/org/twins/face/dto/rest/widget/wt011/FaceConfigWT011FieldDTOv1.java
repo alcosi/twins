@@ -20,6 +20,10 @@ public class FaceConfigWT011FieldDTOv1 {
     @RelatedObject(type = TwinClassFieldDTOv1.class, name = "twinClassField")
     public UUID twinClassFieldId;
 
+    @Schema(description = "how the field's value is rendered inside the widget; the vocabulary is client-defined, "
+            + "interpreted per field type; null = the default rendering for the field type")
+    public String displayMode;
+
     @Schema(description = "label override; falls back to the twin class field's own label")
     public String label;
 
