@@ -23,8 +23,7 @@ public class FaceConfigWT001ColumnDTOv1 {
     public UUID twinClassFieldId;
 
     @Schema(description = "how the field's value is rendered inside the widget; the vocabulary is client-defined, "
-            + "interpreted per field type (e.g. a link field by the linked twin's name or by its main alias); "
-            + "null = the default rendering for the field type")
+            + "interpreted per field type; null = the default rendering for the field type")
     public String displayMode;
 
     @Schema(description = "order")

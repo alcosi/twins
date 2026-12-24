@@ -34,6 +34,7 @@ public class FaceConfigWT001GroupingMapper extends RestSimpleDTOMapper<FaceWT001
                 .setOrder(src.getOrder())
                 .setByDefault(src.getByDefault())
                 .setTwinClassFieldId(src.getTwinClassFieldId())
+                .setDisplayMode(src.getDisplayMode())
                 .setFaceWT001Id(src.getFaceWT001Id());
 
         if (mapperContext.hasModeButNot(FaceWT001Modes.FaceWT001Grouping2TwinClassFieldMode.HIDE)) {

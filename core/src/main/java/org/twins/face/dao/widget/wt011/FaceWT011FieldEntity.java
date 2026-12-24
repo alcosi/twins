@@ -32,8 +32,7 @@ public class FaceWT011FieldEntity implements FaceMultiVariantEntity {
 
     /**
      * How the client renders this field's value inside the widget — a client-owned vocabulary interpreted per
-     * field type (e.g. a link field rendered by the linked twin's name or by its main alias). The server stores
-     * and serves it as is; null = the default rendering for the field type.
+     * field type. The server stores and serves it as is; null = the default rendering for the field type.
      */
     @Column(name = "display_mode")
     private String displayMode;
