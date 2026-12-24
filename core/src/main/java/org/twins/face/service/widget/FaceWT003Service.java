@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
-import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.face.FacePointedService;
 import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.resource.ResourceService;
@@ -66,14 +65,11 @@ public class FaceWT003Service extends FacePointedService<FaceWT003Entity, FaceWT
      * pointer is resolved once per request). The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT003Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigPointed<FaceWT003Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
-        FaceWT003Entity widget = faceConfigRootPointed.getConfigEntity();
+        FaceWT003Config config = findPointedFace(faceId, currentTwinId);
+        FaceWT003Entity widget = config.getConfigEntity();
         loadSubstitutionFields(widget);
-        FaceWT003Config config = new FaceWT003Config();
         config.setTitleContext(createSubstitutionMap(widget.getSubstitutionFromTwinPointerId(), widget.getSubstitutionTitleField()));
         config.setMessageContext(createSubstitutionMap(widget.getSubstitutionFromTwinPointerId(), widget.getSubstitutionMessageField()));
-        config.setConfigEntity(widget);
-        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
         return config;
     }
 

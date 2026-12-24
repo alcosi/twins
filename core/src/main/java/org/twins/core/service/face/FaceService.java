@@ -14,7 +14,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.face.FaceEntity;
-import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRepository;
 import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.twin.TwinEntity;
@@ -23,7 +22,6 @@ import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twin.TwinService;
-import org.twins.core.service.twinpointer.TwinPointerService;
 import org.twins.core.service.twinpointer.TwinPointerValidatorRuleService;
 
 import java.util.*;
@@ -39,7 +37,6 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
     @Lazy
     private final AuthService authService;
     private final TwinService twinService;
-    private final TwinPointerService twinPointerService;
     private final TwinPointerValidatorRuleService twinPointerValidatorRuleService;
     @Getter
     private final RequestTwinPointers requestFacePointers;
@@ -103,17 +100,6 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
                 FaceRootEntity::getFaceId,
                 FaceRootEntity::getFace,
                 FaceRootEntity::setFace);
-    }
-
-    public void loadTargetTwinPointers(FaceConfigPointed<?> src) throws ServiceException {
-        loadTargetTwinPointers(Collections.singletonList(src));
-    }
-
-    public void loadTargetTwinPointers(Collection<? extends FaceConfigPointed<?>> srcCollection) throws ServiceException {
-        twinPointerService.load(srcCollection.stream().map(FaceConfigPointed::getConfigEntity).toList(),
-                FacePointedEntity::getTargetTwinPointerId,
-                FacePointedEntity::getTargetTwinPointer,
-                FacePointedEntity::setTargetTwinPointer);
     }
 
     public void loadFaces(TwinEntity src) throws ServiceException {

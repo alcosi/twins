@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.context.ContextService;
 import org.twins.core.service.face.FacePointedService;
@@ -66,11 +65,8 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity, FaceWT
      * forms, everything valid for the twin. The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT001Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        FaceConfigPointed<FaceWT001Entity> faceConfigRootPointed = findPointedFace(faceId, currentTwinId);
-        FaceWT001Entity widget = faceConfigRootPointed.getConfigEntity();
-        FaceWT001Config config = new FaceWT001Config();
-        config.setConfigEntity(widget);
-        config.setTargetTwin(faceConfigRootPointed.getTargetTwin());
+        FaceWT001Config config = findPointedFace(faceId, currentTwinId);
+        FaceWT001Entity widget = config.getConfigEntity();
         loadSearchParams(List.of(config));
         faceWT001ColumnService.loadColumns(widget);
         faceWT001GroupingService.loadGroupings(widget);
