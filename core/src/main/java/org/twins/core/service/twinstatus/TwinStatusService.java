@@ -180,6 +180,7 @@ public class TwinStatusService extends EntitySecureFindServiceImpl<TwinStatusEnt
     }
 
     private void evictClassesCache(TwinClassEntity twinClassEntity) throws ServiceException {
+        CacheUtils.evictCache(cacheManager, TwinStatusRepository.CACHE_TWIN_STATUS_BY_TWIN_CLASS_ID_IN_INHERITABLE, (Object) null);
         CacheUtils.evictCache(cacheManager, TwinClassRepository.CACHE_TWIN_CLASS_BY_ID, twinClassEntity.getId());
         CacheUtils.evictCache(cacheManager, TwinClassEntity.class.getSimpleName(), List.of(twinClassEntity.getId()));
         twinClassService.loadExtendsHierarchyChildClasses(twinClassEntity);
