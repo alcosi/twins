@@ -8,7 +8,7 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001GroupingEntity;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001GroupingDTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001GroupingDTOv1;
 import org.twins.face.service.widget.FaceWT001GroupingService;
 
 import java.util.Collection;
@@ -20,13 +20,13 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001GroupingMapper extends RestSimpleDTOMapper<FaceWT001GroupingEntity, FaceWT001GroupingDTOv1> {
+public class FaceConfigWT001GroupingMapper extends RestSimpleDTOMapper<FaceWT001GroupingEntity, FaceConfigWT001GroupingDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Grouping2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
     private final FaceWT001GroupingService faceWT001GroupingService;
 
     @Override
-    public void map(FaceWT001GroupingEntity src, FaceWT001GroupingDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT001GroupingEntity src, FaceConfigWT001GroupingDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT001GroupingService.loadTwinClassFields(src);
         dst
                 .setId(src.getId())

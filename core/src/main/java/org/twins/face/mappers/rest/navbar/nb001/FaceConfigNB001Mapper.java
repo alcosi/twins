@@ -12,7 +12,7 @@ import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001Entity;
 import org.twins.face.domain.navbar.nb001.FaceNB001BreadcrumbsConfig;
 import org.twins.face.domain.navbar.nb001.FaceNB001Config;
-import org.twins.face.dto.rest.navbar.nb001.FaceNB001DTOv1;
+import org.twins.face.dto.rest.navbar.nb001.FaceConfigNB001DTOv1;
 import org.twins.face.service.navbar.FaceNB001Service;
 
 import java.util.Collection;
@@ -29,7 +29,7 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigNB001Mapper extends FaceConfigRootMapper<FaceNB001Config, FaceNB001DTOv1, FaceNB001Entity> {
+public class FaceConfigNB001Mapper extends FaceConfigRootMapper<FaceNB001Config, FaceConfigNB001DTOv1, FaceNB001Entity> {
     protected final FaceConfigNB001MenuItemMapper faceConfigNB001MenuItemMapper;
     protected final FaceConfigNB001BreadcrumbsItemMapper faceConfigNB001BreadcrumbsItemMapper;
     private final FaceNB001Service faceNB001Service;
@@ -38,7 +38,7 @@ public class FaceConfigNB001Mapper extends FaceConfigRootMapper<FaceNB001Config,
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    protected void mapRoot(FaceNB001Config src, FaceNB001DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapRoot(FaceNB001Config src, FaceConfigNB001DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceNB001Entity config = src.getConfigEntity();
         faceNB001Service.loadIconResources(config); // the deprecated icon urls are always rendered
         dst

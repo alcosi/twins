@@ -13,19 +13,19 @@ import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt006.FaceWT006Entity;
 import org.twins.face.domain.widget.wt006.FaceWT006Config;
 import org.twins.face.domain.widget.wt006.FaceWT006TwinClassField;
-import org.twins.face.dto.rest.widget.wt006.FaceWT006DTOv1;
+import org.twins.face.dto.rest.widget.wt006.FaceConfigWT006DTOv1;
 
 import java.util.List;
 
 @Deprecated
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT006Mapper extends FaceConfigPointedMapper<FaceWT006Config, FaceWT006DTOv1, FaceWT006Entity> {
+public class FaceConfigWT006Mapper extends FaceConfigPointedMapper<FaceWT006Config, FaceConfigWT006DTOv1, FaceWT006Entity> {
     @MapperModePointerBinding(modes = FaceWT006Modes.FaceWT0062TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
 
     @Override
-    protected void mapWidget(FaceWT006Config src, FaceWT006DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT006Config src, FaceConfigWT006DTOv1 dst, MapperContext mapperContext) throws Exception {
         List<FaceWT006TwinClassField> fields = src.getFields();
         if (CollectionUtils.isEmpty(fields)) {
             throw new ServiceException(ErrorCodeCommon.UNEXPECTED_SERVER_EXCEPTION, "no field configured for widget");

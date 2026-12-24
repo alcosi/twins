@@ -7,7 +7,7 @@ import org.twins.core.mappers.rest.face.FaceConfigPointedMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt002.FaceWT002Entity;
 import org.twins.face.domain.widget.wt002.FaceWT002Config;
-import org.twins.face.dto.rest.widget.wt002.FaceWT002DTOv1;
+import org.twins.face.dto.rest.widget.wt002.FaceConfigWT002DTOv1;
 
 
 /**
@@ -20,11 +20,11 @@ import org.twins.face.dto.rest.widget.wt002.FaceWT002DTOv1;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT002Mapper extends FaceConfigPointedMapper<FaceWT002Config, FaceWT002DTOv1, FaceWT002Entity> {
+public class FaceConfigWT002Mapper extends FaceConfigPointedMapper<FaceWT002Config, FaceConfigWT002DTOv1, FaceWT002Entity> {
     protected final FaceConfigWT002ButtonMapper faceConfigWT002ButtonMapper;
 
     @Override
-    protected void mapWidget(FaceWT002Config src, FaceWT002DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT002Config src, FaceConfigWT002DTOv1 dst, MapperContext mapperContext) throws Exception {
         dst
                 .setKey(src.getConfigEntity().getKey())
                 .setStyleClasses(StringUtils.splitToSet(src.getConfigEntity().getStyleClasses(), " "))

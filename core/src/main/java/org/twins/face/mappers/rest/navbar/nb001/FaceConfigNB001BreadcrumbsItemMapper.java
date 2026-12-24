@@ -11,7 +11,7 @@ import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.navbar.nb001.FaceNB001BreadcrumbsItemEntity;
 import org.twins.face.domain.navbar.nb001.FaceNB001BreadcrumbsItemConfig;
-import org.twins.face.dto.rest.navbar.nb001.FaceNB001BreadcrumbsItemDTOv1;
+import org.twins.face.dto.rest.navbar.nb001.FaceConfigNB001BreadcrumbsItemDTOv1;
 import org.twins.face.service.navbar.FaceNB001BreadcrumbsItemService;
 
 import java.util.Collection;
@@ -28,7 +28,7 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigNB001BreadcrumbsItemMapper extends FaceConfigMapper<FaceNB001BreadcrumbsItemConfig, FaceNB001BreadcrumbsItemDTOv1, FaceNB001BreadcrumbsItemEntity> {
+public class FaceConfigNB001BreadcrumbsItemMapper extends FaceConfigMapper<FaceNB001BreadcrumbsItemConfig, FaceConfigNB001BreadcrumbsItemDTOv1, FaceNB001BreadcrumbsItemEntity> {
     private final FaceNB001BreadcrumbsItemService faceNB001BreadcrumbsItemService;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = FaceNB001Modes.FaceNB001BreadcrumbsItem2TwinMode.class)
@@ -37,7 +37,7 @@ public class FaceConfigNB001BreadcrumbsItemMapper extends FaceConfigMapper<FaceN
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    public void map(FaceNB001BreadcrumbsItemConfig src, FaceNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceNB001BreadcrumbsItemConfig src, FaceConfigNB001BreadcrumbsItemDTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceNB001BreadcrumbsItemEntity item = src.getConfigEntity();
         faceNB001BreadcrumbsItemService.loadIconResources(item); // the deprecated icon url is always rendered
         dst

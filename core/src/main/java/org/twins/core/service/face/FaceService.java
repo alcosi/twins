@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.exception.ServiceException;
-import org.cambium.common.kit.Kit;
 import org.cambium.common.util.CollectionUtils;
 import org.cambium.service.EntitySecureFindServiceImpl;
 import org.cambium.service.EntitySmartService;
@@ -19,12 +18,13 @@ import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.domain.ApiUser;
-import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.twin.TwinService;
 import org.twins.core.service.twinpointer.TwinPointerValidatorRuleService;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Slf4j
@@ -64,27 +64,6 @@ public class FaceService extends EntitySecureFindServiceImpl<FaceEntity> {
     @Override
     public boolean validateEntity(FaceEntity entity, EntitySmartService.EntityValidateMode entityValidateMode) throws ServiceException {
         return true;
-    }
-
-    public void loadTwin(FaceConfigPointed<?> src) throws ServiceException {
-        loadTwin(Collections.singletonList(src));
-    }
-
-    public void loadTwin(Collection<? extends FaceConfigPointed<?>> srcCollection) throws ServiceException {
-        Set<UUID> needLoad = new HashSet<>();
-        for (var config : srcCollection) {
-            if (config.getTargetTwin() == null || !config.getTargetTwinId().equals(config.getTargetTwin().getId())) {
-                needLoad.add(config.getTargetTwinId());
-            }
-        }
-        if (needLoad.isEmpty())
-            return;
-        Kit<TwinEntity, UUID> twinsKit = twinService.findEntitiesSafe(needLoad);
-        for (var config : srcCollection) {
-            if (config.getTargetTwin() == null || !config.getTargetTwinId().equals(config.getTargetTwin().getId())) {
-                config.setTargetTwin(twinsKit.get(config.getTargetTwinId()));
-            }
-        }
     }
 
     public void loadFace(FaceRootEntity src) throws ServiceException {

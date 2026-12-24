@@ -11,7 +11,7 @@ import org.twins.core.mappers.rest.mappercontext.modes.ResourceMode;
 import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.face.dao.page.pg002.FacePG002TabEntity;
 import org.twins.face.domain.page.pg002.FacePG002TabConfig;
-import org.twins.face.dto.rest.page.pg002.FacePG002TabDTOv1;
+import org.twins.face.dto.rest.page.pg002.FaceConfigPG002TabDTOv1;
 import org.twins.face.service.page.FacePG002TabService;
 
 import java.util.Collection;
@@ -29,14 +29,14 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfig, FacePG002TabDTOv1, FacePG002TabEntity> {
+public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfig, FaceConfigPG002TabDTOv1, FacePG002TabEntity> {
     protected final FaceConfigPG002TabWidgetMapper faceConfigPG002TabWidgetMapper;
     protected final FacePG002TabService facePG002TabService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    public void map(FacePG002TabConfig src, FacePG002TabDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FacePG002TabConfig src, FaceConfigPG002TabDTOv1 dst, MapperContext mapperContext) throws Exception {
         FacePG002TabEntity tab = src.getConfigEntity();
         dst
                 .setId(tab.getId())

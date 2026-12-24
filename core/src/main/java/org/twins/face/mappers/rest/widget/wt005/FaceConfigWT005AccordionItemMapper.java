@@ -6,16 +6,16 @@ import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt005.FaceWT005AccordionItemEntity;
-import org.twins.face.dto.rest.widget.wt005.FaceWT005AccordionItemDTOv1;
+import org.twins.face.dto.rest.widget.wt005.FaceConfigWT005AccordionItemDTOv1;
 
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT005AccordionItemMapper extends RestSimpleDTOMapper<FaceWT005AccordionItemEntity, FaceWT005AccordionItemDTOv1> {
+public class FaceConfigWT005AccordionItemMapper extends RestSimpleDTOMapper<FaceWT005AccordionItemEntity, FaceConfigWT005AccordionItemDTOv1> {
 
 
     @Override
-    public void map(FaceWT005AccordionItemEntity src, FaceWT005AccordionItemDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT005AccordionItemEntity src, FaceConfigWT005AccordionItemDTOv1 dst, MapperContext mapperContext) throws Exception {
         dst
                 .setId(src.getId())
                 .setLocale(src.getLocale().toLanguageTag())

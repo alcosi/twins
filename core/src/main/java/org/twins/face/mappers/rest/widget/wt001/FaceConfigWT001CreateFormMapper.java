@@ -15,8 +15,8 @@ import org.twins.face.dao.widget.wt001.FaceWT001CreateFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
 import org.twins.face.domain.widget.wt001.FaceWT001CreateFormConfig;
 import org.twins.face.domain.widget.wt001.FaceWT001CreateFormFieldConfig;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001CreateFormDTOv1;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001CreateFormFieldDTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001CreateFormDTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001CreateFormFieldDTOv1;
 import org.twins.face.service.widget.FaceWT001CreateFormFieldService;
 import org.twins.face.service.widget.FaceWT001CreateFormService;
 
@@ -39,7 +39,7 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT001CreateFormConfig, FaceWT001CreateFormDTOv1> {
+public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT001CreateFormConfig, FaceConfigWT001CreateFormDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateForm2TwinClassMode.class)
     private final TwinClassRestDTOMapper twinClassRestDTOMapper;
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001CreateFormField2TwinClassFieldMode.class)
@@ -50,7 +50,7 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
     private final FaceWT001CreateFormFieldService faceWT001CreateFormFieldService;
 
     @Override
-    public void map(FaceWT001CreateFormConfig src, FaceWT001CreateFormDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT001CreateFormConfig src, FaceConfigWT001CreateFormDTOv1 dst, MapperContext mapperContext) throws Exception {
         loadRelations(List.of(src));
         FaceWT001CreateFormEntity form = src.getConfigEntity();
         dst
@@ -74,10 +74,10 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
      * same way. {@code chainFilterForm} — the filter panel narrowing the dropdown of the field; resolved for the
      * twin the same way (null when unbound or not valid for the twin), converted by the filter form mapper.
      */
-    private List<FaceWT001CreateFormFieldDTOv1> mapFields(List<FaceWT001CreateFormFieldConfig> fields, MapperContext mapperContext) throws Exception {
-        List<FaceWT001CreateFormFieldDTOv1> fieldDtos = new ArrayList<>(fields.size());
+    private List<FaceConfigWT001CreateFormFieldDTOv1> mapFields(List<FaceWT001CreateFormFieldConfig> fields, MapperContext mapperContext) throws Exception {
+        List<FaceConfigWT001CreateFormFieldDTOv1> fieldDtos = new ArrayList<>(fields.size());
         for (FaceWT001CreateFormFieldConfig fieldConfig : fields) {
-            FaceWT001CreateFormFieldDTOv1 fieldDto = mapField(fieldConfig, mapperContext);
+            FaceConfigWT001CreateFormFieldDTOv1 fieldDto = mapField(fieldConfig, mapperContext);
             fieldDto.setChainCreateForm(convert(fieldConfig.getChainCreateForm(), mapperContext));
             fieldDto.setChainFilterForm(faceConfigWT001FilterFormMapper.convert(fieldConfig.getChainFilterForm(), mapperContext));
             fieldDtos.add(fieldDto);
@@ -89,10 +89,10 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
      * Maps one field row of the form from its config: the row itself, the effective {@code mode} and the
      * {@code presetValue} evaluated on the draft twin of the form.
      */
-    private FaceWT001CreateFormFieldDTOv1 mapField(FaceWT001CreateFormFieldConfig src, MapperContext mapperContext) throws Exception {
+    private FaceConfigWT001CreateFormFieldDTOv1 mapField(FaceWT001CreateFormFieldConfig src, MapperContext mapperContext) throws Exception {
         FaceWT001CreateFormFieldEntity field = src.getConfigEntity();
         TwinClassFieldEntity twinClassField = field.getTwinClassField();
-        FaceWT001CreateFormFieldDTOv1 dst = new FaceWT001CreateFormFieldDTOv1()
+        FaceConfigWT001CreateFormFieldDTOv1 dst = new FaceConfigWT001CreateFormFieldDTOv1()
                 .setId(field.getId())
                 .setLabel(I18nCacheHolder.addId(field.getLabelI18nId() != null ? field.getLabelI18nId() : twinClassField.getNameI18nId()))
                 .setOrder(field.getOrder())

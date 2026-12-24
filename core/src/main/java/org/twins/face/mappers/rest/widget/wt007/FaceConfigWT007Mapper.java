@@ -7,7 +7,7 @@ import org.twins.core.mappers.rest.face.FaceConfigPointedMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt007.FaceWT007Entity;
 import org.twins.face.domain.widget.wt007.FaceWT007Config;
-import org.twins.face.dto.rest.widget.wt007.FaceWT007DTOv1;
+import org.twins.face.dto.rest.widget.wt007.FaceConfigWT007DTOv1;
 
 
 /**
@@ -20,11 +20,11 @@ import org.twins.face.dto.rest.widget.wt007.FaceWT007DTOv1;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT007Mapper extends FaceConfigPointedMapper<FaceWT007Config, FaceWT007DTOv1, FaceWT007Entity> {
+public class FaceConfigWT007Mapper extends FaceConfigPointedMapper<FaceWT007Config, FaceConfigWT007DTOv1, FaceWT007Entity> {
     protected final FaceConfigWT007ButtonMapper faceConfigWT007ButtonMapper;
 
     @Override
-    protected void mapWidget(FaceWT007Config src, FaceWT007DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT007Config src, FaceConfigWT007DTOv1 dst, MapperContext mapperContext) throws Exception {
         dst
                 .setGlue(src.getConfigEntity().getGlue())
                 .setAlignVertical(src.getConfigEntity().getAlignVertical())

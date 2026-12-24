@@ -9,17 +9,17 @@ import org.twins.core.mappers.rest.face.FaceConfigPointedMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt011.FaceWT011Entity;
 import org.twins.face.domain.widget.wt011.FaceWT011Config;
-import org.twins.face.dto.rest.widget.wt011.FaceWT011DTOv1;
+import org.twins.face.dto.rest.widget.wt011.FaceConfigWT011DTOv1;
 
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT011Mapper extends FaceConfigPointedMapper<FaceWT011Config, FaceWT011DTOv1, FaceWT011Entity> {
+public class FaceConfigWT011Mapper extends FaceConfigPointedMapper<FaceWT011Config, FaceConfigWT011DTOv1, FaceWT011Entity> {
     @MapperModePointerBinding(modes = FaceWT011Modes.FaceWT011Field2TwinClassFieldMode.class)
     protected final FaceConfigWT011ColumnMapper faceConfigWT011ColumnMapper;
 
     @Override
-    protected void mapWidget(FaceWT011Config src, FaceWT011DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT011Config src, FaceConfigWT011DTOv1 dst, MapperContext mapperContext) throws Exception {
         dst
                 .setKey(src.getConfigEntity().getKey())
                 .setLabel(I18nCacheHolder.addId(src.getConfigEntity().getLabelI18nId()))

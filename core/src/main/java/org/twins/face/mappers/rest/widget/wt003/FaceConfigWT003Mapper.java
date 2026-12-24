@@ -13,14 +13,14 @@ import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.widget.wt003.FaceWT003Entity;
 import org.twins.face.domain.widget.wt003.FaceWT003Config;
-import org.twins.face.dto.rest.widget.wt003.FaceWT003DTOv1;
+import org.twins.face.dto.rest.widget.wt003.FaceConfigWT003DTOv1;
 import org.twins.face.service.widget.FaceWT003Service;
 
 import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT003Mapper extends FaceConfigPointedMapper<FaceWT003Config, FaceWT003DTOv1, FaceWT003Entity> {
+public class FaceConfigWT003Mapper extends FaceConfigPointedMapper<FaceWT003Config, FaceConfigWT003DTOv1, FaceWT003Entity> {
     private final FaceWT003Service faceWT003Service;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = ResourceMode.FaceVariant2ResourceMode.class)
@@ -29,7 +29,7 @@ public class FaceConfigWT003Mapper extends FaceConfigPointedMapper<FaceWT003Conf
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
 
     @Override
-    protected void mapWidget(FaceWT003Config src, FaceWT003DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT003Config src, FaceConfigWT003DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT003Entity config = src.getConfigEntity();
         faceWT003Service.loadIconResources(config); // the deprecated icon url is always rendered
 

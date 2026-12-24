@@ -9,21 +9,21 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt011.FaceWT011FieldEntity;
-import org.twins.face.dto.rest.widget.wt011.FaceWT011FieldDTOv1;
+import org.twins.face.dto.rest.widget.wt011.FaceConfigWT011FieldDTOv1;
 import org.twins.face.service.widget.FaceWT011FieldService;
 
 import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT011FieldMapper extends RestSimpleDTOMapper<FaceWT011FieldEntity, FaceWT011FieldDTOv1> {
+public class FaceConfigWT011FieldMapper extends RestSimpleDTOMapper<FaceWT011FieldEntity, FaceConfigWT011FieldDTOv1> {
     private final FaceWT011FieldService faceWT011FieldService;
 
     @MapperModePointerBinding(modes = FaceWT011Modes.FaceWT011Field2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
 
     @Override
-    public void map(FaceWT011FieldEntity src, FaceWT011FieldDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT011FieldEntity src, FaceConfigWT011FieldDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT011FieldService.loadTwinClassFields(src);
         dst
                 .setId(src.getId())

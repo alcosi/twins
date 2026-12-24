@@ -13,7 +13,7 @@ import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.domain.widget.wt001.FaceWT001Config;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001DTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001DTOv1;
 import org.twins.face.service.widget.FaceWT001FilterFormService;
 import org.twins.face.service.widget.FaceWT001FilterService;
 import org.twins.face.service.widget.FaceWT001Service;
@@ -35,7 +35,7 @@ import java.util.Map;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001Mapper extends FaceConfigPointedMapper<FaceWT001Config, FaceWT001DTOv1, FaceWT001Entity> {
+public class FaceConfigWT001Mapper extends FaceConfigPointedMapper<FaceWT001Config, FaceConfigWT001DTOv1, FaceWT001Entity> {
     /**
      * Maps the modal face as a related object; the binding is for the modal face (the face part of the widget
      * itself comes from the base pointed mapper).
@@ -57,7 +57,7 @@ public class FaceConfigWT001Mapper extends FaceConfigPointedMapper<FaceWT001Conf
     protected final FaceConfigWT001CreateFormMapper faceConfigWT001CreateFormMapper;
 
     @Override
-    protected void mapWidget(FaceWT001Config src, FaceWT001DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT001Config src, FaceConfigWT001DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT001Entity config = src.getConfigEntity();
         dst
                 .setKey(config.getKey())

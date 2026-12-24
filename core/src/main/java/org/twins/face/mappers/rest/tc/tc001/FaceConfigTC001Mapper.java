@@ -12,7 +12,7 @@ import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.tc.tc001.FaceTC001Entity;
 import org.twins.face.domain.tc.tc001.FaceTC001Config;
-import org.twins.face.dto.rest.tc.tc001.FaceTC001DTOv1;
+import org.twins.face.dto.rest.tc.tc001.FaceConfigTC001DTOv1;
 import org.twins.face.service.tc.FaceTC001Service;
 
 import java.util.Collection;
@@ -28,7 +28,7 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigTC001Mapper extends FaceConfigRootMapper<FaceTC001Config, FaceTC001DTOv1, FaceTC001Entity> {
+public class FaceConfigTC001Mapper extends FaceConfigRootMapper<FaceTC001Config, FaceConfigTC001DTOv1, FaceTC001Entity> {
     protected final FaceConfigTC001OptionMapper faceConfigTC001OptionMapper;
     private final ResourceService resourceService;
     private final FaceTC001Service faceTC001Service;
@@ -36,7 +36,7 @@ public class FaceConfigTC001Mapper extends FaceConfigRootMapper<FaceTC001Config,
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    protected void mapRoot(FaceTC001Config src, FaceTC001DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapRoot(FaceTC001Config src, FaceConfigTC001DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceTC001Entity config = src.getConfigEntity();
         faceTC001Service.loadIconResources(config); // the deprecated icon url is always rendered
         dst

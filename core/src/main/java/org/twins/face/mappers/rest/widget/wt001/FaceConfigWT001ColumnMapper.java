@@ -8,7 +8,7 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001ColumnEntity;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001ColumnDTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001ColumnDTOv1;
 import org.twins.face.service.widget.FaceWT001ColumnService;
 
 import java.util.Collection;
@@ -20,13 +20,13 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001ColumnMapper extends RestSimpleDTOMapper<FaceWT001ColumnEntity, FaceWT001ColumnDTOv1> {
+public class FaceConfigWT001ColumnMapper extends RestSimpleDTOMapper<FaceWT001ColumnEntity, FaceConfigWT001ColumnDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Column2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
     private final FaceWT001ColumnService faceWT001ColumnService;
 
     @Override
-    public void map(FaceWT001ColumnEntity src, FaceWT001ColumnDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT001ColumnEntity src, FaceConfigWT001ColumnDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT001ColumnService.loadTwinClassFields(src);
         dst
                 .setId(src.getId())

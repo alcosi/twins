@@ -269,7 +269,7 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
   `active` flag is not exposed in the DTO either.
 - `WT010`: `FaceWT010DTOv1.twinClassSearchParams` is never populated.
 - `TC001`: `FaceConfigTC001OptionMapper` does not populate `twinClassSearchParams`, `twinClassFieldsSearchParams`
-  and `optionLabel`; `FaceTC001Modes` is declared but not referenced by any mapper; the domain holder
+  and `optionLabel`; the domain holder
   `FaceTC001Twin` has no consumers.
 - `PG002`: `FaceConfigPG002TabMapper` never maps the tab `icon` (entity has `icon_resource_id`, DTO has the field).
 - `NB001`: `targetPageFaceId` (direct face pointer) is deprecated in favor of `targetTwinId`; items with status

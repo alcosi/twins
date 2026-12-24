@@ -8,7 +8,7 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.face.FaceRestDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.page.pg002.FacePG002TabWidgetEntity;
-import org.twins.face.dto.rest.page.pg002.FacePG002TabWidgetDTOv1;
+import org.twins.face.dto.rest.page.pg002.FaceConfigPG002TabWidgetDTOv1;
 import org.twins.face.service.page.FacePG002TabWidgetService;
 
 import java.util.Collection;
@@ -16,14 +16,14 @@ import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigPG002TabWidgetMapper extends RestSimpleDTOMapper<FacePG002TabWidgetEntity, FacePG002TabWidgetDTOv1> {
+public class FaceConfigPG002TabWidgetMapper extends RestSimpleDTOMapper<FacePG002TabWidgetEntity, FaceConfigPG002TabWidgetDTOv1> {
 
     @MapperModePointerBinding(modes = FacePG002Modes.FacePG002TabWidget2FaceMode.class)
     protected final FaceRestDTOMapper faceRestDTOMapper;
     protected final FacePG002TabWidgetService facePG002TabWidgetService;
 
     @Override
-    public void map(FacePG002TabWidgetEntity src, FacePG002TabWidgetDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FacePG002TabWidgetEntity src, FaceConfigPG002TabWidgetDTOv1 dst, MapperContext mapperContext) throws Exception {
         dst
                 .setId(src.getId())
                 .setWidgetFaceId(src.getWidgetFaceId())

@@ -8,7 +8,7 @@ import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinMode;
 import org.twins.core.mappers.rest.twin.TwinRestDTOMapperV2;
-import org.twins.face.dto.rest.widget.FaceWidgetDTOv1;
+import org.twins.face.dto.rest.widget.FaceConfigWidgetDTOv1;
 
 import java.util.Collection;
 
@@ -23,16 +23,16 @@ import java.util.Collection;
  * The dependencies are field-injected like in FaceConfigRootMapper: Lombok's @RequiredArgsConstructor of a
  * subclass cannot chain a parameterized super constructor.
  */
-public abstract class FaceConfigPointedMapper<C extends FaceConfigPointed<E>, D extends FaceWidgetDTOv1, E extends FaceRootEntity & FacePointedEntity> extends FaceConfigRootMapper<C, D, E> {
+public abstract class FaceConfigPointedMapper<C extends FaceConfigPointed<E>, D extends FaceConfigWidgetDTOv1, E extends FaceRootEntity & FacePointedEntity> extends FaceConfigRootMapper<C, D, E> {
     @MapperModePointerBinding(modes = TwinMode.FaceWidget2TwinMode.class)
     @Autowired
     protected TwinRestDTOMapperV2 twinRestDTOMapper;
 
     @Override
     protected void mapRoot(C src, D dst, MapperContext mapperContext) throws Exception {
+        // the twin is always set by the config assembly (findPointedFace) — no lazy load here
         dst.setPointedTwinId(src.getTargetTwinId());
         if (mapperContext.hasModeButNot(TwinMode.FaceWidget2TwinMode.HIDE)) {
-            faceService.loadTwin(src);
             twinRestDTOMapper.postpone(src.getTargetTwin(), mapperContext.forkOnPoint(TwinMode.FaceWidget2TwinMode.SHORT));
         }
         mapWidget(src, dst, mapperContext);
@@ -48,8 +48,5 @@ public abstract class FaceConfigPointedMapper<C extends FaceConfigPointed<E>, D 
     @Override
     public void beforeCollectionConversion(Collection<C> srcCollection, MapperContext mapperContext) throws Exception {
         super.beforeCollectionConversion(srcCollection, mapperContext); // the base batch-loads the faces
-        if (mapperContext.hasModeButNot(TwinMode.FaceWidget2TwinMode.HIDE)) {
-            faceService.loadTwin(srcCollection);
-        }
     }
 }

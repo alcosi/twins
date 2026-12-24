@@ -9,7 +9,7 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt005.FaceWT005Entity;
 import org.twins.face.domain.widget.wt005.FaceWT005Config;
-import org.twins.face.dto.rest.widget.wt005.FaceWT005DTOv1;
+import org.twins.face.dto.rest.widget.wt005.FaceConfigWT005DTOv1;
 import org.twins.face.service.widget.FaceWT005Service;
 
 import java.util.Collection;
@@ -25,14 +25,14 @@ import java.util.Collection;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT005Mapper extends FaceConfigPointedMapper<FaceWT005Config, FaceWT005DTOv1, FaceWT005Entity> {
+public class FaceConfigWT005Mapper extends FaceConfigPointedMapper<FaceWT005Config, FaceConfigWT005DTOv1, FaceWT005Entity> {
     private final FaceWT005Service faceWT005Service;
     private final FaceConfigWT005AccordionItemMapper faceConfigWT005AccordionItemMapper;
     @MapperModePointerBinding(modes = FaceWT005Modes.FaceWT0052TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
 
     @Override
-    protected void mapWidget(FaceWT005Config src, FaceWT005DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceWT005Config src, FaceConfigWT005DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT005Entity config = src.getConfigEntity();
         faceWT005Service.loadI18nTwinClassFields(config);
         dst

@@ -7,7 +7,7 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.tc.tc001.FaceTC001OptionEntity;
 import org.twins.face.domain.tc.tc001.FaceTC001OptionConfig;
-import org.twins.face.dto.rest.tc.tc001.FaceTC001OptionDTOv1;
+import org.twins.face.dto.rest.tc.tc001.FaceConfigTC001OptionDTOv1;
 
 
 /**
@@ -19,10 +19,10 @@ import org.twins.face.dto.rest.tc.tc001.FaceTC001OptionDTOv1;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigTC001OptionMapper extends RestSimpleDTOMapper<FaceTC001OptionConfig, FaceTC001OptionDTOv1> {
+public class FaceConfigTC001OptionMapper extends RestSimpleDTOMapper<FaceTC001OptionConfig, FaceConfigTC001OptionDTOv1> {
 
     @Override
-    public void map(FaceTC001OptionConfig src, FaceTC001OptionDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceTC001OptionConfig src, FaceConfigTC001OptionDTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceTC001OptionEntity option = src.getConfigEntity();
         dst
                 .setId(option.getId())

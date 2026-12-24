@@ -7,7 +7,7 @@ import org.twins.core.mappers.rest.face.FaceConfigRootMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.page.pg002.FacePG002Entity;
 import org.twins.face.domain.page.pg002.FacePG002Config;
-import org.twins.face.dto.rest.page.pg002.FacePG002DTOv1;
+import org.twins.face.dto.rest.page.pg002.FaceConfigPG002DTOv1;
 
 
 /**
@@ -19,12 +19,12 @@ import org.twins.face.dto.rest.page.pg002.FacePG002DTOv1;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigPG002Mapper extends FaceConfigRootMapper<FacePG002Config, FacePG002DTOv1, FacePG002Entity> {
+public class FaceConfigPG002Mapper extends FaceConfigRootMapper<FacePG002Config, FaceConfigPG002DTOv1, FacePG002Entity> {
     protected final FaceConfigPG002WidgetMapper faceConfigPG002WidgetMapper;
     protected final FaceConfigPG002TabMapper faceConfigPG002TabMapper;
 
     @Override
-    protected void mapRoot(FacePG002Config src, FacePG002DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapRoot(FacePG002Config src, FaceConfigPG002DTOv1 dst, MapperContext mapperContext) throws Exception {
         FacePG002Entity config = src.getConfigEntity();
         dst
                 .setLayout(config.getLayout())

@@ -12,14 +12,14 @@ import org.twins.core.mappers.rest.resource.ResourceRestDTOMapper;
 import org.twins.core.mappers.rest.twinflow.TwinTransitionRestDTOMapper;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.widget.wt007.FaceWT007ButtonEntity;
-import org.twins.face.dto.rest.widget.wt007.FaceWT007ButtonDTOv1;
+import org.twins.face.dto.rest.widget.wt007.FaceConfigWT007ButtonDTOv1;
 import org.twins.face.service.widget.FaceWT007ButtonService;
 
 import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT007ButtonMapper extends RestSimpleDTOMapper<FaceWT007ButtonEntity, FaceWT007ButtonDTOv1> {
+public class FaceConfigWT007ButtonMapper extends RestSimpleDTOMapper<FaceWT007ButtonEntity, FaceConfigWT007ButtonDTOv1> {
     private final FaceWT007ButtonService faceWT007ButtonService;
     private final ResourceService resourceService;
     @MapperModePointerBinding(modes = FaceWT007Modes.FaceWT007Button2TransitionMode.class)
@@ -28,7 +28,7 @@ public class FaceConfigWT007ButtonMapper extends RestSimpleDTOMapper<FaceWT007Bu
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    public void map(FaceWT007ButtonEntity src, FaceWT007ButtonDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT007ButtonEntity src, FaceConfigWT007ButtonDTOv1 dst, MapperContext mapperContext) throws Exception {
         faceWT007ButtonService.loadTransitions(src);
         faceWT007ButtonService.loadIconResources(src); // the deprecated icon url is always rendered
         dst

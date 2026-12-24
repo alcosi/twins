@@ -71,7 +71,6 @@ public class FaceWT006Service extends FacePointedService<FaceWT006Entity, FaceWT
      */
     public FaceWT006Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
         FaceWT006Config config = findPointedFace(faceId, currentTwinId);
-        faceService.loadTwin(config);
         config.setFields(loadFields(config));
         return config;
     }

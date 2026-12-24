@@ -11,8 +11,8 @@ import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001FilterFormFieldEntity;
 import org.twins.face.domain.widget.wt001.FaceWT001FilterFormConfig;
 import org.twins.face.domain.widget.wt001.FaceWT001FilterFormFieldConfig;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001FilterFormDTOv1;
-import org.twins.face.dto.rest.widget.wt001.FaceWT001FilterFormFieldDTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001FilterFormDTOv1;
+import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001FilterFormFieldDTOv1;
 import org.twins.face.service.widget.FaceWT001FilterService;
 
 import java.util.ArrayList;
@@ -32,13 +32,13 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT001FilterFormConfig, FaceWT001FilterFormDTOv1> {
+public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT001FilterFormConfig, FaceConfigWT001FilterFormDTOv1> {
     @MapperModePointerBinding(modes = FaceWT001Modes.FaceWT001Filter2TwinClassFieldMode.class)
     private final TwinClassFieldRestDTOMapper twinClassFieldRestDTOMapper;
     private final FaceWT001FilterService faceWT001FilterService;
 
     @Override
-    public void map(FaceWT001FilterFormConfig src, FaceWT001FilterFormDTOv1 dst, MapperContext mapperContext) throws Exception {
+    public void map(FaceWT001FilterFormConfig src, FaceConfigWT001FilterFormDTOv1 dst, MapperContext mapperContext) throws Exception {
         loadRelations(List.of(src));
         dst
                 .setId(src.getConfigEntity().getId())
@@ -55,10 +55,10 @@ public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT0
      * the twin). Converted through THIS mapper recursively — the chain form's own fields get their chain forms the
      * same way.
      */
-    private List<FaceWT001FilterFormFieldDTOv1> mapFields(List<FaceWT001FilterFormFieldConfig> fields, MapperContext mapperContext) throws Exception {
-        List<FaceWT001FilterFormFieldDTOv1> fieldDtos = new ArrayList<>(fields.size());
+    private List<FaceConfigWT001FilterFormFieldDTOv1> mapFields(List<FaceWT001FilterFormFieldConfig> fields, MapperContext mapperContext) throws Exception {
+        List<FaceConfigWT001FilterFormFieldDTOv1> fieldDtos = new ArrayList<>(fields.size());
         for (FaceWT001FilterFormFieldConfig fieldConfig : fields) {
-            FaceWT001FilterFormFieldDTOv1 fieldDto = mapField(fieldConfig, mapperContext);
+            FaceConfigWT001FilterFormFieldDTOv1 fieldDto = mapField(fieldConfig, mapperContext);
             fieldDto.setChainFilterForm(convert(fieldConfig.getChainFilterForm(), mapperContext));
             fieldDtos.add(fieldDto);
         }
@@ -68,10 +68,10 @@ public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT0
     /**
      * Maps one field row of the form from its config: the row itself.
      */
-    private FaceWT001FilterFormFieldDTOv1 mapField(FaceWT001FilterFormFieldConfig src, MapperContext mapperContext) throws Exception {
+    private FaceConfigWT001FilterFormFieldDTOv1 mapField(FaceWT001FilterFormFieldConfig src, MapperContext mapperContext) throws Exception {
         FaceWT001FilterFormFieldEntity field = src.getConfigEntity();
         TwinClassFieldEntity twinClassField = field.getTwinClassField();
-        FaceWT001FilterFormFieldDTOv1 dst = new FaceWT001FilterFormFieldDTOv1()
+        FaceConfigWT001FilterFormFieldDTOv1 dst = new FaceConfigWT001FilterFormFieldDTOv1()
                 .setId(field.getId())
                 .setLabel(I18nCacheHolder.addId(field.getLabelI18nId() != null ? field.getLabelI18nId() : twinClassField.getNameI18nId()))
                 .setOrder(field.getOrder())

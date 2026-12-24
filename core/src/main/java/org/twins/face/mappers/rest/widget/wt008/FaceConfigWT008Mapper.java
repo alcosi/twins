@@ -8,7 +8,7 @@ import org.twins.core.holder.I18nCacheHolder;
 import org.twins.core.mappers.rest.face.FaceConfigPointedMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.face.dao.widget.wt008.FaceWT008Entity;
-import org.twins.face.dto.rest.widget.wt008.FaceWT008DTOv1;
+import org.twins.face.dto.rest.widget.wt008.FaceConfigWT008DTOv1;
 
 
 /**
@@ -18,10 +18,10 @@ import org.twins.face.dto.rest.widget.wt008.FaceWT008DTOv1;
  */
 @Component
 @RequiredArgsConstructor
-public class FaceConfigWT008Mapper extends FaceConfigPointedMapper<FaceConfigPointed<FaceWT008Entity>, FaceWT008DTOv1, FaceWT008Entity> {
+public class FaceConfigWT008Mapper extends FaceConfigPointedMapper<FaceConfigPointed<FaceWT008Entity>, FaceConfigWT008DTOv1, FaceWT008Entity> {
 
     @Override
-    protected void mapWidget(FaceConfigPointed<FaceWT008Entity> src, FaceWT008DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapWidget(FaceConfigPointed<FaceWT008Entity> src, FaceConfigWT008DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceWT008Entity config = src.getConfigEntity();
         dst
                 .setKey(config.getKey())

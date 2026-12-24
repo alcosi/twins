@@ -3,10 +3,9 @@ package org.twins.face.domain.navbar.nb001;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.domain.face.FaceConfigPointed;
+import org.twins.core.domain.face.FaceConfigVariant;
 import org.twins.face.dao.navbar.nb001.FaceNB001BreadcrumbsItemEntity;
 
-import java.util.UUID;
 
 /**
  * An NB001 breadcrumbs item resolved for the current request context — the source object of
@@ -17,9 +16,8 @@ import java.util.UUID;
  */
 @Data
 @Accessors(chain = true)
-public class FaceNB001BreadcrumbsItemConfig implements FaceConfigPointed<FaceNB001BreadcrumbsItemEntity> {
+public class FaceNB001BreadcrumbsItemConfig implements FaceConfigVariant<FaceNB001BreadcrumbsItemEntity> {
     private FaceNB001BreadcrumbsItemEntity configEntity;
-    private UUID targetTwinId;
     /**
      * The twin the user navigates to on click, resolved by the pointer for the current request twin. Null when
      * the pointer resolved to nothing (an unresolved pointer must not fail the whole navbar response).

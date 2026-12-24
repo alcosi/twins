@@ -23,8 +23,8 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
 import org.twins.face.domain.widget.wt006.FaceWT006Config;
-import org.twins.face.dto.rest.widget.wt006.FaceWT006ViewRsDTOv1;
-import org.twins.face.dto.rest.widget.wt006.FaceWT006ViewRsDTOv2;
+import org.twins.face.dto.rest.widget.wt006.FaceConfigWT006ViewRsDTOv1;
+import org.twins.face.dto.rest.widget.wt006.FaceConfigWT006ViewRsDTOv2;
 import org.twins.face.mappers.rest.widget.wt006.FaceConfigWT006Mapper;
 import org.twins.face.mappers.rest.widget.wt006.FaceConfigWT006v2Mapper;
 import org.twins.face.service.widget.FaceWT006Service;
@@ -48,15 +48,15 @@ public class FaceWT006Controller extends ApiController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "WT006 face config", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = FaceWT006ViewRsDTOv1.class))}),
+                    @Schema(implementation = FaceConfigWT006ViewRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/wt006/{faceId}/v1")
     public ResponseEntity<?> faceWT006ViewV1(
             // the config is rendered the same way on every request: the face detail mode is not accepted here
-            @MapperContextBinding(roots = FaceConfigWT006Mapper.class, response = FaceWT006ViewRsDTOv1.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
+            @MapperContextBinding(roots = FaceConfigWT006Mapper.class, response = FaceConfigWT006ViewRsDTOv1.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
-        FaceWT006ViewRsDTOv1 rs = new FaceWT006ViewRsDTOv1();
+        FaceConfigWT006ViewRsDTOv1 rs = new FaceConfigWT006ViewRsDTOv1();
         try {
             FaceWT006Config config = faceWT006Service.getConfig(faceId, twinId);
             rs
@@ -75,15 +75,15 @@ public class FaceWT006Controller extends ApiController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "WT006 face config", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = FaceWT006ViewRsDTOv2.class))}),
+                    @Schema(implementation = FaceConfigWT006ViewRsDTOv2.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/wt006/{faceId}/v2")
     public ResponseEntity<?> faceWT006ViewV2(
             // the config is rendered the same way on every request: the face detail mode is not accepted here
-            @MapperContextBinding(roots = FaceConfigWT006v2Mapper.class, response = FaceWT006ViewRsDTOv2.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
+            @MapperContextBinding(roots = FaceConfigWT006v2Mapper.class, response = FaceConfigWT006ViewRsDTOv2.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
-        FaceWT006ViewRsDTOv2 rs = new FaceWT006ViewRsDTOv2();
+        FaceConfigWT006ViewRsDTOv2 rs = new FaceConfigWT006ViewRsDTOv2();
         try {
             FaceWT006Config config = faceWT006Service.getConfig(faceId, twinId);
             rs

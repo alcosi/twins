@@ -23,7 +23,7 @@ import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
 import org.twins.face.domain.page.pg001.FacePG001Config;
-import org.twins.face.dto.rest.page.pg001.FacePG001ViewRsDTOv1;
+import org.twins.face.dto.rest.page.pg001.FaceConfigPG001ViewRsDTOv1;
 import org.twins.face.mappers.rest.page.pg001.FaceConfigPG001Mapper;
 import org.twins.face.service.page.FacePG001Service;
 
@@ -44,15 +44,15 @@ public class FacePG001Controller extends ApiController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "PG001 face config", content = {
                     @Content(mediaType = "application/json", schema =
-                    @Schema(implementation = FacePG001ViewRsDTOv1.class))}),
+                    @Schema(implementation = FaceConfigPG001ViewRsDTOv1.class))}),
             @ApiResponse(responseCode = "401", description = "Access is denied")})
     @GetMapping(value = "/private/face/pg001/{faceId}/v1")
     public ResponseEntity<?> facePG001ViewV1(
             // the config is rendered the same way on every request: the face detail mode is not accepted here
-            @MapperContextBinding(roots = FaceConfigPG001Mapper.class, response = FacePG001ViewRsDTOv1.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
+            @MapperContextBinding(roots = FaceConfigPG001Mapper.class, response = FaceConfigPG001ViewRsDTOv1.class, block = FaceMode.class) @Schema(hidden = true) MapperContext mapperContext,
             @Parameter(example = DTOExamples.FACE_ID) @PathVariable UUID faceId,
             @RequestParam UUID twinId) {
-        FacePG001ViewRsDTOv1 rs = new FacePG001ViewRsDTOv1();
+        FaceConfigPG001ViewRsDTOv1 rs = new FaceConfigPG001ViewRsDTOv1();
         try {
             FacePG001Config config = facePG001Service.getConfig(faceId, twinId);
             rs
