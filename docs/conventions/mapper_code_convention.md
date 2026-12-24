@@ -58,7 +58,7 @@ Rules for a FaceConfig mapper:
 
 The two base mappers shared by the face mappers keep their names: `FaceRestDTOMapper` (the cached `FaceEntity` with `FaceMode` — a core-style mapper; a FaceConfig mapper passes it a fork with the single detail level, see below) and the pointed-widget base `FaceConfigPointedMapper` (the face part, `pointedTwinId` and the pointed twin as a related object — every WT* mapper inherits it).
 
-Every WT* mapper extends `FaceConfigPointedMapper` (which extends `FaceConfigRootMapper`) and overrides `mapWidget` with its own widget fields; the shared face and pointed parts come from the base.
+Every root mapper (a page, a navbar, a standalone widget config) extends `FaceConfigRootMapper` and overrides the `mapRoot` hook with its own fields — `map()` in the base maps the shared face part first; every WT* mapper extends `FaceConfigPointedMapper` (which fills `mapRoot` with the pointed part and delegates the rest to the `mapWidget` hook).
 
 State (2026-12-23): every face level follows these rules — PG002 and WT001 first, then PG001, TC001, WT002–WT011 and NB001 the same day. All detail and collection modes are gone from the face endpoints (`showFaceMode` is not accepted anywhere; the mode parameters that remain only decide which related objects are added), the validator-rule fields and the raw admin configuration are gone from the rendering DTOs, and the shared pointed part of every widget DTO is carried by the `FaceConfigPointedMapper` base. History: `ai/plans/face-config-migration.md`.
 
@@ -98,10 +98,14 @@ public class FaceConfigPG001Mapper extends RestSimpleDTOMapper<FacePG001Entity, 
   `FaceConfigRootMapper`) must keep the DTO there.
 - A mapper whose config row owns the rendered face itself (a `FaceRootEntity`: page, navbar, standalone widget
   config) extends `FaceConfigRootMapper<Config, DTO, Entity>` instead: the base loads the config's face row (in
-  one batch for a collection conversion) and maps the face part of the DTO (`mapFace`), so the subclass maps only
-  its own fields. The base's dependencies are field-injected (`@Autowired`, like in `FaceVariantsService`) —
-  Lombok's `@RequiredArgsConstructor` cannot chain a parameterized super constructor, so constructor injection
-  there would force manual constructors in every subclass.
+  one batch for a collection conversion), maps the face part of the DTO and then calls the abstract `mapRoot`
+  hook — the subclass maps only its own fields there. The base's dependencies are field-injected
+  (`@Autowired`, like in `FaceVariantsService`) — Lombok's `@RequiredArgsConstructor` cannot chain a
+  parameterized super constructor, so constructor injection there would force manual constructors in every
+  subclass.
+- A pointed widget mapper (every WT*) extends `FaceConfigPointedMapper<Config, DTO, Entity>` (which fills the
+  `mapRoot` hook with the pointed twin part and delegates the rest to the `mapWidget` hook) — the subclass maps
+  only its widget fields in `mapWidget`.
 - `@MapperModeBinding` — for collection/property modes this mapper reacts to (`hasModeButNot`).
 - `@MapperModePointerBinding` — for modes of **postponed** relations (related objects); placed on the nested mapper field used for the postpone.
 - Inject the service that **owns the source entity** (and services owning its child collections). Never inject repositories.

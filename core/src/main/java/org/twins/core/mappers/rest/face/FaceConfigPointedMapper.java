@@ -15,9 +15,10 @@ import java.util.Collection;
 /**
  * Base class of the pointed widget mappers — the mappers of the WT* widgets, whose config is a
  * {@link FaceConfigPointed}: a widget variant row (a root config row, so the face part of the DTO comes from
- * {@link FaceConfigRootMapper}) rendered against a target twin. Carries the pointed part of the conversion —
- * the pointed twin id plus the twin as a related object — so a subclass maps only its own widget fields in
- * {@link #mapWidget}. The only show mode here decides whether the pointed twin is added as a related object.
+ * {@link FaceConfigRootMapper}) rendered against a target twin. Contributes the pointed part of the
+ * conversion into {@link #mapRoot} — the pointed twin id plus the twin as a related object — and then calls
+ * {@link #mapWidget} for the widget's own fields. The only show mode here decides whether the pointed twin
+ * is added as a related object.
  *
  * The dependencies are field-injected like in FaceConfigRootMapper: Lombok's @RequiredArgsConstructor of a
  * subclass cannot chain a parameterized super constructor.
@@ -28,8 +29,7 @@ public abstract class FaceConfigPointedMapper<C extends FaceConfigPointed<E>, D 
     protected TwinRestDTOMapperV2 twinRestDTOMapper;
 
     @Override
-    public void map(C src, D dst, MapperContext mapperContext) throws Exception {
-        mapFace(src.getConfigEntity(), dst, mapperContext);
+    protected void mapRoot(C src, D dst, MapperContext mapperContext) throws Exception {
         dst.setPointedTwinId(src.getTargetTwinId());
         if (mapperContext.hasModeButNot(TwinMode.FaceWidget2TwinMode.HIDE)) {
             faceService.loadTwin(src);
@@ -40,8 +40,8 @@ public abstract class FaceConfigPointedMapper<C extends FaceConfigPointed<E>, D 
 
     /**
      * The widget's own fields — everything the widget DTO carries beyond the shared face and pointed part.
-     * Called by {@link #map} after that shared part; a collection conversion needs no own face/twin loads: the
-     * base batch-loads both in {@link #beforeCollectionConversion}.
+     * Called by {@link #mapRoot} after the pointed part; a collection conversion needs no own face/twin loads:
+     * the bases batch-load both in {@code beforeCollectionConversion}.
      */
     protected abstract void mapWidget(C src, D dst, MapperContext mapperContext) throws Exception;
 

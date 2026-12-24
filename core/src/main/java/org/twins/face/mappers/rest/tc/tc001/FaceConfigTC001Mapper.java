@@ -36,10 +36,9 @@ public class FaceConfigTC001Mapper extends FaceConfigRootMapper<FaceTC001Config,
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    public void map(FaceTC001Config src, FaceTC001DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapRoot(FaceTC001Config src, FaceTC001DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceTC001Entity config = src.getConfigEntity();
         faceTC001Service.loadIconResources(config); // the deprecated icon url is always rendered
-        mapFace(config, dst, mapperContext);
         dst
                 .setKey(config.getKey())
                 .setStyleClasses(StringUtils.splitToSet(config.getStyleClasses(), " "))

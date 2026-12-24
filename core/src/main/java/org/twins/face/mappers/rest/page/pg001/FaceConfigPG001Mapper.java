@@ -24,9 +24,8 @@ public class FaceConfigPG001Mapper extends FaceConfigRootMapper<FacePG001Config,
     protected final FaceConfigPG001WidgetMapper faceConfigPG001WidgetMapper;
 
     @Override
-    public void map(FacePG001Config src, FacePG001DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapRoot(FacePG001Config src, FacePG001DTOv1 dst, MapperContext mapperContext) throws Exception {
         FacePG001Entity config = src.getConfigEntity();
-        mapFace(config, dst, mapperContext);
         dst
                 .setStyleClasses(StringUtils.splitToSet(config.getStyleClasses(), " "))
                 .setTitle(I18nCacheHolder.addId(config.getTitleI18nId()))

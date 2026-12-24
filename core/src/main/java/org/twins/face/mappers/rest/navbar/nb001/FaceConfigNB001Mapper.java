@@ -38,10 +38,9 @@ public class FaceConfigNB001Mapper extends FaceConfigRootMapper<FaceNB001Config,
     private final ResourceRestDTOMapper resourceRestDTOMapper;
 
     @Override
-    public void map(FaceNB001Config src, FaceNB001DTOv1 dst, MapperContext mapperContext) throws Exception {
+    protected void mapRoot(FaceNB001Config src, FaceNB001DTOv1 dst, MapperContext mapperContext) throws Exception {
         FaceNB001Entity config = src.getConfigEntity();
         faceNB001Service.loadIconResources(config); // the deprecated icon urls are always rendered
-        mapFace(config, dst, mapperContext);
         dst
                 .setAdminAreaLabel(I18nCacheHolder.addId(config.getAdminAreaLabelI18nId()))
                 .setAdminAreaIcon(resourceService.getResourceUri(config.getAdminAreaIconResource())) // deprecated url kept for FE compatibility

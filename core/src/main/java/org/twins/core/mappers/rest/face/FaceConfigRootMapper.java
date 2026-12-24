@@ -13,11 +13,11 @@ import java.util.Collection;
 /**
  * Base class of the face config mappers whose config row owns the rendered face itself — a
  * {@link FaceRootEntity}: a page, a navbar, a standalone widget config. As opposed to the child config levels
- * (menu items, tabs, buttons), which have no face of their own, and the pointed widgets, which map their face
- * part through the base widget mapper. Carries the face part of the conversion: the config's face row is
- * loaded (in one batch for a collection conversion) and mapped into the face fields of the DTO in their
- * single detail level. Subclasses call {@link #mapFace} and add their own fields; a collection conversion
- * needs no face load of its own — the faces are batch-loaded before the per-item mapping.
+ * (menu items, tabs, buttons), which have no face of their own, and the pointed widgets, which add their
+ * pointed part on top (FaceConfigPointedMapper). Carries the face part of the conversion: {@link #map}
+ * loads the config's face row and maps it into the face fields of the DTO (in their single detail level)
+ * and then calls {@link #mapRoot} for the config's own fields; a collection conversion needs no face load
+ * of its own — the faces are batch-loaded before the per-item mapping.
  *
  * The dependencies are field-injected like in FaceVariantsService: Lombok's @RequiredArgsConstructor of a
  * subclass cannot chain a parameterized super constructor, so constructor injection here would force manual
@@ -28,6 +28,19 @@ public abstract class FaceConfigRootMapper<C extends FaceConfigVariant<E>, D ext
     protected FaceRestDTOMapper faceRestDTOMapper;
     @Autowired
     protected FaceService faceService;
+
+    @Override
+    public void map(C src, D dst, MapperContext mapperContext) throws Exception {
+        mapFace(src.getConfigEntity(), dst, mapperContext);
+        mapRoot(src, dst, mapperContext);
+    }
+
+    /**
+     * The root config's own fields — everything the DTO carries beyond the shared face part. Called by
+     * {@link #map} after that part. The pointed widget family overrides this hook with its pointed part and
+     * its own {@code mapWidget} hook on top.
+     */
+    protected abstract void mapRoot(C src, D dst, MapperContext mapperContext) throws Exception;
 
     /**
      * Loads the face row of the config and maps the face part of the DTO — the fields every face DTO shares,
