@@ -14,13 +14,18 @@ import org.twins.core.dao.annotation.ConfiguredSearch;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import jakarta.persistence.Transient;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+import org.cambium.common.kit.Kit;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_class_search")
 @FieldNameConstants
-public class TwinClassSearchEntity implements EasyLoggable, ConfiguredSearch {
+public class TwinClassSearchEntity implements EasyLoggable, ConfiguredSearch, Identifiable<UUID> {
     @Id
     private UUID id;
 
@@ -49,6 +54,11 @@ public class TwinClassSearchEntity implements EasyLoggable, ConfiguredSearch {
     public HashMap<String, String> getSorterParams() {
         return classSorterParams;
     }
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<TwinClassSearchPredicateEntity, UUID> predicateKit;
 
     @Override
     public String easyLog(Level level) {

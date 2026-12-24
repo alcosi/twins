@@ -15,12 +15,15 @@ import org.twins.core.featurer.FeaturerTwins;
 import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import lombok.experimental.FieldNameConstants;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_search")
-public class TwinSearchEntity implements EasyLoggable, ConfiguredSearch {
+@FieldNameConstants
+public class TwinSearchEntity implements EasyLoggable, ConfiguredSearch, Identifiable<UUID> {
     @Id
     private UUID id;
 

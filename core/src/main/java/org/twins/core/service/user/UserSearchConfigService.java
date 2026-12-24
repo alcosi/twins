@@ -22,6 +22,21 @@ import org.twins.core.service.ConfiguredSearchService;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.stream.Collectors;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
+import org.cambium.common.kit.Kit;
+import org.cambium.common.util.ChangesHelper;
+import org.cambium.common.util.ChangesHelperMulti;
+import org.cambium.common.util.UuidUtils;
+import org.springframework.transaction.annotation.Transactional;
+import org.twins.core.domain.searchconfig.UserSearchConfigCreate;
+import org.twins.core.domain.searchconfig.UserSearchConfigUpdate;
+import org.twins.core.exception.ErrorCodeTwins;
 
 @Slf4j
 @Service
@@ -100,5 +115,88 @@ public class UserSearchConfigService extends ConfiguredSearchService<UserSearchE
 
             mainChild.setMatchAll(mainChild.isMatchAll() || narrowChild.isMatchAll());
         }
+    }
+
+    /** System rows (domain_id IS NULL, incl. UNLIMITED) are readable from every domain but never editable. */
+    public void checkEditable(UserSearchEntity entity) throws ServiceException {
+        if (entity.getDomainId() == null)
+            throw new ServiceException(ErrorCodeTwins.CONFIGURED_SEARCH_UPDATE_RESTRICTED, entity.logNormal() + " is a system configured search and can not be changed");
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<UserSearchEntity> createUserSearchConfigs(List<UserSearchConfigCreate> createList) throws ServiceException {
+        if (CollectionUtils.isEmpty(createList))
+            return Collections.emptyList();
+        UUID domainId = authService.getApiUser().getDomainId();
+        List<UserSearchEntity> entities = new ArrayList<>(createList.size());
+        for (UserSearchConfigCreate create : createList) {
+            UserSearchEntity entity = create.getUserSearchConfig();
+            HashMap<String, String> userSorterParams = entity.getUserSorterParams() != null ? entity.getUserSorterParams() : new HashMap<>();
+            featurerService.checkValid(entity.getUserSorterFeaturerId(), userSorterParams, UserSorter.class);
+            entity.setUserSorterParams(featurerService.prepareForStore(entity.getUserSorterFeaturerId(), userSorterParams));
+            entity.setForceSorting(BooleanUtils.isTrue(entity.getForceSorting()));
+            entity.setId(UuidUtils.generate());
+            entity.setDomainId(domainId);
+            entities.add(entity);
+        }
+        List<UserSearchEntity> result = new ArrayList<>(entities.size());
+        saveSafe(entities).forEach(result::add);
+        return result;
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<UserSearchEntity> updateUserSearchConfigs(List<UserSearchConfigUpdate> updateList) throws ServiceException {
+        if (CollectionUtils.isEmpty(updateList))
+            return Collections.emptyList();
+        // bulk load: one SELECT for the whole batch, then in-memory lookup from the kit (avoids N+1)
+        Kit<UserSearchEntity, UUID> dbEntitiesKit = findEntitiesSafe(updateList.stream()
+                .map(update -> update.getUserSearchConfig().getId())
+                .collect(Collectors.toList()));
+        ChangesHelperMulti<UserSearchEntity> changes = new ChangesHelperMulti<>();
+        for (UserSearchConfigUpdate update : updateList) {
+            UserSearchEntity src = update.getUserSearchConfig();
+            UserSearchEntity dbEntity = dbEntitiesKit.get(src.getId());
+            checkEditable(dbEntity);
+            ChangesHelper changesHelper = new ChangesHelper();
+            updateEntityFieldByEntity(src, dbEntity, UserSearchEntity::getName, UserSearchEntity::setName, UserSearchEntity.Fields.name, changesHelper);
+            updateEntityFieldByEntity(src, dbEntity, UserSearchEntity::getForceSorting, UserSearchEntity::setForceSorting, UserSearchEntity.Fields.forceSorting, changesHelper);
+            updateEntityFeaturerField(dbEntity, src.getUserSorterFeaturerId(), src.getUserSorterParams(),
+                    UserSearchEntity::getUserSorterFeaturerId, UserSearchEntity::setUserSorterFeaturerId,
+                    UserSearchEntity::getUserSorterParams, UserSearchEntity::setUserSorterParams,
+                    UserSearchEntity.Fields.userSorterFeaturerId, UserSearchEntity.Fields.userSorterParams,
+                    UserSorter.class, changesHelper);
+            if (changesHelper.hasChanges())
+                changes.add(dbEntity, changesHelper);
+        }
+        if (!changes.entrySet().isEmpty())
+            updateSafe(changes);
+        return dbEntitiesKit.getList();
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public void deleteUserSearchConfigs(Collection<UUID> ids) throws ServiceException {
+        if (CollectionUtils.isEmpty(ids))
+            return;
+        Kit<UserSearchEntity, UUID> dbEntitiesKit = findEntitiesSafe(ids);
+        for (UserSearchEntity entity : dbEntitiesKit.getList())
+            checkEditable(entity);
+        // children first: the FK to the header is not ON DELETE CASCADE in every table
+        userSearchPredicateRepository.deleteByUserSearchIdIn(dbEntitiesKit.getIdSet());
+        deleteSafe(dbEntitiesKit.getIdSet());
+    }
+
+    public void loadPredicateKit(UserSearchEntity entity) {
+        loadPredicateKit(Collections.singletonList(entity));
+    }
+
+    public void loadPredicateKit(Collection<UserSearchEntity> entities) {
+        loadKit(entities,
+                UserSearchEntity::getId,
+                UserSearchEntity::getPredicateKit,
+                UserSearchEntity::setPredicateKit,
+                userSearchPredicateRepository::findByUserSearchIdIn,
+                UserSearchPredicateEntity::getId,
+                UserSearchPredicateEntity::getUserSearchId,
+                UserSearchPredicateEntity::setUserSearch);
     }
 }

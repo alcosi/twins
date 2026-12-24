@@ -1,0 +1,25 @@
+package org.twins.core.dto.rest.datalist;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import java.util.HashMap;
+import java.util.UUID;
+import lombok.Data;
+import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.DTOExamples;
+
+@Data
+@Accessors(chain = true)
+@Schema(name = "DataListOptionSearchPredicateCreateV1")
+public class DataListOptionSearchPredicateCreateDTOv1 {
+    @NotNull
+    @Schema(description = "data list option search config id", example = DTOExamples.SEARCH_ID)
+    public UUID searchId;
+
+    @NotNull
+    @Schema(description = "finder featurer id", example = DTOExamples.FEATURER_ID)
+    public Integer finderFeaturerId;
+
+    @Schema(description = "finder featurer params", example = DTOExamples.FEATURER_PARAM)
+    public HashMap<String, String> finderParams;
+}

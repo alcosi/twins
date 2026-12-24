@@ -21,6 +21,21 @@ import org.twins.core.service.ConfiguredSearchService;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.stream.Collectors;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
+import org.cambium.common.kit.Kit;
+import org.cambium.common.util.ChangesHelper;
+import org.cambium.common.util.ChangesHelperMulti;
+import org.cambium.common.util.UuidUtils;
+import org.springframework.transaction.annotation.Transactional;
+import org.twins.core.domain.searchconfig.TwinClassFieldSearchConfigCreate;
+import org.twins.core.domain.searchconfig.TwinClassFieldSearchConfigUpdate;
+import org.twins.core.exception.ErrorCodeTwins;
 
 @Slf4j
 @Service
@@ -84,5 +99,88 @@ public class TwinClassFieldSearchConfigService extends ConfiguredSearchService<T
     @Override
     protected TwinClassFieldSearchService entitySearchService() {
         return twinClassFieldSearchService;
+    }
+
+    /** System rows (domain_id IS NULL, incl. UNLIMITED) are readable from every domain but never editable. */
+    public void checkEditable(TwinClassFieldSearchEntity entity) throws ServiceException {
+        if (entity.getDomainId() == null)
+            throw new ServiceException(ErrorCodeTwins.CONFIGURED_SEARCH_UPDATE_RESTRICTED, entity.logNormal() + " is a system configured search and can not be changed");
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinClassFieldSearchEntity> createTwinClassFieldSearchConfigs(List<TwinClassFieldSearchConfigCreate> createList) throws ServiceException {
+        if (CollectionUtils.isEmpty(createList))
+            return Collections.emptyList();
+        UUID domainId = authService.getApiUser().getDomainId();
+        List<TwinClassFieldSearchEntity> entities = new ArrayList<>(createList.size());
+        for (TwinClassFieldSearchConfigCreate create : createList) {
+            TwinClassFieldSearchEntity entity = create.getTwinClassFieldSearchConfig();
+            HashMap<String, String> fieldSorterParams = entity.getFieldSorterParams() != null ? entity.getFieldSorterParams() : new HashMap<>();
+            featurerService.checkValid(entity.getFieldSorterFeaturerId(), fieldSorterParams, FieldSorter.class);
+            entity.setFieldSorterParams(featurerService.prepareForStore(entity.getFieldSorterFeaturerId(), fieldSorterParams));
+            entity.setForceSorting(BooleanUtils.isTrue(entity.getForceSorting()));
+            entity.setId(UuidUtils.generate());
+            entity.setDomainId(domainId);
+            entities.add(entity);
+        }
+        List<TwinClassFieldSearchEntity> result = new ArrayList<>(entities.size());
+        saveSafe(entities).forEach(result::add);
+        return result;
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinClassFieldSearchEntity> updateTwinClassFieldSearchConfigs(List<TwinClassFieldSearchConfigUpdate> updateList) throws ServiceException {
+        if (CollectionUtils.isEmpty(updateList))
+            return Collections.emptyList();
+        // bulk load: one SELECT for the whole batch, then in-memory lookup from the kit (avoids N+1)
+        Kit<TwinClassFieldSearchEntity, UUID> dbEntitiesKit = findEntitiesSafe(updateList.stream()
+                .map(update -> update.getTwinClassFieldSearchConfig().getId())
+                .collect(Collectors.toList()));
+        ChangesHelperMulti<TwinClassFieldSearchEntity> changes = new ChangesHelperMulti<>();
+        for (TwinClassFieldSearchConfigUpdate update : updateList) {
+            TwinClassFieldSearchEntity src = update.getTwinClassFieldSearchConfig();
+            TwinClassFieldSearchEntity dbEntity = dbEntitiesKit.get(src.getId());
+            checkEditable(dbEntity);
+            ChangesHelper changesHelper = new ChangesHelper();
+            updateEntityFieldByEntity(src, dbEntity, TwinClassFieldSearchEntity::getName, TwinClassFieldSearchEntity::setName, TwinClassFieldSearchEntity.Fields.name, changesHelper);
+            updateEntityFieldByEntity(src, dbEntity, TwinClassFieldSearchEntity::getForceSorting, TwinClassFieldSearchEntity::setForceSorting, TwinClassFieldSearchEntity.Fields.forceSorting, changesHelper);
+            updateEntityFeaturerField(dbEntity, src.getFieldSorterFeaturerId(), src.getFieldSorterParams(),
+                    TwinClassFieldSearchEntity::getFieldSorterFeaturerId, TwinClassFieldSearchEntity::setFieldSorterFeaturerId,
+                    TwinClassFieldSearchEntity::getFieldSorterParams, TwinClassFieldSearchEntity::setFieldSorterParams,
+                    TwinClassFieldSearchEntity.Fields.fieldSorterFeaturerId, TwinClassFieldSearchEntity.Fields.fieldSorterParams,
+                    FieldSorter.class, changesHelper);
+            if (changesHelper.hasChanges())
+                changes.add(dbEntity, changesHelper);
+        }
+        if (!changes.entrySet().isEmpty())
+            updateSafe(changes);
+        return dbEntitiesKit.getList();
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public void deleteTwinClassFieldSearchConfigs(Collection<UUID> ids) throws ServiceException {
+        if (CollectionUtils.isEmpty(ids))
+            return;
+        Kit<TwinClassFieldSearchEntity, UUID> dbEntitiesKit = findEntitiesSafe(ids);
+        for (TwinClassFieldSearchEntity entity : dbEntitiesKit.getList())
+            checkEditable(entity);
+        // children first: the FK to the header is not ON DELETE CASCADE in every table
+        fieldSearchPredicateRepository.deleteByTwinClassFieldSearchIdIn(dbEntitiesKit.getIdSet());
+        deleteSafe(dbEntitiesKit.getIdSet());
+    }
+
+    public void loadPredicateKit(TwinClassFieldSearchEntity entity) {
+        loadPredicateKit(Collections.singletonList(entity));
+    }
+
+    public void loadPredicateKit(Collection<TwinClassFieldSearchEntity> entities) {
+        loadKit(entities,
+                TwinClassFieldSearchEntity::getId,
+                TwinClassFieldSearchEntity::getPredicateKit,
+                TwinClassFieldSearchEntity::setPredicateKit,
+                fieldSearchPredicateRepository::findByTwinClassFieldSearchIdIn,
+                TwinClassFieldSearchPredicateEntity::getId,
+                TwinClassFieldSearchPredicateEntity::getTwinClassFieldSearchId,
+                TwinClassFieldSearchPredicateEntity::setTwinClassFieldSearch);
     }
 }

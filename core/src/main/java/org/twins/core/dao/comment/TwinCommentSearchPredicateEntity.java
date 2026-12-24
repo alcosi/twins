@@ -12,13 +12,14 @@ import org.twins.core.dao.annotation.ConfiguredSearchPredicate;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_comment_search_predicate")
 @FieldNameConstants
-public class TwinCommentSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate {
+public class TwinCommentSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate, Identifiable<UUID> {
     @Id
     private UUID id;
 

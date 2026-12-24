@@ -26,6 +26,14 @@ import org.twins.core.service.twin.TwinSearchService;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.cambium.common.kit.Kit;
+import org.cambium.common.util.ChangesHelper;
+import org.cambium.common.util.ChangesHelperMulti;
+import org.cambium.common.util.UuidUtils;
+import org.springframework.transaction.annotation.Transactional;
+import org.twins.core.domain.searchconfig.TwinSearchAliasCreate;
+import org.twins.core.domain.searchconfig.TwinSearchAliasUpdate;
 
 /**
  * Saved-search aliases ({@code twin_search_alias}): a stable domain-owned alias that resolves to
@@ -120,5 +128,82 @@ public class TwinSearchAliasService extends EntitySecureFindServiceImpl<TwinSear
         for (TwinSearchEntity twinSearchEntity : searchEntities)
             basicSearches.add(twinSearchConfigService.toBasicSearch(twinSearchEntity, namedParamsMap, narrowSearch));
         return basicSearches;
+    }
+
+    /** System rows (domain_id IS NULL) are readable from every domain but never editable. */
+    public void checkEditable(TwinSearchAliasEntity entity) throws ServiceException {
+        if (entity.getDomainId() == null)
+            throw new ServiceException(ErrorCodeTwins.CONFIGURED_SEARCH_UPDATE_RESTRICTED, entity.logNormal() + " is a system twin search alias and can not be changed");
+    }
+
+    /** The alias key is unique within a domain (twin_search_alias_domain_id_alias_uindex). */
+    public void checkAliasFree(UUID domainId, String alias, UUID selfId) throws ServiceException {
+        TwinSearchAliasEntity existing = twinSearchAliasRepository.findByDomainIdAndAlias(domainId, alias);
+        if (existing != null && !existing.getId().equals(selfId))
+            throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_ALIAS_ALREADY_IN_USE, "alias[" + alias + "] is already in use");
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinSearchAliasEntity> createTwinSearchAliases(List<TwinSearchAliasCreate> createList) throws ServiceException {
+        if (CollectionUtils.isEmpty(createList))
+            return Collections.emptyList();
+        UUID domainId = authService.getApiUser().getDomainId();
+        List<TwinSearchAliasEntity> entities = new ArrayList<>(createList.size());
+        for (TwinSearchAliasCreate create : createList) {
+            TwinSearchAliasEntity entity = create.getTwinSearchAlias();
+            HashMap<String, String> twinSearchDetectorParams = entity.getTwinSearchDetectorParams() != null ? entity.getTwinSearchDetectorParams() : new HashMap<>();
+            featurerService.checkValid(entity.getTwinSearchDetectorFeaturerId(), twinSearchDetectorParams, SearchDetector.class);
+            entity.setTwinSearchDetectorParams(featurerService.prepareForStore(entity.getTwinSearchDetectorFeaturerId(), twinSearchDetectorParams));
+            checkAliasFree(domainId, entity.getAlias(), null);
+            entity.setId(UuidUtils.generate());
+            entity.setDomainId(domainId);
+            entities.add(entity);
+        }
+        List<TwinSearchAliasEntity> result = new ArrayList<>(entities.size());
+        saveSafe(entities).forEach(result::add);
+        return result;
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinSearchAliasEntity> updateTwinSearchAliases(List<TwinSearchAliasUpdate> updateList) throws ServiceException {
+        if (CollectionUtils.isEmpty(updateList))
+            return Collections.emptyList();
+        // bulk load: one SELECT for the whole batch, then in-memory lookup from the kit (avoids N+1)
+        Kit<TwinSearchAliasEntity, UUID> dbEntitiesKit = findEntitiesSafe(updateList.stream()
+                .map(update -> update.getTwinSearchAlias().getId())
+                .collect(Collectors.toList()));
+        ChangesHelperMulti<TwinSearchAliasEntity> changes = new ChangesHelperMulti<>();
+        for (TwinSearchAliasUpdate update : updateList) {
+            TwinSearchAliasEntity src = update.getTwinSearchAlias();
+            TwinSearchAliasEntity dbEntity = dbEntitiesKit.get(src.getId());
+            checkEditable(dbEntity);
+            if (src.getAlias() != null)
+                checkAliasFree(dbEntity.getDomainId(), src.getAlias(), dbEntity.getId());
+            ChangesHelper changesHelper = new ChangesHelper();
+            updateEntityFieldByEntity(src, dbEntity, TwinSearchAliasEntity::getAlias, TwinSearchAliasEntity::setAlias, TwinSearchAliasEntity.Fields.alias, changesHelper);
+            updateEntityFeaturerField(dbEntity, src.getTwinSearchDetectorFeaturerId(), src.getTwinSearchDetectorParams(),
+                    TwinSearchAliasEntity::getTwinSearchDetectorFeaturerId, TwinSearchAliasEntity::setTwinSearchDetectorFeaturerId,
+                    TwinSearchAliasEntity::getTwinSearchDetectorParams, TwinSearchAliasEntity::setTwinSearchDetectorParams,
+                    TwinSearchAliasEntity.Fields.twinSearchDetectorFeaturerId, TwinSearchAliasEntity.Fields.twinSearchDetectorParams,
+                    SearchDetector.class, changesHelper);
+            if (changesHelper.hasChanges())
+                changes.add(dbEntity, changesHelper);
+        }
+        if (!changes.entrySet().isEmpty())
+            updateSafe(changes);
+        return dbEntitiesKit.getList();
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public void deleteTwinSearchAliases(Collection<UUID> ids) throws ServiceException {
+        if (CollectionUtils.isEmpty(ids))
+            return;
+        Kit<TwinSearchAliasEntity, UUID> dbEntitiesKit = findEntitiesSafe(ids);
+        for (TwinSearchAliasEntity entity : dbEntitiesKit.getList())
+            checkEditable(entity);
+        // twin_search rows reference the alias: deleting it must never drop or orphan saved searches silently
+        if (twinSearchRepository.existsByTwinSearchAliasIdIn(dbEntitiesKit.getIdSet()))
+            throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_ALIAS_ALREADY_IN_USE, "twin search alias is used by twin searches and can not be deleted");
+        deleteSafe(dbEntitiesKit.getIdSet());
     }
 }

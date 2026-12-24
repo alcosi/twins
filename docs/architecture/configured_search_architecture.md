@@ -172,7 +172,36 @@ Response is identical to free search (paged entity list + relatedObjects). Contr
 
 ## Lifecycle / CRUD
 
-There is **no CRUD API** for configured searches (planned separately). They are created and maintained by Flyway migrations (including data-migrations that convert legacy per-row finder configs into configured searches, e.g. `V1.3.364.01` for face_wt006, ex face_tw004). `*SearchConfigService` classes never write to the config tables — they only resolve the header (`findEntitySafe`) and execute the configured search.
+Every configured-search table has the full management API (built by `docs/flow/api_create_flow.md`, without Group): **create, update, delete, view, search, count, duplicate, export SQL**. It is what the admin UI and the MCP server use; Flyway migrations stay the way to ship system (`domain_id IS NULL`) rows.
+
+| Table | API entity (URL = `/private/<snake_case>/...`) | CRUD service | Permission family |
+|---|---|---|---|
+| `twin_search` | `TwinSearchConfig` | `TwinSearchConfigService` | `TWIN_SEARCH_CONFIG_*` |
+| `twin_search_predicate` | `TwinSearchPredicate` | `TwinSearchPredicateService` | `TWIN_SEARCH_CONFIG_*` |
+| `twin_search_sort` | `TwinSearchSort` | `TwinSearchSortService` | `TWIN_SEARCH_CONFIG_*` |
+| `twin_search_alias` | `TwinSearchAlias` | `TwinSearchAliasService` | `TWIN_SEARCH_ALIAS_*` |
+| `twin_class_search` (+ `_predicate`) | `TwinClassSearchConfig`, `TwinClassSearchPredicate` | `TwinClassSearchConfigService`, `TwinClassSearchPredicateService` | `TWIN_CLASS_SEARCH_CONFIG_*` |
+| `twin_class_field_search` (+ `_predicate`) | `TwinClassFieldSearchConfig`, `TwinClassFieldSearchPredicate` | `TwinClassFieldSearchConfigService`, `TwinClassFieldSearchPredicateService` | `TWIN_CLASS_FIELD_SEARCH_CONFIG_*` |
+| `user_search` (+ `_predicate`) | `UserSearchConfig`, `UserSearchPredicate` | `UserSearchConfigService`, `UserSearchPredicateService` | `USER_SEARCH_CONFIG_*` |
+| `data_list_option_search` (+ `_predicate`) | `DataListOptionSearchConfig`, `DataListOptionSearchPredicate` | `DataListOptionSearchConfigService`, `DataListOptionSearchPredicateService` | `DATA_LIST_OPTION_SEARCH_CONFIG_*` |
+| `twin_comment_search` (+ `_predicate`) | `CommentSearchConfig`, `CommentSearchPredicate` | `CommentSearchConfigService`, `CommentSearchPredicateService` | `COMMENT_SEARCH_CONFIG_*` |
+| `twin_status_search` (+ `_predicate`) | `TwinStatusSearchConfig`, `TwinStatusSearchPredicate` | `TwinStatusSearchConfigService`, `TwinStatusSearchPredicateService` | `TWIN_STATUS_SEARCH_CONFIG_*` |
+| `worklog_search` (+ `_predicate`) | `WorklogSearchConfig`, `WorklogSearchPredicate` | `WorklogSearchConfigService`, `WorklogSearchPredicateService` | `WORKLOG_SEARCH_CONFIG_*` |
+
+Naming: the header API entity is `<X>SearchConfig`, not `<X>Search`, because `<X>SearchDTOv1` / `<X>SearchController` already belong to the free search. Per entity there are `<Api>SearchService` (management search/count, `Void` group field), `<Api>DuplicateService` and `<Api>ExportService`; domain objects live in `org.twins.core.domain.searchconfig`.
+
+Rules the services enforce:
+
+* **Header CRUD lives in the `*SearchConfigService`** (it is the secure-find service of the header), next to the execution path.
+* **Domain**: a new header / alias always gets the current domain. Reads see the own domain plus system rows; predicates and sorts have no domain of their own and follow their header.
+* **System rows are read-only**: update / delete of a `domain_id IS NULL` header or alias, and any write to its predicates / sorts, fails with `CONFIGURED_SEARCH_UPDATE_RESTRICTED` (11607). Duplicating a system search is allowed — the copy is an ordinary search of the current domain.
+* **Featurers** are validated against the family's finder / sorter type (`checkValid`) and params are normalized (`prepareForStore`) on create and update.
+* **Parent is immutable**: a predicate / sort cannot be moved to another search by update; duplicate it into the other search instead (`new<Header>Id`).
+* **Delete** of a header removes its predicates (and sorts) first — the FK is not `ON DELETE CASCADE` in every table. An alias referenced by a twin search cannot be deleted (`TWIN_SEARCH_ALIAS_ALREADY_IN_USE`, 11608); the same code reports a taken alias key.
+* **Duplicate** of a header copies predicates (and sorts) by default (`duplicatePredicates` / `duplicateSorts`); `twin_search.twin_search_alias_id` is deliberately not copied, otherwise the alias would start resolving to both searches.
+* **Export** of a header writes FK-safe SQL: aliases (twin only) → header → predicates → sorts, each part switchable by an `include*` flag.
+
+DTO field names are uniform across families (`sorterFeaturerId` / `sorterParams` on headers, `searchId` + `finderFeaturerId` / `finderParams` on predicates); the twin family keeps its own extra fields. `TwinClassFieldSearchConfigDTOv1` / `TwinClassFieldSearchPredicateDTOv1` additionally keep the older `fieldSorter*` / `fieldFinder*` / `predicates` fields (deprecated) because they are already rendered as related objects.
 
 ## Accepted differences (twin is the heavyweight variant)
 
@@ -208,7 +237,8 @@ Checklist per entity `<X>` (existing free-search service `<X>SearchService exten
 6. **Search service**: untouched — no configured-search code there.
 7. **DTO + mapper**: `<X>SearchConfiguredRqDTOv1 extends SearchConfiguredRqDTOv1 { narrow }` (`params` comes from the shared base); reuse the existing free-search DTO for `narrow` and its reverse mapper.
 8. **Controller**: `POST /private/<x>/search/{searchId}/v1` in the existing search controller, calling `<x>SearchConfigService.findConfigured(searchId, request.getParams(), narrow, pagination)`, mirroring the free-search endpoint's mapper context and response DTO. Add `POST /private/<x>/count/{searchId}/v1` (→ `countConfigured`) on the count controller; if the entity has a Group API, also `POST /private/<x>/group/{searchId}/v1` (→ `groupConfigured`) on the group controller.
-9. **Consumers** (optional): add `<x>_search_id` FK columns to faces/permissions/factories that should reference configured searches.
+9. **Management API**: create/update/delete/view/search/count/duplicate/export for `<X>SearchConfig` and `<X>SearchPredicate` by `docs/flow/api_create_flow.md`, copying an existing family (see "Lifecycle / CRUD"); add the `<X>_SEARCH_CONFIG_*` permissions.
+10. **Consumers** (optional): add `<x>_search_id` FK columns to faces/permissions/factories that should reference configured searches.
 
 Recommended baseline to copy: **data_list_option** (newest, cleanest) or **twin_class_field**. Copy twin only when you need aliases/executor/permissions — it is deliberately the heavyweight variant.
 

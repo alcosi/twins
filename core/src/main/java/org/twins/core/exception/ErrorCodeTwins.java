@@ -138,6 +138,8 @@ public enum ErrorCodeTwins implements ErrorCode {
     TWIN_SEARCH_CONFIG_INCORRECT(11604, "twin search config incorrect"),
     TWIN_SEARCH_PARAM_INCORRECT(11605, "twin search params incorrect"),
     TWIN_SEARCH_INCORRECT(11606, "twin search is incorrect"),
+    CONFIGURED_SEARCH_UPDATE_RESTRICTED(11607, "system configured search can not be changed", HttpStatus.FORBIDDEN),
+    TWIN_SEARCH_ALIAS_ALREADY_IN_USE(11608, "twin search alias is already in use", HttpStatus.CONFLICT),
     SHOW_MODE_ACCESS_DENIED(11701, "show mode access denied", HttpStatus.FORBIDDEN),
     TWIN_CREATE_ACCESS_DENIED(11801, "Twin can't be created by current user", HttpStatus.FORBIDDEN),
     TWIN_ERASE_LOCKED(11802, "erase locked"),

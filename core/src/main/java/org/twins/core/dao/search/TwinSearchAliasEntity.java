@@ -13,12 +13,15 @@ import org.hibernate.annotations.Type;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import lombok.experimental.FieldNameConstants;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_search_alias")
-public class TwinSearchAliasEntity implements EasyLoggable {
+@FieldNameConstants
+public class TwinSearchAliasEntity implements EasyLoggable, Identifiable<UUID> {
     @Id
     private UUID id;
 

@@ -14,13 +14,18 @@ import org.twins.core.dao.annotation.ConfiguredSearch;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import jakarta.persistence.Transient;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+import org.cambium.common.kit.Kit;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "user_search")
 @FieldNameConstants
-public class UserSearchEntity implements EasyLoggable, ConfiguredSearch {
+public class UserSearchEntity implements EasyLoggable, ConfiguredSearch, Identifiable<UUID> {
     @Id
     private UUID id;
 
@@ -49,6 +54,11 @@ public class UserSearchEntity implements EasyLoggable, ConfiguredSearch {
     public HashMap<String, String> getSorterParams() {
         return userSorterParams;
     }
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<UserSearchPredicateEntity, UUID> predicateKit;
 
     @Override
     public String easyLog(Level level) {

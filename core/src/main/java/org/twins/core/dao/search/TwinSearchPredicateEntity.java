@@ -12,12 +12,15 @@ import org.twins.core.dao.annotation.ConfiguredSearchPredicate;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import lombok.experimental.FieldNameConstants;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_search_predicate")
-public class TwinSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate {
+@FieldNameConstants
+public class TwinSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate, Identifiable<UUID> {
     @Id
     private UUID id;
 
@@ -27,8 +30,8 @@ public class TwinSearchPredicateEntity implements EasyLoggable, ConfiguredSearch
     @Column(name = "description")
     private String description;
 
-    @Column(name = "twin_finder_featurer_id", insertable = false, updatable = false)
-    private int twinFinderFeaturerId;
+    @Column(name = "twin_finder_featurer_id")
+    private Integer twinFinderFeaturerId;
 
     @Type(PostgreSQLHStoreType.class)
     @Column(name = "twin_finder_params", columnDefinition = "hstore")

@@ -434,4 +434,304 @@ public enum FeaturerMode implements MapperMode {
             };
         }
     }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinSearch2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinSearchPredicate2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinSearchAlias2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinClassSearch2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinClassSearchPredicate2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum UserSearch2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum UserSearchPredicate2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum DataListOptionSearch2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum DataListOptionSearchPredicate2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinCommentSearch2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinCommentSearchPredicate2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinStatusSearch2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum TwinStatusSearchPredicate2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum WorklogSearch2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @FieldNameConstants(onlyExplicitlyIncluded = true)
+    public enum WorklogSearchPredicate2FeaturerMode implements MapperModePointer<FeaturerMode> {
+        @FieldNameConstants.Include HIDE(0),
+        @FieldNameConstants.Include SHORT(1),
+        @FieldNameConstants.Include DETAILED(2);
+
+        final int priority;
+
+        @Override
+        public FeaturerMode point() {
+            return switch (this) {
+                case HIDE -> FeaturerMode.HIDE;
+                case SHORT -> FeaturerMode.SHORT;
+                case DETAILED -> FeaturerMode.DETAILED;
+            };
+        }
+    }
 }

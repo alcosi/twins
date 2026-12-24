@@ -39,4 +39,12 @@ public class ApiTag {
     public static final String ACTION_RESTRICTION = "actionRestriction";
     public static final String TWIN_POINTER = "twinPointer";
     public static final String WORKLOG = "worklog";
+    public static final String TWIN_SEARCH_CONFIG = "twinSearchConfig";
+    public static final String TWIN_CLASS_SEARCH_CONFIG = "twinClassSearchConfig";
+    public static final String TWIN_CLASS_FIELD_SEARCH_CONFIG = "twinClassFieldSearchConfig";
+    public static final String USER_SEARCH_CONFIG = "userSearchConfig";
+    public static final String DATA_LIST_OPTION_SEARCH_CONFIG = "dataListOptionSearchConfig";
+    public static final String COMMENT_SEARCH_CONFIG = "commentSearchConfig";
+    public static final String TWIN_STATUS_SEARCH_CONFIG = "twinStatusSearchConfig";
+    public static final String WORKLOG_SEARCH_CONFIG = "worklogSearchConfig";
 }

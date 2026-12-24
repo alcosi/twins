@@ -10,12 +10,15 @@ import org.twins.core.dao.annotation.ConfiguredSearchPredicate;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import lombok.experimental.FieldNameConstants;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_class_field_search_predicate")
-public class TwinClassFieldSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate {
+@FieldNameConstants
+public class TwinClassFieldSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate, Identifiable<UUID> {
     @Id
     private UUID id;
 

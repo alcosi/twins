@@ -12,13 +12,17 @@ import org.twins.core.dao.annotation.ConfiguredSearch;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+import org.cambium.common.kit.Kit;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "data_list_option_search")
 @FieldNameConstants
-public class DataListOptionSearchEntity implements EasyLoggable, ConfiguredSearch {
+public class DataListOptionSearchEntity implements EasyLoggable, ConfiguredSearch, Identifiable<UUID> {
     @Id
     private UUID id;
 
@@ -52,6 +56,11 @@ public class DataListOptionSearchEntity implements EasyLoggable, ConfiguredSearc
     public HashMap<String, String> getSorterParams() {
         return optionSorterParams;
     }
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<DataListOptionSearchPredicateEntity, UUID> predicateKit;
 
     @Override
     public String easyLog(Level level) {

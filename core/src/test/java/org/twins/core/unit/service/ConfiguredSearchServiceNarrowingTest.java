@@ -31,7 +31,7 @@ class ConfiguredSearchServiceNarrowingTest extends BaseUnitTest {
     private final TwinClassSearchConfigService classService = new TwinClassSearchConfigService(null, null, null, null);
     private final TwinClassFieldSearchConfigService fieldService = new TwinClassFieldSearchConfigService(null, null, null, null);
     private final UserSearchConfigService userService = new UserSearchConfigService(null, null, null, null);
-    private final TwinSearchConfigService twinService = new TwinSearchConfigService(null, null, null, null, null, null, null);
+    private final TwinSearchConfigService twinService = new TwinSearchConfigService(null, null, null, null, null, null, null, null, null);
     private final WorklogSearchConfigService worklogService = new WorklogSearchConfigService(null, null, null, null);
 
     @Test

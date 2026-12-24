@@ -13,4 +13,5 @@ public interface TwinSearchPredicateRepository extends CrudRepository<TwinSearch
     List<TwinSearchPredicateEntity> findByTwinSearchId(UUID searchId);
     List<TwinSearchPredicateEntity> findByTwinSearchIdIn(Collection<UUID> searchId);
 
+    void deleteByTwinSearchIdIn(Collection<UUID> searchIds);
 }

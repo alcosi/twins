@@ -20,6 +20,21 @@ import org.twins.core.service.ConfiguredSearchService;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.stream.Collectors;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
+import org.cambium.common.kit.Kit;
+import org.cambium.common.util.ChangesHelper;
+import org.cambium.common.util.ChangesHelperMulti;
+import org.cambium.common.util.UuidUtils;
+import org.springframework.transaction.annotation.Transactional;
+import org.twins.core.domain.searchconfig.CommentSearchConfigCreate;
+import org.twins.core.domain.searchconfig.CommentSearchConfigUpdate;
+import org.twins.core.exception.ErrorCodeTwins;
 
 @RequiredArgsConstructor
 @Service
@@ -77,5 +92,88 @@ public class CommentSearchConfigService extends ConfiguredSearchService<TwinComm
     @Override
     protected CommentSearchService entitySearchService() {
         return commentSearchService;
+    }
+
+    /** System rows (domain_id IS NULL, incl. UNLIMITED) are readable from every domain but never editable. */
+    public void checkEditable(TwinCommentSearchEntity entity) throws ServiceException {
+        if (entity.getDomainId() == null)
+            throw new ServiceException(ErrorCodeTwins.CONFIGURED_SEARCH_UPDATE_RESTRICTED, entity.logNormal() + " is a system configured search and can not be changed");
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinCommentSearchEntity> createCommentSearchConfigs(List<CommentSearchConfigCreate> createList) throws ServiceException {
+        if (CollectionUtils.isEmpty(createList))
+            return Collections.emptyList();
+        UUID domainId = authService.getApiUser().getDomainId();
+        List<TwinCommentSearchEntity> entities = new ArrayList<>(createList.size());
+        for (CommentSearchConfigCreate create : createList) {
+            TwinCommentSearchEntity entity = create.getCommentSearchConfig();
+            HashMap<String, String> commentSorterParams = entity.getCommentSorterParams() != null ? entity.getCommentSorterParams() : new HashMap<>();
+            featurerService.checkValid(entity.getCommentSorterFeaturerId(), commentSorterParams, CommentSorter.class);
+            entity.setCommentSorterParams(featurerService.prepareForStore(entity.getCommentSorterFeaturerId(), commentSorterParams));
+            entity.setForceSorting(BooleanUtils.isTrue(entity.getForceSorting()));
+            entity.setId(UuidUtils.generate());
+            entity.setDomainId(domainId);
+            entities.add(entity);
+        }
+        List<TwinCommentSearchEntity> result = new ArrayList<>(entities.size());
+        saveSafe(entities).forEach(result::add);
+        return result;
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public List<TwinCommentSearchEntity> updateCommentSearchConfigs(List<CommentSearchConfigUpdate> updateList) throws ServiceException {
+        if (CollectionUtils.isEmpty(updateList))
+            return Collections.emptyList();
+        // bulk load: one SELECT for the whole batch, then in-memory lookup from the kit (avoids N+1)
+        Kit<TwinCommentSearchEntity, UUID> dbEntitiesKit = findEntitiesSafe(updateList.stream()
+                .map(update -> update.getCommentSearchConfig().getId())
+                .collect(Collectors.toList()));
+        ChangesHelperMulti<TwinCommentSearchEntity> changes = new ChangesHelperMulti<>();
+        for (CommentSearchConfigUpdate update : updateList) {
+            TwinCommentSearchEntity src = update.getCommentSearchConfig();
+            TwinCommentSearchEntity dbEntity = dbEntitiesKit.get(src.getId());
+            checkEditable(dbEntity);
+            ChangesHelper changesHelper = new ChangesHelper();
+            updateEntityFieldByEntity(src, dbEntity, TwinCommentSearchEntity::getName, TwinCommentSearchEntity::setName, TwinCommentSearchEntity.Fields.name, changesHelper);
+            updateEntityFieldByEntity(src, dbEntity, TwinCommentSearchEntity::getForceSorting, TwinCommentSearchEntity::setForceSorting, TwinCommentSearchEntity.Fields.forceSorting, changesHelper);
+            updateEntityFeaturerField(dbEntity, src.getCommentSorterFeaturerId(), src.getCommentSorterParams(),
+                    TwinCommentSearchEntity::getCommentSorterFeaturerId, TwinCommentSearchEntity::setCommentSorterFeaturerId,
+                    TwinCommentSearchEntity::getCommentSorterParams, TwinCommentSearchEntity::setCommentSorterParams,
+                    TwinCommentSearchEntity.Fields.commentSorterFeaturerId, TwinCommentSearchEntity.Fields.commentSorterParams,
+                    CommentSorter.class, changesHelper);
+            if (changesHelper.hasChanges())
+                changes.add(dbEntity, changesHelper);
+        }
+        if (!changes.entrySet().isEmpty())
+            updateSafe(changes);
+        return dbEntitiesKit.getList();
+    }
+
+    @Transactional(rollbackFor = Throwable.class)
+    public void deleteCommentSearchConfigs(Collection<UUID> ids) throws ServiceException {
+        if (CollectionUtils.isEmpty(ids))
+            return;
+        Kit<TwinCommentSearchEntity, UUID> dbEntitiesKit = findEntitiesSafe(ids);
+        for (TwinCommentSearchEntity entity : dbEntitiesKit.getList())
+            checkEditable(entity);
+        // children first: the FK to the header is not ON DELETE CASCADE in every table
+        twinCommentSearchPredicateRepository.deleteByTwinCommentSearchIdIn(dbEntitiesKit.getIdSet());
+        deleteSafe(dbEntitiesKit.getIdSet());
+    }
+
+    public void loadPredicateKit(TwinCommentSearchEntity entity) {
+        loadPredicateKit(Collections.singletonList(entity));
+    }
+
+    public void loadPredicateKit(Collection<TwinCommentSearchEntity> entities) {
+        loadKit(entities,
+                TwinCommentSearchEntity::getId,
+                TwinCommentSearchEntity::getPredicateKit,
+                TwinCommentSearchEntity::setPredicateKit,
+                twinCommentSearchPredicateRepository::findByTwinCommentSearchIdIn,
+                TwinCommentSearchPredicateEntity::getId,
+                TwinCommentSearchPredicateEntity::getTwinCommentSearchId,
+                TwinCommentSearchPredicateEntity::setTwinCommentSearch);
     }
 }

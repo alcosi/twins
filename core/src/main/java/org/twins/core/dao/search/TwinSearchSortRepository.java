@@ -13,4 +13,5 @@ public interface TwinSearchSortRepository extends CrudRepository<TwinSearchSortE
 
     List<TwinSearchSortEntity> findByTwinSearchIdInOrderByOrderAsc(Collection<UUID> searchId);
 
+    void deleteByTwinSearchIdIn(Collection<UUID> searchIds);
 }

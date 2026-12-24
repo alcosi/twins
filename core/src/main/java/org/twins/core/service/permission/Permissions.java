@@ -143,6 +143,69 @@ public enum Permissions {
     WORKLOG_UPDATE(SystemIds.Permission.Worklog.UPDATE),
     WORKLOG_DELETE(SystemIds.Permission.Worklog.DELETE),
 
+    // TWIN_SEARCH_CONFIG permissions (configured search setup)
+    TWIN_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinSearchConfig.MANAGE),
+    TWIN_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinSearchConfig.CREATE),
+    TWIN_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinSearchConfig.VIEW),
+    TWIN_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinSearchConfig.UPDATE),
+    TWIN_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinSearchConfig.DELETE),
+
+    // TWIN_SEARCH_ALIAS permissions (configured search setup)
+    TWIN_SEARCH_ALIAS_MANAGE(SystemIds.Permission.TwinSearchAlias.MANAGE),
+    TWIN_SEARCH_ALIAS_CREATE(SystemIds.Permission.TwinSearchAlias.CREATE),
+    TWIN_SEARCH_ALIAS_VIEW(SystemIds.Permission.TwinSearchAlias.VIEW),
+    TWIN_SEARCH_ALIAS_UPDATE(SystemIds.Permission.TwinSearchAlias.UPDATE),
+    TWIN_SEARCH_ALIAS_DELETE(SystemIds.Permission.TwinSearchAlias.DELETE),
+
+    // TWIN_CLASS_SEARCH_CONFIG permissions (configured search setup)
+    TWIN_CLASS_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinClassSearchConfig.MANAGE),
+    TWIN_CLASS_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinClassSearchConfig.CREATE),
+    TWIN_CLASS_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinClassSearchConfig.VIEW),
+    TWIN_CLASS_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinClassSearchConfig.UPDATE),
+    TWIN_CLASS_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinClassSearchConfig.DELETE),
+
+    // TWIN_CLASS_FIELD_SEARCH_CONFIG permissions (configured search setup)
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinClassFieldSearchConfig.MANAGE),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinClassFieldSearchConfig.CREATE),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinClassFieldSearchConfig.VIEW),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinClassFieldSearchConfig.UPDATE),
+    TWIN_CLASS_FIELD_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinClassFieldSearchConfig.DELETE),
+
+    // USER_SEARCH_CONFIG permissions (configured search setup)
+    USER_SEARCH_CONFIG_MANAGE(SystemIds.Permission.UserSearchConfig.MANAGE),
+    USER_SEARCH_CONFIG_CREATE(SystemIds.Permission.UserSearchConfig.CREATE),
+    USER_SEARCH_CONFIG_VIEW(SystemIds.Permission.UserSearchConfig.VIEW),
+    USER_SEARCH_CONFIG_UPDATE(SystemIds.Permission.UserSearchConfig.UPDATE),
+    USER_SEARCH_CONFIG_DELETE(SystemIds.Permission.UserSearchConfig.DELETE),
+
+    // DATA_LIST_OPTION_SEARCH_CONFIG permissions (configured search setup)
+    DATA_LIST_OPTION_SEARCH_CONFIG_MANAGE(SystemIds.Permission.DataListOptionSearchConfig.MANAGE),
+    DATA_LIST_OPTION_SEARCH_CONFIG_CREATE(SystemIds.Permission.DataListOptionSearchConfig.CREATE),
+    DATA_LIST_OPTION_SEARCH_CONFIG_VIEW(SystemIds.Permission.DataListOptionSearchConfig.VIEW),
+    DATA_LIST_OPTION_SEARCH_CONFIG_UPDATE(SystemIds.Permission.DataListOptionSearchConfig.UPDATE),
+    DATA_LIST_OPTION_SEARCH_CONFIG_DELETE(SystemIds.Permission.DataListOptionSearchConfig.DELETE),
+
+    // COMMENT_SEARCH_CONFIG permissions (configured search setup)
+    COMMENT_SEARCH_CONFIG_MANAGE(SystemIds.Permission.CommentSearchConfig.MANAGE),
+    COMMENT_SEARCH_CONFIG_CREATE(SystemIds.Permission.CommentSearchConfig.CREATE),
+    COMMENT_SEARCH_CONFIG_VIEW(SystemIds.Permission.CommentSearchConfig.VIEW),
+    COMMENT_SEARCH_CONFIG_UPDATE(SystemIds.Permission.CommentSearchConfig.UPDATE),
+    COMMENT_SEARCH_CONFIG_DELETE(SystemIds.Permission.CommentSearchConfig.DELETE),
+
+    // TWIN_STATUS_SEARCH_CONFIG permissions (configured search setup)
+    TWIN_STATUS_SEARCH_CONFIG_MANAGE(SystemIds.Permission.TwinStatusSearchConfig.MANAGE),
+    TWIN_STATUS_SEARCH_CONFIG_CREATE(SystemIds.Permission.TwinStatusSearchConfig.CREATE),
+    TWIN_STATUS_SEARCH_CONFIG_VIEW(SystemIds.Permission.TwinStatusSearchConfig.VIEW),
+    TWIN_STATUS_SEARCH_CONFIG_UPDATE(SystemIds.Permission.TwinStatusSearchConfig.UPDATE),
+    TWIN_STATUS_SEARCH_CONFIG_DELETE(SystemIds.Permission.TwinStatusSearchConfig.DELETE),
+
+    // WORKLOG_SEARCH_CONFIG permissions (configured search setup)
+    WORKLOG_SEARCH_CONFIG_MANAGE(SystemIds.Permission.WorklogSearchConfig.MANAGE),
+    WORKLOG_SEARCH_CONFIG_CREATE(SystemIds.Permission.WorklogSearchConfig.CREATE),
+    WORKLOG_SEARCH_CONFIG_VIEW(SystemIds.Permission.WorklogSearchConfig.VIEW),
+    WORKLOG_SEARCH_CONFIG_UPDATE(SystemIds.Permission.WorklogSearchConfig.UPDATE),
+    WORKLOG_SEARCH_CONFIG_DELETE(SystemIds.Permission.WorklogSearchConfig.DELETE),
+
     // USER permissions
     USER_MANAGE(SystemIds.Permission.User.MANAGE),
     USER_CREATE(SystemIds.Permission.User.CREATE),

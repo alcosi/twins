@@ -9,12 +9,17 @@ import org.cambium.common.EasyLoggable;
 import org.hibernate.query.SortDirection;
 
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
+import lombok.experimental.FieldNameConstants;
+import lombok.Getter;
+import lombok.AccessLevel;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "twin_search_sort")
-public class TwinSearchSortEntity implements EasyLoggable {
+@FieldNameConstants
+public class TwinSearchSortEntity implements EasyLoggable, Identifiable<UUID> {
     @Id
     private UUID id;
 
@@ -31,6 +36,14 @@ public class TwinSearchSortEntity implements EasyLoggable {
     @Enumerated(EnumType.STRING)
     @Column(name = "direction")
     private SortDirection direction;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @JoinColumn(name = "twin_search_id", insertable = false, updatable = false, nullable = false)
+    private TwinSearchEntity searchSpecOnly;
 
     @Transient
     @EqualsAndHashCode.Exclude

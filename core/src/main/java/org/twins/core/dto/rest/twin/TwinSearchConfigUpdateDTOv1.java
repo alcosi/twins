@@ -1,0 +1,42 @@
+package org.twins.core.dto.rest.twin;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import java.util.HashMap;
+import java.util.UUID;
+import lombok.Data;
+import lombok.experimental.Accessors;
+import org.twins.core.dto.rest.DTOExamples;
+
+@Data
+@Accessors(chain = true)
+@Schema(name = "TwinSearchConfigUpdateV1")
+public class TwinSearchConfigUpdateDTOv1 {
+    @NotNull
+    @Schema(description = "id", example = DTOExamples.UUID_ID)
+    public UUID id;
+
+    @Schema(description = "search name", example = DTOExamples.NAME)
+    public String name;
+
+    @Schema(description = "description", example = DTOExamples.DESCRIPTION)
+    public String description;
+
+    @Schema(description = "permission required to run the search", example = DTOExamples.PERMISSION_ID)
+    public UUID permissionId;
+
+    @Schema(description = "twin search alias id", example = DTOExamples.UUID_ID)
+    public UUID twinSearchAliasId;
+
+    @Schema(description = "force the configured sorting (twin_search_sort rows) over client-requested sorts", example = DTOExamples.BOOLEAN_TRUE)
+    public Boolean forceSorting;
+
+    @Schema(description = "head twin search id", example = DTOExamples.SEARCH_ID)
+    public UUID headTwinSearchId;
+
+    @Schema(description = "twin search executor featurer id", example = DTOExamples.FEATURER_ID)
+    public Integer twinSearchExecutorFeaturerId;
+
+    @Schema(description = "twin search executor featurer params", example = DTOExamples.FEATURER_PARAM)
+    public HashMap<String, String> twinSearchExecutorParams;
+}

@@ -15,6 +15,10 @@ import org.twins.core.domain.Identifiable;
 
 import java.util.HashMap;
 import java.util.UUID;
+import jakarta.persistence.Transient;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+import org.cambium.common.kit.Kit;
 
 @Entity
 @Data
@@ -50,6 +54,11 @@ public class TwinClassFieldSearchEntity implements EasyLoggable, ConfiguredSearc
     public HashMap<String, String> getSorterParams() {
         return fieldSorterParams;
     }
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Kit<TwinClassFieldSearchPredicateEntity, UUID> predicateKit;
 
     @Override
     public String easyLog(Level level) {

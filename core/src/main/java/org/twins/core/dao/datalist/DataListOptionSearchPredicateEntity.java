@@ -12,13 +12,14 @@ import org.twins.core.dao.annotation.ConfiguredSearchPredicate;
 
 import java.util.HashMap;
 import java.util.UUID;
+import org.twins.core.domain.Identifiable;
 
 @Entity
 @Data
 @Accessors(chain = true)
 @Table(name = "data_list_option_search_predicate")
 @FieldNameConstants
-public class DataListOptionSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate {
+public class DataListOptionSearchPredicateEntity implements EasyLoggable, ConfiguredSearchPredicate, Identifiable<UUID> {
     @Id
     private UUID id;
 
