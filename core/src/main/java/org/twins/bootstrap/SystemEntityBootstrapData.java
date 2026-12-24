@@ -693,18 +693,36 @@ public final class SystemEntityBootstrapData {
     public enum SystemUserGroupGrantRule {
         /** Every global permission except {@link SystemEntityBootstrapData#SYSTEM_GROUP_GRANT_EXCLUDED_PERMISSIONS} (DENY_ALL). */
         ALL_PERMISSIONS,
-        /** Only read-scope permissions: key ends with {@link SystemEntityBootstrapData#VIEW_PERMISSION_KEY_SUFFIX} or is in {@link SystemEntityBootstrapData#VIEW_ONLY_EXTRA_PERMISSION_KEYS}. */
+        /**
+         * Read-scope plus section gates: key ends with {@link SystemEntityBootstrapData#VIEW_PERMISSION_KEY_SUFFIX}
+         * or {@link SystemEntityBootstrapData#MANAGE_PERMISSION_KEY_SUFFIX}, or is in
+         * {@link SystemEntityBootstrapData#VIEW_ONLY_EXTRA_PERMISSION_KEYS}.
+         * TwinFaces shows a Settings tab only for the matching {@code *_MANAGE} permission.
+         * CREATE / UPDATE / DELETE stay excluded.
+         */
         VIEW_ONLY
     }
 
     /** Permission key suffix treated as read-scope for {@link SystemUserGroupGrantRule#VIEW_ONLY}. */
     public static final String VIEW_PERMISSION_KEY_SUFFIX = "_VIEW";
 
+    /**
+     * Permission key suffix treated as a Settings section gate for {@link SystemUserGroupGrantRule#VIEW_ONLY}.
+     * TwinFaces hides a core menu item unless the user holds {@code <section>_MANAGE}.
+     */
+    public static final String MANAGE_PERMISSION_KEY_SUFFIX = "_MANAGE";
+
     /** Permissions never auto-granted to any system user group (DENY_ALL is a deny marker, not a grant). */
     public static final Set<UUID> SYSTEM_GROUP_GRANT_EXCLUDED_PERMISSIONS = Set.of(SystemIds.Permission.General.DENY_ALL);
 
-    /** Extra read-scope permission keys granted by {@link SystemUserGroupGrantRule#VIEW_ONLY} on top of the {@code *_VIEW} suffix rule. */
-    public static final Set<String> VIEW_ONLY_EXTRA_PERMISSION_KEYS = Set.of(Permissions.DOMAIN_TWINS_VIEW_ALL.name());
+    /**
+     * Extra permission keys granted by {@link SystemUserGroupGrantRule#VIEW_ONLY} on top of the suffix rules.
+     * {@code DOMAIN_TWINS_VIEW_ALL} is read-scope without a {@code _VIEW} suffix.
+     * {@code DOMAIN_MANAGE} also matches {@link #MANAGE_PERMISSION_KEY_SUFFIX}; it stays listed so Settings remains visible.
+     */
+    public static final Set<String> VIEW_ONLY_EXTRA_PERMISSION_KEYS = Set.of(
+            Permissions.DOMAIN_TWINS_VIEW_ALL.name(),
+            Permissions.DOMAIN_MANAGE.name());
 
     /**
      * A system Twin (instance, not class). Used for two cases:
