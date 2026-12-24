@@ -28,8 +28,9 @@ The configured search itself is **not** a stored JSON of search criteria. It is 
 | twin_comment | `twin_comment_search` | `twin_comment_search_predicate` | CommentFinder (TYPE_59) | CommentSorter (TYPE_60) + force_sorting | |
 | twin_status | `twin_status_search` | `twin_status_search_predicate` | TwinStatusFinder (TYPE_61) | TwinStatusSorter (TYPE_62) + force_sorting | |
 | worklog | `worklog_search` | `worklog_search_predicate` | WorklogFinder (TYPE_12) | WorklogSorter (TYPE_14) + force_sorting | reuses freed low type slots (12 vacant, 14 ex WidgetAccessor) |
+| space_role | `space_role_search` | `space_role_search_predicate` | SpaceRoleFinder (TYPE_65) | SpaceRoleSorter (TYPE_66) + force_sorting | first pair of fresh high type slots (65/66, ids 6501/6601) |
 
-Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..008`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
+Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..009`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
 
 ## Data model
 
@@ -214,4 +215,4 @@ Recommended baseline to copy: **data_list_option** (newest, cleanest) or **twin_
 
 ### Candidate entities (already have a free-search service)
 
-twinflow, twinflow_transition, link, permission, permission_schema, space_role, user_group, data_list, factory, attachment, history, scheduler_log, notification, featurer (admin).
+twinflow, twinflow_transition, link, permission, permission_schema, user_group, data_list, factory, attachment, history, scheduler_log, notification, featurer (admin).
