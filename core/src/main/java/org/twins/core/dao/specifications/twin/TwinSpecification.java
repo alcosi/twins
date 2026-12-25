@@ -183,6 +183,51 @@ public class TwinSpecification extends AbstractTwinEntityBasicSearchSpecificatio
         };
     }
 
+    /**
+     * Same numeric range predicate as {@link #checkFieldDecimal}, against a calculated value
+     * rather than a stored {@code twin_field_decimal} row.
+     */
+    public static Specification<TwinEntity> checkCalculatedNumeric(
+            final TwinFieldValueSearchNumeric search,
+            final CalculatedNumericValue valueFactory) {
+        return (root, query, cb) -> {
+            if (search.isEmptySearch()) return cb.conjunction();
+            Expression<BigDecimal> decimalValue = valueFactory.value(root, query, cb);
+
+            List<Predicate> predicates = new ArrayList<>();
+            if (search.getLessThen() != null)
+                predicates.add(cb.lessThan(decimalValue, cb.literal(BigDecimal.valueOf(search.getLessThen()))));
+
+            if (search.getMoreThen() != null)
+                predicates.add(cb.greaterThan(decimalValue, cb.literal(BigDecimal.valueOf(search.getMoreThen()))));
+
+            Predicate lessAndMore = null;
+            if (!predicates.isEmpty())
+                lessAndMore = getPredicate(cb, predicates, false);
+
+            Predicate equals = null;
+            if (search.getEquals() != null)
+                equals = cb.equal(decimalValue, cb.literal(BigDecimal.valueOf(search.getEquals())));
+
+            Predicate finalPredicate = cb.conjunction();
+            if (null != equals && null != lessAndMore) {
+                predicates = new ArrayList<>();
+                predicates.add(lessAndMore);
+                predicates.add(equals);
+                finalPredicate = getPredicate(cb, predicates, true);
+            } else if (null != equals)
+                finalPredicate = equals;
+            else if (null != lessAndMore)
+                finalPredicate = lessAndMore;
+            return finalPredicate;
+        };
+    }
+
+    @FunctionalInterface
+    public interface CalculatedNumericValue {
+        Expression<BigDecimal> value(Root<TwinEntity> root, CriteriaQuery<?> query, CriteriaBuilder cb);
+    }
+
     public static Specification<TwinEntity> checkFieldDate(final TwinFieldValueSearchDate search, final String... fieldPath) {
         return (root, query, cb) -> {
             if (search.isEmptySearch()) return cb.conjunction();

@@ -6,14 +6,16 @@ import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
 import org.cambium.featurer.params.FeaturerParamBoolean;
 import org.cambium.featurer.params.FeaturerParamMap;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinFieldDecimalRepository;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinField;
-import org.twins.core.domain.search.TwinFieldSearchNotImplemented;
+import org.twins.core.domain.search.TwinFieldValueSearchNumeric;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.FeaturerTwins;
-import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorText;
+import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorNumeric;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageCalcSumByLinkWithTwinType;
 import org.twins.core.featurer.fieldtyper.value.FieldValueText;
 import tools.jackson.databind.ObjectMapper;
@@ -28,7 +30,7 @@ import java.util.Properties;
         description = "Sum of different fields from related twins based on twin flavor. The twin flavor (flavor_data_list_option_id) determines which field to sum for each twin."
 )
 @RequiredArgsConstructor
-public class FieldTyperCalcSumByLinkWithTwinType extends FieldTyperImmutable<FieldDescriptorText, FieldValueText, TwinFieldStorageCalcSumByLinkWithTwinType, TwinFieldSearchNotImplemented> implements FieldTyperCalcByLink {
+public class FieldTyperCalcSumByLinkWithTwinType extends FieldTyperImmutable<FieldDescriptorNumeric, FieldValueText, TwinFieldStorageCalcSumByLinkWithTwinType, TwinFieldValueSearchNumeric> implements FieldTyperCalcByLink {
 
     private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
 
@@ -41,8 +43,14 @@ public class FieldTyperCalcSumByLinkWithTwinType extends FieldTyperImmutable<Fie
     public static final FeaturerParamBoolean skipIfNotFound = new FeaturerParamBoolean("skipIfNotFound");
 
     @Override
-    protected FieldDescriptorText getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) throws ServiceException {
-        return new FieldDescriptorText();
+    protected FieldDescriptorNumeric getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) throws ServiceException {
+        return new FieldDescriptorNumeric();
+    }
+
+    @Override
+    public Specification<TwinEntity> searchBy(TwinFieldValueSearchNumeric search) throws ServiceException {
+        Properties properties = featurerService.extractProperties(this, search.getTwinClassFieldEntity().getFieldTyperParams());
+        return CalculatedNumericSearch.sumByLinkFlavor(search, properties);
     }
 
     @Override
