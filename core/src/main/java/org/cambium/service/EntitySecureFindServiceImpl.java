@@ -1,5 +1,7 @@
 package org.cambium.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.PublicCloneable;
@@ -44,6 +46,9 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
 
     @Autowired
     protected FeaturerService featurerService;
+
+    @PersistenceContext
+    private EntityManager persistenceEntityManager;
 
     @Override
     public UUID checkId(UUID id, EntitySmartService.CheckMode checkMode) throws ServiceException {
@@ -556,6 +561,55 @@ public abstract class EntitySecureFindServiceImpl<T> implements EntitySecureFind
 
         if (changesHelper.isChanged(paramsField, currentParams, newFeaturerParams)) {
             setParams.accept(dbEntity, newFeaturerParams);
+        }
+    }
+
+    /**
+     * Strict variant of {@link #updateEntityFeaturerField}: the featurer params are validated on every update
+     * (also when only the params change and the featurer stays the same), and a featurer switch without params
+     * means "no params" instead of passing null down to the featurer.
+     */
+    protected <T> void updateEntityFeaturerFieldStrict(
+            T dbEntity,
+            Integer newFeaturerId,
+            HashMap<String, String> newFeaturerParams,
+            Function<T, Integer> getFeaturerId,
+            BiConsumer<T, Integer> setFeaturerId,
+            Function<T, HashMap<String, String>> getParams,
+            BiConsumer<T, HashMap<String, String>> setParams,
+            String featurerIdField,
+            String paramsField,
+            Class<? extends Featurer> expectedClass,
+            ChangesHelper changesHelper) throws ServiceException {
+        Integer currentFeaturerId = getFeaturerId.apply(dbEntity);
+        boolean featurerGiven = newFeaturerId != null && newFeaturerId != 0;
+        boolean featurerChanged = featurerGiven && !newFeaturerId.equals(currentFeaturerId);
+        if (featurerChanged && newFeaturerParams == null)
+            newFeaturerParams = new HashMap<>();
+        if (!featurerChanged && MapUtils.isNotEmpty(newFeaturerParams)) {
+            // params-only update: validate what will really be stored (absent encrypted params are retained)
+            HashMap<String, String> effectiveParams = featurerService.retainAbsentEncryptedParams(currentFeaturerId, getParams.apply(dbEntity), newFeaturerParams);
+            featurerService.checkValid(currentFeaturerId, effectiveParams, expectedClass);
+        }
+        updateEntityFeaturerField(dbEntity, newFeaturerId, newFeaturerParams, getFeaturerId, setFeaturerId, getParams, setParams,
+                featurerIdField, paramsField, expectedClass, changesHelper);
+    }
+
+    /**
+     * Deletes and flushes at once, so a foreign key that still points at one of the rows surfaces here as a
+     * readable "in use" error instead of an anonymous constraint violation at commit time.
+     */
+    protected void deleteSafeOrInUse(Collection<UUID> ids, String inUseMessage) throws ServiceException {
+        try {
+            deleteSafe(ids);
+            persistenceEntityManager.flush();
+        } catch (RuntimeException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+                if (cause instanceof org.hibernate.exception.ConstraintViolationException
+                        || cause instanceof org.springframework.dao.DataIntegrityViolationException)
+                    throw new ServiceException(ErrorCodeTwins.ENTITY_IN_USE, inUseMessage);
+            }
+            throw e;
         }
     }
 

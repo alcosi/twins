@@ -137,7 +137,7 @@ public class DataListOptionSearchConfigService extends ConfiguredSearchService<D
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, DataListOptionSearchEntity::getName, DataListOptionSearchEntity::setName, DataListOptionSearchEntity.Fields.name, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, DataListOptionSearchEntity::getForceSorting, DataListOptionSearchEntity::setForceSorting, DataListOptionSearchEntity.Fields.forceSorting, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getOptionSorterFeaturerId(), src.getOptionSorterParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getOptionSorterFeaturerId(), src.getOptionSorterParams(),
                     DataListOptionSearchEntity::getOptionSorterFeaturerId, DataListOptionSearchEntity::setOptionSorterFeaturerId,
                     DataListOptionSearchEntity::getOptionSorterParams, DataListOptionSearchEntity::setOptionSorterParams,
                     DataListOptionSearchEntity.Fields.optionSorterFeaturerId, DataListOptionSearchEntity.Fields.optionSorterParams,
@@ -159,7 +159,7 @@ public class DataListOptionSearchConfigService extends ConfiguredSearchService<D
             checkEditable(entity);
         // children first: the FK to the header is not ON DELETE CASCADE in every table
         dataListOptionSearchPredicateRepository.deleteByDataListOptionSearchIdIn(dbEntitiesKit.getIdSet());
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "data list option search config is still referenced by other settings and can not be deleted");
     }
 
     public void loadPredicateKit(DataListOptionSearchEntity entity) {

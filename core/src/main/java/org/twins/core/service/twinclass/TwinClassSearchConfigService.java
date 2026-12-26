@@ -139,7 +139,7 @@ public class TwinClassSearchConfigService extends ConfiguredSearchService<TwinCl
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, TwinClassSearchEntity::getName, TwinClassSearchEntity::setName, TwinClassSearchEntity.Fields.name, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, TwinClassSearchEntity::getForceSorting, TwinClassSearchEntity::setForceSorting, TwinClassSearchEntity.Fields.forceSorting, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getClassSorterFeaturerId(), src.getClassSorterParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getClassSorterFeaturerId(), src.getClassSorterParams(),
                     TwinClassSearchEntity::getClassSorterFeaturerId, TwinClassSearchEntity::setClassSorterFeaturerId,
                     TwinClassSearchEntity::getClassSorterParams, TwinClassSearchEntity::setClassSorterParams,
                     TwinClassSearchEntity.Fields.classSorterFeaturerId, TwinClassSearchEntity.Fields.classSorterParams,
@@ -161,7 +161,7 @@ public class TwinClassSearchConfigService extends ConfiguredSearchService<TwinCl
             checkEditable(entity);
         // children first: the FK to the header is not ON DELETE CASCADE in every table
         classSearchPredicateRepository.deleteByTwinClassSearchIdIn(dbEntitiesKit.getIdSet());
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "twin class search config is still referenced by other settings and can not be deleted");
     }
 
     public void loadPredicateKit(TwinClassSearchEntity entity) {

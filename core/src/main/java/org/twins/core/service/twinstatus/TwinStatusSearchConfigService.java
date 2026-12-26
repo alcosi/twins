@@ -137,7 +137,7 @@ public class TwinStatusSearchConfigService extends ConfiguredSearchService<TwinS
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, TwinStatusSearchEntity::getName, TwinStatusSearchEntity::setName, TwinStatusSearchEntity.Fields.name, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, TwinStatusSearchEntity::getForceSorting, TwinStatusSearchEntity::setForceSorting, TwinStatusSearchEntity.Fields.forceSorting, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getStatusSorterFeaturerId(), src.getStatusSorterParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getStatusSorterFeaturerId(), src.getStatusSorterParams(),
                     TwinStatusSearchEntity::getStatusSorterFeaturerId, TwinStatusSearchEntity::setStatusSorterFeaturerId,
                     TwinStatusSearchEntity::getStatusSorterParams, TwinStatusSearchEntity::setStatusSorterParams,
                     TwinStatusSearchEntity.Fields.statusSorterFeaturerId, TwinStatusSearchEntity.Fields.statusSorterParams,
@@ -159,7 +159,7 @@ public class TwinStatusSearchConfigService extends ConfiguredSearchService<TwinS
             checkEditable(entity);
         // children first: the FK to the header is not ON DELETE CASCADE in every table
         twinStatusSearchPredicateRepository.deleteByTwinStatusSearchIdIn(dbEntitiesKit.getIdSet());
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "twin status search config is still referenced by other settings and can not be deleted");
     }
 
     public void loadPredicateKit(TwinStatusSearchEntity entity) {

@@ -160,7 +160,7 @@ public class UserSearchConfigService extends ConfiguredSearchService<UserSearchE
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, UserSearchEntity::getName, UserSearchEntity::setName, UserSearchEntity.Fields.name, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, UserSearchEntity::getForceSorting, UserSearchEntity::setForceSorting, UserSearchEntity.Fields.forceSorting, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getUserSorterFeaturerId(), src.getUserSorterParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getUserSorterFeaturerId(), src.getUserSorterParams(),
                     UserSearchEntity::getUserSorterFeaturerId, UserSearchEntity::setUserSorterFeaturerId,
                     UserSearchEntity::getUserSorterParams, UserSearchEntity::setUserSorterParams,
                     UserSearchEntity.Fields.userSorterFeaturerId, UserSearchEntity.Fields.userSorterParams,
@@ -182,7 +182,7 @@ public class UserSearchConfigService extends ConfiguredSearchService<UserSearchE
             checkEditable(entity);
         // children first: the FK to the header is not ON DELETE CASCADE in every table
         userSearchPredicateRepository.deleteByUserSearchIdIn(dbEntitiesKit.getIdSet());
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "user search config is still referenced by other settings and can not be deleted");
     }
 
     public void loadPredicateKit(UserSearchEntity entity) {

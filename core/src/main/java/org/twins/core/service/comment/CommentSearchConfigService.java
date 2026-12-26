@@ -137,7 +137,7 @@ public class CommentSearchConfigService extends ConfiguredSearchService<TwinComm
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, TwinCommentSearchEntity::getName, TwinCommentSearchEntity::setName, TwinCommentSearchEntity.Fields.name, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, TwinCommentSearchEntity::getForceSorting, TwinCommentSearchEntity::setForceSorting, TwinCommentSearchEntity.Fields.forceSorting, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getCommentSorterFeaturerId(), src.getCommentSorterParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getCommentSorterFeaturerId(), src.getCommentSorterParams(),
                     TwinCommentSearchEntity::getCommentSorterFeaturerId, TwinCommentSearchEntity::setCommentSorterFeaturerId,
                     TwinCommentSearchEntity::getCommentSorterParams, TwinCommentSearchEntity::setCommentSorterParams,
                     TwinCommentSearchEntity.Fields.commentSorterFeaturerId, TwinCommentSearchEntity.Fields.commentSorterParams,
@@ -159,7 +159,7 @@ public class CommentSearchConfigService extends ConfiguredSearchService<TwinComm
             checkEditable(entity);
         // children first: the FK to the header is not ON DELETE CASCADE in every table
         twinCommentSearchPredicateRepository.deleteByTwinCommentSearchIdIn(dbEntitiesKit.getIdSet());
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "comment search config is still referenced by other settings and can not be deleted");
     }
 
     public void loadPredicateKit(TwinCommentSearchEntity entity) {

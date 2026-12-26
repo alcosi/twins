@@ -128,7 +128,7 @@ public class DataListOptionSearchPredicateService extends EntitySecureFindServic
             DataListOptionSearchPredicateEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
             ChangesHelper changesHelper = new ChangesHelper();
-            updateEntityFeaturerField(dbEntity, src.getOptionFinderFeaturerId(), src.getOptionFinderParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getOptionFinderFeaturerId(), src.getOptionFinderParams(),
                     DataListOptionSearchPredicateEntity::getOptionFinderFeaturerId, DataListOptionSearchPredicateEntity::setOptionFinderFeaturerId,
                     DataListOptionSearchPredicateEntity::getOptionFinderParams, DataListOptionSearchPredicateEntity::setOptionFinderParams,
                     DataListOptionSearchPredicateEntity.Fields.optionFinderFeaturerId, DataListOptionSearchPredicateEntity.Fields.optionFinderParams,

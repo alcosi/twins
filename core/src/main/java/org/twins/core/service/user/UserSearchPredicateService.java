@@ -128,7 +128,7 @@ public class UserSearchPredicateService extends EntitySecureFindServiceImpl<User
             UserSearchPredicateEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
             ChangesHelper changesHelper = new ChangesHelper();
-            updateEntityFeaturerField(dbEntity, src.getUserFinderFeaturerId(), src.getUserFinderParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getUserFinderFeaturerId(), src.getUserFinderParams(),
                     UserSearchPredicateEntity::getUserFinderFeaturerId, UserSearchPredicateEntity::setUserFinderFeaturerId,
                     UserSearchPredicateEntity::getUserFinderParams, UserSearchPredicateEntity::setUserFinderParams,
                     UserSearchPredicateEntity.Fields.userFinderFeaturerId, UserSearchPredicateEntity.Fields.userFinderParams,

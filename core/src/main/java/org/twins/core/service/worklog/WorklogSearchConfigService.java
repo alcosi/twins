@@ -137,7 +137,7 @@ public class WorklogSearchConfigService extends ConfiguredSearchService<WorklogS
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, WorklogSearchEntity::getName, WorklogSearchEntity::setName, WorklogSearchEntity.Fields.name, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, WorklogSearchEntity::getForceSorting, WorklogSearchEntity::setForceSorting, WorklogSearchEntity.Fields.forceSorting, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getWorklogSorterFeaturerId(), src.getWorklogSorterParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getWorklogSorterFeaturerId(), src.getWorklogSorterParams(),
                     WorklogSearchEntity::getWorklogSorterFeaturerId, WorklogSearchEntity::setWorklogSorterFeaturerId,
                     WorklogSearchEntity::getWorklogSorterParams, WorklogSearchEntity::setWorklogSorterParams,
                     WorklogSearchEntity.Fields.worklogSorterFeaturerId, WorklogSearchEntity.Fields.worklogSorterParams,
@@ -159,7 +159,7 @@ public class WorklogSearchConfigService extends ConfiguredSearchService<WorklogS
             checkEditable(entity);
         // children first: the FK to the header is not ON DELETE CASCADE in every table
         worklogSearchPredicateRepository.deleteByWorklogSearchIdIn(dbEntitiesKit.getIdSet());
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "worklog search config is still referenced by other settings and can not be deleted");
     }
 
     public void loadPredicateKit(WorklogSearchEntity entity) {

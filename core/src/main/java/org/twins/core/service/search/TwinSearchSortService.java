@@ -31,6 +31,7 @@ import org.twins.core.domain.searchconfig.TwinSearchSortCreate;
 import org.twins.core.domain.searchconfig.TwinSearchSortUpdate;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
 @Service
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
@@ -40,6 +41,8 @@ public class TwinSearchSortService extends EntitySecureFindServiceImpl<TwinSearc
     private final TwinSearchSortRepository twinSearchSortRepository;
     @Lazy
     private final TwinSearchConfigService twinSearchConfigService;
+    @Lazy
+    private final TwinClassFieldService twinClassFieldService;
 
     @Override
     public CrudRepository<TwinSearchSortEntity, UUID> entityRepository() {
@@ -112,6 +115,10 @@ public class TwinSearchSortService extends EntitySecureFindServiceImpl<TwinSearc
         Kit<TwinSearchEntity, UUID> parentKit = twinSearchConfigService.findEntitiesSafe(createList.stream()
                 .map(create -> create.getTwinSearchSort().getTwinSearchId())
                 .collect(Collectors.toSet()));
+        // the sorted-by fields must exist and be readable from the current domain
+        twinClassFieldService.findEntitiesSafe(createList.stream()
+                .map(create -> create.getTwinSearchSort().getTwinClassFieldId())
+                .collect(Collectors.toSet()));
         List<TwinSearchSortEntity> entities = new ArrayList<>(createList.size());
         for (TwinSearchSortCreate create : createList) {
             TwinSearchSortEntity entity = create.getTwinSearchSort();
@@ -141,6 +148,8 @@ public class TwinSearchSortService extends EntitySecureFindServiceImpl<TwinSearc
             TwinSearchSortEntity src = update.getTwinSearchSort();
             TwinSearchSortEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
+            if (src.getTwinClassFieldId() != null)
+                twinClassFieldService.findEntitySafe(src.getTwinClassFieldId());
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, TwinSearchSortEntity::getOrder, TwinSearchSortEntity::setOrder, TwinSearchSortEntity.Fields.order, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, TwinSearchSortEntity::getTwinClassFieldId, TwinSearchSortEntity::setTwinClassFieldId, TwinSearchSortEntity.Fields.twinClassFieldId, changesHelper);
