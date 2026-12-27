@@ -2,6 +2,7 @@ package org.twins.core.service.twinclass;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +52,12 @@ public class TwinClassSearchPredicateDuplicateService extends EntityDuplicateSer
 
     @Override
     protected void validateKeyUniqueness(Collection<TwinClassSearchPredicateDuplicate> duplicates) throws ServiceException {
-        // twin class search predicate has no key concept
+        // the base collector keeps one copy per (original, target parent): a repeated pair would be dropped silently
+        Set<String> requested = new HashSet<>();
+        for (TwinClassSearchPredicateDuplicate duplicate : duplicates) {
+            if (!requested.add(duplicate.getOriginalEntityId() + ":" + duplicate.getNewParentEntityId()))
+                throw new ServiceException(ErrorCodeTwins.ENTITY_ALREADY_EXIST, "twin class search predicate[" + duplicate.getOriginalEntityId() + "] is requested more than once, send one duplicate request per copy");
+        }
     }
 
     @Override

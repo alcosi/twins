@@ -48,6 +48,16 @@ import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.apache.commons.lang3.BooleanUtils;
+import org.cambium.common.kit.Kit;
+import org.cambium.common.util.ChangesHelper;
+import org.cambium.common.util.ChangesHelperMulti;
+import org.cambium.common.util.UuidUtils;
+import org.springframework.transaction.annotation.Transactional;
+import org.twins.core.domain.searchconfig.TwinSearchConfigCreate;
+import org.twins.core.domain.searchconfig.TwinSearchConfigUpdate;
+import org.twins.core.featurer.FeaturerTwins;
+import org.twins.core.service.permission.PermissionService;
 
 /**
  * Configured-search service for saved twin searches (see docs/configured_search_architecture.md).
@@ -81,6 +91,7 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
     @Lazy
     private final TwinSearchAliasService twinSearchAliasService;
     private final TwinSearchSortRepository twinSearchSortRepository;
+    @Lazy
     private final PermissionService permissionService;
 
     @Override
@@ -372,6 +383,8 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
             findEntitySafe(entity.getHeadTwinSearchId());
         if (entity.getTwinSearchAliasId() != null && !UuidUtils.isNullifyMarker(entity.getTwinSearchAliasId()))
             twinSearchAliasService.findEntitySafe(entity.getTwinSearchAliasId());
+        if (entity.getPermissionId() != null && !UuidUtils.isNullifyMarker(entity.getPermissionId()))
+            permissionService.findEntitySafe(entity.getPermissionId());
     }
 
     @Transactional(rollbackFor = Throwable.class)
@@ -421,7 +434,7 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
             updateEntityFieldByEntity(src, dbEntity, TwinSearchEntity::getTwinSearchAliasId, TwinSearchEntity::setTwinSearchAliasId, TwinSearchEntity.Fields.twinSearchAliasId, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, TwinSearchEntity::getForceSorting, TwinSearchEntity::setForceSorting, TwinSearchEntity.Fields.forceSorting, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, TwinSearchEntity::getHeadTwinSearchId, TwinSearchEntity::setHeadTwinSearchId, TwinSearchEntity.Fields.headTwinSearchId, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getTwinSearchExecutorFeaturerId(), src.getTwinSearchExecutorParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getTwinSearchExecutorFeaturerId(), src.getTwinSearchExecutorParams(),
                     TwinSearchEntity::getTwinSearchExecutorFeaturerId, TwinSearchEntity::setTwinSearchExecutorFeaturerId,
                     TwinSearchEntity::getTwinSearchExecutorParams, TwinSearchEntity::setTwinSearchExecutorParams,
                     TwinSearchEntity.Fields.twinSearchExecutorFeaturerId, TwinSearchEntity.Fields.twinSearchExecutorParams,
@@ -444,6 +457,6 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
         // children first: the FK to the header is not ON DELETE CASCADE in every table
         twinSearchPredicateRepository.deleteByTwinSearchIdIn(dbEntitiesKit.getIdSet());
         twinSearchSortRepository.deleteByTwinSearchIdIn(dbEntitiesKit.getIdSet());
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "twin search config is still referenced by other settings and can not be deleted");
     }
 }

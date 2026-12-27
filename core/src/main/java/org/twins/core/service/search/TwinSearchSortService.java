@@ -36,6 +36,7 @@ public class TwinSearchSortService extends EntitySecureFindServiceImpl<TwinSearc
     private final TwinSearchSortRepository twinSearchSortRepository;
     @Lazy
     private final TwinSearchConfigService twinSearchConfigService;
+    @Lazy
     private final TwinClassFieldService twinClassFieldService;
 
     public void loadTwinClassField(TwinSearchSortEntity entity) throws ServiceException {
@@ -120,6 +121,10 @@ public class TwinSearchSortService extends EntitySecureFindServiceImpl<TwinSearc
         Kit<TwinSearchEntity, UUID> parentKit = twinSearchConfigService.findEntitiesSafe(createList.stream()
                 .map(create -> create.getTwinSearchSort().getTwinSearchId())
                 .collect(Collectors.toSet()));
+        // the sorted-by fields must exist and be readable from the current domain
+        twinClassFieldService.findEntitiesSafe(createList.stream()
+                .map(create -> create.getTwinSearchSort().getTwinClassFieldId())
+                .collect(Collectors.toSet()));
         List<TwinSearchSortEntity> entities = new ArrayList<>(createList.size());
         for (TwinSearchSortCreate create : createList) {
             TwinSearchSortEntity entity = create.getTwinSearchSort();
@@ -149,6 +154,8 @@ public class TwinSearchSortService extends EntitySecureFindServiceImpl<TwinSearc
             TwinSearchSortEntity src = update.getTwinSearchSort();
             TwinSearchSortEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
+            if (src.getTwinClassFieldId() != null)
+                twinClassFieldService.findEntitySafe(src.getTwinClassFieldId());
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, TwinSearchSortEntity::getOrder, TwinSearchSortEntity::setOrder, TwinSearchSortEntity.Fields.order, changesHelper);
             updateEntityFieldByEntity(src, dbEntity, TwinSearchSortEntity::getTwinClassFieldId, TwinSearchSortEntity::setTwinClassFieldId, TwinSearchSortEntity.Fields.twinClassFieldId, changesHelper);

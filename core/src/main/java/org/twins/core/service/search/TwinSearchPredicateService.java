@@ -141,7 +141,7 @@ public class TwinSearchPredicateService extends EntitySecureFindServiceImpl<Twin
             checkEditable(dbEntity);
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, TwinSearchPredicateEntity::getDescription, TwinSearchPredicateEntity::setDescription, TwinSearchPredicateEntity.Fields.description, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getTwinFinderFeaturerId(), src.getTwinFinderParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getTwinFinderFeaturerId(), src.getTwinFinderParams(),
                     TwinSearchPredicateEntity::getTwinFinderFeaturerId, TwinSearchPredicateEntity::setTwinFinderFeaturerId,
                     TwinSearchPredicateEntity::getTwinFinderParams, TwinSearchPredicateEntity::setTwinFinderParams,
                     TwinSearchPredicateEntity.Fields.twinFinderFeaturerId, TwinSearchPredicateEntity.Fields.twinFinderParams,

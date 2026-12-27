@@ -4,7 +4,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +60,12 @@ public class TwinSearchConfigDuplicateService extends EntityDuplicateService<Twi
 
     @Override
     protected void validateKeyUniqueness(Collection<TwinSearchConfigDuplicate> duplicates) throws ServiceException {
-        // twin search config has no key concept
+        // the base collector keeps one copy per (original, target parent): a repeated pair would be dropped silently
+        Set<String> requested = new HashSet<>();
+        for (TwinSearchConfigDuplicate duplicate : duplicates) {
+            if (!requested.add(duplicate.getOriginalEntityId() + ":" + duplicate.getNewParentEntityId()))
+                throw new ServiceException(ErrorCodeTwins.ENTITY_ALREADY_EXIST, "twin search config[" + duplicate.getOriginalEntityId() + "] is requested more than once, send one duplicate request per copy");
+        }
     }
 
     @Override

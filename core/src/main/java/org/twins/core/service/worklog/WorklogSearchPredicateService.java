@@ -128,7 +128,7 @@ public class WorklogSearchPredicateService extends EntitySecureFindServiceImpl<W
             WorklogSearchPredicateEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
             ChangesHelper changesHelper = new ChangesHelper();
-            updateEntityFeaturerField(dbEntity, src.getWorklogFinderFeaturerId(), src.getWorklogFinderParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getWorklogFinderFeaturerId(), src.getWorklogFinderParams(),
                     WorklogSearchPredicateEntity::getWorklogFinderFeaturerId, WorklogSearchPredicateEntity::setWorklogFinderFeaturerId,
                     WorklogSearchPredicateEntity::getWorklogFinderParams, WorklogSearchPredicateEntity::setWorklogFinderParams,
                     WorklogSearchPredicateEntity.Fields.worklogFinderFeaturerId, WorklogSearchPredicateEntity.Fields.worklogFinderParams,

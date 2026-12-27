@@ -148,6 +148,7 @@ public class TwinSearchAliasService extends EntitySecureFindServiceImpl<TwinSear
         if (CollectionUtils.isEmpty(createList))
             return Collections.emptyList();
         UUID domainId = authService.getApiUser().getDomainId();
+        Set<String> batchAliases = new HashSet<>();
         List<TwinSearchAliasEntity> entities = new ArrayList<>(createList.size());
         for (TwinSearchAliasCreate create : createList) {
             TwinSearchAliasEntity entity = create.getTwinSearchAlias();
@@ -155,6 +156,8 @@ public class TwinSearchAliasService extends EntitySecureFindServiceImpl<TwinSear
             featurerService.checkValid(entity.getTwinSearchDetectorFeaturerId(), twinSearchDetectorParams, SearchDetector.class);
             entity.setTwinSearchDetectorParams(featurerService.prepareForStore(entity.getTwinSearchDetectorFeaturerId(), twinSearchDetectorParams));
             checkAliasFree(domainId, entity.getAlias(), null);
+            if (!batchAliases.add(entity.getAlias()))
+                throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_ALIAS_ALREADY_IN_USE, "alias[" + entity.getAlias() + "] is duplicated in request");
             entity.setId(UuidUtils.generate());
             entity.setDomainId(domainId);
             entities.add(entity);
@@ -172,16 +175,20 @@ public class TwinSearchAliasService extends EntitySecureFindServiceImpl<TwinSear
         Kit<TwinSearchAliasEntity, UUID> dbEntitiesKit = findEntitiesSafe(updateList.stream()
                 .map(update -> update.getTwinSearchAlias().getId())
                 .collect(Collectors.toList()));
+        Set<String> batchAliases = new HashSet<>();
         ChangesHelperMulti<TwinSearchAliasEntity> changes = new ChangesHelperMulti<>();
         for (TwinSearchAliasUpdate update : updateList) {
             TwinSearchAliasEntity src = update.getTwinSearchAlias();
             TwinSearchAliasEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
-            if (src.getAlias() != null)
+            if (src.getAlias() != null) {
                 checkAliasFree(dbEntity.getDomainId(), src.getAlias(), dbEntity.getId());
+                if (!batchAliases.add(src.getAlias()))
+                    throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_ALIAS_ALREADY_IN_USE, "alias[" + src.getAlias() + "] is duplicated in request");
+            }
             ChangesHelper changesHelper = new ChangesHelper();
             updateEntityFieldByEntity(src, dbEntity, TwinSearchAliasEntity::getAlias, TwinSearchAliasEntity::setAlias, TwinSearchAliasEntity.Fields.alias, changesHelper);
-            updateEntityFeaturerField(dbEntity, src.getTwinSearchDetectorFeaturerId(), src.getTwinSearchDetectorParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getTwinSearchDetectorFeaturerId(), src.getTwinSearchDetectorParams(),
                     TwinSearchAliasEntity::getTwinSearchDetectorFeaturerId, TwinSearchAliasEntity::setTwinSearchDetectorFeaturerId,
                     TwinSearchAliasEntity::getTwinSearchDetectorParams, TwinSearchAliasEntity::setTwinSearchDetectorParams,
                     TwinSearchAliasEntity.Fields.twinSearchDetectorFeaturerId, TwinSearchAliasEntity.Fields.twinSearchDetectorParams,
@@ -204,6 +211,6 @@ public class TwinSearchAliasService extends EntitySecureFindServiceImpl<TwinSear
         // twin_search rows reference the alias: deleting it must never drop or orphan saved searches silently
         if (twinSearchRepository.existsByTwinSearchAliasIdIn(dbEntitiesKit.getIdSet()))
             throw new ServiceException(ErrorCodeTwins.TWIN_SEARCH_ALIAS_ALREADY_IN_USE, "twin search alias is used by twin searches and can not be deleted");
-        deleteSafe(dbEntitiesKit.getIdSet());
+        deleteSafeOrInUse(dbEntitiesKit.getIdSet(), "twin search alias is still referenced by other settings and can not be deleted");
     }
 }

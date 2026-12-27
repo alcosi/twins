@@ -128,7 +128,7 @@ public class TwinClassFieldSearchPredicateService extends EntitySecureFindServic
             TwinClassFieldSearchPredicateEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
             ChangesHelper changesHelper = new ChangesHelper();
-            updateEntityFeaturerField(dbEntity, src.getFieldFinderFeaturerId(), src.getFieldFinderParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getFieldFinderFeaturerId(), src.getFieldFinderParams(),
                     TwinClassFieldSearchPredicateEntity::getFieldFinderFeaturerId, TwinClassFieldSearchPredicateEntity::setFieldFinderFeaturerId,
                     TwinClassFieldSearchPredicateEntity::getFieldFinderParams, TwinClassFieldSearchPredicateEntity::setFieldFinderParams,
                     TwinClassFieldSearchPredicateEntity.Fields.fieldFinderFeaturerId, TwinClassFieldSearchPredicateEntity.Fields.fieldFinderParams,

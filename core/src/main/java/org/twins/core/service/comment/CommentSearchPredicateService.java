@@ -128,7 +128,7 @@ public class CommentSearchPredicateService extends EntitySecureFindServiceImpl<T
             TwinCommentSearchPredicateEntity dbEntity = dbEntitiesKit.get(src.getId());
             checkEditable(dbEntity);
             ChangesHelper changesHelper = new ChangesHelper();
-            updateEntityFeaturerField(dbEntity, src.getCommentFinderFeaturerId(), src.getCommentFinderParams(),
+            updateEntityFeaturerFieldStrict(dbEntity, src.getCommentFinderFeaturerId(), src.getCommentFinderParams(),
                     TwinCommentSearchPredicateEntity::getCommentFinderFeaturerId, TwinCommentSearchPredicateEntity::setCommentFinderFeaturerId,
                     TwinCommentSearchPredicateEntity::getCommentFinderParams, TwinCommentSearchPredicateEntity::setCommentFinderParams,
                     TwinCommentSearchPredicateEntity.Fields.commentFinderFeaturerId, TwinCommentSearchPredicateEntity.Fields.commentFinderParams,
