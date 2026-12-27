@@ -17,13 +17,12 @@ import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
-import org.twins.face.dao.widget.wt004.FaceWT004Entity;
+import org.twins.face.domain.widget.wt004.FaceWT004Config;
 import org.twins.face.dto.rest.widget.wt004.FaceConfigWT004ViewRsDTOv1;
 import org.twins.face.mappers.rest.widget.wt004.FaceConfigWT004Mapper;
 import org.twins.face.service.widget.FaceWT004Service;
@@ -55,7 +54,7 @@ public class FaceWT004Controller extends ApiController {
             @RequestParam UUID twinId) {
         FaceConfigWT004ViewRsDTOv1 rs = new FaceConfigWT004ViewRsDTOv1();
         try {
-            FaceConfigPointed<FaceWT004Entity> config = faceWT004Service.findPointedFace(faceId, twinId);
+            FaceWT004Config config = faceWT004Service.getConfig(faceId, twinId);
             rs
                     .setWidget(faceConfigWT004Mapper.convert(config, mapperContext))
                     .setRelatedObjects(relatedObjectsRestDTOConverter.convert(mapperContext));

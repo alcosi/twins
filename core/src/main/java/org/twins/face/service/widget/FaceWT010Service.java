@@ -68,6 +68,15 @@ public class FaceWT010Service extends FacePointedService<FaceWT010Entity, FaceWT
                 FaceWT010Entity::getIconResource,
                 FaceWT010Entity::setIconResource);
     }
+    /**
+     * Resolves the WT010 widget config for the current request context — the model the widget mapper converts:
+     * the pointed config row. The widget carries no request data of its own, so the config is the pointed part
+     * alone. The widget mapper receives it ready and evaluates nothing.
+     */
+    public FaceWT010Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        return findPointedFace(faceId, currentTwinId);
+    }
+
     @Override
     public FaceWT010Config createConfig() {
         return new FaceWT010Config();

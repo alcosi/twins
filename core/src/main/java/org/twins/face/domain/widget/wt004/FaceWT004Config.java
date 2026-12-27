@@ -10,7 +10,7 @@ import org.twins.face.dao.widget.wt004.FaceWT004Entity;
 
 /**
  * A WT004 images gallery widget resolved for the current request context — the source object of
- * {@code FaceConfigWT004Mapper}, found per request by {@code FaceWT004Service.findPointedFace}: the pointed
+ * {@code FaceConfigWT004Mapper}, found per request by {@code FaceWT004Service.getConfig}: the pointed
  * config row. The widget carries no request data of its own, so the config is the pointed part alone.
  */
 @Data

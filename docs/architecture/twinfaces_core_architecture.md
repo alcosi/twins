@@ -116,7 +116,7 @@ inside the config of its owner (`List<ItsEntity>`): it gets a wrapper class only
 evaluation (variant rules, recursion, counters, presets, translations) lives in the service: a public entry
 `getXxxConfigs(owner)` / `getConfig(faceId, twinId)` and a private batch resolver. A pointed widget wrapper
 implements `FaceConfigPointed` (it already extends `FaceConfigVariant`).
-Levels on the pattern today: every level — PG001, PG002, TC001, WT001–WT011, NB001. The owning service assembles a ready config
+Levels on the pattern today: every level — PG001, PG002, TC001, WT001–WT012, NB001. The owning service assembles a ready config
 (`FacePG002Service.getConfig`): the page with its page-level widget rows (`FacePG002Config`) and its tabs, each with
 its widget rows, its nested tabs and its counter badge (`FacePG002TabConfig`, resolved by `FacePG002TabService`).
 The WT001 service does the same (`FaceWT001Service.getConfig` → `FaceWT001Config`): the pointed config row with its
@@ -128,7 +128,7 @@ twin resolved by the pointer), the simple widgets (`FaceWT002Config`, `FaceWT005
 WT006 the field search rows), the WT011 form tree (`FaceWT011Config` → columns → sections → rows, one query per
 level) and NB001 (menu tree with counters, breadcrumbs items with the resolved twin and the computed label). A
 component whose config row carries nothing request-dependent keeps the bare pointed config as the model (WT004, WT008,
-WT010). Every face config mapper only copies fields: it calls no service entry and evaluates nothing.
+WT010, WT012). Every face config mapper only copies fields: it calls no service entry and evaluates nothing.
 
 ## 5. How the FE learns face ids
 
@@ -213,6 +213,7 @@ Current registry (`face_component` rows + code under `org.twins.face`):
 | `WT009` | WIDGET | Twin action buttons (generic actions: edit/delete/comment/…) | `face_wt009`, `face_wt009_action` |
 | `WT010` | WIDGET | Twin class change widget (class search + labels) | `face_wt010` |
 | `WT011` | WIDGET | Twin form widget: declarative layout Form → Columns → Sections → Rows → Fields; relative widths via weights, adaptive behavior via `adaptive_order`/`allow_wrap`, conditional elements via validator rules on every level | `face_wt011`, `face_wt011_column`, `face_wt011_section`, `face_wt011_row`, `face_wt011_field` |
+| `WT012` | WIDGET | Worklog table widget (delegates to a configured worklog search). Rows: `POST /private/worklog/search/{worklogSearchId}/v1` with `params.twinId = pointedTwinId`; defaults to the UNLIMITED system search row (no configured predicates) | `face_wt012` |
 
 ### TW → WT merge (TWINS-943)
 
@@ -313,4 +314,5 @@ Editorial conventions for these pages (established with Nikita):
 | WT009 | `2419458161` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2419458161) |
 | WT010 | `2419523659` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2419523659) |
 | WT011 | `2427060233` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2427060233) |
+| WT012 | `2493120516` | [link](https://alcosi.atlassian.net/wiki/spaces/Twins/pages/2493120516) |
 

@@ -52,6 +52,15 @@ public class FaceWT008Service extends FacePointedService<FaceWT008Entity, FaceWT
     public List<FaceWT008Entity> getVariants(UUID of) {
         return faceWT008Repository.findByFaceId(of);
     }
+    /**
+     * Resolves the WT008 widget config for the current request context — the model the widget mapper converts:
+     * the pointed config row. The widget carries no request data of its own, so the config is the pointed part
+     * alone. The widget mapper receives it ready and evaluates nothing.
+     */
+    public FaceWT008Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
+        return findPointedFace(faceId, currentTwinId);
+    }
+
     @Override
     public FaceWT008Config createConfig() {
         return new FaceWT008Config();

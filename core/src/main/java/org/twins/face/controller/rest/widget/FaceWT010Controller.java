@@ -17,13 +17,12 @@ import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
 import org.twins.core.controller.rest.annotation.ProtectedBy;
-import org.twins.core.domain.face.FaceConfigPointed;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FaceMode;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.service.permission.Permissions;
-import org.twins.face.dao.widget.wt010.FaceWT010Entity;
+import org.twins.face.domain.widget.wt010.FaceWT010Config;
 import org.twins.face.dto.rest.widget.wt010.FaceConfigWT010ViewRsDTOv1;
 import org.twins.face.mappers.rest.widget.wt010.FaceConfigWT010Mapper;
 import org.twins.face.service.widget.FaceWT010Service;
@@ -57,7 +56,7 @@ public class FaceWT010Controller extends ApiController {
         FaceConfigWT010ViewRsDTOv1 rs = new FaceConfigWT010ViewRsDTOv1();
 
         try {
-            FaceConfigPointed<FaceWT010Entity> config = faceWT010Service.findPointedFace(faceId, twinId);
+            FaceWT010Config config = faceWT010Service.getConfig(faceId, twinId);
 
             rs
                     .setWidget(faceConfigWT010Mapper.convert(config, mapperContext))
