@@ -29,8 +29,9 @@ The configured search itself is **not** a stored JSON of search criteria. It is 
 | twin_status | `twin_status_search` | `twin_status_search_predicate` | TwinStatusFinder (TYPE_61) | TwinStatusSorter (TYPE_62) + force_sorting | |
 | worklog | `worklog_search` | `worklog_search_predicate` | WorklogFinder (TYPE_12) | WorklogSorter (TYPE_14) + force_sorting | reuses freed low type slots (12 vacant, 14 ex WidgetAccessor) |
 | space_role | `space_role_search` | `space_role_search_predicate` | SpaceRoleFinder (TYPE_65) | SpaceRoleSorter (TYPE_66) + force_sorting | first pair of fresh high type slots (65/66, ids 6501/6601) |
+| space_role_user | `space_role_user_search` | `space_role_user_search_predicate` | SpaceRoleUserFinder (TYPE_67) | SpaceRoleUserSorter (TYPE_68) + force_sorting | second pair of fresh high type slots (67/68, ids 6701/6801); feeds the WT013 space members widget |
 
-Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..009`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
+Each table set seeds one system row — the **UNLIMITED** configured search (`domain_id = null`, ids `00000000-0000-0000-0014-000000000001..010`, see `SystemIds`). `UNLIMITED` means "no configured search": the service skips predicate loading and runs the narrow filter directly.
 
 ## Data model
 
