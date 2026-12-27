@@ -66,10 +66,13 @@ Packages for a component of family `{f}` (`navbar`, `page`, `tc`, `widget`):
 | Layer | Package | Example (`PG002`) |
 |---|---|---|
 | Entities, repositories | `org.twins.face.dao.{f}.{c}` | `org.twins.face.dao.page.pg002` |
+| Enums (DB-valued, `@Enumerated`) | `org.twins.face.enums.{f}` — flat, all components of the family | `org.twins.face.enums.page.FacePG002Layout` |
 | Services | `org.twins.face.service.{f}` — flat, all components of the family | `org.twins.face.service.page.FacePG002TabService` |
 | DTOs | `org.twins.face.dto.rest.{f}.{c}` | `org.twins.face.dto.rest.page.pg002` |
 | Mappers, modes | `org.twins.face.mappers.rest.{f}.{c}` | `FaceConfigPG002TabMapper`, `FacePG002Modes` |
 | Controller | `org.twins.face.controller.rest.{f}` | `FacePG002Controller` |
+
+An enum a column of a face config table stores (`@Enumerated(EnumType.STRING)` — e.g. `FaceWT001ViewMode`, `FaceWT001ColumnVisibility`) lives in `org.twins.face.enums.{f}`, never next to the entity in `dao.{f}.{c}`.
 
 Base classes are in `org.twins.core.service.face`, interfaces in `org.twins.core.dao.face`:
 

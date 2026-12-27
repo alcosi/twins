@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
+import org.twins.face.enums.widget.FaceWT001ColumnVisibility;
 
 import java.util.UUID;
 
@@ -29,7 +30,15 @@ public class FaceConfigWT001ColumnDTOv1 {
     @Schema(description = "order")
     public Integer order;
 
-    @Schema(description = "show by default")
+    @Schema(description = "column visibility: SHOW — visible by default, HIDE — hidden until the user turns it on, "
+            + "PIN — visible and stays in place during horizontal scrolling")
+    public FaceWT001ColumnVisibility visibility;
+
+    /**
+     * @deprecated replaced by {@link #visibility}; kept for old clients — true when visibility is SHOW or PIN.
+     */
+    @Deprecated
+    @Schema(description = "deprecated: replaced by visibility — true when SHOW or PIN, false when HIDE")
     public Boolean showByDefault;
 
     @Schema(description = "parent widget config id")

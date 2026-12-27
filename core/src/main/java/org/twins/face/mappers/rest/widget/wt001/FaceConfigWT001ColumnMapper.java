@@ -9,6 +9,7 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.twinclass.TwinClassFieldRestDTOMapper;
 import org.twins.face.dao.widget.wt001.FaceWT001ColumnEntity;
 import org.twins.face.dto.rest.widget.wt001.FaceConfigWT001ColumnDTOv1;
+import org.twins.face.enums.widget.FaceWT001ColumnVisibility;
 import org.twins.face.service.widget.FaceWT001ColumnService;
 
 import java.util.Collection;
@@ -32,7 +33,9 @@ public class FaceConfigWT001ColumnMapper extends RestSimpleDTOMapper<FaceWT001Co
                 .setId(src.getId())
                 .setLabel(I18nCacheHolder.addId(src.getLabelI18nId() != null ? src.getLabelI18nId() : src.getTwinClassField().getNameI18nId()))
                 .setOrder(src.getOrder())
-                .setShowByDefault(src.getShowByDefault())
+                .setVisibility(src.getVisibility())
+                .setShowByDefault(src.getVisibility() == FaceWT001ColumnVisibility.SHOW
+                        || src.getVisibility() == FaceWT001ColumnVisibility.PIN)
                 .setTwinClassFieldId(src.getTwinClassFieldId())
                 .setDisplayMode(src.getDisplayMode())
                 .setFaceWT001Id(src.getFaceWT001Id());

@@ -56,7 +56,7 @@ The frontend loads rows with `POST /private/twin/search/{searchId}/v1`. It passe
 Each column is a `face_wt001_column` row and points at one twin class field.
 
 - `order` is the position in the table.
-- `show_by_default` decides whether the column is visible before the user changes the column set.
+- `visibility` decides whether the column is visible before the user changes the column set: `SHOW`, `HIDE`, or `PIN` — pinned, i.e. shown and staying visible to the client during horizontal scrolling.
 - `label_i18n_id` overrides the field name. A null label uses the name of the twin class field.
 
 The first column is the identifier the user reads in the row, when the screen needs one. Later columns follow the reading order of the table. A field may be a column without being a filter or a grouping.

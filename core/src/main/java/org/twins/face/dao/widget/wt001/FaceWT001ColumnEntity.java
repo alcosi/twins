@@ -7,6 +7,7 @@ import lombok.experimental.FieldNameConstants;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.face.enums.widget.FaceWT001ColumnVisibility;
 
 import java.util.UUID;
 
@@ -44,8 +45,9 @@ public class FaceWT001ColumnEntity implements FaceMultiVariantEntity {
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
 
-    @Column(name = "show_by_default")
-    private Boolean showByDefault;
+    @Column(name = "visibility", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private FaceWT001ColumnVisibility visibility;
 
     @Column(name = "active", nullable = false)
     private Boolean active;
