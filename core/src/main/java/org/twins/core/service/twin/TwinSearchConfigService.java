@@ -4,18 +4,19 @@ import io.github.breninsul.logging.aspect.JavaLoggingLevel;
 import io.github.breninsul.logging.aspect.annotation.LogExecutionTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.BooleanUtils;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.kit.Kit;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
-import org.cambium.common.util.CollectionUtils;
-import org.cambium.common.util.KitUtils;
-import org.cambium.common.util.MapUtils;
-import org.cambium.common.util.PaginationUtils;
+import org.cambium.common.util.*;
 import org.cambium.service.EntitySmartService;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.twins.core.dao.search.*;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinRepository;
@@ -24,35 +25,29 @@ import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.domain.search.TwinGroupField;
 import org.twins.core.domain.search.TwinSearch;
 import org.twins.core.domain.search.TwinSort;
+import org.twins.core.domain.searchconfig.TwinSearchConfigCreate;
+import org.twins.core.domain.searchconfig.TwinSearchConfigUpdate;
 import org.twins.core.enums.SortDirection;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.featurer.search.SearchFinder;
 import org.twins.core.featurer.search.SearchSorter;
 import org.twins.core.featurer.twin.executor.TwinSearchExecutor;
 import org.twins.core.featurer.twin.finder.TwinFinder;
 import org.twins.core.featurer.twin.sorter.TwinSorter;
 import org.twins.core.service.ConfiguredSearchService;
+import org.twins.core.service.permission.PermissionService;
+import org.twins.core.service.search.TwinSearchAliasService;
 import org.twins.core.service.search.TwinSearchPredicateService;
 import org.twins.core.service.search.TwinSearchSortService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 
-import java.util.*;
-import java.util.function.Function;
-import org.twins.core.service.search.TwinSearchAliasService;
-import org.springframework.context.annotation.Lazy;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.apache.commons.lang3.BooleanUtils;
-import org.cambium.common.kit.Kit;
-import org.cambium.common.util.ChangesHelper;
-import org.cambium.common.util.ChangesHelperMulti;
-import org.cambium.common.util.UuidUtils;
-import org.springframework.transaction.annotation.Transactional;
-import org.twins.core.domain.searchconfig.TwinSearchConfigCreate;
-import org.twins.core.domain.searchconfig.TwinSearchConfigUpdate;
-import org.twins.core.featurer.FeaturerTwins;
 
 /**
  * Configured-search service for saved twin searches (see docs/configured_search_architecture.md).
@@ -86,6 +81,7 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
     @Lazy
     private final TwinSearchAliasService twinSearchAliasService;
     private final TwinSearchSortRepository twinSearchSortRepository;
+    private final PermissionService permissionService;
 
     @Override
     public CrudRepository<TwinSearchEntity, UUID> entityRepository() {
@@ -190,6 +186,46 @@ public class TwinSearchConfigService extends ConfiguredSearchService<TwinSearchE
         if (defaultSort != null)
             spec = spec.and(defaultSort);
         return spec;
+    }
+
+    //***********************************************************************//
+    //                        Transient relation loads                      //
+    //***********************************************************************//
+
+    public void loadPermission(TwinSearchEntity entity) throws ServiceException {
+        loadPermission(Collections.singleton(entity));
+    }
+
+    public void loadPermission(Collection<TwinSearchEntity> entityCollection) throws ServiceException {
+        permissionService.load(
+                entityCollection,
+                TwinSearchEntity::getPermissionId,
+                TwinSearchEntity::getPermission,
+                TwinSearchEntity::setPermission);
+    }
+
+    public void loadTwinSearchAlias(TwinSearchEntity entity) throws ServiceException {
+        loadTwinSearchAlias(Collections.singleton(entity));
+    }
+
+    public void loadTwinSearchAlias(Collection<TwinSearchEntity> entityCollection) throws ServiceException {
+        twinSearchAliasService.load(
+                entityCollection,
+                TwinSearchEntity::getTwinSearchAliasId,
+                TwinSearchEntity::getTwinSearchAlias,
+                TwinSearchEntity::setTwinSearchAlias);
+    }
+
+    public void loadHeadTwinSearch(TwinSearchEntity entity) throws ServiceException {
+        loadHeadTwinSearch(Collections.singleton(entity));
+    }
+
+    public void loadHeadTwinSearch(Collection<TwinSearchEntity> entityCollection) throws ServiceException {
+        load(
+                entityCollection,
+                TwinSearchEntity::getHeadTwinSearchId,
+                TwinSearchEntity::getHeadTwinSearch,
+                TwinSearchEntity::setHeadTwinSearch);
     }
 
     //***********************************************************************//

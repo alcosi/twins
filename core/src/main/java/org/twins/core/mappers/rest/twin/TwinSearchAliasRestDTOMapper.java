@@ -25,7 +25,7 @@ public class TwinSearchAliasRestDTOMapper extends RestSimpleDTOMapper<TwinSearch
             case DETAILED -> {
                 dst
                         .setId(src.getId())
-                        .setDomainId(src.getDomainId())
+                        .setGlobal(src.getDomainId() == null)
                         .setAlias(src.getAlias())
                         .setTwinSearchDetectorFeaturerId(src.getTwinSearchDetectorFeaturerId())
                         .setTwinSearchDetectorParams(src.getTwinSearchDetectorParams());

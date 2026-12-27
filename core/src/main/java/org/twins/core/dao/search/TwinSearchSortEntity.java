@@ -1,18 +1,15 @@
 package org.twins.core.dao.search;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.hibernate.query.SortDirection;
+import org.twins.core.dao.twinclass.TwinClassFieldEntity;
+import org.twins.core.domain.Identifiable;
 
 import java.util.UUID;
-import org.twins.core.domain.Identifiable;
-import lombok.experimental.FieldNameConstants;
-import lombok.Getter;
-import lombok.AccessLevel;
 
 @Entity
 @Data
@@ -45,10 +42,23 @@ public class TwinSearchSortEntity implements EasyLoggable, Identifiable<UUID> {
     @JoinColumn(name = "twin_search_id", insertable = false, updatable = false, nullable = false)
     private TwinSearchEntity searchSpecOnly;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    @JoinColumn(name = "twin_class_field_id", insertable = false, updatable = false)
+    private TwinClassFieldEntity twinClassFieldSpecOnly;
+
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinSearchEntity search;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinClassFieldEntity twinClassField;
 
     public String easyLog(Level level) {
         switch (level) {

@@ -3,7 +3,7 @@
 **Дата:** 2026-12-18
 **Задача:** Код-ревью ветки TWINS-975 (WT001 create forms — настраиваемые формы создания твина в таблицном виджете) перед мержем в main
 **Тип:** Код-ревью (merge-review)
-**Диф:** 4 коммита (fef72b0dc, 1c702b219, 52e43b82d, 26c7c5cd5) поверх merge-base 513d21699 (origin/main): 18 файлов, +1206/−24; план `ai/plans/wt001-create-forms.md` — staged, не закоммичен
+**Диф:** 4 коммита (fef72b0dc, 1c702b219, 52e43b82d, 26c7c5cd5) поверх merge-base 513d21699 (origin/main): 18 файлов, +1206/−24; план `ai/archive/plans/TWINS-975-plan.md` — staged, не закоммичен
 
 ---
 
@@ -122,7 +122,7 @@
 | 1 | BLOCKER (Дмитрий; верифицировано Навигатором) | Конструкторный цикл → `BeanCurrentlyInCreationException` на старте (см. «Что НЕ работает», п.1) | FaceWT001CreateFormService.java:46; FaceWT001CreateFormFieldService.java:42 | Удалить неиспользуемое поле `faceWT001CreateFormFieldService` (:46) — цикл разорван без прокси. Не лечить `@Lazy` на поле: Lombok не скопирует его на параметр конструктора в `org/twins/face`. **Стартовать приложение один раз** (с применённой backlog-миграцией) и открыть WT001 в DETAILED/MANAGED |
 | 2 | MAJOR (Олег, Марина, Виктор, Дмитрий, Игорь) | D9 не реализован; editability считается и выбрасывается; `isEditable` мёртвый; `@Schema`/план обещают фильтрацию | FaceWT001CreateFormFieldRestDTOMapper.java:51; FaceWT001CreateFormFieldService.java:125, 163–169; FaceWT001CreateFormDTOv1.java:39–40 | **A (рекомендация):** override `convertCollection` в поле-маппере — `loadDraftTwinFields(srcCollection)` → оставить поля с `isEditable(field)` → `super.convertCollection(…)` (образец AttachmentRestDTOMapper.java:135-149). **B':** не фильтровать, а ставить `editable = конфиг ∧ isEditable`; тогда правятся `@Schema` `fields`, план D9/§9, docs. Оставить как есть — нельзя |
 | 3 | MAJOR (Тимур, Марина) | Миграция `V1.4.406.01` ниже лежащих на main `V1.4.408.01`/`V1.4.409.01`; на shared dev применено до `V1.4.409.03`; `outOfOrder` не настроен → перенос «как есть» роняет validate при старте | db/migration_backlog/V1.4.406.01__TWINS-972_wt001_create_form.sql | Переименовать в заглушку `V1.4.xxx.975.01__TWINS-975_wt001_create_form.sql` (как для 974), чтобы файл нельзя было перенести с текущим номером. Реальный номер (≥ `V1.4.410.01`, сверить максимум в момент переноса) — при переносе, синхронно со сборкой версии |
-| 4 | MAJOR (Марина, Игорь, Тимур) | Удалён `showCreateButton` (merge-base FaceWT001DTOv1.java:39, default `true`) — текущий FE получает `undefined` и, вероятно, теряет кнопку создания на всех таблицах до выхода обновления; FE-handoff не написан; `DROP COLUMN` необратим | FaceWT001DTOv1.java; миграция :106–118; ai/plans/wt001-create-forms.md §10 | Явное решение владельца. (a) Потребитель жив → expand-шаг: оставить колонку и поле DTO на один релиз (`@Deprecated`, семантику оговорить с FE, напр. `modalFaceId != null`), а `UPDATE` + `DROP COLUMN` вынести в отдельную contract-миграцию следующим релизом. (b) Не жив → зафиксировать в плане; FE-handoff до релиза |
+| 4 | MAJOR (Марина, Игорь, Тимур) | Удалён `showCreateButton` (merge-base FaceWT001DTOv1.java:39, default `true`) — текущий FE получает `undefined` и, вероятно, теряет кнопку создания на всех таблицах до выхода обновления; FE-handoff не написан; `DROP COLUMN` необратим | FaceWT001DTOv1.java; миграция :106–118; ai/archive/plans/TWINS-975-plan.md §10 | Явное решение владельца. (a) Потребитель жив → expand-шаг: оставить колонку и поле DTO на один релиз (`@Deprecated`, семантику оговорить с FE, напр. `modalFaceId != null`), а `UPDATE` + `DROP COLUMN` вынести в отдельную contract-миграцию следующим релизом. (b) Не жив → зафиксировать в плане; FE-handoff до релиза |
 
 ### Релизный гейт — ДО накатки на среду с текущим FE (мерж не блокирует при выполнении п. 3–4)
 
@@ -147,7 +147,7 @@
 | 16 | Скрытое поле без пресета | `visible=false` обязывает FE прислать `presetValue`, которого может не быть; `visible=false` — не конфиденциальность | FaceWT001CreateFormFieldDTOv1.java:43–44 | Контракт для FE: показывать поле, когда `visible=false && presetValue == null`, либо BE выставляет `visible=true` в этом случае |
 | 17 | Fan-out на форму | 3–5 SQL на форму (editability + пресеты): приемлемо при 1–3 формах, растёт линейно | FaceWT001CreateFormFieldService.java:104–137 | По факту роста числа форм — bulk по формам |
 | 18 | Мусор | `@Slf4j` без `log` (:34), неиспользуемые `twinService` (:50) и `featurerService` (:51) в сервисе формы; нет tie-breaker для одинаковых `order` | FaceWT001CreateFormService.java; FaceMultiVariantsService.java:23–27 | Попутно с п.1; tie-breaker — NIT |
-| 19 | Трассируемость | 4 идентификатора одной фичи: тикет 972, ветка/коммиты 975, заголовок `fef72b0dc` — «TWINS-974», файл миграции — 972; план staged, не закоммичен; §14 note 12 описывает override `convertCollection`, которого в HEAD нет | git log; ai/plans/wt001-create-forms.md | Закоммитить план, поправить note 12; CLAUDE.md — Boot 4.0.9 |
+| 19 | Трассируемость | 4 идентификатора одной фичи: тикет 972, ветка/коммиты 975, заголовок `fef72b0dc` — «TWINS-974», файл миграции — 972; план staged, не закоммичен; §14 note 12 описывает override `convertCollection`, которого в HEAD нет | git log; ai/archive/plans/TWINS-975-plan.md | Закоммитить план, поправить note 12; CLAUDE.md — Boot 4.0.9 |
 
 ---
 
@@ -239,7 +239,7 @@
 - Microservice Patterns — Server-Driven UI: https://microservicepatterns.com/patterns/server-driven-ui
 - NativeBlocks — Best practices and common pitfalls (SDUI): https://nativeblocks.io/blog/best-practices-and-common-pitfalls
 - Pre-mortem technique (Klein): https://www.rochester.edu/college/learningcenter/studying/blog/2026-02-25-the-premortem-technique.html
-- Внутренние: `ai/plans/wt001-create-forms.md` (D4, D5, D8, D9, D11, D13, §9, §10, §14), `ai/review/PR-TWINS-974.md`, `ai/review/PR-TWINS-949.md` (:76, :154), коммит `513d21699`
+- Внутренние: `ai/archive/plans/TWINS-975-plan.md` (D4, D5, D8, D9, D11, D13, §9, §10, §14), `ai/archive/review/TWINS-974-review.md`, `ai/review/PR-TWINS-949.md` (:76, :154), коммит `513d21699`
 
 ---
 
@@ -309,7 +309,7 @@ Nikita, 2026-12-19: нередактируемые по правам поля **
 | `FaceWT001CreateFormFieldRestDTOMapper` | Override `convertCollection` удалён (вместе с импортами `ArrayList`/`List`). `map()`: `editable = visible && !FALSE.equals(formField.editable) && isEditable(field)` — конфиг ∧ видимость ∧ create-flow проверка прав текущего пользователя на драфт-твине. Javadoc класса переписан |
 | `FaceWT001CreateFormFieldDTOv1.editable` | `@Schema`: false также когда у пользователя нет права редактировать поле класса (create отклонит значение); сам флаг на create не навязывается |
 | `FaceWT001CreateFormDTOv1.fields` | `@Schema`: варианты, допустимые для твина, отдаются независимо от прав пользователя на поля — см. `editable` поля (было: «editable by the current user … empty list when the user can edit no field») |
-| `ai/plans/wt001-create-forms.md` | D9, §5 (`editable`), §6, §7 (правило 3 → `… && f.editable …`, новое правило 8), §9, §14 (notes 12–13, новая note 14) |
+| `ai/archive/plans/TWINS-975-plan.md` | D9, §5 (`editable`), §6, §7 (правило 3 → `… && f.editable …`, новое правило 8), §9, §14 (notes 12–13, новая note 14) |
 
 **Что меняется в ответе.** Раньше (A): пользователь без права на поле не получал поле вовсе. Теперь (B'): получает все варианты полей, допустимые правилами, с честным `editable`:
 
@@ -358,7 +358,7 @@ Nikita, 2026-12-19: (1) добавить `@ProtectedBy` на все Face view-к
 | `FaceWT001CreateFormFieldService` | Новый `getCreateFormFieldMode(field)`: сконфигурированный `mode`, либо `TRANSIENT`, если `!isEditable(field)` (и для `EDITABLE`, и для `HIDDEN`). `isEditable` остался |
 | `FaceWT001CreateFormFieldRestDTOMapper` | `map()`: `setMode(faceWT001CreateFormFieldService.getCreateFormFieldMode(src))`; javadoc класса |
 | `V1.4.406.01__TWINS-972_wt001_create_form.sql` (backlog, правка на месте) | Колонки `editable` / `visible` → `mode varchar(255) default 'EDITABLE' not null`; комментарий |
-| `ai/plans/wt001-create-forms.md` | D8 / D9 переписаны, новая D17, §4, §5, §6, §7 (правила 3, 5, 6, 8), §8, §9, §14 (notes 12–14 помечены, новая note 15) |
+| `ai/archive/plans/TWINS-975-plan.md` | D8 / D9 переписаны, новая D17, §4, §5, §6, §7 (правила 3, 5, 6, 8), §8, §9, §14 (notes 12–14 помечены, новая note 15) |
 | `docs/architecture/twinfaces_core_architecture.md` | §6: предложение о гейте; §7, строка WT001: `editable`/`visible` → `mode` |
 
 **Семантика `mode` (как в DTO):** `HIDDEN` — не рендерится, `presetValue` отправляется как есть; `EDITABLE` — инпут, отправляется значение (с префиллом пресетом); `TRANSIENT` — рендерится read-only с пресетом, не отправляется. В ответе `mode` **эффективный**: поле, которое текущий пользователь не имеет права редактировать (immutable, нет `edit_permission`, не пройдены action-правила CREATE — create-flow проверка `isEditable` на драфт-твине), приходит `TRANSIENT`, что бы ни было сконфигурировано. BE сам `mode` на create не навязывает (D11).
@@ -442,7 +442,7 @@ Nikita, 2026-12-19: (1) «пользователи без группы пуст�
 ### Консолидированные находки
 
 **Merge-гейт (до мержа, ~10 минут):**
-1. Stale-ссылки «V1.4.406.03» → «V1.4.xxx.975.03» или имя триггера/тикет (рекомендация Игоря: не хардкодить версию — комментарий NB001 уже «сгнил» дважды): `FaceWT001CreateFormRestDTOMapper.java:54`, `FaceWT001CreateFormService.java:103`; план `ai/plans/wt001-create-forms.md` (шапка, D18).
+1. Stale-ссылки «V1.4.406.03» → «V1.4.xxx.975.03» или имя триггера/тикет (рекомендация Игоря: не хардкодить версию — комментарий NB001 уже «сгнил» дважды): `FaceWT001CreateFormRestDTOMapper.java:54`, `FaceWT001CreateFormService.java:103`; план `ai/archive/plans/TWINS-975-plan.md` (шапка, D18).
 2. @Schema `children`: убрать обещание «Null when the form opens no cascade forms» — фактически `[]` (направление — D-B).
 3. Удалить мёртвый `findByFaceWT001IdIn` (`FaceWT001CreateFormRepository.java:13`).
 
@@ -547,8 +547,8 @@ Nikita, 2026-12-20: «надо привязать к филду… не надо
 | `V1.4.xxx.975.01__…create_form.sql` | `ALTER … ADD CONSTRAINT` обёрнут в DO-блок с проверкой `pg_constraint` — файл снова честно re-runnable целиком (подтверждено scratch: свежее применение exit 0, полный повтор exit 0, констрейнт ровно один) |
 | `FaceWT001CreateFormFieldDTOv1` | `mode`: «a value sent for such a field would be rejected…» / «the server does not enforce the mode on create»; `chainCreateForm`: «Null when the field has no chain form bound **or the bound form's variant rule is not valid for the twin**» |
 | `FaceWT001CreateFormDTOv1` | `fields`: «…carries it as its chainCreateForm, **except when the bound form's variant rule is not valid for the twin (then chainCreateForm is null)**» |
-| `ai/handoff/TWINS-975-chain-create-form.md` | «uncommitted working tree» → коммиты c96545253+d75b3f662; `loadRootCreateForms`→`collectRootCreateForms`; `getTopLevelCreateForms(config)`→`config.getRootCreateForms()` |
-| `ai/plans/wt001-create-forms.md` | Header «PARTIALLY SUPERSEDED»: цепочечная часть описывает v3, текущая правда — handoff + код |
+| `ai/archive/handoff/TWINS-975-handoff.md` | «uncommitted working tree» → коммиты c96545253+d75b3f662; `loadRootCreateForms`→`collectRootCreateForms`; `getTopLevelCreateForms(config)`→`config.getRootCreateForms()` |
+| `ai/archive/plans/TWINS-975-plan.md` | Header «PARTIALLY SUPERSEDED»: цепочечная часть описывает v3, текущая правда — handoff + код |
 
 ### Живой прогон (merge-гейт владельца) — 2026-12-20, ПРОЙДЕН
 

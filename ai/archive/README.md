@@ -16,7 +16,7 @@ start from the row: it is usually enough — the document itself is a 10-120 KB 
   comments were left as is.
 - `~` in Date marks the file date where the document states none; Size is as of archiving.
 
-## Plans (13)
+## Plans (15)
 
 | Document | Former name | Size | Date | Ticket | Area | Status |
 |---|---|---|---|---|---|---|
@@ -31,10 +31,12 @@ start from the row: it is usually enough — the document itself is a 10-120 KB 
 | `TWINS-929-plan.md` | `lookuper-navigation-stages.md` | 5 KB | 2026-09-28 | TWINS-929 | Lookuper navigation (batch twin navigation) | Design note |
 | `TWINS-943-plan.md` | `face-widget-twidget-unification.md` | 17 KB | 2026-11-13 | TWINS-943 (+353, 946, 475) | Face widget / twidget unification | Phases 1-3 DONE; phase 4 dissolved into phase 3 |
 | `TWINS-913-plan.md` | `link-twin-class-id.md` | 34 KB | ~2026-12-07 | TWINS-913 † (mirrors TWINS-770) | Relation twin: design + locked decisions | Decisions locked; current state is in relation-twin-handoff.md |
+| `TWINS-974-plan.md` | `twin-main-alias.md` | 31 KB | 2026-12-17 | TWINS-974 † | Twin main alias, alias generator featurer, counter snapshot | Implemented as stated (transaction variant A2); the migration still carries a placeholder ticket in its name |
 | `TWINS-836-plan.md` | `spec-only-migration-roadmap.md` | 108 KB | 2026-12-18 | TWINS-836 | SpecOnly + load-pattern migration | Roadmap / audit ledger: 80 entities done, 52 legacy fields left |
+| `TWINS-975-plan.md` | `wt001-create-forms.md` | 60 KB | 2026-12-20 | TWINS-975 (+972) | Face WT001 create forms | Plan; the chain part is partially superseded — current truth is in the handoffs |
 | `TWINS-965-plan.md` | `worklog-api-plan.md` | 15 KB | ~2026-12-21 | TWINS-965 | Worklog API | Locked decisions table; implemented |
 
-## Reviews (44)
+## Reviews (46)
 
 | Document | Former name | Size | Date | Ticket | Area | Status |
 |---|---|---|---|---|---|---|
@@ -79,11 +81,13 @@ start from the row: it is usually enough — the document itself is a 10-120 KB 
 | `TWINS-961-review.md` | `PR-TWINS-961.md` | 49 KB | 2026-12-08 | TWINS-961 (+930) | Face PG002 tabs, BC001 → NB001 | Merge (squash) after P1 fixes; prod deploy gate |
 | `TWINS-945-review.md` | `PR-TWINS-945.md` | 39 KB | 2026-12-10 | TWINS-945 (+930, 916) | System user-group grant bootstrap | Architecture right; runner contract and inventory blockers |
 | `TWINS-965-review.md` | `PR-TWINS-965.md` | 29 KB | 2026-12-10 | TWINS-965 | Worklog API | MERGE with must-fixes (doc-level) |
+| `TWINS-974-review.md` | `PR-TWINS-974.md` | 36 KB | 2026-12-17 | TWINS-974 | Review of TWINS-974 (twin main alias) | MERGE WITH CONDITIONS: 6 code fixes before merge, ops checklist before release, 12 follow-ups |
 | `TWINS-836-review.md` | `PR-TWINS-836.md` | 74 KB | 2026-12-18 | TWINS-836 (+969, 970) | SpecOnly: load-method refactor | BLOCKER in `afterCollect` (5/5); must-fix table and status up front |
+| `TWINS-975-review.md` | `PR-TWINS-975.md` | 114 KB | 2026-12-18 | TWINS-975 (+972) | Review of TWINS-975 (WT001 create forms) | DO NOT MERGE AS IS — merge after mandatory fixes: 4 items before merge, migration + FE handoff + smoke before release, 10 follow-ups |
 | `TWINS-976-review.md` | `PR-TWINS-976.md` | 16 KB | 2026-12-19 | TWINS-976 | Face PG002 tab nesting + counters | MERGE WITH MUST-FIXES |
 | `TWINS-977-review.md` | `PR-TWINS-977.md` | 17 KB | 2026-12-20 | TWINS-977 | Face WT001 cascading filters | MERGE WITH MUST-FIXES (all 3 applied per the document) |
 
-## Handoffs (7)
+## Handoffs (9)
 
 | Document | Former name | Size | Date | Ticket | Area | Status |
 |---|---|---|---|---|---|---|
@@ -94,6 +98,8 @@ start from the row: it is usually enough — the document itself is a 10-120 KB 
 | `TWINS-924-handoff.md` | `PR-TWINS-924-description.md` | 3 KB | ~2026-12-07 | TWINS-924 | Field value lookupers: TwinLinkEntity removal | PR description draft (not a review) |
 | `TWINS-961-handoff.md` | `nb001-breadcrumbs-fe-integration.md` | 8 KB | 2026-12-11 | TWINS-961 | FE integration: NB001 breadcrumbs | Outdated after the BC001 removal — use the migration guide |
 | `TWINS-977-handoff.md` | `TWINS-977-wt001-filter-cascade-handoff.md` | 8 KB | 2026-12-19 | TWINS-977 | Face WT001 cascading filters | Handoff; implemented, not committed (as stated) |
+| `TWINS-975-handoff.md` | `TWINS-975-chain-create-form.md` | 10 KB | 2026-12-20 | TWINS-975 | Face WT001 chain create form (v4: FK on the form) | Handoff; committed on the branch as stated |
+| `TWINS-975-handoff-2.md` | `TWINS-975-head-via-field-row.md` | 7 KB | 2026-12-21 | TWINS-975 | Face WT001: head via FieldInitializerRootTwin, config wrapper refactor | Second handoff of TWINS-975; the refactor was uncommitted as stated |
 
 ## Without a Jira key (1)
 

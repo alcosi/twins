@@ -2,7 +2,7 @@
 
 **State:** branch `TWINS-975`, HEAD `6ca1cace7` ("create forms (refactor)") + the UNCOMMITTED config wrapper
 refactor described below (`:twins-core:compileJava` SUCCESS on it). No smoke, no tests, no
-scratch migration validation were run. Continues `ai/handoff/TWINS-975-chain-create-form.md`.
+scratch migration validation were run. Continues `ai/archive/handoff/TWINS-975-handoff.md`.
 
 ## Config wrapper refactor (2026-12-21, UNCOMMITTED — owner's architecture decision)
 

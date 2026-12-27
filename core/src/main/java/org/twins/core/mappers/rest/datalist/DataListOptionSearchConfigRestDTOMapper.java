@@ -25,7 +25,7 @@ public class DataListOptionSearchConfigRestDTOMapper extends RestSimpleDTOMapper
             case DETAILED -> {
                 dst
                         .setId(src.getId())
-                        .setDomainId(src.getDomainId())
+                        .setGlobal(src.getDomainId() == null)
                         .setName(src.getName())
                         .setForceSorting(src.getForceSorting())
                         .setSorterFeaturerId(src.getOptionSorterFeaturerId())

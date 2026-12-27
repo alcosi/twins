@@ -1,13 +1,14 @@
 package org.twins.core.dto.rest.datalist;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.util.HashMap;
-import java.util.UUID;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import org.twins.core.dto.rest.DTOExamples;
 import org.twins.core.dto.rest.featurer.FeaturerDTOv1;
 import org.twins.core.dto.rest.related.RelatedObject;
+
+import java.util.HashMap;
+import java.util.UUID;
 
 @Data
 @Accessors(chain = true)
@@ -17,6 +18,7 @@ public class DataListOptionSearchPredicateDTOv1 {
     public UUID id;
 
     @Schema(description = "data list option search config id", example = DTOExamples.SEARCH_ID)
+    @RelatedObject(type = DataListOptionSearchConfigDTOv1.class, name = "search")
     public UUID searchId;
 
     @Schema(description = "finder featurer id", example = DTOExamples.FEATURER_ID)

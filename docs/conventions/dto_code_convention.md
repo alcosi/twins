@@ -7,6 +7,8 @@ All DTO classes must follow consistent naming and structure conventions.
 * All DTOs must be located in packages under `org/twins/core/dto/**`; faces UI-config DTOs live under `org/twins/face/dto/**` (e.g. `org.twins.face.dto.rest.widget.wt004`) — both layouts follow this convention
 * DTOs **must not** contain business logic
 * DTOs **must not** depend on Entity classes
+* DTOs **must not** expose `domainId` (see 1.2)
+* Every parent-entity reference is a raw FK field annotated `@RelatedObject` (see 1.3)
 * DTOs are used exclusively for data transfer between layers and/or external interfaces
 
 ### 1.1 DTO Suffixes
@@ -20,6 +22,32 @@ Examples:
 
 * `ResourceCreateRqDTO`
 * `ResourceSearchRsDTO`
+
+### 1.2 No `domainId`
+
+DTOs **must not** declare or expose `domainId` — not in response DTOs, not in request DTOs, not top-level, not nested.
+
+* Domain scoping is a server-side concern: the domain of every operation is derived from the authenticated context, never from client input. Clients do not address domains by raw id.
+* When a response genuinely needs to distinguish system (global, `domain_id IS NULL`) rows from domain-scoped rows, express it with an explicit boolean field (e.g. `global`), not with a nullable `domainId`.
+* Legacy DTOs still carrying `domainId` (`UserAddDTOv1`, `UserToDomainAddDTOv1`, `SchedulerDTOv1`, `*SchemaDTOv1`, `FactoryGroupDTOv1`) are pending migration — never copy the pattern into new DTOs. Removing the field from a legacy DTO is a contract change: do it as a dedicated cleanup, never silently alongside feature work (same rule as §2.4 schema renames).
+
+### 1.3 Parent References — `@RelatedObject` on FK Fields
+
+Every FK field referencing a parent (or any related) business entity is declared as a **raw id field annotated `@RelatedObject`** — never as an inlined nested DTO:
+
+```java
+@Schema(description = "twin class id", example = DTOExamples.TWIN_CLASS_ID)
+@RelatedObject(type = TwinClassDTOv1.class, name = "twinClass")
+public UUID twinClassId;
+```
+
+Rules:
+
+* `type` — the DTO class of the referenced entity (`TwinClassDTOv1.class`); `name` — singular role name of the relation (`"twinClass"`, `"headClass"`, `"permission"`).
+* Response DTOs only. In request DTOs (Create/Update) a parent FK id stays a plain `@NotNull` field — `@RelatedObject` marks fields the related-objects envelope resolves in responses.
+* The owning DTO keeps only the raw FK id (`UUID`, or `Set<UUID>` / `List<UUID>` for multi-references, each with its own plural `name`). The related entity's DTO is delivered through the related-objects envelope, not nested in the owning DTO.
+* On the mapper side every such field must be **postponed** via the related mapper — see [`mapper_code_convention.md`](mapper_code_convention.md) §6. Declaring `@RelatedObject` without a matching `postpone()` (or vice versa) is a defect.
+* Applies to `GroupDTOv1` subclasses the same way (see §5.2).
 
 ---
 

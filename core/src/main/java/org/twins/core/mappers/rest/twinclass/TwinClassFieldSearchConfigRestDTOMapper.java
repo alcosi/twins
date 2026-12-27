@@ -1,6 +1,5 @@
 package org.twins.core.mappers.rest.twinclass;
 
-import java.util.Collection;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.twins.core.controller.rest.annotation.MapperModeBinding;
@@ -13,6 +12,8 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.FeaturerMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassFieldSearchConfigMode;
 import org.twins.core.service.twinclassfield.TwinClassFieldSearchConfigService;
+
+import java.util.Collection;
 
 @Component
 @RequiredArgsConstructor
@@ -29,7 +30,7 @@ public class TwinClassFieldSearchConfigRestDTOMapper extends RestSimpleDTOMapper
             case DETAILED -> {
                 dst
                         .setId(src.getId())
-                        .setDomainId(src.getDomainId())
+                        .setGlobal(src.getDomainId() == null)
                         .setName(src.getName())
                         .setForceSorting(src.getForceSorting())
                         .setSorterFeaturerId(src.getFieldSorterFeaturerId())

@@ -174,6 +174,7 @@ if (mapperContext.hasModeButNot(FaceMode.ModalFace2FaceMode.HIDE)) {
 
 Rules:
 
+- **Every parent-entity reference goes through postpone** — any FK the DTO exposes that references another business entity (`twinClassId`, `permissionId`, `headTwinSearchId`, …) is declared in the DTO with `@RelatedObject` (see `dto_code_convention.md` §1.3) and postponed here via the related mapper. Never just copy the FK id into the DTO and leave enrichment unregistered, and never inline the related entity's DTO into the owning DTO.
 - **Load before postpone** — the postponed object must be fully loaded (its own `@Transient` fields are resolved later by its own mapper, but the reference itself must exist).
 - Always `forkOnPoint(SomeMode.SHORT)` — the related object is converted later with its own mode fork; never pass the current `mapperContext` directly.
 - The DTO gets the **raw FK id** (`setModalFaceId`), never the nested DTO inline.
@@ -220,6 +221,8 @@ Entities never carry `@ManyToOne` i18n relations (`entity_code_convention.md` §
 
 - Access repositories or build queries.
 - Contain business logic, permission checks, or validation (service layer).
+- Copy `domainId` from the entity into the DTO — domain scoping is resolved server-side; DTOs never carry it (`dto_code_convention.md` §1.2).
+- Emit a parent-entity FK id into the DTO without `@RelatedObject` + `postpone()` — every parent entity goes through the related-objects mechanism (§6).
 - Touch `*SpecOnly` relation fields (`entity_code_convention.md` §9.2).
 - Traverse a `@Transient` relation that was not loaded on this path (NPE / lazy-load risk).
 - Inline load machinery — see §3.1.
@@ -236,7 +239,8 @@ Entities never carry `@ManyToOne` i18n relations (`entity_code_convention.md` §
 3. Every `@Transient` field you dereference is loaded via a **one-line** service call — in `map()` **and** in `beforeCollectionConversion()`.
 4. `super.beforeCollectionConversion(...)` is the first statement; nested mappers' `beforeCollectionConversion` delegated.
 5. Optional parts gated by `hasModeButNot(...)` identically in both paths.
-6. Related entities postponed with `forkOnPoint(...)`; DTO gets the raw FK id; postponed entity implements `Identifiable`.
+6. Related entities postponed with `forkOnPoint(...)`; DTO gets the raw FK id in an `@RelatedObject`-annotated field; postponed entity implements `Identifiable`.
+7. No `domainId` in the DTO — domain is server-side context (`dto_code_convention.md` §1.2).
 7. Child collections: `loadXxx` → `filterVariants` → `convertCollection`.
 8. i18n via `I18nCacheHolder.addId(...)`; resources via `resourceService.getResourceUri(...)`.
-9. No repositories, no SpecOnly access, no business logic.
+9. No repositories, no SpecOnly access, no business logic, no `domainId` in the DTO.

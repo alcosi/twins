@@ -1,7 +1,7 @@
 # TWINS-975 handoff — chain create form (v4: FK on the form) — 2026-12-20
 
 **Where:** branch `TWINS-975`, committed in `c96545253` + `d75b3f662` (the earlier `abaa7c7cf` + `32c47dfb0`
-contain the superseded form-level children design reviewed by the panel, see `ai/review/PR-TWINS-975.md`,
+contain the superseded form-level children design reviewed by the panel, see `ai/archive/review/TWINS-975-review.md`,
 section «Ревью каскадного создания»).
 
 **What the feature is (owner's final design, 4th revision):** chain creation of twins bound to the FIELD —
@@ -66,8 +66,8 @@ With the FK on the form there is **no cross-mapper dependency at all**:
    otherwise; its schema still carries the older pre-mode create form shape — re-create the copy or re-apply from
    scratch, the migration is no longer guarded for that). No mapper cycle exists anymore — nothing else blocks
    the start.
-2. **Docs are NOT synced to the chain shape**: `ai/plans/wt001-create-forms.md` (D18, §7 rule 9, §4, §5) and
-   `ai/review/PR-TWINS-975.md` (owner-decision section) still describe the intermediate `cascadeForm` /
+2. **Docs are NOT synced to the chain shape**: `ai/archive/plans/TWINS-975-plan.md` (D18, §7 rule 9, §4, §5) and
+   `ai/archive/review/TWINS-975-review.md` (owner-decision section) still describe the intermediate `cascadeForm` /
    `nestCascadeForms` / field-level-FK / lombok.config stories — update them after the smoke (this handoff is the
    current truth).
 3. Smoke: `GET /private/face/wt001/{id}/v1` DETAILED with a chain A→B — `chainCreateForm` nesting, null on unbound

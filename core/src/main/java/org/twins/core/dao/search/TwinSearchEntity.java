@@ -3,20 +3,20 @@ package org.twins.core.dao.search;
 
 import io.hypersistence.utils.hibernate.type.basic.PostgreSQLHStoreType;
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
 import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.kit.Kit;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.annotation.ConfiguredSearch;
+import org.twins.core.dao.permission.PermissionEntity;
+import org.twins.core.domain.Identifiable;
 import org.twins.core.featurer.FeaturerTwins;
 
 import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.UUID;
-import org.twins.core.domain.Identifiable;
-import lombok.experimental.FieldNameConstants;
 
 @Entity
 @Data
@@ -58,6 +58,42 @@ public class TwinSearchEntity implements EasyLoggable, ConfiguredSearch, Identif
     @Type(PostgreSQLHStoreType.class)
     @Column(name = "twin_search_executor_params", columnDefinition = "hstore")
     private HashMap<String, String> twinSearchExecutorParams;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "permission_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private PermissionEntity permissionSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_search_alias_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinSearchAliasEntity twinSearchAliasSpecOnly;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "head_twin_search_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private TwinSearchEntity headTwinSearchSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    private PermissionEntity permission;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    private TwinSearchAliasEntity twinSearchAlias;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    private TwinSearchEntity headTwinSearch;
 
     @Transient
     @EqualsAndHashCode.Exclude

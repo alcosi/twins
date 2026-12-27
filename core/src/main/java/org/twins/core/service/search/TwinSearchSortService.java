@@ -3,34 +3,30 @@ package org.twins.core.service.search;
 import io.github.breninsul.logging.aspect.JavaLoggingLevel;
 import io.github.breninsul.logging.aspect.annotation.LogExecutionTime;
 import lombok.RequiredArgsConstructor;
-import org.cambium.common.exception.ServiceException;
-import org.cambium.service.EntitySecureFindServiceImpl;
-import org.cambium.service.EntitySmartService;
-import org.springframework.data.repository.CrudRepository;
-import org.springframework.stereotype.Service;
-import org.twins.core.dao.search.TwinSearchEntity;
-import org.twins.core.dao.search.TwinSearchSortEntity;
-import org.twins.core.dao.search.TwinSearchSortRepository;
-
-import java.util.Collection;
-import java.util.Collections;
-import java.util.UUID;
-import java.util.function.Function;
-import org.twins.core.service.twin.TwinSearchConfigService;
-import org.springframework.context.annotation.Lazy;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
+import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.util.ChangesHelper;
 import org.cambium.common.util.ChangesHelperMulti;
 import org.cambium.common.util.UuidUtils;
+import org.cambium.service.EntitySecureFindServiceImpl;
+import org.cambium.service.EntitySmartService;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.data.repository.CrudRepository;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.twins.core.dao.search.TwinSearchEntity;
+import org.twins.core.dao.search.TwinSearchSortEntity;
+import org.twins.core.dao.search.TwinSearchSortRepository;
 import org.twins.core.domain.searchconfig.TwinSearchSortCreate;
 import org.twins.core.domain.searchconfig.TwinSearchSortUpdate;
-import org.twins.core.enums.SortDirection;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.service.twin.TwinSearchConfigService;
+import org.twins.core.service.twinclassfield.TwinClassFieldService;
+
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @LogExecutionTime(logPrefix = "LONG EXECUTION TIME:", logIfTookMoreThenMs = 2 * 1000, level = JavaLoggingLevel.WARNING)
@@ -40,6 +36,18 @@ public class TwinSearchSortService extends EntitySecureFindServiceImpl<TwinSearc
     private final TwinSearchSortRepository twinSearchSortRepository;
     @Lazy
     private final TwinSearchConfigService twinSearchConfigService;
+    private final TwinClassFieldService twinClassFieldService;
+
+    public void loadTwinClassField(TwinSearchSortEntity entity) throws ServiceException {
+        loadTwinClassField(Collections.singletonList(entity));
+    }
+
+    public void loadTwinClassField(Collection<TwinSearchSortEntity> entities) throws ServiceException {
+        twinClassFieldService.load(entities,
+                TwinSearchSortEntity::getTwinClassFieldId,
+                TwinSearchSortEntity::getTwinClassField,
+                TwinSearchSortEntity::setTwinClassField);
+    }
 
     @Override
     public CrudRepository<TwinSearchSortEntity, UUID> entityRepository() {
