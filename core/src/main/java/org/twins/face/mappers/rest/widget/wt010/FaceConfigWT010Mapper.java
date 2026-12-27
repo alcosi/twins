@@ -33,6 +33,7 @@ public class FaceConfigWT010Mapper extends FaceConfigPointedMapper<FaceWT010Conf
                 .setClassSelectorLabel(I18nCacheHolder.addId(src.getConfigEntity().getClassSelectorLabelI18nId()))
                 .setSaveChangesLabel(I18nCacheHolder.addId(src.getConfigEntity().getSaveChangesLabelI18nId()))
                 .setTwinClassSearchId(src.getConfigEntity().getTwinClassSearchId())
+                .setTwinClassSearchParams(src.getTwinClassSearchParams())
                 .setIconUrl(resourceService.getResourceUri(src.getConfigEntity().getIconResource())) // deprecated url kept for FE compatibility
                 .setIconResourceId(src.getConfigEntity().getIconResourceId());
         if (mapperContext.hasModeButNot(ResourceMode.FaceVariant2ResourceMode.HIDE)) {

@@ -8,6 +8,7 @@ import org.twins.core.dto.rest.related.RelatedObject;
 import org.twins.core.dto.rest.twinclass.TwinClassFieldDTOv1;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -51,6 +52,11 @@ public class FaceConfigWT001CreateFormFieldDTOv1 {
             "No server-side integrity check is possible: if the referenced search was deleted or its type does not " +
             "match the field, the client MUST degrade gracefully (fall back to an unrestricted search), not fail")
     public UUID searchId;
+
+    @Schema(description = "the params of the field's dropdown search: the values collected from the field's " +
+            "configured search context for the current request twin - re-send as the params of the search call as is; " +
+            "empty when the field configures no search context")
+    public Map<String, String> searchParams;
 
     @Schema(description = "chain create form bound to this field (the \"+ create\" affordance on the field): " +
             "the twin created through the chain form is sent as the value of exactly this field, so no client-side " +

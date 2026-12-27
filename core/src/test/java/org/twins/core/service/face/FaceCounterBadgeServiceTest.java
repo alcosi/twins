@@ -32,12 +32,13 @@ class FaceCounterBadgeServiceTest {
     private static final UUID SEARCH_ID = UUID.fromString("00000000-0000-0000-0014-000000000001");
 
     @Mock private TwinSearchConfigService twinSearchConfigService;
+    @Mock private FaceSearchContextService faceSearchContextService;
 
     private FaceCounterBadgeService service;
 
     @BeforeEach
     void setUp() {
-        service = new FaceCounterBadgeService(twinSearchConfigService);
+        service = new FaceCounterBadgeService(twinSearchConfigService, faceSearchContextService);
     }
 
     private FacePG002TabEntity tab(UUID searchId, Boolean aggregate) {

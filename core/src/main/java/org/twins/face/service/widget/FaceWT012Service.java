@@ -7,13 +7,16 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
+import org.twins.core.featurer.worklog.finder.WorklogFinder;
 import org.twins.core.service.face.FacePointedService;
+import org.twins.core.service.face.FaceSearchContextService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt012.FaceWT012Entity;
 import org.twins.face.dao.widget.wt012.FaceWT012Repository;
 import org.twins.face.domain.widget.wt012.FaceWT012Config;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -25,6 +28,7 @@ public class FaceWT012Service extends FacePointedService<FaceWT012Entity, FaceWT
 
     private final FaceWT012Repository faceWT012Repository;
     private final FaceService faceService;
+    private final FaceSearchContextService faceSearchContextService;
 
     @Override
     public CrudRepository<FaceWT012Entity, UUID> entityRepository() {
@@ -55,11 +59,22 @@ public class FaceWT012Service extends FacePointedService<FaceWT012Entity, FaceWT
 
     /**
      * Resolves the WT012 widget config for the current request context — the model the widget mapper converts:
-     * the pointed config row. The widget carries no request data of its own, so the config is the pointed part
-     * alone. The widget mapper receives it ready and evaluates nothing.
+     * the pointed config row with the search params of both configured searches — the worklog search context
+     * carries the pointed twin restriction, the user options search context is assembled alongside it; each
+     * overlaid with the values of its configured search context ({@code face_wt012.worklog_search_context_id} /
+     * {@code alien_user_search_context_id}) when there is one; the FE re-sends both maps as the search params
+     * without assembling anything itself. The widget mapper receives it ready and evaluates nothing.
      */
     public FaceWT012Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        return findPointedFace(faceId, currentTwinId);
+        FaceWT012Config config = findPointedFace(faceId, currentTwinId);
+        config
+                .setWorklogSearchParams(faceSearchContextService.merge(
+                        config.getConfigEntity().getWorklogSearchContextId(),
+                        Map.of(WorklogFinder.PARAM_CURRENT_TWIN_ID, config.getTargetTwin().getId().toString())))
+                .setAlienUserSearchParams(faceSearchContextService.merge(
+                        config.getConfigEntity().getAlienUserSearchContextId(),
+                        Map.of()));
+        return config;
     }
 
     @Override

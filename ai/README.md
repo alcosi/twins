@@ -29,6 +29,7 @@ Documents of the branches in progress. Finished branches are in the [archive](ar
 | `TWINS-961-handoff-2.md` | 7 KB | 2026-12-18 | TWINS-961 | FE migration: BC001 merged into the NB001 navbar | FE migration guide: BC001 merged into NB001; active until FE confirms the migration (the first handoff of TWINS-961 is archived) |
 | `TWINS-980-handoff.md` | 9 KB | 2026-12-21 | TWINS-980 | Twin search by link-typed field (FieldTyperLink 1310) | Active: branch TWINS-980 in progress; implementation status as stated |
 | `TWINS-981-handoff.md` | 5 KB | 2026-12-24 | TWINS-981 | FE migration: face config contract (schema renames FaceConfig*, params, fields, icons) | FE migration guide: face config DTOs renamed to FaceConfig*, show-params dropped, admin fields removed; active until FE confirms the migration |
+| `TWINS-988-fe-handoff.md` | 7 KB | 2026-12-27 | TWINS-988, 991 | FE: WT012 worklog widget + the *SearchId ↔ *SearchParams convention | FE migration guide: new WT012 widget (rows, add-entry form), search context now travels as *SearchParams on every widget (WT008/006/TC001/WT010), WT001 `contextId` → `searchContextId` (breaking); active until FE confirms the migration |
 
 ## Reviews (`ai/review/`)
 

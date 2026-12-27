@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.twin.TwinEntity;
+import org.twins.core.service.face.FaceSearchContextService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.face.FaceVariantsService;
@@ -33,6 +34,7 @@ public class FaceTC001Service extends FaceVariantsService<FaceTC001Entity> {
     private final FaceTC001OptionRepository faceTC001OptionRepository;
     private final FaceTC001OptionService faceTC001OptionService;
     private final FaceTwinPointerService faceTwinPointerService;
+    private final FaceSearchContextService faceSearchContextService;
 
     @Override
     public CrudRepository<FaceTC001Entity, UUID> entityRepository() {
@@ -64,22 +66,47 @@ public class FaceTC001Service extends FaceVariantsService<FaceTC001Entity> {
     /**
      * Resolves the TC001 widget variant for the current request context — the model the widget mapper converts:
      * the config row with its option rows valid for the twin, each with its head twin resolved by the pointer
-     * (a distinct pointer is resolved once per request).
+     * (a distinct pointer is resolved once per request). The search params companions of both option searches
+     * carry the values of the option's configured search contexts
+     * ({@code face_tc001_option.twin_class_search_context_id} / {@code twin_class_field_search_context_id})
+     * when there are any — empty otherwise; the FE re-sends the maps as the search params.
      */
     public FaceTC001Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
         FaceTC001Entity widget = findSingleVariant(faceId, currentTwinId);
         loadOptions(widget);
         List<FaceTC001OptionEntity> validOptions = faceTC001OptionService.filterVariants(widget.getOptions());
+        Map<UUID, Map<String, String>> searchParamsByContextId = collectSearchParams(validOptions);
         List<FaceTC001OptionConfig> optionConfigs = new ArrayList<>(validOptions.size());
         for (FaceTC001OptionEntity option : validOptions) {
             TwinEntity headTwin = option.getHeadTwinPointerId() == null ? null : faceTwinPointerService.getPointer(option.getHeadTwinPointerId());
             optionConfigs.add(new FaceTC001OptionConfig()
                     .setConfigEntity(option)
-                    .setHeadTwin(headTwin));
+                    .setHeadTwin(headTwin)
+                    .setTwinClassSearchParams(searchParams(option.getTwinClassSearchContextId(), searchParamsByContextId))
+                    .setTwinClassFieldsSearchParams(searchParams(option.getTwinClassFieldSearchContextId(), searchParamsByContextId)));
         }
         return new FaceTC001Config()
                 .setConfigEntity(widget)
                 .setOptions(optionConfigs);
+    }
+
+    /**
+     * The params of the search contexts of the valid options — one collection call for the whole list
+     * ({@code FaceSearchContextService.collect}); empty when no option configures a context.
+     */
+    private Map<UUID, Map<String, String>> collectSearchParams(List<FaceTC001OptionEntity> validOptions) throws ServiceException {
+        Set<UUID> contextIds = new HashSet<>();
+        for (FaceTC001OptionEntity option : validOptions) {
+            if (option.getTwinClassSearchContextId() != null)
+                contextIds.add(option.getTwinClassSearchContextId());
+            if (option.getTwinClassFieldSearchContextId() != null)
+                contextIds.add(option.getTwinClassFieldSearchContextId());
+        }
+        return faceSearchContextService.collect(contextIds);
+    }
+
+    private Map<String, String> searchParams(UUID searchContextId, Map<UUID, Map<String, String>> searchParamsByContextId) {
+        return searchContextId == null ? Map.of() : searchParamsByContextId.getOrDefault(searchContextId, Map.of());
     }
 
     public void loadIconResources(FaceTC001Entity src) throws ServiceException {

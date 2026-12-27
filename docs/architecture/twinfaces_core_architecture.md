@@ -191,6 +191,27 @@ GET /private/face/wtNNN/{faceId}/v1?twinId=...   → FaceWTNNNViewRsDTOv1   { wi
   per-component `*2TwinClassFieldMode`, etc.) requested via `MapperContextBinding`.
 - i18n: labels are stored as `*_i18n_id` FKs; mappers register them in `I18nCacheHolder` so translations ship in
   `relatedObjects` (WT003 is the exception — it translates directly because it applies `field.value` substitutions).
+- **Every `*SearchId` field of a widget DTO travels with its `*SearchParams` companion** (`Map<String, String>`):
+  the ready-to-re-send search context the backend assembles per request (the pointed twin restriction included) —
+  this holds **regardless of who executes the search by default**. The FE re-sends the map as `params` of the
+  configured search call without assembling anything itself; finder / parameter names are backend details and
+  never appear in the FE-facing contract. Two classes of configured searches:
+  - **FE-executed** (the widget delegates its listing to the search: WT001 rows, WT008 comments, WT012 worklog /
+    user options, WT006 / WT010 / TC001 searches, WT001 form-field dropdowns): the FE calls the search with
+    `params` = the map on every fetch.
+  - **BE-executed** (counter badges: `face_nb001_menu_item`, `face_pg002_tab`): the backend computes the result
+    itself (`FaceCounterBadgeService`, the badge rides the DTO as `counter`), with the same effective params; the
+    `searchId` + `params` pair still rides the DTO so the FE may **recount a single badge on demand** (the same
+    configured search call, `params` = the map — e.g. after an action changed the counts) instead of re-fetching
+    the whole page.
+  Every face config column that points at a configured search has a `*_search_context_id` companion column
+  (`face_wt001.search_context_id` is the reference): the row's params are its own default map (WT008/WT012/WT006:
+  the pointed twin restriction; the rest: empty) overlaid with the values the configured context collected for the
+  current request twin (`FaceSearchContextService.collect`/`merge` → `ContextService.collectContextsForTwin`; the
+  context wins on key conflicts, a null context keeps the default — for a BE-executed search the context is what
+  makes the result personal, e.g. counting the twins of the current user). The dropdown search rows of the WT001
+  create/filter form fields carry their params the same way (`face_wt001_*_form_field.search_context_id` → the
+  `searchParams` field of the field DTO).
 
 ## 7. Component inventory
 
@@ -202,18 +223,18 @@ Current registry (`face_component` rows + code under `org.twins.face`):
 | `PG001` | PAGE | Single-column page: widget slots in declaration order | `face_pg001`, `face_pg001_widget` |
 | `PG002` | PAGE | Multi-tab page: page-level widgets (rendered above the tabs, `page.widgets`) + tabs → tab widgets | `face_pg002`, `face_pg002_widget`, `face_pg002_tab`, `face_pg002_tab_widget` |
 | `TC001` | TWIN_CREATE | Twin create form/modal | `face_tc001`, `face_tc001_option` |
-| `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params.twinId = pointedTwinId` plus the config's `searchParams` merged into `params`. Twin creation is WT001-native (TWINS-972): the DTO carries `createForms` (one form per creatable twin class, variant rows like columns) with per-field `required` / `presetValue` / `mode` / `searchId` (one value instead of separate flags: `HIDDEN` — not rendered, the preset is sent; `EDITABLE` — input, the value is sent; `TRANSIENT` — rendered read-only with its preset, not sent; `IMMUTABLE` — rendered read-only with its preset, which is sent; the value is effective — a field the current user has no right to edit arrives as `TRANSIENT`); the FE renders a "create" button when the collection is non-empty and sends `POST /private/twin/v2` with `classId`, `headTwinId` and `fields`. The head of the created twin travels as the field row on the system field `base_head` — a configured row with the `RootTwin` field initializer (5310) and the row's `fieldInitializerRootTwinPointerId` pointer (resolved against the twin of the request, passed to the initializer as the root twin): the row's `presetValue` is the head twin to send as `headTwinId`; the row's `mode` / `searchId` / chain create form binding are the regular field row config. Other field presets are `FieldInitializer` featurers evaluated per request on a draft twin (the root twin pointer column serves any single-link row needing a context twin); `searchId` narrows the dropdown options of value-picking fields (abstract reference, same as on the filters) | `face_wt001`, `face_wt001_column`, `face_wt001_create_form`, `face_wt001_create_form_field` |
+| `WT001` | WIDGET | Table of twins of a given class (columns from twin class fields). Rows are fetched by the FE via the configured twin search: `POST /private/twin/search/{searchId}/v1` with `params = searchParams` (the ready map of the widget's search context, §6). Twin creation is WT001-native (TWINS-972): the DTO carries `createForms` (one form per creatable twin class, variant rows like columns) with per-field `required` / `presetValue` / `mode` / `searchId` (one value instead of separate flags: `HIDDEN` — not rendered, the preset is sent; `EDITABLE` — input, the value is sent; `TRANSIENT` — rendered read-only with its preset, not sent; `IMMUTABLE` — rendered read-only with its preset, which is sent; the value is effective — a field the current user has no right to edit arrives as `TRANSIENT`); the FE renders a "create" button when the collection is non-empty and sends `POST /private/twin/v2` with `classId`, `headTwinId` and `fields`. The head of the created twin travels as the field row on the system field `base_head` — a configured row with the `RootTwin` field initializer (5310) and the row's `fieldInitializerRootTwinPointerId` pointer (resolved against the twin of the request, passed to the initializer as the root twin): the row's `presetValue` is the head twin to send as `headTwinId`; the row's `mode` / `searchId` / chain create form binding are the regular field row config. Other field presets are `FieldInitializer` featurers evaluated per request on a draft twin (the root twin pointer column serves any single-link row needing a context twin); `searchId` narrows the dropdown options of value-picking fields (abstract reference, same as on the filters) | `face_wt001`, `face_wt001_column`, `face_wt001_create_form`, `face_wt001_create_form_field` |
 | `WT002` | WIDGET | Create-buttons panel (each button opens a modal face) | `face_wt002`, `face_wt002_button` |
 | `WT003` | WIDGET | Static message/banner (i18n title+message with `field.value` substitution) | `face_wt003` |
 | `WT004` | WIDGET | Image gallery of a twin (attachments field) | `face_wt004` |
 | `WT005` | WIDGET | i18n-field accordion (translations of one field per locale) | `face_wt005`, `face_wt005_accordion_item` |
 | `WT006` | WIDGET | Twin field(s) view/edit (search-driven field set, per-field editable flag) — v1 deprecated, v2 multi-field | `face_wt006` |
 | `WT007` | WIDGET | Transition buttons (twinflow transitions of the pointed twin) | `face_wt007`, `face_wt007_button` |
-| `WT008` | WIDGET | Comments widget (delegates to a configured comment search). Feed: `POST /private/comment/search/{twinCommentSearchId}/v1` with `params.twinId = pointedTwinId`. New-comment input is shown only when the pointed twin's `actions` contain `COMMENT`; add via `POST /private/comment/twin/{pointedTwinId}/v1` | `face_wt008` |
+| `WT008` | WIDGET | Comments widget (delegates to a configured comment search). Feed: `POST /private/comment/search/{twinCommentSearchId}/v1` with `params = twinCommentSearchParams` (the backend applies the pointed twin restriction). New-comment input is shown only when the pointed twin's `actions` contain `COMMENT`; add via `POST /private/comment/twin/{pointedTwinId}/v1` | `face_wt008` |
 | `WT009` | WIDGET | Twin action buttons (generic actions: edit/delete/comment/…) | `face_wt009`, `face_wt009_action` |
 | `WT010` | WIDGET | Twin class change widget (class search + labels) | `face_wt010` |
 | `WT011` | WIDGET | Twin form widget: declarative layout Form → Columns → Sections → Rows → Fields; relative widths via weights, adaptive behavior via `adaptive_order`/`allow_wrap`, conditional elements via validator rules on every level | `face_wt011`, `face_wt011_column`, `face_wt011_section`, `face_wt011_row`, `face_wt011_field` |
-| `WT012` | WIDGET | Worklog table widget (delegates to a configured worklog search). Rows: `POST /private/worklog/search/{worklogSearchId}/v1` with `params.twinId = pointedTwinId`; defaults to the UNLIMITED system search row (no configured predicates) | `face_wt012` |
+| `WT012` | WIDGET | Worklog table widget (delegates to a configured worklog search). Rows: `POST /private/worklog/search/{worklogSearchId}/v1` with `params = worklogSearchParams` (the backend applies the pointed twin restriction); "log time for another user" options via `POST /private/user/search/{alienUserSearchId}/v1` with `params = alienUserSearchParams`; both searches default to their UNLIMITED system rows (no configured predicates) | `face_wt012` |
 
 ### TW → WT merge (TWINS-943)
 
@@ -242,7 +263,9 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
    Decide per table:
    - implements `FaceVariantEntity` (`twin_pointer_validator_rule_id`) — if several config variants per face;
    - implements `FacePointedEntity` (+ `target_twin_pointer_id`) — if the config shows data of a (possibly pointed) twin.
-   Follow the SQL conventions: inline FKs, index per FK column, `IF NOT EXISTS`, no schema qualifier.
+   Follow the SQL conventions: inline FKs, index per FK column, `IF NOT EXISTS`, no schema qualifier. Every column
+   pointing at a configured search gets a `*_search_context_id` companion (§6) — the `*SearchParams` of the DTO
+   come from `FaceSearchContextService`.
 3. **DAO**: entities + repositories (`findByFaceId`, `findBy{Parent}IdIn` for bulk) under `org.twins.face.dao.{family}.{component}`.
 4. **Service**: extend `FacePointedService` (or `FaceVariantsService` when not pointed); implement `getVariants`;
    delegate read check to `FaceService.isEntityReadDenied(face)`; add bulk child loaders.
@@ -268,9 +291,7 @@ the original `WT003` gallery row was renamed to `TW001` early on, so the current
 - `WT009`: `style_classes` and `ui_type` columns exist but are not exposed in `FaceWT009DTOv1`.
 - `WT007`: `FaceWT007DTOv1.searchId` is declared but never populated by the mapper (dead field); the button entity's
   `active` flag is not exposed in the DTO either.
-- `WT010`: `FaceWT010DTOv1.twinClassSearchParams` is never populated.
-- `TC001`: `FaceConfigTC001OptionMapper` does not populate `twinClassSearchParams`, `twinClassFieldsSearchParams`
-  and `optionLabel`; the domain holder
+- `TC001`: `FaceConfigTC001OptionMapper` does not populate `optionLabel`; the domain holder
   `FaceTC001Twin` has no consumers.
 - `PG002`: `FaceConfigPG002TabMapper` never maps the tab `icon` (entity has `icon_resource_id`, DTO has the field).
 - `NB001`: `targetPageFaceId` (direct face pointer) is deprecated in favor of `targetTwinId`; items with status

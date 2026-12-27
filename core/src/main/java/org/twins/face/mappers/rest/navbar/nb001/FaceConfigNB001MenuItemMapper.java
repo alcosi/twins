@@ -57,6 +57,7 @@ public class FaceConfigNB001MenuItemMapper extends FaceConfigMapper<FaceNB001Men
                 .setParentFaceMenuItemId(item.getParentFaceMenuItemId())
                 .setOrder(item.getOrder())
                 .setCounterTwinSearchId(item.getCounterTwinSearchId())
+                .setCounterTwinSearchParams(item.getCounterTwinSearchParams())
                 .setFaceNB001Id(item.getFaceNB001Id())
                 .setIconResourceId(item.getIconResourceId())
                 // the badge is sent only when positive

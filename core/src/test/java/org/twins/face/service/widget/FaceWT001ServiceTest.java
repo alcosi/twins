@@ -64,13 +64,13 @@ class FaceWT001ServiceTest {
         FaceWT001ColumnService columnService = new FaceWT001ColumnService(faceWT001ColumnRepository, twinClassFieldService);
         inject(columnService, FaceVariantsService.class, "faceService", faceService);
         inject(columnService, FaceVariantsService.class, "faceTwinPointerValidatorRuleService", faceTwinPointerValidatorRuleService);
-        service = new FaceWT001Service(faceWT001Repository, faceService, contextService,
+        service = new FaceWT001Service(faceWT001Repository, faceService, new FaceSearchContextService(contextService, faceService),
                 columnService, faceWT001GroupingService, faceWT001FilterFormService, faceWT001CreateFormService);
         // the variant and the pointed resolution of the base classes use services of their own (field-injected there)
         inject(service, FaceVariantsService.class, "faceService", faceService);
         inject(service, FacePointedService.class, "faceService", faceService);
         inject(service, FaceVariantsService.class, "faceTwinPointerValidatorRuleService", faceTwinPointerValidatorRuleService);
-        widget = new FaceWT001Entity().setId(WIDGET_ID).setFaceId(FACE_ID).setContextId(CONTEXT_ID);
+        widget = new FaceWT001Entity().setId(WIDGET_ID).setFaceId(FACE_ID).setSearchContextId(CONTEXT_ID);
         currentTwin = new TwinEntity().setId(TWIN_ID);
     }
 
@@ -121,7 +121,7 @@ class FaceWT001ServiceTest {
 
     @Test
     void getConfig_widgetWithoutContextHasNoSearchParams() throws Exception {
-        widget.setContextId(null);
+        widget.setSearchContextId(null);
         when(faceService.findEntitySafe(FACE_ID)).thenReturn(new FaceEntity());
         when(faceService.getRequestFacePointers()).thenReturn(requestTwinPointers);
         when(requestTwinPointers.getCurrentTwin()).thenReturn(currentTwin);

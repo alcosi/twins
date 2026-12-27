@@ -7,6 +7,8 @@ import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldEntity;
 import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 
+import java.util.Map;
+
 /**
  * A field row of a WT001 create form resolved for the current request context (inside a
  * {@link FaceWT001CreateFormConfig}) — the source object of the field mapping of
@@ -16,6 +18,13 @@ import org.twins.face.dao.widget.wt001.FaceWT001CreateFormFieldMode;
 @Accessors(chain = true)
 public class FaceWT001CreateFormFieldConfig implements FaceConfigVariant<FaceWT001CreateFormFieldEntity> {
     private FaceWT001CreateFormFieldEntity configEntity;
+
+    /**
+     * The params of the field's dropdown search — the values collected from the field's configured search
+     * context ({@code face_wt001_create_form_field.search_context_id}) for the current request twin; empty
+     * when the field configures no context. The FE re-sends the map as the params of the search call.
+     */
+    private Map<String, String> searchParams;
 
     /**
      * Mode sent to the client: the configured one, or {@link FaceWT001CreateFormFieldMode#TRANSIENT TRANSIENT}

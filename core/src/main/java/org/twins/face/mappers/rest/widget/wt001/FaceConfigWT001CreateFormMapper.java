@@ -100,6 +100,7 @@ public class FaceConfigWT001CreateFormMapper extends RestSimpleDTOMapper<FaceWT0
                 .setRequired(Boolean.TRUE.equals(twinClassField.getRequired()) || Boolean.TRUE.equals(field.getForceRequired()))
                 .setMode(src.getMode())
                 .setSearchId(field.getSearchId())
+                .setSearchParams(src.getSearchParams())
                 .setFaceWT001CreateFormId(field.getFaceWT001CreateFormId());
         FieldValue presetValue = src.getPresetValue();
         if (presetValue != null) {

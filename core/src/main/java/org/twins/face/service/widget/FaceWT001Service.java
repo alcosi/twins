@@ -7,10 +7,8 @@ import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
-import org.twins.core.dao.twin.TwinEntity;
-import org.twins.core.exception.ErrorCodeTwins;
-import org.twins.core.service.context.ContextService;
 import org.twins.core.service.face.FacePointedService;
+import org.twins.core.service.face.FaceSearchContextService;
 import org.twins.core.service.face.FaceService;
 import org.twins.face.dao.widget.wt001.FaceWT001Entity;
 import org.twins.face.dao.widget.wt001.FaceWT001Repository;
@@ -26,7 +24,7 @@ import java.util.function.Function;
 public class FaceWT001Service extends FacePointedService<FaceWT001Entity, FaceWT001Config> {
     private final FaceWT001Repository faceWT001Repository;
     private final FaceService faceService;
-    private final ContextService contextService;
+    private final FaceSearchContextService faceSearchContextService;
     private final FaceWT001ColumnService faceWT001ColumnService;
     private final FaceWT001GroupingService faceWT001GroupingService;
     private final FaceWT001FilterFormService faceWT001FilterFormService;
@@ -90,30 +88,26 @@ public class FaceWT001Service extends FacePointedService<FaceWT001Entity, FaceWT
     }
 
     /**
-     * Collects the search params of the widgets' contexts ({@code face_wt001.context_id}) for the current request
-     * twin — one {@code collectContextsForTwin} call for the whole collection (collector configs shared by several
-     * widgets run once) — and sets them on every config. A widget without a context keeps null; a context that
-     * collected nothing gives an empty map.
+     * Collects the search params of the widgets' search contexts ({@code face_wt001.search_context_id}) for the
+     * current request twin — one {@code FaceSearchContextService.collect} call for the whole collection
+     * (collector configs shared by several widgets run once) — and sets them on every config. A widget without
+     * a search context keeps null; a context that collected nothing gives an empty map.
      */
     public void loadSearchParams(Collection<FaceWT001Config> srcCollection) throws ServiceException {
-        Set<UUID> contextIds = new HashSet<>();
+        Set<UUID> searchContextIds = new HashSet<>();
         for (FaceWT001Config src : srcCollection) {
-            if (src.getConfigEntity().getContextId() != null) {
-                contextIds.add(src.getConfigEntity().getContextId());
+            if (src.getConfigEntity().getSearchContextId() != null) {
+                searchContextIds.add(src.getConfigEntity().getSearchContextId());
             }
         }
-        if (contextIds.isEmpty()) {
+        if (searchContextIds.isEmpty()) {
             return;
         }
-        TwinEntity currentTwin = faceService.getRequestFacePointers().getCurrentTwin();
-        if (currentTwin == null) {
-            throw new ServiceException(ErrorCodeTwins.POINTER_ON_NULL, "configured search context requires a current twin");
-        }
-        Map<UUID, Map<String, String>> searchParamsByContextId = contextService.collectContextsForTwin(contextIds, currentTwin);
+        Map<UUID, Map<String, String>> searchParamsByContextId = faceSearchContextService.collect(searchContextIds);
         for (FaceWT001Config src : srcCollection) {
-            UUID contextId = src.getConfigEntity().getContextId();
-            if (contextId != null) {
-                src.setSearchParams(searchParamsByContextId.getOrDefault(contextId, Map.of()));
+            UUID searchContextId = src.getConfigEntity().getSearchContextId();
+            if (searchContextId != null) {
+                src.setSearchParams(searchParamsByContextId.getOrDefault(searchContextId, Map.of()));
             }
         }
     }

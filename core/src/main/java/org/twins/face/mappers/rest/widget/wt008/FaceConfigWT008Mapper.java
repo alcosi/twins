@@ -27,6 +27,7 @@ public class FaceConfigWT008Mapper extends FaceConfigPointedMapper<FaceWT008Conf
                 .setKey(config.getKey())
                 .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
                 .setTwinCommentSearchId(config.getTwinCommentSearchId())
+                .setTwinCommentSearchParams(src.getTwinCommentSearchParams())
                 .setStyleClasses(StringUtils.splitToSet(config.getStyleClasses(), " "));
     }
 }

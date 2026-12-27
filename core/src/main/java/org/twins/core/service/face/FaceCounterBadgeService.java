@@ -22,35 +22,66 @@ import java.util.*;
 @RequiredArgsConstructor
 public class FaceCounterBadgeService {
     private final TwinSearchConfigService twinSearchConfigService;
+    private final FaceSearchContextService faceSearchContextService;
 
     public <E extends FaceCounterBadgeOwner> void loadCounters(E src) {
         loadCounters(Collections.singletonList(src));
     }
 
     /**
-     * Fills the transient counter badge of every variant with counterTwinSearchId set. Each distinct
-     * search is counted once through the configured pipeline (the header is resolved inside);
-     * variants without a configured search keep counter null. A failing search degrades to a null
-     * counter (logged) instead of failing the whole request. Variants with counterAggregate
-     * are resolved separately by {@link #aggregateCounter(Object)}, after children counters are filled.
+     * Fills the transient counter badge of every variant with counterTwinSearchId set, and the counter search
+     * params of EVERY variant (empty without a configured context) — the map rides the rendering DTO next to
+     * counterTwinSearchId, so the FE may recount a single badge through the same configured search. Each
+     * distinct search + search context pair is counted once through the configured pipeline (the header is
+     * resolved inside); variants without a configured search keep counter null. A variant with a
+     * counterTwinSearchContextId gets its search counted with the params the context collected for the
+     * current request twin (collected once for the whole collection; a failing collection degrades to no
+     * params, logged - like a failing search). A failing search degrades to a null counter (logged)
+     * instead of failing the whole request. Variants with counterAggregate are resolved separately by
+     * {@link #aggregateCounter(Object)}, after children counters are filled.
      */
     public <E extends FaceCounterBadgeOwner> void loadCounters(Collection<E> srcList) {
-        Map<UUID, Long> counts = new HashMap<>();
+        Map<String, Long> counts = new HashMap<>(); // searchId + '#' + contextId -> count
+        Map<UUID, Map<String, String>> contextParams = collectContextParams(srcList);
         for (E item : srcList) {
+            UUID contextId = item.getCounterTwinSearchContextId();
+            item.setCounterTwinSearchParams(contextId == null ? Map.of() : contextParams.getOrDefault(contextId, Map.of()));
             if (item.getCounter() != null)
                 continue;
             UUID searchId = item.getCounterTwinSearchId();
             if (searchId == null)
                 continue;
-            if (!counts.containsKey(searchId))
-                counts.put(searchId, countSafely(searchId));
-            item.setCounter(counts.get(searchId));
+            String countKey = searchId + "#" + contextId;
+            if (!counts.containsKey(countKey))
+                counts.put(countKey, countSafely(searchId, contextId == null ? null : contextParams.get(contextId)));
+            item.setCounter(counts.get(countKey));
         }
     }
 
-    private Long countSafely(UUID searchId) {
+    /**
+     * The params of the counter search contexts of the collection, collected for the current request twin -
+     * one collection call for the whole list. Degrades to an empty map on any failure (logged): a badge must
+     * not break the request, the searches then count with no params.
+     */
+    private <E extends FaceCounterBadgeOwner> Map<UUID, Map<String, String>> collectContextParams(Collection<E> srcList) {
+        Set<UUID> contextIds = new HashSet<>();
+        for (E item : srcList) {
+            if (item.getCounterTwinSearchId() != null && item.getCounterTwinSearchContextId() != null)
+                contextIds.add(item.getCounterTwinSearchContextId());
+        }
+        if (contextIds.isEmpty())
+            return Map.of();
         try {
-            return twinSearchConfigService.countConfigured(searchId, null, null);
+            return faceSearchContextService.collect(contextIds);
+        } catch (Exception e) {
+            log.warn("Counter badge context collection failed, counting without params", e);
+            return Map.of();
+        }
+    }
+
+    private Long countSafely(UUID searchId, Map<String, String> params) {
+        try {
+            return twinSearchConfigService.countConfigured(searchId, params, null);
         } catch (Exception e) {
             log.warn("Counter badge failed for twin search {}", searchId, e);
             return null;

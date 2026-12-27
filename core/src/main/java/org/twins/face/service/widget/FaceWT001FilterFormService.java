@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FaceMultiVariantsService;
+import org.twins.core.service.face.FaceSearchContextService;
 import org.twins.face.dao.widget.wt001.*;
 import org.twins.face.domain.widget.wt001.FaceWT001FilterFormConfig;
 import org.twins.face.domain.widget.wt001.FaceWT001FilterFormFieldConfig;
@@ -33,6 +34,7 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
     private final FaceWT001FilterFormRepository faceWT001FilterFormRepository;
     private final FaceWT001FilterRepository faceWT001FilterRepository;
     private final FaceWT001FilterService faceWT001FilterService;
+    private final FaceSearchContextService faceSearchContextService;
 
     @Override
     public CrudRepository<FaceWT001FilterFormEntity, UUID> entityRepository() {
@@ -176,11 +178,14 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
         if (forms.isEmpty())
             return new ArrayList<>();
         loadFields(forms);
+        Map<UUID, Map<String, String>> searchParamsByContextId = collectSearchParams(forms);
         List<FaceWT001FilterFormConfig> formConfigs = new ArrayList<>(forms.size());
         for (FaceWT001FilterFormEntity form : forms) {
             List<FaceWT001FilterFormFieldConfig> fieldConfigs = new ArrayList<>();
             for (FaceWT001FilterFormFieldEntity field : faceWT001FilterService.filterVariantsSorted(form.getFields()))
-                fieldConfigs.add(new FaceWT001FilterFormFieldConfig().setConfigEntity(field));
+                fieldConfigs.add(new FaceWT001FilterFormFieldConfig()
+                        .setConfigEntity(field)
+                        .setSearchParams(field.getSearchContextId() == null ? Map.of() : searchParamsByContextId.getOrDefault(field.getSearchContextId(), Map.of())));
             formConfigs.add(new FaceWT001FilterFormConfig().setConfigEntity(form).setFields(fieldConfigs));
         }
         for (FaceWT001FilterFormConfig formConfig : formConfigs)
@@ -190,5 +195,19 @@ public class FaceWT001FilterFormService extends FaceMultiVariantsService<FaceWT0
                     fieldConfig.setChainFilterForm(filterFormConfigs(List.of(chainForm)).getFirst());
             }
         return formConfigs;
+    }
+
+    /**
+     * The params of the dropdown search contexts of the fields of the given forms — one collection call for
+     * the whole list ({@code FaceSearchContextService.collect}); a field without a context takes the empty
+     * params.
+     */
+    private Map<UUID, Map<String, String>> collectSearchParams(List<FaceWT001FilterFormEntity> forms) throws ServiceException {
+        Set<UUID> contextIds = new HashSet<>();
+        for (FaceWT001FilterFormEntity form : forms)
+            for (FaceWT001FilterFormFieldEntity field : form.getFields().getCollection())
+                if (field.getSearchContextId() != null)
+                    contextIds.add(field.getSearchContextId());
+        return faceSearchContextService.collect(contextIds);
     }
 }

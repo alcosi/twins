@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceVariantEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
@@ -36,11 +37,25 @@ public class FaceTC001OptionEntity implements FaceVariantEntity {
     @Column(name = "twin_class_search_id")
     private UUID twinClassSearchId;
 
+    /**
+     * The configured search context feeding {@code twinClassSearchParams} of the option (the §6 convention).
+     * Null = no context, the default (empty) params only.
+     */
+    @Column(name = "twin_class_search_context_id")
+    private UUID twinClassSearchContextId;
+
     @Column(name = "head_twin_pointer_id")
     private UUID headTwinPointerId;
 
     @Column(name = "twin_class_field_search_id")
     private UUID twinClassFieldSearchId;
+
+    /**
+     * The configured search context feeding {@code twinClassFieldsSearchParams} of the option (the §6
+     * convention). Null = no context, the default (empty) params only.
+     */
+    @Column(name = "twin_class_field_search_context_id")
+    private UUID twinClassFieldSearchContextId;
 
     @Column(name = "label_i18n_id")
     private UUID labelI18nId;
@@ -88,6 +103,19 @@ public class FaceTC001OptionEntity implements FaceVariantEntity {
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_class_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassSearchContext;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "head_twin_pointer_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
@@ -110,6 +138,19 @@ public class FaceTC001OptionEntity implements FaceVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinClassFieldSearchEntity twinClassFieldSearch;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_class_field_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassFieldSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassFieldSearchContext;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

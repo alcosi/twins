@@ -45,6 +45,7 @@ public class FaceConfigPG002TabMapper extends FaceConfigMapper<FacePG002TabConfi
                 .setOrder(tab.getOrder())
                 .setParentFaceTabId(tab.getParentFaceTabId())
                 .setCounterTwinSearchId(tab.getCounterTwinSearchId())
+                .setCounterTwinSearchParams(tab.getCounterTwinSearchParams())
                 .setFacePG002Id(tab.getFacePG002Id())
                 .setIconResourceId(tab.getIconResourceId())
                 // the badge is sent only when positive

@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.kit.Kit;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceCounterBadgeOwner;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.permission.PermissionEntity;
@@ -13,6 +14,7 @@ import org.twins.core.dao.search.TwinSearchEntity;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -53,6 +55,14 @@ public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity, FaceCoun
 
     @Column(name = "counter_twin_search_id")
     private UUID counterTwinSearchId;
+
+    /**
+     * The configured search context whose collected values run with the counter badge search (the §6
+     * convention - collected for the current request twin by {@code FaceCounterBadgeService}). Null = no
+     * context, the search is counted with no params.
+     */
+    @Column(name = "counter_twin_search_context_id")
+    private UUID counterTwinSearchContextId;
 
     @Column(name = "counter_aggregate")
     private Boolean counterAggregate = true;
@@ -137,6 +147,19 @@ public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity, FaceCoun
     @ToString.Exclude
     private TwinSearchEntity counterTwinSearch;
 
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "counter_twin_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity counterTwinSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity counterTwinSearchContext;
+
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
@@ -166,6 +189,17 @@ public class FaceNB001MenuItemEntity implements FaceMultiVariantEntity, FaceCoun
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private Long counter;
+
+    /**
+     * The params of the counter search — the values collected from the row's configured search context for the
+     * current request twin (empty without a context), filled by {@code FaceCounterBadgeService.loadCounters}
+     * together with the counter. The backend counts the badge with the same params; the rendering DTO carries
+     * the map so the FE may recount a single badge through the same configured search.
+     */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Map<String, String> counterTwinSearchParams;
 
     @Override
     public String easyLog(Level level) {

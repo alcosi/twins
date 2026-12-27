@@ -7,6 +7,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.hibernate.annotations.Type;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
@@ -57,6 +58,14 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
     private UUID searchId;
 
     /**
+     * The configured search context feeding the {@code searchParams} companion of the field's search (the §6
+     * convention): its collected values are what the FE re-sends as the params of the dropdown search. Null =
+     * no context, the empty params only.
+     */
+    @Column(name = "search_context_id")
+    private UUID searchContextId;
+
+    /**
      * The chain create form bound to the field ({@code face_wt001_create_form}): the form opened from this
      * field (the "+ create" affordance) — the twin created through it is sent as the value of exactly this
      * field. A chain, not a tree: the chain continues through a field of the chain form itself. Null => the
@@ -96,6 +105,19 @@ public class FaceWT001CreateFormFieldEntity implements FaceMultiVariantEntity {
 
     @Column(name = "force_required")
     private Boolean forceRequired;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity searchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity searchContext;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "mode")

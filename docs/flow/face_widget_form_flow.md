@@ -49,7 +49,7 @@ A referenced face, class, field, search, or pointer that is missing is a failed 
 
 The table row `face_wt001` names the twin class (`twin_class_id`) and the search (`twin_search_id`). `target_twin_pointer_id` resolves the twin the widget shows data for. A null pointer means the twin the user is currently viewing.
 
-The frontend loads rows with `POST /private/twin/search/{searchId}/v1`. It passes `params.twinId` as the pointed twin. When the widget has `context_id`, the face response also carries `searchParams`, and those named values are merged into the same `params`. The context is collected from the current twin, so a widget with a context is read with a `twinId`. The search, the pointed twin, and the context together select the initial set.
+The frontend loads rows with `POST /private/twin/search/{searchId}/v1` and passes the widget's `searchParams` map from the face response as `params` as is. When the widget has `search_context_id`, the map carries the named values the context collected from the current twin; without a context the response carries no `searchParams` and the FE sends no params. The search, the pointed twin, and the search context together select the initial set. (The `*_search_context_id` column exists next to every face config search reference, WT001 included — `FaceSearchContextService` collects the values.)
 
 ### Columns
 

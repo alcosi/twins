@@ -25,8 +25,8 @@ public class FaceWT001Config implements FaceConfigRoot<FaceWT001Entity>, FaceCon
     private TwinEntity targetTwin;
     private FaceWT001Entity configEntity;
     /**
-     * Named search params collected from the context of the widget ({@code face_wt001.context_id}) for the current
-     * twin. Null when the widget has no context; empty when the context collected nothing.
+     * Named search params collected from the search context of the widget ({@code face_wt001.search_context_id})
+     * for the current twin. Null when the widget has no search context; empty when the context collected nothing.
      */
     private Map<String, String> searchParams;
 

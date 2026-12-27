@@ -27,7 +27,9 @@ public class FaceConfigWT012Mapper extends FaceConfigPointedMapper<FaceWT012Conf
                 .setKey(config.getKey())
                 .setLabel(I18nCacheHolder.addId(config.getLabelI18nId()))
                 .setWorklogSearchId(config.getWorklogSearchId())
+                .setWorklogSearchParams(src.getWorklogSearchParams())
                 .setAlienUserSearchId(config.getAlienUserSearchId())
+                .setAlienUserSearchParams(src.getAlienUserSearchParams())
                 .setStyleClasses(StringUtils.splitToSet(config.getStyleClasses(), " "));
     }
 }

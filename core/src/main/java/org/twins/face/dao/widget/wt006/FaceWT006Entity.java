@@ -7,6 +7,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.featurer.dao.FeaturerEntity;
 import org.hibernate.annotations.Type;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRootEntity;
@@ -42,6 +43,14 @@ public class FaceWT006Entity implements FaceRootEntity, FacePointedEntity {
 
     @Column(name = "twin_class_field_search_id", insertable = false, updatable = false)
     private UUID twinClassFieldSearchId;
+
+    /**
+     * The configured search context feeding {@code twinClassFieldSearchParams} (the §6 convention): its collected
+     * values are merged over the widget's own default params (the pointed twin / twin class restriction) and
+     * feed the field search of the widget the same way. Null = no context, the default params only.
+     */
+    @Column(name = "twin_class_field_search_context_id")
+    private UUID twinClassFieldSearchContextId;
 
     @Column(name = "style_classes")
     private String styleClasses;
@@ -91,6 +100,19 @@ public class FaceWT006Entity implements FaceRootEntity, FacePointedEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinClassFieldSearchEntity twinClassFieldSearch;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_class_field_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassFieldSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassFieldSearchContext;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.twins.core.dao.comment.TwinCommentSearchEntity;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRootEntity;
@@ -41,6 +42,14 @@ public class FaceWT008Entity implements FaceRootEntity, FacePointedEntity {
 
     @Column(name = "twin_comment_search_id")
     private UUID twinCommentSearchId;
+
+    /**
+     * The configured search context feeding {@code twinCommentSearchParams} (the §6 convention): its collected
+     * values are merged over the widget's own default params (the pointed twin restriction). Null = no context,
+     * the default params only.
+     */
+    @Column(name = "twin_comment_search_context_id")
+    private UUID twinCommentSearchContextId;
 
     @Column(name = "style_classes")
     private String styleClasses;
@@ -83,6 +92,19 @@ public class FaceWT008Entity implements FaceRootEntity, FacePointedEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinCommentSearchEntity twinCommentSearch;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_comment_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinCommentSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinCommentSearchContext;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

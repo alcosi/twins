@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRootEntity;
@@ -34,6 +35,13 @@ public class FaceWT010Entity implements FaceRootEntity, FacePointedEntity {
 
     @Column(name = "twin_class_search_id")
     private UUID twinClassSearchId;
+
+    /**
+     * The configured search context feeding {@code twinClassSearchParams} (the §6 convention): its collected
+     * values are merged over the widget's own default params (empty today). Null = no context.
+     */
+    @Column(name = "twin_class_search_context_id")
+    private UUID twinClassSearchContextId;
 
     @Column(name = "class_selector_label_i18n_id")
     private UUID classSelectorLabelI18nId;
@@ -75,6 +83,19 @@ public class FaceWT010Entity implements FaceRootEntity, FacePointedEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinClassSearchEntity twinClassSearch;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "twin_class_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity twinClassSearchContext;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

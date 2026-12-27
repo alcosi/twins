@@ -22,6 +22,7 @@ public class FaceConfigWT006v2Mapper extends FaceConfigPointedMapper<FaceWT006Co
                 .setLabel(I18nCacheHolder.addId(src.getConfigEntity().getLabelI18nId()))
                 .setStyleClasses(src.getConfigEntity().getStyleClasses())
                 .setTwinClassFieldSearchId(src.getConfigEntity().getTwinClassFieldSearchId())
+                .setTwinClassFieldSearchParams(src.getTwinClassFieldSearchParams())
                 .setFields(faceConfigWT006v2FieldMapper.convertCollection(src.getFields(), mapperContext));
     }
 }

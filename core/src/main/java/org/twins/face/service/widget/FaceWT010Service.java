@@ -8,16 +8,14 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.service.face.FacePointedService;
+import org.twins.core.service.face.FaceSearchContextService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.resource.ResourceService;
 import org.twins.face.dao.widget.wt010.FaceWT010Entity;
 import org.twins.face.dao.widget.wt010.FaceWT010Repository;
 import org.twins.face.domain.widget.wt010.FaceWT010Config;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 
 @Slf4j
@@ -28,6 +26,7 @@ public class FaceWT010Service extends FacePointedService<FaceWT010Entity, FaceWT
 
     private final FaceWT010Repository faceWT010Repository;
     private final FaceService faceService;
+    private final FaceSearchContextService faceSearchContextService;
     private final ResourceService resourceService;
 
 
@@ -70,11 +69,18 @@ public class FaceWT010Service extends FacePointedService<FaceWT010Entity, FaceWT
     }
     /**
      * Resolves the WT010 widget config for the current request context — the model the widget mapper converts:
-     * the pointed config row. The widget carries no request data of its own, so the config is the pointed part
-     * alone. The widget mapper receives it ready and evaluates nothing.
+     * the pointed config row with the search params of the twin class search — the values of the widget's
+     * configured search context ({@code face_wt010.twin_class_search_context_id}) when there is one, empty
+     * otherwise (the predicates of the class search need no context by default); the FE re-sends the map as
+     * the search params without assembling anything itself. The widget mapper receives it ready and evaluates
+     * nothing.
      */
     public FaceWT010Config getConfig(UUID faceId, UUID currentTwinId) throws ServiceException {
-        return findPointedFace(faceId, currentTwinId);
+        FaceWT010Config config = findPointedFace(faceId, currentTwinId);
+        config.setTwinClassSearchParams(faceSearchContextService.merge(
+                config.getConfigEntity().getTwinClassSearchContextId(),
+                Map.of()));
+        return config;
     }
 
     @Override

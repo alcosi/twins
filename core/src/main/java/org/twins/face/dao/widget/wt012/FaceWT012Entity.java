@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceEntity;
 import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRootEntity;
@@ -43,8 +44,23 @@ public class FaceWT012Entity implements FaceRootEntity, FacePointedEntity {
     @Column(name = "worklog_search_id")
     private UUID worklogSearchId;
 
+    /**
+     * The configured search context feeding {@code worklogSearchParams} (the §6 convention): its collected
+     * values are merged over the widget's own default params (the pointed twin restriction). Null = no context,
+     * the default params only.
+     */
+    @Column(name = "worklog_search_context_id")
+    private UUID worklogSearchContextId;
+
     @Column(name = "alien_user_search_id")
     private UUID alienUserSearchId;
+
+    /**
+     * The configured search context feeding {@code alienUserSearchParams} (the §6 convention). Null = no
+     * context, the default (empty) params only.
+     */
+    @Column(name = "alien_user_search_context_id")
+    private UUID alienUserSearchContextId;
 
     @Column(name = "style_classes")
     private String styleClasses;
@@ -91,6 +107,19 @@ public class FaceWT012Entity implements FaceRootEntity, FacePointedEntity {
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "worklog_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity worklogSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity worklogSearchContext;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "alien_user_search_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
@@ -100,6 +129,19 @@ public class FaceWT012Entity implements FaceRootEntity, FacePointedEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private UserSearchEntity alienUserSearch;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "alien_user_search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity alienUserSearchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity alienUserSearchContext;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

@@ -65,7 +65,6 @@ public class FaceConfigWT001Mapper extends FaceConfigPointedMapper<FaceWT001Conf
                 .setTwinClassId(config.getTwinClassId())
                 .setSearchId(config.getSearchId())
                 .setDefaultViewMode(config.getDefaultViewMode())
-                .setContextId(config.getContextId())
                 .setColumns(faceConfigWT001ColumnMapper.convertCollection(src.getColumns(), mapperContext))
                 .setGroupings(faceConfigWT001GroupingMapper.convertCollection(src.getGroupings(), mapperContext))
                 .setFilterForms(faceConfigWT001FilterFormMapper.convertCollection(src.getFilterForms(), mapperContext))

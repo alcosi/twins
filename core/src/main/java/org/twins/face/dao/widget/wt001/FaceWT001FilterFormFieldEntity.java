@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
+import org.twins.core.dao.context.ContextEntity;
 import org.twins.core.dao.face.FaceMultiVariantEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
@@ -48,6 +49,14 @@ public class FaceWT001FilterFormFieldEntity implements FaceMultiVariantEntity {
      */
     @Column(name = "search_id")
     private UUID searchId;
+
+    /**
+     * The configured search context feeding the {@code searchParams} companion of the field's search (the §6
+     * convention): its collected values are what the FE re-sends as the params of the dropdown search. Null =
+     * no context, the empty params only.
+     */
+    @Column(name = "search_context_id")
+    private UUID searchContextId;
 
     /**
      * The chain filter form bound to the field ({@code face_wt001_filter_form}): the panel that narrows the
@@ -99,6 +108,19 @@ public class FaceWT001FilterFormFieldEntity implements FaceMultiVariantEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TwinClassFieldEntity twinClassField;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "search_context_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity searchContextSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private ContextEntity searchContext;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

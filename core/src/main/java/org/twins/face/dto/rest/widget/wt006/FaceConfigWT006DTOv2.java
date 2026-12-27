@@ -8,6 +8,7 @@ import org.twins.core.dto.rest.face.RenderedConfig;
 import org.twins.face.dto.rest.widget.FaceConfigWidgetDTOv1;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -28,4 +29,7 @@ public class FaceConfigWT006DTOv2 extends FaceConfigWidgetDTOv1 {
 
     @Schema(description = "twin class field search id, selecting the widget field set")
     public UUID twinClassFieldSearchId;
+
+    @Schema(description = "twin class field search named params values — the ready-to-re-send field search context: the FE passes this map as params without changes; the pointed twin and its class are already applied here by the backend")
+    public Map<String, String> twinClassFieldSearchParams;
 }

@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.twins.core.service.face.FaceCounterBadgeService;
+import org.twins.core.service.face.FaceSearchContextService;
 import org.twins.core.service.face.FaceService;
 import org.twins.core.service.face.FaceTwinPointerValidatorRuleService;
 import org.twins.core.service.resource.ResourceService;
@@ -43,6 +44,7 @@ class FacePG002TabServiceTest {
     @Mock private ResourceService resourceService;
     @Mock private FaceService faceService;
     @Mock private TwinSearchConfigService twinSearchConfigService;
+    @Mock private FaceSearchContextService faceSearchContextService;
     @Mock private FaceTwinPointerValidatorRuleService faceTwinPointerValidatorRuleService;
 
     private FacePG002TabService service;
@@ -68,7 +70,7 @@ class FacePG002TabServiceTest {
         // the variant rule service is field-injected in FaceVariantsService
         ReflectionTestUtils.setField(tabWidgetService, "faceTwinPointerValidatorRuleService", faceTwinPointerValidatorRuleService);
         service = new FacePG002TabService(facePG002TabRepository, resourceService, twinSearchConfigService,
-                new FaceCounterBadgeService(twinSearchConfigService), tabWidgetService);
+                new FaceCounterBadgeService(twinSearchConfigService, faceSearchContextService), tabWidgetService);
         ReflectionTestUtils.setField(service, "faceTwinPointerValidatorRuleService", faceTwinPointerValidatorRuleService);
         page = new FacePG002Entity().setId(PAGE_ID);
 

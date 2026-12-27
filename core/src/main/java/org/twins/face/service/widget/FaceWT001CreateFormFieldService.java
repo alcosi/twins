@@ -16,6 +16,7 @@ import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.featurer.fieldinitializer.FieldInitializer;
 import org.twins.core.featurer.fieldtyper.value.FieldValue;
 import org.twins.core.service.face.FaceMultiVariantsService;
+import org.twins.core.service.face.FaceSearchContextService;
 import org.twins.core.service.face.FaceTwinPointerService;
 import org.twins.core.service.twin.TwinFieldService;
 import org.twins.core.service.twin.TwinService;
@@ -58,6 +59,7 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
     private final TwinFieldService twinFieldService;
     private final FaceTwinPointerService faceTwinPointerService;
     private final FeaturerService featurerService;
+    private final FaceSearchContextService faceSearchContextService;
 
     @Override
     public CrudRepository<FaceWT001CreateFormFieldEntity, UUID> entityRepository() {
@@ -119,6 +121,7 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
 
         if (!neadProccess.isEmpty())
             loadTwinClassFields(neadProccess.getList());
+        Map<UUID, Map<String, String>> searchParamsByContextId = collectSearchParams(neadProccess.getList());
         for (ImmutablePair<FaceWT001CreateFormConfig, List<FaceWT001CreateFormFieldEntity>> formFields : neadProccess.getGroupedList()) {
             TwinEntity draftTwin = formFields.getLeft().getDraftTwin();
             // the head row leads (the sort is stable): its preset becomes the head of the draft twin, which the sibling presets read
@@ -129,7 +132,19 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
         }
         twinService.loadFieldEditability(formConfigs.stream().map(FaceWT001CreateFormConfig::getDraftTwin).toList()); // last: a head landed by a head row preset switched the draft to the head's permission schema
         for (FaceWT001CreateFormConfig formConfig : formConfigs)
-            formConfig.setFields(createFormFieldConfigs(formConfig.getDraftTwin(), neadProccess.getGrouped(formConfig.getConfigEntityId())));
+            formConfig.setFields(createFormFieldConfigs(formConfig.getDraftTwin(), neadProccess.getGrouped(formConfig.getConfigEntityId()), searchParamsByContextId));
+    }
+
+    /**
+     * The params of the dropdown search contexts of the rendered field rows — one collection call for the
+     * whole list ({@code FaceSearchContextService.collect}); a row without a context takes the empty params.
+     */
+    private Map<UUID, Map<String, String>> collectSearchParams(List<FaceWT001CreateFormFieldEntity> fields) throws ServiceException {
+        Set<UUID> contextIds = new HashSet<>();
+        for (FaceWT001CreateFormFieldEntity field : fields)
+            if (field.getSearchContextId() != null)
+                contextIds.add(field.getSearchContextId());
+        return faceSearchContextService.collect(contextIds);
     }
 
     /**
@@ -137,13 +152,14 @@ public class FaceWT001CreateFormFieldService extends FaceMultiVariantsService<Fa
      * of the form — after {@link #loadDraftTwinFields} evaluated the presets and loaded the editability. No row
      * valid for the twin means an empty form.
      */
-    private List<FaceWT001CreateFormFieldConfig> createFormFieldConfigs(TwinEntity draftTwin, List<FaceWT001CreateFormFieldEntity> fields) throws ServiceException {
+    private List<FaceWT001CreateFormFieldConfig> createFormFieldConfigs(TwinEntity draftTwin, List<FaceWT001CreateFormFieldEntity> fields, Map<UUID, Map<String, String>> searchParamsByContextId) throws ServiceException {
         List<FaceWT001CreateFormFieldConfig> ret = new ArrayList<>(fields.size());
         for (FaceWT001CreateFormFieldEntity field : fields)
             ret.add(new FaceWT001CreateFormFieldConfig()
                     .setConfigEntity(field)
                     .setMode(getCreateFormFieldMode(draftTwin, field))
-                    .setPresetValue(getCreateFormFieldPresetValue(draftTwin, field)));
+                    .setPresetValue(getCreateFormFieldPresetValue(draftTwin, field))
+                    .setSearchParams(field.getSearchContextId() == null ? Map.of() : searchParamsByContextId.getOrDefault(field.getSearchContextId(), Map.of())));
         return ret;
     }
 

@@ -28,8 +28,10 @@ public class FaceConfigTC001OptionMapper extends RestSimpleDTOMapper<FaceTC001Op
                 .setId(option.getId())
                 .setClassSelectorLabel(I18nCacheHolder.addId(option.getClassSelectorLabelI18nId()))
                 .setTwinClassSearchId(option.getTwinClassSearchId())
+                .setTwinClassSearchParams(src.getTwinClassSearchParams())
                 .setPointedHeadTwinId(src.getHeadTwin() == null ? null : src.getHeadTwin().getId())
                 .setTwinClassFieldSearchId(option.getTwinClassFieldSearchId())
+                .setTwinClassFieldsSearchParams(src.getTwinClassFieldsSearchParams())
                 .setTwinClassId(option.getTwinClassId())
                 .setLabel(I18nCacheHolder.addId(option.getLabelI18nId()))
                 .setFaceTC001Id(option.getFaceTC001Id());

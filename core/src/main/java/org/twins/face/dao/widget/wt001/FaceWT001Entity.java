@@ -50,8 +50,8 @@ public class FaceWT001Entity implements FaceRootEntity, FacePointedEntity {
     @Column(name = "twin_search_id")
     private UUID searchId;
 
-    @Column(name = "context_id")
-    private UUID contextId;
+    @Column(name = "search_context_id")
+    private UUID searchContextId;
 
     @Column(name = "modal_face_id")
     private UUID modalFaceId;
@@ -115,15 +115,15 @@ public class FaceWT001Entity implements FaceRootEntity, FacePointedEntity {
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "context_id", insertable = false, updatable = false)
+    @JoinColumn(name = "search_context_id", insertable = false, updatable = false)
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private ContextEntity contextSpecOnly;
+    private ContextEntity searchContextSpecOnly;
 
     @Transient
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    private ContextEntity context;
+    private ContextEntity searchContext;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)

@@ -63,7 +63,4 @@ public class FaceConfigWT001DTOv1 extends FaceConfigWidgetDTOv1 {
     @Schema(description = "face modal id")
     @RelatedObject(type = FaceDTOv1.class, name = "modalFace")
     public UUID modalFaceId;
-
-    @Schema(description = "context id providing the named search params values")
-    public UUID contextId;
 }

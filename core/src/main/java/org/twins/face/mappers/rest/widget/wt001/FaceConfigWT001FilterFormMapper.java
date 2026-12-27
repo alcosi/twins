@@ -76,6 +76,7 @@ public class FaceConfigWT001FilterFormMapper extends RestSimpleDTOMapper<FaceWT0
                 .setLabel(I18nCacheHolder.addId(field.getLabelI18nId() != null ? field.getLabelI18nId() : twinClassField.getNameI18nId()))
                 .setOrder(field.getOrder())
                 .setSearchId(field.getSearchId())
+                .setSearchParams(src.getSearchParams())
                 .setTwinClassFieldId(field.getTwinClassFieldId())
                 .setFaceWT001FilterFormId(field.getFaceWT001FilterFormId());
 
