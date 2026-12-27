@@ -23,6 +23,9 @@ public class FaceConfigWT012DTOv1 extends FaceConfigWidgetDTOv1 {
     @Schema(description = "configured worklog search id; worklog entries are fetched via /private/worklog/search/{searchId}/v1 with params.twinId = pointedTwinId (WorklogFinder.PARAM_CURRENT_TWIN_ID)")
     public UUID worklogSearchId;
 
+    @Schema(description = "configured user search id feeding the \"log time for another user\" input (the input is shown only when the pointed twin's actions contain WORKLOG_ADD_ALIEN); options are fetched via /private/user/search/{searchId}/v1")
+    public UUID alienUserSearchId;
+
     @Schema(description = "styles, converted to css classes")
     public Set<String> styleClasses;
 }

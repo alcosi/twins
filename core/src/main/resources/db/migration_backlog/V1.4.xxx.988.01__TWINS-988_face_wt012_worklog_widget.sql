@@ -4,6 +4,10 @@
 -- Worklog entries are fetched via POST /private/worklog/search/{searchId}/v1 with
 -- params.twinId = pointedTwinId (WorklogFinder.PARAM_CURRENT_TWIN_ID). Defaults to the UNLIMITED system row
 -- (SystemIds.WorklogSearch.UNLIMITED, V1.4.405.06) = "no configured predicates".
+-- alien_user_search_id: the configured user search feeding the "log time for another user" input
+-- (the input is shown only when the pointed twin's actions contain WORKLOG_ADD_ALIEN). The options are
+-- fetched via POST /private/user/search/{searchId}/v1. Defaults to the UNLIMITED system row
+-- (SystemIds.UserSearch.UNLIMITED) = "no configured predicates".
 -- label_i18n_id is nullable on purpose: empty label falls back to FE default "Worklog"
 -- (I18nCacheHolder.addId(null) returns "").
 
@@ -31,6 +35,9 @@ create table if not exists face_wt012
     worklog_search_id              uuid    not null default '00000000-0000-0000-0014-000000000008'
         references worklog_search
         on update cascade on delete restrict,
+    alien_user_search_id           uuid    not null default '00000000-0000-0000-0014-000000000004'
+        references user_search
+        on update cascade on delete restrict,
     style_classes                  varchar
 );
 
@@ -48,3 +55,6 @@ create index if not exists face_wt012_label_i18n_id_idx
 
 create index if not exists face_wt012_worklog_search_id_idx
     on face_wt012 (worklog_search_id);
+
+create index if not exists face_wt012_alien_user_search_id_idx
+    on face_wt012 (alien_user_search_id);

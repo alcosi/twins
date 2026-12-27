@@ -9,6 +9,7 @@ import org.twins.core.dao.face.FacePointedEntity;
 import org.twins.core.dao.face.FaceRootEntity;
 import org.twins.core.dao.twin.TwinPointerEntity;
 import org.twins.core.dao.twin.TwinPointerValidatorRuleEntity;
+import org.twins.core.dao.user.UserSearchEntity;
 import org.twins.core.dao.worklog.WorklogSearchEntity;
 
 import java.util.UUID;
@@ -41,6 +42,9 @@ public class FaceWT012Entity implements FaceRootEntity, FacePointedEntity {
 
     @Column(name = "worklog_search_id")
     private UUID worklogSearchId;
+
+    @Column(name = "alien_user_search_id")
+    private UUID alienUserSearchId;
 
     @Column(name = "style_classes")
     private String styleClasses;
@@ -83,6 +87,19 @@ public class FaceWT012Entity implements FaceRootEntity, FacePointedEntity {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private WorklogSearchEntity worklogSearch;
+
+    @Deprecated // for specification only
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "alien_user_search_id", insertable = false, updatable = false)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private UserSearchEntity alienUserSearchSpecOnly;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private UserSearchEntity alienUserSearch;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
