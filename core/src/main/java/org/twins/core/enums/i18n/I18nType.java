@@ -30,6 +30,8 @@ public enum I18nType  {
     TWINFLOW_TRANSITION_DESCRIPTION("twinflowTransitionDescription", "Twinflow transition description", Category.TEXT),
     SPACE_ROLE_NAME("spaceRoleName", "Space role name", Category.TEXT),
     SPACE_ROLE_DESCRIPTION("spaceRoleDescription", "Space role description", Category.TEXT),
+    SPACE_ROLE_INVOLVE_LINKED_NAME("spaceRoleInvolveLinkedName", "Space role involve linked name", Category.TEXT),
+    SPACE_ROLE_INVOLVE_LINKED_DESCRIPTION("spaceRoleInvolveLinkedDescription", "Space role involve linked description", Category.TEXT),
     PERMISSION_NAME("permissionName", "Permission name", Category.TEXT),
     PERMISSION_DESCRIPTION("permissionDescription", "Permission description", Category.TEXT),
     TWIN_FACTORY_NAME("twinFactoryName", "Twin factory name", Category.TEXT),

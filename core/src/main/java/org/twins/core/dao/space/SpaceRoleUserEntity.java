@@ -26,6 +26,9 @@ public class SpaceRoleUserEntity implements EasyLoggable, Identifiable<UUID> {
     @PrePersist
     protected void onCreate() {
         id = UuidUtils.ifNullGenerate(id);
+        if (addedManually == null) {
+            addedManually = true;
+        }
     }
 
     @Column(name = "twin_id")
@@ -43,6 +46,12 @@ public class SpaceRoleUserEntity implements EasyLoggable, Identifiable<UUID> {
     @CreationTimestamp
     @Column(name = "created_at")
     private Timestamp createdAt;
+
+    @Column(name = "involves_count", insertable = false, updatable = false)
+    private Integer involvesCount;
+
+    @Column(name = "added_manually")
+    private Boolean addedManually;
 
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
