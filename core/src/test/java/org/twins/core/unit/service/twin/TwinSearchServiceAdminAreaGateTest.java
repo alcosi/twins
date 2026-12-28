@@ -57,7 +57,8 @@ class TwinSearchServiceAdminAreaGateTest {
                 permissionService,
                 dbuService,
                 mock(FeaturerService.class),
-                authService);
+                authService,
+                mock(org.twins.core.service.twin.TwinLinkEmptyGroupService.class));
     }
 
     @Test

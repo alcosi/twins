@@ -19,6 +19,10 @@ public interface TwinLinkRepository extends CrudRepository<TwinLinkEntity, UUID>
     List<TwinLinkEntity> findBySrcTwinIdInOrDstTwinIdIn(Set<UUID> srcTwinIdList, Set<UUID> dstTwinIdList);
     List<TwinLinkEntity> findBySrcTwinIdIn(Set<UUID> srcTwinIdList);
 
+    List<TwinLinkEntity> findBySrcTwinIdInAndLinkId(Collection<UUID> srcTwinIdList, UUID linkId);
+
+    List<TwinLinkEntity> findByDstTwinIdInAndLinkId(Collection<UUID> dstTwinIdList, UUID linkId);
+
     @Modifying
     @Query(value = "from TwinLinkEntity twinLink " +
             "where twinLink.id in (:linkIdList) and (twinLink.srcTwinId = :twinId or twinLink.dstTwinId = :twinId)")
