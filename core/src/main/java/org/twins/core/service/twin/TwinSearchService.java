@@ -30,11 +30,13 @@ import org.twins.core.dao.twinclass.TwinClassEntity;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.ApiUser;
+import org.twins.core.domain.GroupResult;
 import org.twins.core.domain.apiuser.DBUMembershipCheck;
 import org.twins.core.domain.search.BasicSearch;
 import org.twins.core.domain.search.TwinGroupField;
 import org.twins.core.domain.search.TwinSort;
 import org.twins.core.enums.SortDirection;
+import org.twins.core.enums.sort.GroupSort;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.featurer.fieldtyper.FieldTyper;
@@ -95,6 +97,8 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     // and this exact injection shape is preserved on purpose.
     @Lazy
     private final AuthService authService;
+    @Lazy
+    private final TwinLinkEmptyGroupService twinLinkEmptyGroupService;
 
     @Override
     public JpaSpecificationExecutor<TwinEntity> jpaSpecificationExecutor() {
@@ -344,6 +348,17 @@ public class TwinSearchService extends EntitySearchService<BasicSearch, TwinEnti
     @Override
     public Map<TwinGroupField, Long> groupByFields(BasicSearch search, TwinGroupField groupField) throws ServiceException {
         throw new UnsupportedOperationException("Twin group values are not TwinGroupField instances; use groupByFields(BasicSearch, TwinEntity.BasicField) or the Set/pagination variants");
+    }
+
+    /**
+     * Link grouping of a single head twin also returns the head's readable far twins that no
+     * matching row points to yet, with count 0. Other group requests keep the row-only groups.
+     */
+    @Override
+    public PaginationResult<GroupResult<TwinEntity, TwinGroupField>> groupByFields(BasicSearch search, Set<TwinGroupField> groupFields, GroupSort sort, SortDirection direction, SimplePagination pagination) throws ServiceException {
+        if (twinLinkEmptyGroupService.applies(search, groupFields))
+            return twinLinkEmptyGroupService.group(search, groupFields, sort, direction, pagination);
+        return super.groupByFields(search, groupFields, sort, direction, pagination);
     }
 
     /**
