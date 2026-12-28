@@ -462,7 +462,14 @@ public enum Permissions {
     TWIN_POINTER_CREATE(SystemIds.Permission.TwinPointer.CREATE),
     TWIN_POINTER_VIEW(SystemIds.Permission.TwinPointer.VIEW),
     TWIN_POINTER_UPDATE(SystemIds.Permission.TwinPointer.UPDATE),
-    TWIN_POINTER_DELETE(SystemIds.Permission.TwinPointer.DELETE)
+    TWIN_POINTER_DELETE(SystemIds.Permission.TwinPointer.DELETE),
+
+    // SPACE ROLE INVOLVE LINKED permissions
+    SPACE_ROLE_INVOLVE_LINKED_MANAGE(SystemIds.Permission.SpaceRoleInvolveLinked.MANAGE),
+    SPACE_ROLE_INVOLVE_LINKED_CREATE(SystemIds.Permission.SpaceRoleInvolveLinked.CREATE),
+    SPACE_ROLE_INVOLVE_LINKED_VIEW(SystemIds.Permission.SpaceRoleInvolveLinked.VIEW),
+    SPACE_ROLE_INVOLVE_LINKED_UPDATE(SystemIds.Permission.SpaceRoleInvolveLinked.UPDATE),
+    SPACE_ROLE_INVOLVE_LINKED_DELETE(SystemIds.Permission.SpaceRoleInvolveLinked.DELETE)
     ;
 
     private final UUID id;
