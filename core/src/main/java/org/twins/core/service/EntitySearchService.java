@@ -5,8 +5,10 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.EntityType;
 import jakarta.persistence.metamodel.SingularAttribute;
 import lombok.extern.slf4j.Slf4j;
+import org.cambium.common.exception.ErrorCodeCommon;
 import org.cambium.common.exception.ServiceException;
 import org.cambium.common.pagination.PaginationResult;
 import org.cambium.common.pagination.SimplePagination;
@@ -134,7 +136,7 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     protected Specification<E> addSortTieBreaker(Specification<E> specification) {
         if (!sortTieBreakerEnabled())
             return specification;
-        SingularAttribute<? super E, UUID> idAttribute = entityIdAttribute();
+        SingularAttribute<? super E, ?> idAttribute = entityIdAttribute();
         Specification<E> tieBreaker = (root, query, cb) -> {
             if (!query.getResultType().equals(Long.class)) { // count query, same guard as sort specifications
                 List<Order> current = new ArrayList<>(query.getOrderList());
@@ -196,11 +198,14 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
     }
 
     /**
-     * The entity id attribute, resolved from the JPA metamodel (platform ids are UUID).
+     * The entity id attribute, resolved from the JPA metamodel. The id type is taken from the
+     * metamodel itself: most platform entities use UUID ids, but there are exceptions (e.g.
+     * FeaturerEntity with an Integer id) - requiring UUID broke every paged search for them.
      * Plain unit-test instantiations (no injected EntityManager) override this to a stub.
      */
-    protected SingularAttribute<? super E, UUID> entityIdAttribute() {
-        return entityManager.getMetamodel().entity(entityClass()).getId(UUID.class);
+    protected SingularAttribute<? super E, ?> entityIdAttribute() {
+        EntityType<E> entityType = entityManager.getMetamodel().entity(entityClass());
+        return entityType.getId(entityType.getIdType().getJavaType());
     }
 
     /**
@@ -217,7 +222,10 @@ public abstract class EntitySearchService<S extends EntitySearch<E>, E, SF, GF> 
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<UUID> query = cb.createQuery(UUID.class);
         Root<E> root = query.from(entityClass());
-        query.select(root.get(entityIdAttribute())).where(spec.toPredicate(root, query, cb));
+        SingularAttribute<? super E, ?> idAttribute = entityIdAttribute();
+        if (!UUID.class.equals(idAttribute.getJavaType())) // searchIds returns UUIDs, so it is not applicable to entities with another id type
+            throw new ServiceException(ErrorCodeCommon.NOT_IMPLEMENTED, "searchIds is not supported for " + entityClass().getSimpleName() + ": id is not UUID");
+        query.select(root.<UUID>get(idAttribute.getName())).where(spec.toPredicate(root, query, cb));
         List<UUID> ids = entityManager.createQuery(query).setMaxResults(limit + 1).getResultList();
         if (ids.size() > limit)
             log.warn("searchIds matched more than limit[{}] entities, capped - entities beyond the cap are missed", limit);

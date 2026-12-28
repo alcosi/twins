@@ -89,7 +89,7 @@ Rules for `createFilterSpecification`:
 |---|---|---|
 | `defaultSortDirection()` | `ASC` | e.g. `DESC` for `TwinEntity.Fields.createdAt` |
 | `prepareSearch(search)` | no-op | Pre-query mutation of the criteria (normalize, derive). Runs before paged search **and** `findAllUnpaged` |
-| `sortTieBreakerEnabled()` | `true` | Appends `id ASC` as the last `ORDER BY` — deterministic paging. Disable only for exotic queries |
+| `sortTieBreakerEnabled()` | `true` | Appends `id ASC` as the last `ORDER BY` — deterministic paging. Works for any id type (the type comes from the JPA metamodel, not assumed `UUID`). Disable only for exotic queries |
 | `pageable(pagination)` | strict offset check | Entities allowing arbitrary page offsets |
 | `preloadSortFields(Set<SF>)` | no-op | N+1 guard: batch-load metadata that dynamic sort specifications resolve per field |
 | `resolveGroupProviders(search, fieldOrder)` | `null` | Group dimensions that need a JOIN (not a direct entity field) |
@@ -102,7 +102,7 @@ Rules for `createFilterSpecification`:
 | `search(S, pagination)` / `search(S, pagination, sortField, dir)` / `search(S, pagination, Map<SF, SortDirection>)` | Paged search; the Map variant keeps client sort order |
 | `search(S)` / `search(S, projection)` | Unpaged; projection variant selects partial columns |
 | `findAllUnpaged(S, sort, maxResult)` | Export-style full read; queries `maxResult + 1` rows and throws `TOO_MANY` on overflow |
-| `searchIds(S, limit)` | Id-only search with `limit + 1` cap detection |
+| `searchIds(S, limit)` | Id-only search with `limit + 1` cap detection. Returns `Set<UUID>`, so it is UUID-id only: for an entity with another id type (e.g. `FeaturerEntity`, `Integer`) it throws `NOT_IMPLEMENTED` |
 | `count(S)` / `count(List<S>)` / `countBatch(List<S>)` | `/count` endpoint backends — one number |
 | `exists(...)` | Existence check |
 | `groupByFields(...)` (3 variants) | `/group` endpoint backends — SQL-level grouping, pagination and display-aware sort via `GroupQueryExecutor` |
