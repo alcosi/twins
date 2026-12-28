@@ -10,6 +10,8 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.SpaceRoleMode;
 import org.twins.core.mappers.rest.mappercontext.modes.SpaceRoleUserMode;
+import org.twins.core.mappers.rest.mappercontext.modes.UserMode;
+import org.twins.core.mappers.rest.user.UserRestDTOMapper;
 import org.twins.core.service.space.SpaceRoleUserService;
 
 import java.util.Collection;
@@ -22,6 +24,9 @@ public class SpaceRoleUserDTOMapper extends RestSimpleDTOMapper<SpaceRoleUserEnt
 
     @MapperModePointerBinding(modes = SpaceRoleMode.SpaceRoleUser2SpaceRoleMode.class)
     private final SpaceRoleDTOMapper spaceRoleDTOMapper;
+
+    @MapperModePointerBinding(modes = UserMode.SpaceRoleUser2UserMode.class)
+    private final UserRestDTOMapper userRestDTOMapper;
 
     private final SpaceRoleUserService spaceRoleUserService;
 
@@ -49,6 +54,10 @@ public class SpaceRoleUserDTOMapper extends RestSimpleDTOMapper<SpaceRoleUserEnt
             spaceRoleUserService.loadSpaceRole(src);
             spaceRoleDTOMapper.postpone(src.getSpaceRole(), mapperContext.forkOnPoint(SpaceRoleMode.SpaceRoleUser2SpaceRoleMode.SHORT));
         }
+        if (mapperContext.hasModeButNot(UserMode.SpaceRoleUser2UserMode.HIDE)) {
+            spaceRoleUserService.loadUser(src);
+            userRestDTOMapper.postpone(src.getUser(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(UserMode.SpaceRoleUser2UserMode.SHORT)));
+        }
     }
 
     @Override
@@ -56,6 +65,9 @@ public class SpaceRoleUserDTOMapper extends RestSimpleDTOMapper<SpaceRoleUserEnt
         super.beforeCollectionConversion(srcCollection, mapperContext);
         if (mapperContext.hasModeButNot(SpaceRoleMode.SpaceRoleUser2SpaceRoleMode.HIDE)) {
             spaceRoleUserService.loadSpaceRole(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(UserMode.SpaceRoleUser2UserMode.HIDE)) {
+            spaceRoleUserService.loadUser(srcCollection);
         }
     }
 

@@ -12,15 +12,17 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.SpaceRoleMode;
 import org.twins.core.mappers.rest.mappercontext.modes.SpaceRoleUserMode;
+import org.twins.core.mappers.rest.mappercontext.modes.UserMode;
+import org.twins.core.mappers.rest.user.UserRestDTOMapper;
 import org.twins.core.service.space.SpaceRoleUserService;
 
 import java.util.Collection;
 import java.util.Objects;
 
 /**
- * Maps grouped counts over the space role user search. Only the space role is exposed as a related
- * object — the twin and the user ids stay plain: the caller renders them from the context it already
- * has (the pointed twin of the widget, the user rows of the table).
+ * Maps grouped counts over the space role user search. The space role and the user are exposed as
+ * related objects (each only when the result is grouped by the corresponding field); the twin id
+ * stays plain: the caller renders it from the context it already has (the pointed twin of the widget).
  */
 @Component
 @RequiredArgsConstructor
@@ -29,6 +31,9 @@ public class SpaceRoleUsersGroupRestDTOMapper extends RestSimpleDTOMapper<GroupR
 
     @MapperModePointerBinding(modes = SpaceRoleMode.SpaceRoleUser2SpaceRoleMode.class)
     private final SpaceRoleDTOMapper spaceRoleDTOMapper;
+
+    @MapperModePointerBinding(modes = UserMode.SpaceRoleUser2UserMode.class)
+    private final UserRestDTOMapper userRestDTOMapper;
 
     private final SpaceRoleUserService spaceRoleUserService;
 
@@ -48,6 +53,10 @@ public class SpaceRoleUsersGroupRestDTOMapper extends RestSimpleDTOMapper<GroupR
             spaceRoleUserService.loadSpaceRole(entity);
             spaceRoleDTOMapper.postpone(entity.getSpaceRole(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(SpaceRoleMode.SpaceRoleUser2SpaceRoleMode.SHORT)));
         }
+        if (needLoad(mapperContext, UserMode.SpaceRoleUser2UserMode.HIDE, src, SpaceRoleUserGroupField.userId)) {
+            spaceRoleUserService.loadUser(entity);
+            userRestDTOMapper.postpone(entity.getUser(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(UserMode.SpaceRoleUser2UserMode.SHORT)));
+        }
     }
 
     @Override
@@ -62,6 +71,9 @@ public class SpaceRoleUsersGroupRestDTOMapper extends RestSimpleDTOMapper<GroupR
         var sample = srcCollection.iterator().next();
         if (needLoad(mapperContext, SpaceRoleMode.SpaceRoleUser2SpaceRoleMode.HIDE, sample, SpaceRoleUserGroupField.spaceRoleId)) {
             spaceRoleUserService.loadSpaceRole(entityCollection);
+        }
+        if (needLoad(mapperContext, UserMode.SpaceRoleUser2UserMode.HIDE, sample, SpaceRoleUserGroupField.userId)) {
+            spaceRoleUserService.loadUser(entityCollection);
         }
     }
 }
