@@ -6,13 +6,15 @@ import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
 import org.cambium.featurer.params.FeaturerParamBoolean;
 import org.cambium.featurer.params.FeaturerParamUUIDSet;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twin.TwinFieldDecimalRepository;
 import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.domain.TwinField;
-import org.twins.core.domain.search.TwinFieldSearchNotImplemented;
+import org.twins.core.domain.search.TwinFieldValueSearchNumeric;
 import org.twins.core.featurer.FeaturerTwins;
-import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorText;
+import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorNumeric;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageCalcSumChildrenOfLinked;
 import org.twins.core.featurer.fieldtyper.value.FieldValueText;
@@ -35,7 +37,7 @@ import java.util.Properties;
         description = "Sum decimal fields of children of linked twins (on fly)"
 )
 public class FieldTyperCalcSumChildrenOfLinked
-        extends FieldTyperImmutable<FieldDescriptorText, FieldValueText, TwinFieldStorageCalcSumChildrenOfLinked, TwinFieldSearchNotImplemented>
+        extends FieldTyperImmutable<FieldDescriptorNumeric, FieldValueText, TwinFieldStorageCalcSumChildrenOfLinked, TwinFieldValueSearchNumeric>
         implements FieldTyperCalcByLink {
 
     private final TwinFieldDecimalRepository twinFieldDecimalRepository;
@@ -51,8 +53,14 @@ public class FieldTyperCalcSumChildrenOfLinked
     public static final FeaturerParamBoolean childrenStatusExclude = new FeaturerParamBoolean("childrenStatusExclude");
 
     @Override
-    protected FieldDescriptorText getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) throws ServiceException {
-        return new FieldDescriptorText();
+    protected FieldDescriptorNumeric getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) throws ServiceException {
+        return new FieldDescriptorNumeric();
+    }
+
+    @Override
+    public Specification<TwinEntity> searchBy(TwinFieldValueSearchNumeric search) throws ServiceException {
+        Properties properties = featurerService.extractProperties(this, search.getTwinClassFieldEntity().getFieldTyperParams());
+        return CalculatedNumericSearch.sumChildrenOfLinked(search, properties);
     }
 
     @Override
