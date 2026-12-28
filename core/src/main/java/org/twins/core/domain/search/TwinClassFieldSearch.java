@@ -79,12 +79,6 @@ public class TwinClassFieldSearch extends EntitySearch<TwinClassFieldEntity> imp
     private Set<UUID> viewPermissionIdExcludeList;
 
     @SearchFilter
-    private Set<UUID> editPermissionIdList;
-
-    @SearchFilter(exclude = true)
-    private Set<UUID> editPermissionIdExcludeList;
-
-    @SearchFilter
     private Ternary required;
 
     @SearchFilter

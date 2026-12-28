@@ -23,7 +23,6 @@ public class TwinClassFieldCreateRestDTOReverseMapper extends RestSimpleDTOMappe
                 .setField(new TwinClassFieldEntity()
                         .setKey(src.getKey())
                         .setViewPermissionId(src.getViewPermissionId())
-                        .setEditPermissionId(src.getEditPermissionId())
                         .setRequired(src.getRequired())
                         .setSystem(src.getSystem())
                         .setInheritable(src.getInheritable())

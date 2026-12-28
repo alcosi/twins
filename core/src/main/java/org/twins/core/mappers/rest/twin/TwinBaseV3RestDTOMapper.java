@@ -102,6 +102,10 @@ public class TwinBaseV3RestDTOMapper extends RestSimpleDTOMapper<TwinEntity, Twi
         }
         if (showActions(mapperContext)) {
             twinActionService.loadActions(src);
+            // TWINS-992: the EDIT flag is derived from per-field editability — present iff at least one
+            // field is editable (the class-level gate denial is already reflected by the blanket)
+            twinService.loadFieldEditability(src);
+            twinService.deriveEditActions(src);
             dst.setActions(src.getActions());
         }
         if (showActionRestrictions(mapperContext)) {
@@ -172,8 +176,12 @@ public class TwinBaseV3RestDTOMapper extends RestSimpleDTOMapper<TwinEntity, Twi
             twinMarkerService.loadMarkers(srcCollection);
         if (showTags(mapperContext))
             twinTagService.loadTags(srcCollection);
-        if (showActions(mapperContext))
+        if (showActions(mapperContext)) {
             twinActionService.loadActions(srcCollection);
+            // TWINS-992: derived EDIT — see the map() counterpart
+            twinService.loadFieldEditability(srcCollection);
+            twinService.deriveEditActions(srcCollection);
+        }
         if (showActionRestrictions(mapperContext))
             twinActionService.loadActionRestrictionReasons(srcCollection);
         if (showLinks(mapperContext))

@@ -33,6 +33,7 @@ import org.twins.core.dao.validator.TwinClassFieldValidatorEntity;
 import org.twins.core.dao.validator.TwinClassFieldValidatorRepository;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.twinclass.TwinClassFieldSave;
+import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.i18n.I18nType;
 import org.twins.core.exception.ErrorCodeTwins;
@@ -438,10 +439,7 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
                     !permissionRepository.existsByIdAndPermissionGroupSpecOnly_DomainIdOrDomainIdIsNull(field.getViewPermissionId(), apiUser.getDomainId())) {
                 throw new ServiceException(ErrorCodeTwins.PERMISSION_ID_UNKNOWN, "unknown view permission id");
             }
-            if (field.getEditPermissionId() != null &&
-                    !permissionRepository.existsByIdAndPermissionGroupSpecOnly_DomainIdOrDomainIdIsNull(field.getEditPermissionId(), apiUser.getDomainId())) {
-                throw new ServiceException(ErrorCodeTwins.PERMISSION_ID_UNKNOWN, "unknown edit permission id");
-            }
+            // TWINS-992: the edit permission is no longer a field column — nothing to validate here
 
             if (field.getFieldTyperFeaturerId() != null) {
                 validateAndPrepareFeaturer(field.getFieldTyperFeaturerId(), field.getFieldTyperParams(), FieldTyper.class);
@@ -566,7 +564,6 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
             i18nService.updateI18nFieldForEntity(save.getFeValidationErrorI18n(), I18nType.TWIN_CLASS_FIELD_FE_VALIDATION_ERROR, dbField, TwinClassFieldEntity::getFeValidationErrorI18nId, TwinClassFieldEntity::setFeValidationErrorI18nId, TwinClassFieldEntity.Fields.feValidationErrorI18nId, changesHelper);
             i18nService.updateI18nFieldForEntity(save.getBeValidationErrorI18n(), I18nType.TWIN_CLASS_FIELD_BE_VALIDATION_ERROR, dbField, TwinClassFieldEntity::getBeValidationErrorI18nId, TwinClassFieldEntity::setBeValidationErrorI18nId, TwinClassFieldEntity.Fields.beValidationErrorI18nId, changesHelper);
             updateTwinClassFieldViewPermission(dbField, save.getField().getViewPermissionId(), changesHelper);
-            updateTwinClassFieldEditPermission(dbField, save.getField().getEditPermissionId(), changesHelper);
             updateTwinClassFieldRequiredFlag(dbField, save.getField().getRequired(), changesHelper);
             updateEntityFieldByEntity(save.getField(), dbField, TwinClassFieldEntity::getSystem, TwinClassFieldEntity::setSystem, TwinClassFieldEntity.Fields.system, changesHelper);
             updateEntityFieldByEntity(save.getField(), dbField, TwinClassFieldEntity::getInheritable, TwinClassFieldEntity::setInheritable, TwinClassFieldEntity.Fields.inheritable, changesHelper);
@@ -646,12 +643,6 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
         if (!changesHelper.isChanged(TwinClassFieldEntity.Fields.viewPermissionId, dbTwinClassFieldEntity.getViewPermissionId(), newViewPermissionId))
             return;
         dbTwinClassFieldEntity.setViewPermissionId(UuidUtils.nullifyIfNecessary(newViewPermissionId));
-    }
-
-    public void updateTwinClassFieldEditPermission(TwinClassFieldEntity dbTwinClassFieldEntity, UUID newEditPermissionId, ChangesHelper changesHelper) {
-        if (!changesHelper.isChanged(TwinClassFieldEntity.Fields.editPermissionId, dbTwinClassFieldEntity.getEditPermissionId(), newEditPermissionId))
-            return;
-        dbTwinClassFieldEntity.setEditPermissionId(UuidUtils.nullifyIfNecessary(newEditPermissionId));
     }
 
     public void updateTwinClassFieldRequiredFlag(TwinClassFieldEntity dbTwinClassFieldEntity, Boolean newRequiredFlag, ChangesHelper changesHelper) throws ServiceException {
@@ -750,31 +741,100 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
         return twinClassService.isInheritedFromClass(twinClass, twinClassField.getTwinClassId(), twinClassField.getInheritable());
     }
 
-    public void loadTwinClassFieldActionValidationRules(Collection<TwinClassFieldEntity> fields) throws ServiceException {
-        Kit<TwinClassFieldEntity, UUID> needLoad = new Kit<>(TwinClassFieldEntity::getId);
-        fields.stream()
-                .filter(f -> f.getTwinClassFieldActionValidationRules() == null)
-                .forEach(needLoad::add);
-
+    /**
+     * TWINS-992: resolves the class-scoped {@code twin_class_field_action_validation_rule} rules onto each
+     * twin class. A rule row carries the class it is configured on (backfilled with the field's own class;
+     * a GLOBAL_ANCESTOR row is the global default), so for every field the nearest class in the extends
+     * chain having rules wins and ALL of its rules are taken — replacement semantics, mirroring
+     * {@code TwinActionService.loadClassProtectedActions}. Inherited fields get per-class overrides for
+     * the first time; backfilled rows resolve exactly like the pre-TWINS-992 field-attached rules.
+     * <p>
+     * Result: {@link TwinClassEntity#getFieldActionValidatorRules()} keyed by fieldId → rules grouped by
+     * action; empty map = loaded, nothing configured anywhere in the chain. The rules are stored on the
+     * class (not on the cache-shared field entities — a base field row is shared by every class and an
+     * inherited field row by the whole subtree).
+     */
+    public void loadFieldActionValidationRules(Collection<TwinClassEntity> twinClasses) throws ServiceException {
+        List<TwinClassEntity> needLoad = new ArrayList<>();
+        Set<UUID> allClassIds = new HashSet<>();
+        for (TwinClassEntity twinClass : twinClasses) {
+            if (twinClass.getFieldActionValidatorRules() != null)
+                continue;
+            needLoad.add(twinClass);
+            allClassIds.addAll(twinClass.getExtendedClassIdSet()); // rules are inherited
+        }
         if (needLoad.isEmpty())
             return;
+        List<TwinClassFieldActionValidatorRuleEntity> rules = twinClassFieldActionValidatorRuleService.findByTwinClassIdInOrderByOrder(allClassIds);
+        twinValidatorSetService.loadTwinValidatorSet(rules);
+        Map<UUID, Map<UUID, List<TwinClassFieldActionValidatorRuleEntity>>> rulesByClassByField = new HashMap<>();
+        for (TwinClassFieldActionValidatorRuleEntity rule : rules) {
+            rulesByClassByField
+                    .computeIfAbsent(rule.getTwinClassId(), k -> new HashMap<>())
+                    .computeIfAbsent(rule.getTwinClassFieldId(), k -> new ArrayList<>())
+                    .add(rule);
+        }
+        for (TwinClassEntity twinClass : needLoad) {
+            Map<UUID, List<TwinClassFieldActionValidatorRuleEntity>> resolvedByField = new HashMap<>(); // key - twinClassFieldId
+            for (UUID classId : twinClass.getExtendedClassIdSet()) { // set order is important: nearest first
+                Map<UUID, List<TwinClassFieldActionValidatorRuleEntity>> classRules = rulesByClassByField.get(classId);
+                if (classRules == null)
+                    continue;
+                for (Map.Entry<UUID, List<TwinClassFieldActionValidatorRuleEntity>> entry : classRules.entrySet())
+                    resolvedByField.putIfAbsent(entry.getKey(), entry.getValue()); // nearest class wins, take all of its rules
+            }
+            Map<UUID, KitGrouped<TwinClassFieldActionValidatorRuleEntity, UUID, TwinClassFieldAction>> kitByField = new HashMap<>();
+            for (Map.Entry<UUID, List<TwinClassFieldActionValidatorRuleEntity>> entry : resolvedByField.entrySet()) {
+                kitByField.put(entry.getKey(), new KitGrouped<>(
+                        entry.getValue(),
+                        TwinClassFieldActionValidatorRuleEntity::getId,
+                        TwinClassFieldActionValidatorRuleEntity::getTwinClassFieldAction
+                ));
+            }
+            twinClass.setFieldActionValidatorRules(kitByField);
+        }
+    }
 
-        List<TwinClassFieldActionValidatorRuleEntity> rules = twinClassFieldActionValidatorRuleService.findByTwinClassFieldIdInOrderByOrder(needLoad.getIdSet());
-        KitGrouped<TwinClassFieldActionValidatorRuleEntity, UUID, UUID> rulesByField = new KitGrouped<>(
-                rules,
-                TwinClassFieldActionValidatorRuleEntity::getId,
-                TwinClassFieldActionValidatorRuleEntity::getTwinClassFieldId
-        );
-
-        for (TwinClassFieldEntity field : needLoad) {
-            List<TwinClassFieldActionValidatorRuleEntity> fieldRules = rulesByField.getGrouped(field.getId());
-            field.setTwinClassFieldActionValidationRules(new KitGrouped<>(
-                    fieldRules,
+    /**
+     * Legacy no-class-context lookup: rules configured on the field's OWN class only (the pre-TWINS-992
+     * semantics). Used for {@link org.twins.core.domain.twin.TwinField}s without a twin (e.g. calc-children
+     * fields) where no class chain can be walked; descendant-class overrides need a class context and are
+     * resolved by {@link #loadFieldActionValidationRules(Collection)} instead. Returns fieldId → rules
+     * grouped by action; nothing is stored on the (cache-shared) field entities.
+     */
+    public Map<UUID, KitGrouped<TwinClassFieldActionValidatorRuleEntity, UUID, TwinClassFieldAction>> findOwnClassActionValidationRules(Collection<TwinClassFieldEntity> fields) throws ServiceException {
+        Kit<TwinClassFieldEntity, UUID> fieldKit = new Kit<>(TwinClassFieldEntity::getId);
+        fields.forEach(fieldKit::add);
+        Map<UUID, List<TwinClassFieldActionValidatorRuleEntity>> rulesByField = new HashMap<>();
+        if (fieldKit.isEmpty())
+            return new HashMap<>();
+        List<TwinClassFieldActionValidatorRuleEntity> rules = twinClassFieldActionValidatorRuleService.findByTwinClassFieldIdInOrderByOrder(fieldKit.getIdSet());
+        twinValidatorSetService.loadTwinValidatorSet(rules);
+        for (TwinClassFieldActionValidatorRuleEntity rule : rules) {
+            TwinClassFieldEntity field = fieldKit.get(rule.getTwinClassFieldId());
+            if (field == null || !rule.getTwinClassId().equals(field.getTwinClassId()))
+                continue; // own-class rows only
+            rulesByField.computeIfAbsent(rule.getTwinClassFieldId(), k -> new ArrayList<>()).add(rule);
+        }
+        Map<UUID, KitGrouped<TwinClassFieldActionValidatorRuleEntity, UUID, TwinClassFieldAction>> result = new HashMap<>();
+        for (Map.Entry<UUID, List<TwinClassFieldActionValidatorRuleEntity>> entry : rulesByField.entrySet()) {
+            result.put(entry.getKey(), new KitGrouped<>(
+                    entry.getValue(),
                     TwinClassFieldActionValidatorRuleEntity::getId,
                     TwinClassFieldActionValidatorRuleEntity::getTwinClassFieldAction
             ));
         }
-        twinValidatorSetService.loadTwinValidatorSet(rules);
+        return result;
+    }
+
+    /**
+     * TWINS-992: the base fields under the per-field EDIT machinery (the owner-approved scope), from the
+     * GLOBAL_ANCESTOR rows — see {@link SystemIds.TwinClassField.Base#EDITABLE_FIELDS_SET}.
+     */
+    public List<TwinClassFieldEntity> getBaseFieldsInEditScope() {
+        return getBaseFieldsKit().getCollection().stream()
+                .filter(f -> SystemIds.TwinClassField.Base.EDITABLE_FIELDS_SET.contains(f.getId()))
+                .toList();
     }
 
     public void loadTwinClass(TwinClassFieldEntity entity) throws ServiceException {
@@ -795,17 +855,14 @@ public class TwinClassFieldService extends EntitySecureFindServiceImpl<TwinClass
     }
 
     public void loadPermissions(Collection<TwinClassFieldEntity> srcCollection) throws ServiceException {
+        // TWINS-992: the edit permission is no longer a column on the field (it moved to the class-scoped
+        // twin_class_field_permission) — only the view permission is loaded here.
         permissionService.load(
                 srcCollection,
                 new LoadedField<>(
                         TwinClassFieldEntity::getViewPermissionId,
                         TwinClassFieldEntity::getViewPermission,
                         TwinClassFieldEntity::setViewPermission
-                ),
-                new LoadedField<>(
-                        TwinClassFieldEntity::getEditPermissionId,
-                        TwinClassFieldEntity::getEditPermission,
-                        TwinClassFieldEntity::setEditPermission
                 ));
     }
 }

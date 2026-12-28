@@ -32,7 +32,7 @@ public class FieldTyperAttachmentSimple extends FieldTyperAttachment<FieldValueA
 
     /**
      * Not immutable: the value (field attachments) is edited through the attachment api,
-     * so editability is computed from editPermissionId + action validation rules like for
+     * so editability is computed from the class-scoped edit permission + action validation rules like for
      * any editable field. canSerialize stays false - the fields api still can not carry
      * this value.
      */

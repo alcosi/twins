@@ -779,7 +779,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
 
     /**
      * Any field-scoped attachment change (create/update/delete) changes the field content,
-     * so it must respect field editability (editPermissionId + action validation rules).
+     * so it must respect field editability (class-scoped edit permission + action validation rules).
      */
     public void checkFieldsEditable(TwinEntity twin, Map<UUID, EntityCUD<TwinAttachmentEntity>> fieldCudMap) throws ServiceException {
         if (fieldCudMap.isEmpty()) {
@@ -801,7 +801,7 @@ public class AttachmentService extends EntitySecureFindServiceImpl<TwinAttachmen
 
     /**
      * Field-scoped attachment changes (create/update/delete) change the field content, so they
-     * must respect field editability (editPermissionId + action validation rules). Attachments
+     * must respect field editability (class-scoped edit permission + action validation rules). Attachments
      * without twinClassFieldId are skipped. Bulk-safe: twinFieldEditability is loaded once
      * for all affected twins.
      * <p>

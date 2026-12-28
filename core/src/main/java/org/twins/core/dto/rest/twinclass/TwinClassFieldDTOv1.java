@@ -69,10 +69,6 @@ public class TwinClassFieldDTOv1 {
     @RelatedObject(type = PermissionDTOv1.class, name = "viewPermission")
     public UUID viewPermissionId;
 
-    @Schema(description = "edit permission id", example = "")
-    @RelatedObject(type = PermissionDTOv1.class, name = "editPermission")
-    public UUID editPermissionId;
-
     @Schema(description = "external id", example = "")
     public String externalId;
 

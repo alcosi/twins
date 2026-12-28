@@ -52,7 +52,7 @@ class FieldTyperAttachmentInvisibleTest extends BaseUnitTest {
 
         @Test
         void isImmutable_returnsFalse_despiteCanSerializeFalse() throws ServiceException {
-            // Intended: not immutable — editability must come from editPermissionId + action
+            // Intended: not immutable — editability must come from the class-scoped edit permission + action
             // validation rules (loadFieldEditability), not from serializability.
             var classField = new TwinClassFieldEntity();
 

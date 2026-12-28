@@ -49,7 +49,4 @@ public class TwinClassFieldGroupDTOv1 extends GroupDTOv1 {
 
     @Schema(description = "view permission id", example = DTOExamples.UUID_ID)
     public UUID viewPermissionId;
-
-    @Schema(description = "edit permission id", example = DTOExamples.UUID_ID)
-    public UUID editPermissionId;
 }

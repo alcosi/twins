@@ -28,9 +28,6 @@ public class TwinClassFieldUpdateDTOv1 {
     @Schema(description = "[optional] this field helps to set extra permission, needed by users to view this field", example = "")
     public UUID viewPermissionId;
 
-    @Schema(description = "[optional] this field helps to set extra permission, needed by users to edit this field", example = "")
-    public UUID editPermissionId;
-
     @Schema(description = "I18n name", example = "")
     public I18nSaveDTOv1 nameI18n;
 

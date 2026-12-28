@@ -37,8 +37,6 @@ public class TwinClassFieldSearchDTOReverseMapper extends RestSimpleDTOMapper<Tw
                 .setTwinSorterIdExcludeList(src.getTwinSorterIdExcludeList())
                 .setViewPermissionIdList(src.getViewPermissionIdList())
                 .setViewPermissionIdExcludeList(src.getViewPermissionIdExcludeList())
-                .setEditPermissionIdList(src.getEditPermissionIdList())
-                .setEditPermissionIdExcludeList(src.getEditPermissionIdExcludeList())
                 .setRequired(src.getRequired())
                 .setSystem(src.getSystem())
                 .setExternalIdLikeList(src.getExternalIdLikeList())

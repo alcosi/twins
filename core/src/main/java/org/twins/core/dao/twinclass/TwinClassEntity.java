@@ -14,6 +14,7 @@ import org.cambium.featurer.dao.FeaturerEntity;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.LtreeUserType;
 import org.twins.core.dao.action.TwinActionPermissionEntity;
+import org.twins.core.dao.action.TwinClassFieldPermissionEntity;
 import org.twins.core.dao.attachment.TwinAttachmentActionAlienPermissionEntity;
 import org.twins.core.dao.attachment.TwinAttachmentRestrictionEntity;
 import org.twins.core.dao.comment.TwinCommentActionAlienPermissionEntity;
@@ -34,6 +35,7 @@ import org.twins.core.dao.worklog.WorklogActionAlienPermissionEntity;
 import org.twins.core.dao.worklog.WorklogActionSelfEntity;
 import org.twins.core.domain.Identifiable;
 import org.twins.core.enums.action.TwinAction;
+import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.enums.attachment.TwinAttachmentAction;
 import org.twins.core.enums.comment.TwinCommentAction;
 import org.twins.core.enums.twinclass.OwnerType;
@@ -506,6 +508,29 @@ public class TwinClassEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private KitGrouped<TwinActionValidatorRuleEntity, UUID, TwinAction> actionsProtectedByValidatorRules;
+
+    /**
+     * TWINS-992: class-scoped edit permissions ({@code twin_class_field_permission}) resolved along the
+     * extends chain — nearest class with a row wins; GLOBAL_ANCESTOR rows are the global default. Key =
+     * twinClassFieldId. A row with null editPermissionId = explicitly no permission gate (a child class
+     * relaxes an ancestor restriction). Null kit = not loaded yet; empty kit = loaded, nothing configured.
+     * Deterministic class config — safe to (re)load on cache-shared class instances, same as
+     * {@link #actionsProtectedByPermission}.
+     */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Map<UUID, TwinClassFieldPermissionEntity> fieldEditPermissionKit;
+
+    /**
+     * TWINS-992: class-scoped {@code twin_class_field_action_validation_rule} rules resolved along the
+     * extends chain — nearest class with rules for the field wins, take all of them; GLOBAL_ANCESTOR rows
+     * are the global default. Key = twinClassFieldId → rules grouped by action. Null = not loaded yet.
+     */
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Map<UUID, KitGrouped<TwinClassFieldActionValidatorRuleEntity, UUID, TwinClassFieldAction>> fieldActionValidatorRules;
 
     @Transient
     @EqualsAndHashCode.Exclude

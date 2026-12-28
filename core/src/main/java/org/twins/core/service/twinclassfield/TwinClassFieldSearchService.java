@@ -92,8 +92,6 @@ public class TwinClassFieldSearchService extends EntitySearchService
                 checkIntegerIn(search.getTwinSorterIdExcludeList(), true, TwinClassFieldEntity.Fields.twinSorterFeaturerId),
                 checkUuidIn(search.getViewPermissionIdList(), false, false, TwinClassFieldEntity.Fields.viewPermissionId),
                 checkUuidIn(search.getViewPermissionIdExcludeList(), true, true, TwinClassFieldEntity.Fields.viewPermissionId),
-                checkUuidIn(search.getEditPermissionIdList(), false, false, TwinClassFieldEntity.Fields.editPermissionId),
-                checkUuidIn(search.getEditPermissionIdExcludeList(), true, true, TwinClassFieldEntity.Fields.editPermissionId),
                 checkTernary(search.getRequired(), TwinClassFieldEntity.Fields.required),
                 checkTernary(search.getSystem(), TwinClassFieldEntity.Fields.system),
                 checkTernary(search.getInheritable(), TwinClassFieldEntity.Fields.inheritable),
@@ -153,7 +151,6 @@ public class TwinClassFieldSearchService extends EntitySearchService
             case twinSorterFeaturerId -> TwinClassFieldEntity.Fields.twinSorterFeaturerId;
             case fieldInitializerFeaturerId -> TwinClassFieldEntity.Fields.fieldInitializerFeaturerId;
             case viewPermissionId -> TwinClassFieldEntity.Fields.viewPermissionId;
-            case editPermissionId -> TwinClassFieldEntity.Fields.editPermissionId;
         };
     }
 
@@ -172,7 +169,6 @@ public class TwinClassFieldSearchService extends EntitySearchService
             case twinSorterFeaturerId -> entity.setTwinSorterFeaturerId((Integer) o);
             case fieldInitializerFeaturerId -> entity.setFieldInitializerFeaturerId((Integer) o);
             case viewPermissionId -> entity.setViewPermissionId((UUID) o);
-            case editPermissionId -> entity.setEditPermissionId((UUID) o);
         }
     }
 

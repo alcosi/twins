@@ -12,6 +12,5 @@ public enum TwinClassFieldGroupField {
     fieldTyperFeaturerId,
     twinSorterFeaturerId,
     fieldInitializerFeaturerId,
-    viewPermissionId,
-    editPermissionId
+    viewPermissionId
 }

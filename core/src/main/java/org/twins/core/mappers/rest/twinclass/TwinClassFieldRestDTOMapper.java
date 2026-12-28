@@ -74,7 +74,6 @@ public class TwinClassFieldRestDTOMapper extends RestSimpleDTOMapper<TwinClassFi
                         .setTwinSorterFeaturerId(src.getTwinSorterFeaturerId())
                         .setTwinSorterParams(featurerService.filterEncryptedParams(src.getTwinSorterFeaturerId(), src.getTwinSorterParams()))
                         .setViewPermissionId(src.getViewPermissionId())
-                        .setEditPermissionId(src.getEditPermissionId())
                         .setDescriptor(twinClassFieldDescriptorRestDTOMapper.convert(fieldDescriptor, mapperContext))
                         .setFeValidationErrorI18nId(src.getFeValidationErrorI18nId())
                         .setFeValidationError(I18nCacheHolder.addId(src.getFeValidationErrorI18nId()))
@@ -100,10 +99,8 @@ public class TwinClassFieldRestDTOMapper extends RestSimpleDTOMapper<TwinClassFi
                 if (mapperContext.hasModeButNot(PermissionMode.TwinClassField2PermissionMode.HIDE)) {
                     twinClassFieldService.loadPermissions(src);
                     dst
-                            .setViewPermissionId(src.getViewPermissionId())
-                            .setEditPermissionId(src.getEditPermissionId());
+                            .setViewPermissionId(src.getViewPermissionId());
                     permissionRestDTOMapper.postpone(src.getViewPermission(), mapperContext.forkOnPoint(PermissionMode.TwinClassField2PermissionMode.SHORT));
-                    permissionRestDTOMapper.postpone(src.getEditPermission(), mapperContext.forkOnPoint(PermissionMode.TwinClassField2PermissionMode.SHORT));
                 }
                 break;
             case DETAILED:

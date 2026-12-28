@@ -144,6 +144,29 @@ auditing impossible before TWINS-768.
   permission with a `_VIEW` suffix, and never rename a permission key in a way that flips its
   read/mutating classification without checking `SystemUserGroupGrantRule`.
 
+## Field edit permission is class-scoped (TWINS-992)
+
+The permission required to **edit a field's value** lives in `twin_class_field_permission`
+(`twin_class_id` + `twin_class_field_id` + `edit_permission_id`), NOT on the field row. Reason: an
+inherited field is a single `twin_class_field` row shared by the whole class subtree (base fields are
+the GLOBAL_ANCESTOR extreme — one row for every class), so a per-class value has no place on the row.
+The former `twin_class_field.edit_permission_id` column is dropped; do not re-add it.
+
+- Resolution walks the extends chain, **nearest class with a row wins**; a row on
+  GLOBAL_ANCESTOR is the global default.
+- A row with **NULL `edit_permission_id` = explicitly no gate** — a child class can relax an
+  ancestor restriction. No row anywhere → no permission requirement.
+- Base-field edit rules work the same way: `twin_class_field_action_validation_rule` gained
+  `twin_class_id` (NOT NULL, backfilled with the field's own class) with the same nearest-class-wins
+  resolution, so `name` can be editable while `description` is not, per class.
+- The twin-level `EDIT` action stays the common gate: class-level EDIT denied → every field (base and
+  regular) is non-editable, nothing is computed per field; the `actions.EDIT` flag shown to the FE is
+  derived — present iff at least one field is editable.
+- The same mechanisms gate the same things they always did (field values via `isFieldImmutable`,
+  field-scoped attachments via `checkFieldFieldEditable`).
+- Configuration is SQL-only for now (no CRUD API for the two tables); `view_permission_id` stays a
+  column on the field — only the EDIT side moved. Details: `ai/plans/TWINS-992-plan.md`.
+
 ## System user groups
 
 | Group | ID | Grant rule |
@@ -174,3 +197,5 @@ auditing impossible before TWINS-768.
 - [ ] Never grant `*_MANAGE` (or any non-`_VIEW` key) to a view-only group; extend
       `VIEW_ONLY_EXTRA_PERMISSION_KEYS` only with genuinely read-only permissions.
 - [ ] `@ProtectedBy` is OR — listing two permissions never means "both required".
+- [ ] Field edit permission → a `twin_class_field_permission` row (class-scoped, nearest class wins),
+      never a column on `twin_class_field` — the column is gone (TWINS-992).

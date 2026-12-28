@@ -20,6 +20,7 @@ Documents of the branches in progress. Finished branches are in the [archive](ar
 | Document | Size | Date | Ticket | Area | Status |
 |---|---|---|---|---|---|
 | `TWINS-854-plan.md` | 73 KB | 2026-06-17 | TWINS-854 | Glossary as Twins | Design doc, 'Draft'; format reference for the glossary bootstrap — 15 linked entity pages still unwritten |
+| `TWINS-992-plan.md` | 12 KB | 2026-12-27 | TWINS-992 | Base fields under per-field EDIT rules | Plan, all owner decisions taken (§2); execution not started; §11 = small defaults to veto at review |
 
 ## Handoffs (`ai/handoff/`)
 

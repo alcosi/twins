@@ -43,6 +43,7 @@ import org.twins.core.domain.twinclass.FieldValidateItem;
 import org.twins.core.domain.twinoperation.*;
 import org.twins.core.enums.action.TwinAction;
 import org.twins.core.enums.action.TwinClassFieldAction;
+import org.twins.core.enums.consts.SystemIds;
 import org.twins.core.enums.factory.FactoryLauncher;
 import org.twins.core.enums.history.HistoryType;
 import org.twins.core.enums.twin.TwinCreateStrategy;
@@ -70,6 +71,7 @@ import org.twins.core.service.resource.ResourceService;
 import org.twins.core.service.space.SpaceService;
 import org.twins.core.service.twinclass.TwinClassFreezeService;
 import org.twins.core.service.twinclass.TwinClassService;
+import org.twins.core.service.twinclassfield.TwinClassFieldPermissionService;
 import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.core.service.twinclassfield.TwinClassFieldValidatorService;
 import org.twins.core.service.twinfield.TwinFieldAttributeService;
@@ -87,6 +89,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -118,6 +121,8 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
     private final TwinFieldDecimalRepository twinFieldDecimalRepository;
     private final TwinFieldTimestampRepository twinFieldTimestampRepository;
     private final TwinClassFieldService twinClassFieldService;
+    // TWINS-992: class-scoped field edit permissions (twin_class_field_permission)
+    private final TwinClassFieldPermissionService twinClassFieldPermissionService;
     // request-scoped: ids of the not-yet-persisted twins of the current create batch, see resolveTwinReferences
     private final TemporalIdContext temporalIdContext;
     @Lazy
@@ -2135,7 +2140,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 collection,
                 TwinField::getEditable,
                 TwinField::setEditable,
-                TwinClassFieldEntity::getEditPermissionId,
+                this::resolvedEditPermissionId,
                 action,
                 TwinEntity::getTwinFieldEditability);
     }
@@ -2149,9 +2154,26 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 collection,
                 TwinField::getViewable,
                 TwinField::setViewable,
-                TwinClassFieldEntity::getViewPermissionId,
+                this::resolvedViewPermissionId,
                 TwinClassFieldAction.VIEW,
                 TwinEntity::getTwinFieldViewability);
+    }
+
+    /**
+     * TWINS-992: the edit permission for the field in the context of the given class — from the
+     * class-scoped {@code twin_class_field_permission} kit (nearest class with a row wins; a row with a
+     * NULL editPermissionId is an explicit "no gate"). No row anywhere in the chain → no permission
+     * requirement (the pre-TWINS-992 null-column behaviour). Replaces the former
+     * {@code twin_class_field.edit_permission_id} column read.
+     */
+    private UUID resolvedEditPermissionId(TwinClassEntity twinClass, TwinClassFieldEntity field) {
+        var kit = twinClass == null ? null : twinClass.getFieldEditPermissionKit();
+        if (kit == null) {
+            log.warn("field edit permissions are not loaded for {}", twinClass == null ? "null class" : twinClass.easyLog(EasyLoggable.Level.SHORT));
+            return null;
+        }
+        var row = kit.get(field.getId());
+        return row == null ? null : row.getEditPermissionId();
     }
 
     /**
@@ -2162,30 +2184,53 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
      * take the value from there. No DB hits, no rule evaluation.
      * 2. Otherwise check permission + validation rules for THIS specific field only
      * (not the whole class — that's what the twin-level loaders are for).
-     * Validation rules are bulk-loaded once for all unique fields, and rule evaluation is
-     * batched per field (all twins sharing a field → one {@code isValid} call), mirroring
-     * {@link #loadFieldAccessibility}.
+     * TWINS-992: rules and edit permissions are class-scoped, so every field resolves against a class
+     * context — the twin's class when the TwinField carries a twin, otherwise the field's OWN class
+     * (legacy path, e.g. calc-children fields without a twin; own-class rows only, no chain overrides).
+     * Rule evaluation is batched per (class, field) — all twins sharing both go into one
+     * {@code isValid} call, mirroring {@link #loadFieldAccessibility}.
      */
     private void loadFieldPermissionFlag(Collection<TwinField> collection,
-                                         Function<TwinField, Boolean> flagGetter,
-                                         BiConsumer<TwinField, Boolean> flagSetter,
-                                         Function<TwinClassFieldEntity, UUID> permissionIdGetter,
-                                         TwinClassFieldAction action,
-                                         Function<TwinEntity, Map<UUID, Boolean>> twinMapGetter) throws ServiceException {
-        // Bulk-load validation rules for all unique fields up front — one DB hit instead of N.
-        // The loader is idempotent via null-guard on the field entity.
-        Set<TwinClassFieldEntity> uniqueFields = new HashSet<>();
+                                        Function<TwinField, Boolean> flagGetter,
+                                        BiConsumer<TwinField, Boolean> flagSetter,
+                                        BiFunction<TwinClassEntity, TwinClassFieldEntity, UUID> permissionIdGetter,
+                                        TwinClassFieldAction action,
+                                        Function<TwinEntity, Map<UUID, Boolean>> twinMapGetter) throws ServiceException {
+        // Resolve the class context per unique field + load the class-scoped kits once — one DB hit each
+        // instead of N. Both loaders are idempotent via null-guards on the class kits.
+        Map<UUID, TwinClassFieldEntity> fieldsById = new HashMap<>();
+        Map<UUID, TwinClassEntity> classByFieldId = new HashMap<>();
+        Map<UUID, TwinClassEntity> classById = new LinkedHashMap<>();
+        Map<UUID, Set<UUID>> ownClassFieldIds = new HashMap<>(); // own-class legacy fields, key - classId → fieldIds
         for (var twinField : collection) {
-            uniqueFields.add(twinField.getTwinClassField());
+            TwinClassFieldEntity field = twinField.getTwinClassField();
+            if (field == null || fieldsById.containsKey(field.getId()))
+                continue;
+            fieldsById.put(field.getId(), field);
+            TwinEntity twin = twinField.getTwin();
+            TwinClassEntity contextClass = twin != null ? twin.getTwinClass() : null;
+            if (contextClass == null) {
+                ownClassFieldIds.computeIfAbsent(field.getTwinClassId(), k -> new HashSet<>()).add(field.getId());
+            } else {
+                classByFieldId.put(field.getId(), contextClass);
+                classById.putIfAbsent(contextClass.getId(), contextClass);
+            }
         }
-        if (!uniqueFields.isEmpty()) {
-            twinClassFieldService.loadTwinClassFieldActionValidationRules(uniqueFields);
+        if (!ownClassFieldIds.isEmpty()) {
+            for (var ownClass : twinClassService.findEntitiesSafe(ownClassFieldIds.keySet()).getCollection()) {
+                classById.putIfAbsent(ownClass.getId(), ownClass);
+                for (UUID fieldId : ownClassFieldIds.get(ownClass.getId()))
+                    classByFieldId.put(fieldId, ownClass);
+            }
+        }
+        if (!classById.isEmpty()) {
+            twinClassFieldPermissionService.loadClassFieldEditPermissions(classById.values());
+            twinClassFieldService.loadFieldActionValidationRules(classById.values());
         }
 
         // First pass: per-TwinField shortcut and permission check.
-        // TwinFields that survive both go into a per-field bucket for batched rule evaluation.
-        Map<UUID, TwinClassFieldEntity> fieldsById = new HashMap<>();
-        Map<UUID, List<TwinField>> twinFieldsByFieldId = new HashMap<>();
+        // TwinFields that survive both go into a per-(class, field) bucket for batched rule evaluation.
+        Map<UUID, Map<UUID, List<TwinField>>> twinFieldsByClassByField = new HashMap<>();
         for (var twinField : collection) {
             if (flagGetter.apply(twinField) != null) {
                 continue;
@@ -2206,33 +2251,42 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
 
             // Permission check. hasPermission(twin, perm) short-circuits to true when the user
             // has the global permission, so no separate currentUserHasPermission call needed.
-            UUID permissionId = permissionIdGetter.apply(twinClassField);
+            TwinClassEntity contextClass = classByFieldId.get(fieldId);
+            UUID permissionId = permissionIdGetter.apply(contextClass, twinClassField);
             if (permissionId != null && !permissionService.hasPermission(twin, permissionId)) {
                 flagSetter.accept(twinField, false);
                 continue;
             }
 
-            fieldsById.put(fieldId, twinClassField);
-            twinFieldsByFieldId.computeIfAbsent(fieldId, k -> new ArrayList<>()).add(twinField);
+            if (contextClass != null)
+                twinFieldsByClassByField
+                        .computeIfAbsent(contextClass.getId(), k -> new HashMap<>())
+                        .computeIfAbsent(fieldId, k -> new ArrayList<>())
+                        .add(twinField);
+            else
+                flagSetter.accept(twinField, true); // no class context at all — nothing to evaluate
         }
 
-        // Second pass: batch rule evaluation per field (all twins on the same field in one isValid call).
-        for (var entry : twinFieldsByFieldId.entrySet()) {
-            TwinClassFieldEntity field = fieldsById.get(entry.getKey());
-            List<TwinField> bucket = entry.getValue();
+        // Second pass: batch rule evaluation per (class, field).
+        for (var classEntry : twinFieldsByClassByField.entrySet()) {
+            TwinClassEntity contextClass = classById.get(classEntry.getKey());
+            for (var fieldEntry : classEntry.getValue().entrySet()) {
+                TwinClassFieldEntity field = fieldsById.get(fieldEntry.getKey());
+                List<TwinField> bucket = fieldEntry.getValue();
 
-            List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(field, action);
-            if (activeRules.isEmpty()) {
-                for (var tf : bucket) {
-                    flagSetter.accept(tf, true);
+                List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(contextClass, field, action);
+                if (activeRules.isEmpty()) {
+                    for (var tf : bucket) {
+                        flagSetter.accept(tf, true);
+                    }
+                    continue;
                 }
-                continue;
-            }
 
-            Collection<TwinEntity> twins = bucket.stream().map(TwinField::getTwin).toList();
-            Map<UUID, ValidationResult> results = twinValidatorSetService.isValid(twins, activeRules);
-            for (var tf : bucket) {
-                flagSetter.accept(tf, results.get(tf.getTwin().getId()).isValid());
+                Collection<TwinEntity> twins = bucket.stream().map(TwinField::getTwin).toList();
+                Map<UUID, ValidationResult> results = twinValidatorSetService.isValid(twins, activeRules);
+                for (var tf : bucket) {
+                    flagSetter.accept(tf, results.get(tf.getTwin().getId()).isValid());
+                }
             }
         }
     }
@@ -2252,12 +2306,66 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         loadFieldEditability(edit, TwinClassFieldAction.EDIT);
     }
 
+    /**
+     * TWINS-992: derives the public {@link TwinAction#EDIT} flag from the per-field editability maps —
+     * present iff at least one field (base or regular) is editable for the user. The class-level EDIT gate
+     * (see {@link TwinActionService#loadActions}) is NOT recomputed here: its denial is already reflected
+     * in the maps (the blanket in {@link #loadFieldEditability(Collection, TwinClassFieldAction)} marks
+     * every field non-editable), so a derived false covers both cases. The cut is silent — no
+     * action_restriction_reason row (same as deny-by-default actions).
+     * Call after {@link #loadFieldEditability(Collection)}; create-mode twins are skipped (EDIT is an
+     * update action).
+     */
+    public void deriveEditActions(TwinEntity twinEntity) {
+        deriveEditActions(Collections.singletonList(twinEntity));
+    }
+
+    public void deriveEditActions(Collection<TwinEntity> collection) {
+        for (var twin : collection) {
+            if (twin.getActions() == null || twin.getTwinFieldEditability() == null || twin.isCreateElseUpdate())
+                continue;
+            if (!twin.getTwinFieldEditability().containsValue(true))
+                twin.getActions().remove(TwinAction.EDIT);
+        }
+    }
+
     private void loadFieldEditability(Collection<TwinEntity> collection, TwinClassFieldAction action) throws ServiceException {
+        // TWINS-992 blanket: the class-level EDIT gate (twin_action_permission / twin_action_validator_rule,
+        // allow-by-default) stays the common gate — when it denies the twin, EVERY field (base and regular)
+        // is marked non-editable and nothing is computed per field. loadActions is idempotent (null-guard on
+        // twin.actions), so it is safe to ensure it here regardless of the mapper modes.
+        if (action == TwinClassFieldAction.EDIT) {
+            List<TwinEntity> needActions = collection.stream().filter(t -> t.getActions() == null).toList();
+            if (!needActions.isEmpty())
+                twinActionService.loadActions(needActions);
+            List<TwinEntity> denied = new ArrayList<>();
+            List<TwinEntity> allowed = new ArrayList<>();
+            for (var twin : collection)
+                (twin.getActions().contains(TwinAction.EDIT) ? allowed : denied).add(twin);
+            if (!denied.isEmpty()) {
+                Map<UUID, TwinClassEntity> deniedClasses = new LinkedHashMap<>();
+                for (var twin : denied)
+                    deniedClasses.putIfAbsent(twin.getTwinClassId(), twin.getTwinClass());
+                twinClassFieldService.loadTwinClassFields(deniedClasses.values());
+                List<TwinClassFieldEntity> baseFieldsInScope = twinClassFieldService.getBaseFieldsInEditScope();
+                for (var twin : denied) {
+                    Map<UUID, Boolean> fieldMap = new HashMap<>();
+                    for (var field : twin.getTwinClass().getTwinClassFieldKit())
+                        fieldMap.put(field.getId(), false);
+                    for (var baseField : baseFieldsInScope)
+                        fieldMap.put(baseField.getId(), false);
+                    twin.setTwinFieldEditability(fieldMap);
+                }
+            }
+            if (allowed.isEmpty())
+                return;
+            collection = allowed;
+        }
         loadFieldAccessibility(
                 collection,
                 TwinEntity::getTwinFieldEditability,
                 TwinEntity::setTwinFieldEditability,
-                TwinClassFieldEntity::getEditPermissionId,
+                this::resolvedEditPermissionId,
                 action,
                 true,   // checkImmutable — immutable fields cannot be edited
                 false); // skipBaseFields — base fields go through normal logic
@@ -2272,10 +2380,20 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 collection,
                 TwinEntity::getTwinFieldViewability,
                 TwinEntity::setTwinFieldViewability,
-                TwinClassFieldEntity::getViewPermissionId,
+                this::resolvedViewPermissionId,
                 TwinClassFieldAction.VIEW,
                 false, // checkImmutable — view is about permission/visibility, not editability
                 true); // skipBaseFields — "never filter base" rule
+    }
+
+    /**
+     * The view permission for the field — still a {@code twin_class_field} column (the TWINS-992 migration
+     * moved only the EDIT side into the class-scoped {@code twin_class_field_permission}). Kept as the
+     * symmetric counterpart of {@link #resolvedEditPermissionId} so the planned view-side unification is a
+     * one-method change: swap this column read for the class-kit lookup.
+     */
+    private UUID resolvedViewPermissionId(TwinClassEntity twinClass, TwinClassFieldEntity field) {
+        return field.getViewPermissionId();
     }
 
     /**
@@ -2290,13 +2408,20 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
      * - surviving fields are checked against the {@code action} validation rules; failing twins
      * are marked false
      * <p>
+     * TWINS-992: the permission id comes from the class context (the edit permission lives in the
+     * class-scoped {@code twin_class_field_permission}, the view permission stays a field column), the
+     * validation rules are class-scoped too, so the rule-evaluation buckets are keyed by (class, field).
+     * The editability path ({@code skipBaseFields == false}) additionally runs the base fields of the
+     * owner-approved scope ({@link SystemIds.TwinClassField.Base#EDITABLE_FIELDS_SET}) through the same
+     * pipeline — they are global GLOBAL_ANCESTOR rows, absent from the class kit.
+     * <p>
      * Per-(twin, permissionId) results are de-duplicated by the request-scoped
      * {@code permissionCheckRequestCache} inside {@link PermissionService#hasPermission}.
      */
     private void loadFieldAccessibility(Collection<TwinEntity> collection,
                                         Function<TwinEntity, Map<UUID, Boolean>> mapGetter,
                                         BiConsumer<TwinEntity, Map<UUID, Boolean>> mapSetter,
-                                        Function<TwinClassFieldEntity, UUID> permissionIdGetter,
+                                        BiFunction<TwinClassEntity, TwinClassFieldEntity, UUID> permissionIdGetter,
                                         TwinClassFieldAction action,
                                         boolean checkImmutable,
                                         boolean skipBaseFields) throws ServiceException {
@@ -2308,15 +2433,23 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         }
         if (needLoad.isEmpty())
             return;
-        twinClassFieldService.loadTwinClassFields(needLoad.getGroupingObjectMap().values());
+        Collection<TwinClassEntity> twinClasses = needLoad.getGroupingObjectMap().values();
+        twinClassFieldService.loadTwinClassFields(twinClasses);
+        // TWINS-992: class-scoped edit permissions + action validation rules, resolved along the class chains
+        twinClassFieldPermissionService.loadClassFieldEditPermissions(twinClasses);
+        twinClassFieldService.loadFieldActionValidationRules(twinClasses);
 
-        Map<UUID, Set<TwinEntity>> fieldsForValidation = new HashMap<>(); // key - twinClassFieldId
         Map<UUID, TwinClassFieldEntity> fieldsById = new HashMap<>();
+        // TWINS-992: the rules are class-scoped, so the validation buckets are keyed by class → field
+        Map<UUID, Map<UUID, Set<TwinEntity>>> fieldsForValidationByClass = new HashMap<>();
+        List<TwinClassFieldEntity> baseFieldsInScope = skipBaseFields ? null : twinClassFieldService.getBaseFieldsInEditScope();
 
         for (var twin : needLoad) {
             mapSetter.accept(twin, new HashMap<>());
             TwinClassEntity twinClass = twin.getTwinClass();
             Map<UUID, Boolean> fieldMap = mapGetter.apply(twin);
+            Map<UUID, Set<TwinEntity>> classValidationBuckets =
+                    fieldsForValidationByClass.computeIfAbsent(twinClass.getId(), k -> new HashMap<>());
 
             for (var field : twinClass.getTwinClassFieldKit()) {
                 if (skipBaseFields && field.isBaseField()) {
@@ -2328,7 +2461,7 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                     continue;
                 }
 
-                UUID permissionId = permissionIdGetter.apply(field);
+                UUID permissionId = permissionIdGetter.apply(twinClass, field);
                 // hasPermission(twin, perm) already short-circuits to true when the user has the global
                 // permission, so we don't need a separate currentUserHasPermission check here.
                 if (permissionId != null && !permissionService.hasPermission(twin, permissionId)) {
@@ -2337,38 +2470,68 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
                 }
 
                 fieldsById.put(field.getId(), field);
-                fieldsForValidation.computeIfAbsent(field.getId(), k -> new HashSet<>()).add(twin);
+                classValidationBuckets.computeIfAbsent(field.getId(), k -> new HashSet<>()).add(twin);
                 fieldMap.put(field.getId(), true); // dirty value, can be set to false by rule validation
+            }
+
+            // TWINS-992: base fields go through the same pipeline (editability path only — view keeps the
+            // "never filter base" rule, see skipBaseFields)
+            if (baseFieldsInScope != null) {
+                for (var baseField : baseFieldsInScope) {
+                    if (checkImmutable && twinClassFieldService.isImmutable(baseField)) {
+                        fieldMap.put(baseField.getId(), false);
+                        continue;
+                    }
+                    UUID permissionId = permissionIdGetter.apply(twinClass, baseField);
+                    if (permissionId != null && !permissionService.hasPermission(twin, permissionId)) {
+                        fieldMap.put(baseField.getId(), false);
+                        continue;
+                    }
+                    fieldsById.put(baseField.getId(), baseField);
+                    classValidationBuckets.computeIfAbsent(baseField.getId(), k -> new HashSet<>()).add(twin);
+                    fieldMap.put(baseField.getId(), true); // dirty value, can be set to false by rule validation
+                }
             }
         }
 
-        if (fieldsForValidation.isEmpty()) {
+        if (fieldsForValidationByClass.isEmpty()) {
             return;
         }
 
-        twinClassFieldService.loadTwinClassFieldActionValidationRules(fieldsById.values());
+        for (var classEntry : fieldsForValidationByClass.entrySet()) {
+            TwinClassEntity twinClass = needLoad.getGroupingObject(classEntry.getKey());
+            for (var fieldEntry : classEntry.getValue().entrySet()) {
+                var field = fieldsById.get(fieldEntry.getKey());
+                var twins = fieldEntry.getValue();
 
-        for (var fieldEntry : fieldsForValidation.entrySet()) {
-            var field = fieldsById.get(fieldEntry.getKey());
-            var twins = fieldEntry.getValue();
-
-            List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(field, action);
-            if (activeRules.isEmpty()) {
-                for (var twin : twins) {
-                    mapGetter.apply(twin).put(field.getId(), true);
+                List<TwinClassFieldActionValidatorRuleEntity> activeRules = activeRulesFor(twinClass, field, action);
+                if (activeRules.isEmpty()) {
+                    for (var twin : twins) {
+                        mapGetter.apply(twin).put(field.getId(), true);
+                    }
+                    continue;
                 }
-                continue;
-            }
 
-            Map<UUID, ValidationResult> batchResults = twinValidatorSetService.isValid(twins, activeRules);
-            for (var twin : twins) {
-                mapGetter.apply(twin).put(field.getId(), batchResults.get(twin.getId()).isValid());
+                Map<UUID, ValidationResult> batchResults = twinValidatorSetService.isValid(twins, activeRules);
+                for (var twin : twins) {
+                    mapGetter.apply(twin).put(field.getId(), batchResults.get(twin.getId()).isValid());
+                }
             }
         }
     }
 
-    private List<TwinClassFieldActionValidatorRuleEntity> activeRulesFor(TwinClassFieldEntity field, TwinClassFieldAction action) {
-        var rules = field.getTwinClassFieldActionValidationRules();
+    /**
+     * TWINS-992: the active rules for (class, field, action) — from the class-scoped kit resolved by
+     * {@link TwinClassFieldService#loadFieldActionValidationRules(Collection)} (nearest class with rules
+     * wins, GLOBAL_ANCESTOR = global default). An empty list means "nothing configured" — the field is
+     * subject to the permission gate only.
+     */
+    private List<TwinClassFieldActionValidatorRuleEntity> activeRulesFor(TwinClassEntity twinClass, TwinClassFieldEntity field, TwinClassFieldAction action) {
+        var rulesByField = twinClass == null ? null : twinClass.getFieldActionValidatorRules();
+        if (rulesByField == null) {
+            return List.of();
+        }
+        var rules = rulesByField.get(field.getId());
         if (rules == null) {
             return List.of();
         }
@@ -2391,11 +2554,15 @@ public class TwinService extends EntitySecureFindServiceImpl<TwinEntity> {
         return !isFieldImmutable(twin, twinClassField);
     }
 
+    /**
+     * TWINS-992: base fields resolve from the editability map exactly like regular fields — the former
+     * short-circuit to typer immutability is gone (base fields are in the map since the editability loader
+     * walks the owner-approved base-field scope). The undetected fallback stays: a field missing from the
+     * map is treated as immutable, loudly.
+     */
     public boolean isFieldImmutable(TwinEntity twin, TwinClassFieldEntity twinClassField) throws ServiceException {
         loadFieldEditability(twin);
-        if (twinClassField.isBaseField()) { // base fields is not loaded
-            return twinClassFieldService.isImmutable(twinClassField);
-        } else if (twin.getTwinFieldEditability().get(twinClassField.getId()) == null) {
+        if (twin.getTwinFieldEditability().get(twinClassField.getId()) == null) {
             log.warn("undetected editability for field {}", twinClassField.logNormal());
             return true;
         } else if (Boolean.FALSE.equals(twin.getTwinFieldEditability().get(twinClassField.getId()))) {

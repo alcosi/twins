@@ -7,17 +7,14 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 import org.cambium.common.EasyLoggable;
 import org.cambium.common.kit.Kit;
-import org.cambium.common.kit.KitGrouped;
 import org.cambium.featurer.dao.FeaturerEntity;
 import org.hibernate.annotations.Type;
 import org.twins.core.dao.i18n.I18nTranslationEntity;
 import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.projection.ProjectionEntity;
 import org.twins.core.dao.recompute.TwinRecomputeOnFieldEntity;
-import org.twins.core.dao.validator.TwinClassFieldActionValidatorRuleEntity;
 import org.twins.core.dao.validator.TwinClassFieldValidatorEntity;
 import org.twins.core.domain.Identifiable;
-import org.twins.core.enums.action.TwinClassFieldAction;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorage;
 import org.twins.core.service.SystemIdLookup;
 
@@ -78,9 +75,6 @@ public class TwinClassFieldEntity implements EasyLoggable, Identifiable<UUID> {
 
     @Column(name = "view_permission_id")
     private UUID viewPermissionId;
-
-    @Column(name = "edit_permission_id")
-    private UUID editPermissionId;
 
     @Column(name = "required", nullable = false)
     private Boolean required; //not a primitive type because the update logic will break
@@ -241,17 +235,7 @@ public class TwinClassFieldEntity implements EasyLoggable, Identifiable<UUID> {
     @Transient
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    private PermissionEntity editPermission;
-
-    @Transient
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
     private Kit<TwinClassFieldRuleEntity, UUID> ruleKit;
-
-    @Transient
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    private KitGrouped<TwinClassFieldActionValidatorRuleEntity, UUID, TwinClassFieldAction> twinClassFieldActionValidationRules;
 
     /**
      * OnField recompute rules (TWINS-893 new {@code twin_recompute_on_field} table) where this field is the

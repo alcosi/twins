@@ -109,7 +109,6 @@ public class TwinClassFieldDuplicateService extends EntityDuplicateService<TwinC
                 .setFieldInitializerFeaturerId(original.getFieldInitializerFeaturerId())
                 .setFieldInitializerParams(original.getFieldInitializerParams())
                 .setViewPermissionId(original.getViewPermissionId())
-                .setEditPermissionId(original.getEditPermissionId())
                 .setRequired(original.getRequired())
                 .setExternalId(original.getExternalId())
                 .setExternalProperties(original.getExternalProperties())

@@ -29,7 +29,7 @@ What makes this entity complex is that field behaviour is not hardcoded. Three f
 2. **`fieldInitializerFeaturerId` + `fieldInitializerParams`** — produces the initial value when a Twin is created (e.g., default value, computed value, value copied from template).
 3. **`twinSorterFeaturerId` + `twinSorterParams`** — drives sort ordering when Twins are listed with this field as the sort key (e.g., natural sort for strings, custom ordering for enums).
 
-Beyond featurers, a TwinClassField carries: a `required` flag (validation), a `system` flag (platform-managed, not user-editable), optional `viewPermissionId` / `editPermissionId` for field-level permission gating, frontend / backend validation error message templates (`feValidationErrorI18nId` / `beValidationErrorI18nId`), and projection metadata (`projectionField`, `hasProjectedFields`) for derived/computed fields.
+Beyond featurers, a TwinClassField carries: a `required` flag (validation), a `system` flag (platform-managed, not user-editable), an optional `viewPermissionId` for field-level read gating, frontend / backend validation error message templates (`feValidationErrorI18nId` / `beValidationErrorI18nId`), and projection metadata (`projectionField`, `hasProjectedFields`) for derived/computed fields. The former `editPermissionId` column is gone (TWINS-992): the write gate is a row in `twin_class_field_permission` scoped to (class, field), so an inherited field — one row shared by the whole class subtree, base fields being the GLOBAL_ANCESTOR extreme — can be configured per class.
 
 The `dependentField` / `hasDependentFields` flags encode field dependency graphs — when one field's value affects another's visibility, validation, or default, the platform uses these flags to know which fields to re-evaluate on each update.
 
@@ -45,7 +45,7 @@ The `dependentField` / `hasDependentFields` flags encode field dependency graphs
 - `fieldInitializerFeaturerId` + `fieldInitializerParams` — featurer producing initial values + hstore params
 - `twinSorterFeaturerId` + `twinSorterParams` — featurer driving sort order + hstore params
 - `viewPermissionId` — FK to [Permission](permission.md), permission required to read this field
-- `editPermissionId` — FK to [Permission](permission.md), permission required to write this field
+- (removed TWINS-992) `editPermissionId` — was the write gate column; moved to `twin_class_field_permission` (class-scoped)
 - `required` — Boolean (not primitive — update logic relies on three-state semantics)
 - `system` — Boolean; system-managed field, not user-editable
 - `dependentField` / `hasDependentFields` — Boolean flags for field-dependency graph
@@ -66,7 +66,7 @@ The `dependentField` / `hasDependentFields` flags encode field dependency graphs
 | Featurer | many-to-one | owning | Field-initializer featurer (`fieldInitializerFeaturerId`) |
 | Featurer | many-to-one | owning | Twin-sorter featurer (`twinSorterFeaturerId`) |
 | [Permission](permission.md) | many-to-one | owning | View permission |
-| [Permission](permission.md) | many-to-one | owning | Edit permission |
+| `twin_class_field_permission` | one-to-many (config) | link | Class-scoped edit permission rows (TWINS-992; nearest class with a row wins, a NULL-permission row relaxes an ancestor restriction) |
 | [I18n](i18n.md) | many-to-one | owning | Name translations |
 | [I18n](i18n.md) | many-to-one | owning | Description translations |
 | [I18n](i18n.md) | many-to-one | owning | Frontend validation error template |
@@ -98,7 +98,7 @@ A typical `budget` field declaration on a PROJECT class:
 - `fieldTyperFeaturerId`: decimal typer featurer + params `{ "scale": 2 }`
 - `required`: false
 - `viewPermissionId`: PROJECT_VIEW
-- `editPermissionId`: PROJECT_EDIT_BUDGET
+- a `twin_class_field_permission` row on the PROJECT class with `editPermissionId` = PROJECT_EDIT_BUDGET (TWINS-992; a descendant class may override it with its own row)
 - `feValidationErrorI18nId`: "Budget must be a non-negative number"
 
 Values for this field on every PROJECT Twin live in `twin_field_decimal`.

@@ -38,7 +38,6 @@ class TwinClassFieldServiceDuplicateTest extends BaseUnitTest {
     private UUID srcClassId;
     private UUID dstClassId;
     private UUID viewPermissionId;
-    private UUID editPermissionId;
     private HashMap<String, String> fieldTyperParams;
     private HashMap<String, String> twinSorterParams;
     private HashMap<String, String> fieldInitializerParams;
@@ -55,7 +54,6 @@ class TwinClassFieldServiceDuplicateTest extends BaseUnitTest {
         srcClassId = UUID.randomUUID();
         dstClassId = UUID.randomUUID();
         viewPermissionId = UUID.randomUUID();
-        editPermissionId = UUID.randomUUID();
 
         srcClass = new TwinClassEntity().setId(srcClassId);
         dstClass = new TwinClassEntity().setId(dstClassId);
@@ -77,7 +75,6 @@ class TwinClassFieldServiceDuplicateTest extends BaseUnitTest {
                 .setFieldInitializerFeaturerId(3301)
                 .setFieldInitializerParams(fieldInitializerParams)
                 .setViewPermissionId(viewPermissionId)
-                .setEditPermissionId(editPermissionId)
                 .setRequired(true)
                 .setExternalId("ext-id-1")
                 .setExternalProperties(externalProperties)
@@ -137,7 +134,7 @@ class TwinClassFieldServiceDuplicateTest extends BaseUnitTest {
             assertEquals(fieldInitializerParams, saved.getFieldInitializerParams());
 
             assertEquals(viewPermissionId, saved.getViewPermissionId());
-            assertEquals(editPermissionId, saved.getEditPermissionId());
+            // TWINS-992: the edit permission is no longer a field column — nothing to copy
             assertEquals(Boolean.TRUE, saved.getRequired());
             assertEquals("ext-id-1", saved.getExternalId());
             assertEquals(externalProperties, saved.getExternalProperties());

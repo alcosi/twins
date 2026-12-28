@@ -52,16 +52,14 @@ public class TwinClassFieldGroupRestDTOMapper extends RestSimpleDTOMapper<GroupR
                 .setTwinSorterFeaturerId(entity.getTwinSorterFeaturerId())
                 .setFieldInitializerFeaturerId(entity.getFieldInitializerFeaturerId())
                 .setViewPermissionId(entity.getViewPermissionId())
-                .setEditPermissionId(entity.getEditPermissionId())
                 .setCount(src.getCount());
         if (needLoad(mapperContext, TwinClassMode.TwinClassField2TwinClassMode.HIDE, src, TwinClassFieldGroupField.twinClassId)) {
             twinClassFieldService.loadTwinClass(entity);
             twinClassRestDTOMapper.postpone(entity.getTwinClass(), mapperContext.forkOnPoint(TwinClassMode.TwinClassField2TwinClassMode.SHORT));
         }
-        if (needLoad(mapperContext, PermissionMode.TwinClassField2PermissionMode.HIDE, src, TwinClassFieldGroupField.viewPermissionId, TwinClassFieldGroupField.editPermissionId)) {
+        if (needLoad(mapperContext, PermissionMode.TwinClassField2PermissionMode.HIDE, src, TwinClassFieldGroupField.viewPermissionId)) {
             twinClassFieldService.loadPermissions(entity);
             permissionRestDTOMapper.postpone(entity.getViewPermission(), mapperContext.forkOnPoint(PermissionMode.TwinClass2PermissionMode.SHORT));
-            permissionRestDTOMapper.postpone(entity.getEditPermission(), mapperContext.forkOnPoint(PermissionMode.TwinClass2PermissionMode.SHORT));
         }
         if (needLoad(mapperContext, FeaturerMode.TwinClassField2FeaturerMode.HIDE, src, TwinClassFieldGroupField.fieldInitializerFeaturerId, TwinClassFieldGroupField.fieldTyperFeaturerId, TwinClassFieldGroupField.twinSorterFeaturerId)) {
             featurerRestDTOMapper.postpone(entity.getFieldInitializerFeaturerId(), mapperContext.forkOnPoint(mapperContext.getModeOrUse(FeaturerMode.TwinClassField2FeaturerMode.SHORT)));
@@ -77,7 +75,7 @@ public class TwinClassFieldGroupRestDTOMapper extends RestSimpleDTOMapper<GroupR
         if (needLoad(mapperContext, TwinClassMode.TwinClassField2TwinClassMode.HIDE, someCount, TwinClassFieldGroupField.twinClassId)) {
             twinClassFieldService.loadTwinClass(entities);
         }
-        if (needLoad(mapperContext, PermissionMode.TwinClassField2PermissionMode.HIDE, someCount, TwinClassFieldGroupField.viewPermissionId, TwinClassFieldGroupField.editPermissionId)) {
+        if (needLoad(mapperContext, PermissionMode.TwinClassField2PermissionMode.HIDE, someCount, TwinClassFieldGroupField.viewPermissionId)) {
             twinClassFieldService.loadPermissions(entities);
         }
     }

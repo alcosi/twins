@@ -30,9 +30,6 @@ public class TwinClassFieldCreateRqDTOv1 extends Request {
     @Schema(description = "[optional] this field helps to set extra permission, needed by users to view this field", example = "")
     public UUID viewPermissionId;
 
-    @Schema(description = "[optional] this field helps to set extra permission, needed by users to edit this field", example = "")
-    public UUID editPermissionId;
-
     @NotNull
     @I18nHasTranslation
     @Schema(description = "I18n name", example = "")

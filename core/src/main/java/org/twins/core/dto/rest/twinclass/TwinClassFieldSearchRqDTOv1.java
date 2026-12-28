@@ -73,12 +73,6 @@ public class TwinClassFieldSearchRqDTOv1 extends Request {
     @Schema(description = "view permission id exclude list")
     public Set<UUID> viewPermissionIdExcludeList;
 
-    @Schema(description = "edit permission id list")
-    public Set<UUID> editPermissionIdList;
-
-    @Schema(description = "edit permission id exclude list")
-    public Set<UUID> editPermissionIdExcludeList;
-
     @Schema(description = "required", example = DTOExamples.TERNARY)
     public Ternary required;
 

@@ -13,6 +13,7 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.*;
 import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twinclassfield.TwinClassFieldService;
 import org.twins.core.service.twinfield.TwinFieldAttributeService;
 import org.twins.core.service.twinfield.TwinFieldRuleExecutionService;
 
@@ -42,6 +43,7 @@ public class TwinRestDTOMapperV2 extends RestSimpleDTOMapper<TwinEntity, TwinDTO
 
     private final TwinService twinService;
     private final TwinFieldRuleExecutionService twinFieldRuleExecutionService;
+    private final TwinClassFieldService twinClassFieldService;
 
     @Lazy
     private final TwinFieldAttributeService twinFieldAttributeService;
@@ -129,6 +131,17 @@ public class TwinRestDTOMapperV2 extends RestSimpleDTOMapper<TwinEntity, TwinDTO
             }
 
             dst.getFieldsMap().put(fieldId, fieldDto);
+        }
+
+        // TWINS-992: base fields allowed for editing are returned as {key, editable} entries without
+        // value and attributes (their values stay top-level on the DTO; absence of the entry = not
+        // editable). Base fields never enter the value stream above — they are filtered there.
+        for (var baseField : twinClassFieldService.getBaseFieldsInEditScope()) {
+            if (Boolean.TRUE.equals(src.getTwinFieldEditability().get(baseField.getId()))) {
+                dst.getFieldsMap().put(baseField.getId(), new TwinFieldDTOv2()
+                        .setKey(baseField.getKey())
+                        .setEditable(true));
+            }
         }
     }
 

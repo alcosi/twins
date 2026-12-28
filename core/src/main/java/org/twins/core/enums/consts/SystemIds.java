@@ -137,6 +137,22 @@ public final class SystemIds {
                     MARKERS,
                     FLAVOR_ID
             );
+            /**
+             * TWINS-992: the base fields moved under the per-field EDIT machinery (class-scoped rules +
+             * {@code twin_class_field_permission}). owner_user_id excluded (never editable); status /
+             * main_alias keep their own mechanisms (twinflow transitions / alias featurer).
+             */
+            public static final Set<UUID> EDITABLE_FIELDS_SET = Set.of(
+                    NAME,
+                    DESCRIPTION,
+                    EXTERNAL_ID,
+                    TAGS,
+                    MARKERS,
+                    ASSIGNEE_USER_ID,
+                    HEAD_ID,
+                    FLAVOR_ID,
+                    SORT_ORDER
+            );
         }
 
         public static final class Glossary {
