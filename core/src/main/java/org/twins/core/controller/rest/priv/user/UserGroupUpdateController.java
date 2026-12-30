@@ -19,6 +19,7 @@ import org.twins.core.controller.rest.ApiController;
 import org.twins.core.controller.rest.ApiTag;
 import org.twins.core.controller.rest.annotation.MapperContextBinding;
 import org.twins.core.controller.rest.annotation.ParametersApiUserHeaders;
+import org.twins.core.controller.rest.annotation.ProtectedBy;
 import org.twins.core.dao.user.UserGroupEntity;
 import org.twins.core.domain.usergroup.UserGroupUpdate;
 import org.twins.core.dto.rest.usergroup.UserGroupListRsDTOv1;
@@ -27,6 +28,7 @@ import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.related.RelatedObjectsRestDTOConverter;
 import org.twins.core.mappers.rest.usergroup.UserGroupRestDTOMapper;
 import org.twins.core.mappers.rest.usergroup.UserGroupUpdateDTOReverseMapper;
+import org.twins.core.service.permission.Permissions;
 import org.twins.core.service.usergroup.UserGroupService;
 
 import java.util.List;
@@ -42,6 +44,7 @@ public class UserGroupUpdateController extends ApiController {
     private final RelatedObjectsRestDTOConverter relatedObjectsRestDTOMapper;
     private final UserGroupRestDTOMapper userGroupListRsDTOMapper;
 
+    @ProtectedBy(Permissions.USER_GROUP_UPDATE)
     @ParametersApiUserHeaders
     @Operation(operationId = "userGroupUpdateV1", summary = "Update batch user group")
     @ApiResponses(value = {
