@@ -36,4 +36,10 @@ public class SpaceRoleUpdateDTOv1 {
     @Schema(description = "business account id", example = DTOExamples.BUSINESS_ACCOUNT_ID)
     @RelatedObject(type = BusinessAccountDTOv1.class, name = "businessAccount")
     public UUID businessAccountId;
+
+    @Schema(description = "[optional] permission required to manage users and user groups of this space role. Use ffffffff-ffff-ffff-ffff-ffffffffffff to nullify", example = DTOExamples.PERMISSION_ID)
+    public UUID editPermissionId;
+
+    @Schema(description = "[optional] user search that limits who can be assigned to this space role. Use ffffffff-ffff-ffff-ffff-ffffffffffff to nullify", example = DTOExamples.SEARCH_ID)
+    public UUID userSearchId;
 }

@@ -8,7 +8,9 @@ import org.cambium.common.EasyLoggable;
 import org.cambium.common.util.UuidUtils;
 import org.twins.core.dao.businessaccount.BusinessAccountEntity;
 import org.twins.core.dao.i18n.I18nTranslationEntity;
+import org.twins.core.dao.permission.PermissionEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
+import org.twins.core.dao.user.UserSearchEntity;
 import org.twins.core.domain.Identifiable;
 
 import java.util.List;
@@ -43,6 +45,12 @@ public class SpaceRoleEntity implements EasyLoggable, Identifiable<UUID> {
     @Column(name = "description_i18n_id")
     private UUID descriptionI18NId;
 
+    @Column(name = "edit_permission_id")
+    private UUID editPermissionId;
+
+    @Column(name = "user_search_id")
+    private UUID userSearchId;
+
     @Deprecated // for specification only
     @Getter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -68,6 +76,16 @@ public class SpaceRoleEntity implements EasyLoggable, Identifiable<UUID> {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private BusinessAccountEntity businessAccount;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private PermissionEntity editPermission;
+
+    @Transient
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private UserSearchEntity userSearch;
 
     // Direct join to i18n_translation by raw FK — skips intermediate i18n table.
     // HACK: @Access(PROPERTY) + NOOP getter/setter — see TwinClassFieldEntity.nameI18nTranslationsSpecOnly for explanation

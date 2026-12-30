@@ -11,25 +11,31 @@ import org.cambium.common.exception.ServiceException;
 import org.cambium.common.kit.Kit;
 import org.cambium.common.util.ChangesHelper;
 import org.cambium.common.util.ChangesHelperMulti;
+import org.cambium.common.util.UuidUtils;
 import org.cambium.service.EntitySmartService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.twins.core.dao.permission.PermissionRepository;
 import org.twins.core.dao.space.SpaceRoleEntity;
 import org.twins.core.dao.space.SpaceRoleRepository;
 import org.twins.core.domain.ApiUser;
 import org.twins.core.domain.space.SpaceRoleCreate;
 import org.twins.core.domain.space.SpaceRoleUpdate;
 import org.twins.core.enums.i18n.I18nType;
+import org.twins.core.exception.ErrorCodeTwins;
 import org.twins.core.service.TwinsEntitySecureFindService;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.businessaccount.BusinessAccountService;
 import org.twins.core.service.domain.DomainBusinessAccountService;
 import org.twins.core.service.i18n.I18nService;
+import org.twins.core.service.permission.PermissionService;
 import org.twins.core.service.twinclass.TwinClassService;
+import org.twins.core.service.user.UserSearchConfigService;
 
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.StreamSupport;
 
@@ -53,6 +59,11 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
     private final DomainBusinessAccountService domainBusinessAccountService;
     @Lazy
     private final BusinessAccountService businessAccountService;
+    private final PermissionRepository permissionRepository;
+    @Lazy
+    private final PermissionService permissionService;
+    @Lazy
+    private final UserSearchConfigService userSearchConfigService;
 
     public void forceDeleteRoles(UUID businessAccountId) throws ServiceException {
         ApiUser apiUser = authService.getApiUser();
@@ -82,6 +93,17 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
                 SpaceRoleEntity::getBusinessAccountId,
                 SpaceRoleEntity::getBusinessAccount,
                 SpaceRoleEntity::setBusinessAccount);
+    }
+
+    public void loadEditPermission(SpaceRoleEntity src) throws ServiceException {
+        loadEditPermission(Collections.singletonList(src));
+    }
+
+    public void loadEditPermission(Collection<SpaceRoleEntity> srcCollection) throws ServiceException {
+        permissionService.load(srcCollection,
+                SpaceRoleEntity::getEditPermissionId,
+                SpaceRoleEntity::getEditPermission,
+                SpaceRoleEntity::setEditPermission);
     }
 
     @Override
@@ -129,6 +151,7 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
                     // Verify business account is registered in current domain
                     domainBusinessAccountService.getDomainBusinessAccountEntitySafe(domainId, entity.getBusinessAccountId());
                 }
+                validateEditPermissionAndUserSearch(entity);
         }
         return true;
     }
@@ -155,7 +178,9 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
                     .setDescriptionI18NId(i18nService.createI18nAndTranslations(I18nType.SPACE_ROLE_DESCRIPTION, spaceRole.getDescriptionI18n()).getId())
                     .setKey(spaceRole.getSpaceRole().getKey())
                     .setTwinClassId(spaceRole.getSpaceRole().getTwinClassId())
-                    .setBusinessAccountId(spaceRole.getSpaceRole().getBusinessAccountId());
+                    .setBusinessAccountId(spaceRole.getSpaceRole().getBusinessAccountId())
+                    .setEditPermissionId(UuidUtils.nullifyIfNecessary(spaceRole.getSpaceRole().getEditPermissionId()))
+                    .setUserSearchId(UuidUtils.nullifyIfNecessary(spaceRole.getSpaceRole().getUserSearchId()));
             spaceRolesToSave.add(spaceRoleEntity);
         }
 
@@ -187,6 +212,8 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
             updateEntityFieldByValue(spaceRole.getSpaceRole().getKey(), entity, SpaceRoleEntity::getKey, SpaceRoleEntity::setKey, SpaceRoleEntity.Fields.key, changesHelper);
             updateEntityFieldByValue(spaceRole.getSpaceRole().getTwinClassId(), entity, SpaceRoleEntity::getTwinClassId, SpaceRoleEntity::setTwinClassId, SpaceRoleEntity.Fields.twinClassId, changesHelper);
             updateEntityFieldByValue(spaceRole.getSpaceRole().getBusinessAccountId(), entity, SpaceRoleEntity::getBusinessAccountId, SpaceRoleEntity::setBusinessAccountId, SpaceRoleEntity.Fields.businessAccountId, changesHelper);
+            updateNullableUuidField(spaceRole.getSpaceRole().getEditPermissionId(), entity, SpaceRoleEntity::getEditPermissionId, SpaceRoleEntity::setEditPermissionId, SpaceRoleEntity.Fields.editPermissionId, changesHelper);
+            updateNullableUuidField(spaceRole.getSpaceRole().getUserSearchId(), entity, SpaceRoleEntity::getUserSearchId, SpaceRoleEntity::setUserSearchId, SpaceRoleEntity.Fields.userSearchId, changesHelper);
 
             changes.add(entity, changesHelper);
         }
@@ -194,5 +221,26 @@ public class SpaceRoleService extends TwinsEntitySecureFindService<SpaceRoleEnti
         updateSafe(changes);
 
         return allEntities;
+    }
+
+    private void validateEditPermissionAndUserSearch(SpaceRoleEntity entity) throws ServiceException {
+        ApiUser apiUser = authService.getApiUser();
+        if (entity.getEditPermissionId() != null &&
+                !permissionRepository.existsByIdAndPermissionGroupSpecOnly_DomainIdOrDomainIdIsNull(entity.getEditPermissionId(), apiUser.getDomainId())) {
+            throw new ServiceException(ErrorCodeTwins.PERMISSION_ID_UNKNOWN, "unknown edit permission id");
+        }
+        if (entity.getUserSearchId() != null) {
+            userSearchConfigService.findEntitySafe(entity.getUserSearchId());
+        }
+    }
+
+    private void updateNullableUuidField(UUID updateValue, SpaceRoleEntity entity,
+                                         Function<SpaceRoleEntity, UUID> getter,
+                                         BiConsumer<SpaceRoleEntity, UUID> setter,
+                                         String field, ChangesHelper changesHelper) {
+        if (!changesHelper.isChanged(field, getter.apply(entity), updateValue)) {
+            return;
+        }
+        setter.accept(entity, UuidUtils.nullifyIfNecessary(updateValue));
     }
 }
