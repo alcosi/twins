@@ -203,6 +203,8 @@ public enum ErrorCodeTwins implements ErrorCode {
     SCHEDULER_IS_NOT_RUNNING(13202, "scheduler is not running, start it first"),
     SCHEDULER_IS_ALREADY_RUNNING(13203, "scheduler is already running, stop it first"),
     USER_SEARCH_CONFIG_INCORRECT(13301, "user search config incorrect"),
+    SPACE_ROLE_MEMBER_MANAGE_DENIED(13302, "space role member management is not allowed", HttpStatus.FORBIDDEN),
+    SPACE_ROLE_USER_NOT_ASSIGNABLE(13303, "user can not be assigned to this space role"),
     TWIN_CLASS_FIELD_CONDITION_DEPTH_EXCEEDED(13401, "twin class field condition depth exceeded"),
     TOO_MANY_REQUESTS(13501, "too many requests", HttpStatus.TOO_MANY_REQUESTS),
     TEMPORAL_ID_NOT_FOUND(13601, "temporal id reference not found in batch request"),

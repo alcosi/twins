@@ -27,6 +27,8 @@ public class SpaceRoleUpdateDTOReverseMapper extends RestSimpleDTOMapper<SpaceRo
                 new SpaceRoleEntity()
                         .setKey(src.getKey())
                         .setTwinClassId(src.getTwinClassId())
-                        .setBusinessAccountId(src.getBusinessAccountId()));
+                        .setBusinessAccountId(src.getBusinessAccountId())
+                        .setEditPermissionId(src.getEditPermissionId())
+                        .setUserSearchId(src.getUserSearchId()));
     }
 }

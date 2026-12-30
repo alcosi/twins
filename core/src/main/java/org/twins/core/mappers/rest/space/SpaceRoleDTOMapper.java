@@ -11,8 +11,10 @@ import org.twins.core.mappers.rest.RestSimpleDTOMapper;
 import org.twins.core.mappers.rest.businessaccount.BusinessAccountDTOMapper;
 import org.twins.core.mappers.rest.mappercontext.MapperContext;
 import org.twins.core.mappers.rest.mappercontext.modes.BusinessAccountMode;
+import org.twins.core.mappers.rest.mappercontext.modes.PermissionMode;
 import org.twins.core.mappers.rest.mappercontext.modes.SpaceRoleMode;
 import org.twins.core.mappers.rest.mappercontext.modes.TwinClassMode;
+import org.twins.core.mappers.rest.permission.PermissionRestDTOMapper;
 import org.twins.core.mappers.rest.twinclass.TwinClassRestDTOMapper;
 import org.twins.core.service.space.SpaceRoleService;
 
@@ -31,6 +33,9 @@ public class SpaceRoleDTOMapper extends RestSimpleDTOMapper<SpaceRoleEntity, Spa
     @MapperModePointerBinding(modes = BusinessAccountMode.SpaceRole2BusinessAccountMode.class)
     private final BusinessAccountDTOMapper businessAccountDTOMapper;
 
+    @MapperModePointerBinding(modes = PermissionMode.SpaceRole2PermissionMode.class)
+    private final PermissionRestDTOMapper permissionRestDTOMapper;
+
     @Override
     public void map(SpaceRoleEntity src, SpaceRoleDTOv1 dst, MapperContext mapperContext) throws Exception {
         switch (mapperContext.getModeOrUse(SpaceRoleMode.DETAILED)) {
@@ -41,7 +46,9 @@ public class SpaceRoleDTOMapper extends RestSimpleDTOMapper<SpaceRoleEntity, Spa
                         .setName(I18nCacheHolder.addId(src.getNameI18NId()))
                         .setDescription(I18nCacheHolder.addId(src.getDescriptionI18NId()))
                         .setTwinClassId(src.getTwinClassId())
-                        .setBusinessAccountId(src.getBusinessAccountId());
+                        .setBusinessAccountId(src.getBusinessAccountId())
+                        .setEditPermissionId(src.getEditPermissionId())
+                        .setUserSearchId(src.getUserSearchId());
             case SHORT ->
                 dst
                         .setId(src.getId())
@@ -58,6 +65,11 @@ public class SpaceRoleDTOMapper extends RestSimpleDTOMapper<SpaceRoleEntity, Spa
             spaceRoleService.loadBusinessAccount(src); // self-contained single-load, no-op when already loaded
             businessAccountDTOMapper.postpone(src.getBusinessAccount(), mapperContext.forkOnPoint(BusinessAccountMode.SpaceRole2BusinessAccountMode.SHORT));
         }
+        if (mapperContext.hasModeButNot(PermissionMode.SpaceRole2PermissionMode.HIDE) && src.getEditPermissionId() != null) {
+            dst.setEditPermissionId(src.getEditPermissionId());
+            spaceRoleService.loadEditPermission(src); // self-contained single-load, no-op when already loaded
+            permissionRestDTOMapper.postpone(src.getEditPermission(), mapperContext.forkOnPoint(PermissionMode.SpaceRole2PermissionMode.SHORT));
+        }
     }
 
     @Override
@@ -71,6 +83,9 @@ public class SpaceRoleDTOMapper extends RestSimpleDTOMapper<SpaceRoleEntity, Spa
         }
         if (mapperContext.hasModeButNot(BusinessAccountMode.SpaceRole2BusinessAccountMode.HIDE)) {
             spaceRoleService.loadBusinessAccount(srcCollection);
+        }
+        if (mapperContext.hasModeButNot(PermissionMode.SpaceRole2PermissionMode.HIDE)) {
+            spaceRoleService.loadEditPermission(srcCollection);
         }
     }
 

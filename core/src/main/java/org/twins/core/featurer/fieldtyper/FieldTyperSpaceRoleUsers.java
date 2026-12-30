@@ -3,6 +3,7 @@ package org.twins.core.featurer.fieldtyper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.cambium.common.exception.ServiceException;
+import org.cambium.common.pagination.SimplePagination;
 import org.cambium.common.util.StringUtils;
 import org.cambium.featurer.annotations.Featurer;
 import org.cambium.featurer.annotations.FeaturerParam;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+import org.twins.core.dao.space.SpaceRoleEntity;
 import org.twins.core.dao.space.SpaceRoleUserEntity;
 import org.twins.core.dao.specifications.twin.TwinSpecification;
 import org.twins.core.dao.twin.TwinEntity;
@@ -27,11 +29,14 @@ import org.twins.core.featurer.fieldtyper.descriptor.FieldDescriptorUser;
 import org.twins.core.featurer.fieldtyper.storage.TwinFieldStorageSpaceRoleUser;
 import org.twins.core.featurer.fieldtyper.value.FieldValueUser;
 import org.twins.core.service.auth.AuthService;
+import org.twins.core.service.space.SpaceRoleService;
 import org.twins.core.service.space.SpaceRoleUserService;
 import org.twins.core.service.user.UserFilterService;
+import org.twins.core.service.user.UserSearchConfigService;
 import org.twins.core.service.user.UserService;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
@@ -58,6 +63,12 @@ public class FieldTyperSpaceRoleUsers extends FieldTyper<FieldDescriptorUser, Fi
     @Autowired
     private SpaceRoleUserService spaceRoleUserService;
     @Autowired
+    @Lazy
+    private SpaceRoleService spaceRoleService;
+    @Autowired
+    @Lazy
+    private UserSearchConfigService userSearchConfigService;
+    @Autowired
     private AuthService authService;
 
     @Override
@@ -69,11 +80,19 @@ public class FieldTyperSpaceRoleUsers extends FieldTyper<FieldDescriptorUser, Fi
         UUID userFilterId = userFilterUUID.extract(properties); //todo not implemented yet
         ApiUser apiUser = authService.getApiUser();
         UUID roleId = spaceRoleId.extract(properties);
+        SpaceRoleEntity spaceRole = spaceRoleService.findEntitySafe(roleId);
+        boolean userProvided = value.isUserProvided() && !value.isSystemInitialized();
+        if (userProvided) {
+            spaceRoleUserService.checkMemberManageAllowed(twin, spaceRole, false);
+        }
 
         SpaceRoleUserService.SpaceRoleUserChanges spaceRoleUserChanges = spaceRoleUserService
                 .calculateSpaceRoleUserChanges(twin.getId(), roleId, value.getItems().stream().map(UserEntity::getId).toList());
 
         if (CollectionUtils.isNotEmpty(spaceRoleUserChanges.getAddUsers())) {
+            if (userProvided) {
+                spaceRoleUserService.checkUsersAssignable(spaceRole, spaceRoleUserChanges.getAddUsers());
+            }
             List<UUID> invalidUsers = userService.getUsersOutOfDomainAndBusinessAccount(spaceRoleUserChanges.getAddUsers(), apiUser.getBusinessAccountId(), apiUser.getDomainId());
             if (CollectionUtils.isNotEmpty(invalidUsers)) {
                 throw new ServiceException(ErrorCodeTwins.USER_UNKNOWN, "Users[" + StringUtils.join(invalidUsers, ",") + "] can not be added because they are out of current BA or Domain");
@@ -101,10 +120,23 @@ public class FieldTyperSpaceRoleUsers extends FieldTyper<FieldDescriptorUser, Fi
 
     @Override
     public FieldDescriptorUser getFieldDescriptor(TwinClassFieldEntity twinClassFieldEntity, Properties properties) throws ServiceException {
-        UUID userFilterId = userFilterUUID.extract(properties);
-        int listSize = userFilterService.countFilterResult(userFilterId);
+        UUID roleId = spaceRoleId.extract(properties);
+        SpaceRoleEntity spaceRole = spaceRoleService.findEntitySafe(roleId);
         FieldDescriptorUser fieldDescriptorUser = new FieldDescriptorUser()
                 .multiple(true);
+        if (spaceRole.getUserSearchId() != null) {
+            UUID userSearchId = spaceRole.getUserSearchId();
+            long listSize = userSearchConfigService.countConfigured(userSearchId, Collections.emptyMap(), null);
+            if (listSize > getLongListThreshold(properties)) {
+                fieldDescriptorUser.userFilterId(userSearchId);
+            } else {
+                fieldDescriptorUser.validUsers(userSearchConfigService.findConfigured(
+                        userSearchId, Collections.emptyMap(), null, SimplePagination.ALL).getList());
+            }
+            return fieldDescriptorUser;
+        }
+        UUID userFilterId = userFilterUUID.extract(properties);
+        int listSize = userFilterService.countFilterResult(userFilterId);
         if (listSize > getLongListThreshold(properties))
             fieldDescriptorUser.userFilterId(userFilterId);
         else {

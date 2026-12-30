@@ -22,21 +22,30 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Service;
 import org.twins.core.dao.history.context.HistoryContextSpaceRoleUserChange;
+import org.twins.core.dao.space.SpaceRoleEntity;
 import org.twins.core.dao.space.SpaceRoleUserEntity;
 import org.twins.core.dao.space.SpaceRoleUserRepository;
 import org.twins.core.dao.twin.TwinEntity;
 import org.twins.core.dao.twinclass.TwinClassEntity;
+import org.twins.core.dao.twinclass.TwinClassFieldEntity;
 import org.twins.core.dao.user.UserEntity;
 import org.twins.core.domain.ApiUser;
+import org.twins.core.domain.search.UserSearch;
 import org.twins.core.domain.space.SpaceRoleUserSearch;
 import org.twins.core.domain.space.UserRefSpaceRole;
+import org.twins.core.enums.action.TwinAction;
 import org.twins.core.enums.history.HistoryType;
 import org.twins.core.exception.ErrorCodeTwins;
+import org.twins.core.featurer.FeaturerTwins;
 import org.twins.core.service.TwinsEntitySecureFindService;
 import org.twins.core.service.auth.AuthService;
 import org.twins.core.service.history.HistoryItem;
 import org.twins.core.service.history.HistoryService;
+import org.twins.core.service.permission.PermissionService;
+import org.twins.core.service.twin.TwinActionService;
 import org.twins.core.service.twin.TwinService;
+import org.twins.core.service.twinclassfield.TwinClassFieldService;
+import org.twins.core.service.user.UserSearchConfigService;
 import org.twins.core.service.user.UserService;
 
 import java.util.*;
@@ -61,6 +70,14 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
     private final UserService userService;
     private final AuthService authService;
     private final HistoryService historyService;
+    @Lazy
+    private final TwinActionService twinActionService;
+    @Lazy
+    private final PermissionService permissionService;
+    @Lazy
+    private final TwinClassFieldService twinClassFieldService;
+    @Lazy
+    private final UserSearchConfigService userSearchConfigService;
 
     @Override
     public CrudRepository<SpaceRoleUserEntity, UUID> entityRepository() {
@@ -151,8 +168,67 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
         return new Kit<>(repository.findAllByTwinIdAndSpaceRoleId(spaceId, roleId), SpaceRoleUserEntity::getUserId);
     }
 
+    /**
+     * Checks whether the current user may change membership of {@code role} on {@code twin}.
+     * Layers, all required:
+     * 1. twin action {@link TwinAction#SPACE_ROLE_MEMBER_MANAGE};
+     * 2. {@code space_role.edit_permission_id} when set;
+     * 3. when {@code extraRestrictByField} is true, every matching space-role-users field
+     *    on the twin class must be editable (field edit permission + action rules).
+     */
+    public void checkMemberManageAllowed(TwinEntity twin, SpaceRoleEntity role, boolean extraRestrictByField) throws ServiceException {
+        twinActionService.checkAllowed(twin, TwinAction.SPACE_ROLE_MEMBER_MANAGE);
+        if (role.getEditPermissionId() != null && !permissionService.hasPermission(twin, role.getEditPermissionId())) {
+            throw new ServiceException(ErrorCodeTwins.SPACE_ROLE_MEMBER_MANAGE_DENIED,
+                    "space role member management is not allowed for " + role.logShort());
+        }
+        if (extraRestrictByField) {
+            checkMatchingSpaceRoleUserFieldsEditable(twin, role.getId());
+        }
+    }
+
+    public void checkUsersAssignable(SpaceRoleEntity role, Collection<UUID> userIds) throws ServiceException {
+        if (role.getUserSearchId() == null || CollectionUtils.isEmpty(userIds)) {
+            return;
+        }
+        Set<UUID> requested = new HashSet<>(userIds);
+        UserSearch narrow = new UserSearch().setUserIdList(requested);
+        long matched = userSearchConfigService.countConfigured(role.getUserSearchId(), Collections.emptyMap(), narrow);
+        if (matched != requested.size()) {
+            throw new ServiceException(ErrorCodeTwins.SPACE_ROLE_USER_NOT_ASSIGNABLE,
+                    "Users[" + StringUtils.join(requested, ",") + "] can not be assigned to role[" + role.getId() + "]");
+        }
+    }
+
+    private void checkMatchingSpaceRoleUserFieldsEditable(TwinEntity twin, UUID roleId) throws ServiceException {
+        TwinClassEntity twinClass = twin.getTwinClass();
+        twinClassFieldService.loadTwinClassFields(twinClass);
+        if (twinClass.getTwinClassFieldKit() == null) {
+            return;
+        }
+        String roleIdStr = roleId.toString();
+        for (TwinClassFieldEntity field : twinClass.getTwinClassFieldKit().getCollection()) {
+            if (field.getFieldTyperFeaturerId() == null || field.getFieldTyperFeaturerId() != FeaturerTwins.ID_1332) {
+                continue;
+            }
+            if (field.getFieldTyperParams() == null) {
+                continue;
+            }
+            String configuredRoleId = field.getFieldTyperParams().get("spaceRoleId");
+            if (configuredRoleId == null || !roleIdStr.equalsIgnoreCase(configuredRoleId)) {
+                continue;
+            }
+            twinService.checkFieldEditable(twin, field);
+        }
+    }
+
     @Transactional
     public void manageSpaceRoleForUsers(UUID spaceId, UUID roleId, List<UUID> spaceRoleUserEnterList, List<UUID> spaceRoleUserExitList) throws ServiceException {
+        TwinEntity twin = twinService.findEntitySafe(spaceId);
+        SpaceRoleEntity role = spaceRoleService.findEntitySafe(roleId);
+        checkMemberManageAllowed(twin, role, true);
+        checkUsersAssignable(role, spaceRoleUserEnterList);
+
         Set<UUID> usersToAdd = new HashSet<>();
         Set<UUID> usersToDelete = new HashSet<>();
         Kit<SpaceRoleUserEntity, UUID> existingUserKit = getExistingUsers(spaceId, roleId);
@@ -180,7 +256,11 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
 
     @Transactional
     public void overrideSpaceRoleUsers(UUID spaceId, UUID roleId, List<UUID> overrideList) throws ServiceException {
+        TwinEntity twin = twinService.findEntitySafe(spaceId);
+        SpaceRoleEntity role = spaceRoleService.findEntitySafe(roleId);
+        checkMemberManageAllowed(twin, role, true);
         SpaceRoleUserChanges spaceRoleUserChanges = calculateSpaceRoleUserChanges(spaceId, roleId, overrideList);
+        checkUsersAssignable(role, spaceRoleUserChanges.getAddUsers());
         applySpaceRoleUserChanges(spaceId, roleId, spaceRoleUserChanges);
     }
 

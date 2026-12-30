@@ -17,7 +17,8 @@ public enum TwinAction {
      */
     WORKLOG_ADD_ALIEN(false),
     ATTACHMENT_ADD,
-    HISTORY_VIEW;
+    HISTORY_VIEW,
+    SPACE_ROLE_MEMBER_MANAGE;
 
     /**
      * true — standard allow-by-default semantics: the action is granted unless the twin's class
