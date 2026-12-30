@@ -4,7 +4,7 @@ networks:
     external: true
 services:
   twins:
-    image: dockerhub.esas.by/twins:0.1.0-SNAPSHOT
+    image: twins:0.1.0-SNAPSHOT
     container_name: twins
     hostname: twins
     environment:
@@ -22,7 +22,6 @@ services:
       -XX:MaxGCPauseMillis=200
       -XX:HeapDumpPath=./logs/hd.hprof
       -XX:+HeapDumpOnOutOfMemoryError
-      -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5006
        "
       LOG_RQRS_LEVEL: "OFF"
       LOG_RQRS_SHORT_LEVEL: "INFO"
@@ -37,7 +36,6 @@ services:
       - ./logs:/opt/twins/logs
     ports:
       - "8443:8443"
-      - "5006:5006"
       - "5007:8563"
     restart: always
     networks:

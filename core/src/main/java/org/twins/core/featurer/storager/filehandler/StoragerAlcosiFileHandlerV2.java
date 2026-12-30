@@ -65,8 +65,8 @@ public class StoragerAlcosiFileHandlerV2 extends StoragerAbstractChecked {
     @FeaturerParam(
             name = "fileHandlerUri", description = "URI of file handler",
             optional = true,
-            defaultValue = "http://192.168.7.212:8011",
-            exampleValues = {"http://192.168.7.212:8011", "http://file-handler:8011"}
+            defaultValue = "http://localhost:8011",
+            exampleValues = {"http://localhost:8011", "http://file-handler:8011"}
     )
     public static final FeaturerParamString fileHandlerUri = new FeaturerParamString("fileHandlerUri");
 
