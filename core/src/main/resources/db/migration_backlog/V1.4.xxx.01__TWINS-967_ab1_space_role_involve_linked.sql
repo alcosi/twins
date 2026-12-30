@@ -128,6 +128,19 @@ FROM twin_class
 WHERE id = p_class_id;
 $$;
 
+-- Permission spaces are spaces even when the class is not an alias space
+-- and therefore has no row in the space register.
+CREATE OR REPLACE FUNCTION twin_is_space(p_twin_id uuid)
+    RETURNS boolean
+    LANGUAGE sql
+    STABLE
+AS
+$$
+SELECT COALESCE(twin_class_is_space(t.twin_class_id), false)
+FROM twin t
+WHERE t.id = p_twin_id;
+$$;
+
 CREATE OR REPLACE FUNCTION space_role_involve_linked_source_class_id(
     p_link_id uuid,
     p_forward_else_backward boolean
@@ -404,8 +417,8 @@ BEGIN
                     IF v_target_twin_id IS DISTINCT FROM p_twin_id THEN
                         CONTINUE;
                     END IF;
-                    IF NOT EXISTS(SELECT 1 FROM space WHERE twin_id = v_source_twin_id)
-                        OR NOT EXISTS(SELECT 1 FROM space WHERE twin_id = v_target_twin_id) THEN
+                    IF NOT COALESCE(twin_is_space(v_source_twin_id), false)
+                        OR NOT COALESCE(twin_is_space(v_target_twin_id), false) THEN
                         CONTINUE;
                     END IF;
 
@@ -528,8 +541,8 @@ BEGIN
         v_target_twin_id := p_src_twin_id;
     END IF;
 
-    IF NOT EXISTS(SELECT 1 FROM space WHERE twin_id = v_source_twin_id)
-        OR NOT EXISTS(SELECT 1 FROM space WHERE twin_id = v_target_twin_id) THEN
+    IF NOT COALESCE(twin_is_space(v_source_twin_id), false)
+        OR NOT COALESCE(twin_is_space(v_target_twin_id), false) THEN
         RETURN;
     END IF;
 
