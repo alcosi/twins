@@ -100,6 +100,7 @@ public interface DTOExamples {
     String SPACE_ROLE_ID = "d74c3adc-c83c-4b55-92ca-cf570598296a";
     String SPACE_ROLE_USER_ID = "275bf3c4-951a-4d26-bb82-5e18361d301c";
     String SPACE_ROLE_INVOLVE_LINKED_ID = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+    String SPACE_ROLE_INVOLVE_HEAD_ID = "b2c3d4e5-f6a7-8901-bcde-f12345678901";
     String SEARCH_ALIAS = "tools";
     String SEARCH_ID = "8c580967-c050-47cf-ac27-4096c6dda2d1";
     String FEATURER_ID = "1000";

@@ -32,6 +32,8 @@ public enum I18nType  {
     SPACE_ROLE_DESCRIPTION("spaceRoleDescription", "Space role description", Category.TEXT),
     SPACE_ROLE_INVOLVE_LINKED_NAME("spaceRoleInvolveLinkedName", "Space role involve linked name", Category.TEXT),
     SPACE_ROLE_INVOLVE_LINKED_DESCRIPTION("spaceRoleInvolveLinkedDescription", "Space role involve linked description", Category.TEXT),
+    SPACE_ROLE_INVOLVE_HEAD_NAME("spaceRoleInvolveHeadName", "Space role involve head name", Category.TEXT),
+    SPACE_ROLE_INVOLVE_HEAD_DESCRIPTION("spaceRoleInvolveHeadDescription", "Space role involve head description", Category.TEXT),
     PERMISSION_NAME("permissionName", "Permission name", Category.TEXT),
     PERMISSION_DESCRIPTION("permissionDescription", "Permission description", Category.TEXT),
     TWIN_FACTORY_NAME("twinFactoryName", "Twin factory name", Category.TEXT),

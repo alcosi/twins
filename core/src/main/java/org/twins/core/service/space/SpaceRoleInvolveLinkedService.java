@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.twins.core.dao.link.LinkEntity;
 import org.twins.core.dao.space.SpaceRoleEntity;
+import org.twins.core.dao.space.SpaceRoleInvolveHeadEntity;
+import org.twins.core.dao.space.SpaceRoleInvolveHeadRepository;
 import org.twins.core.dao.space.SpaceRoleInvolveLinkedEntity;
 import org.twins.core.dao.space.SpaceRoleInvolveLinkedRepository;
 import org.twins.core.dao.twinclass.TwinClassEntity;
@@ -54,6 +56,8 @@ public class SpaceRoleInvolveLinkedService extends TwinsEntitySecureFindService<
     private final TwinClassService twinClassService;
     @Lazy
     private final UserService userService;
+    @Lazy
+    private final SpaceRoleInvolveHeadRepository spaceRoleInvolveHeadRepository;
 
     @Override
     public CrudRepository<SpaceRoleInvolveLinkedEntity, UUID> entityRepository() {
@@ -315,6 +319,12 @@ public class SpaceRoleInvolveLinkedService extends TwinsEntitySecureFindService<
                 if (ruleId != null && ruleId.equals(rule.getId())) {
                     continue;
                 }
+                if (sourceRoleId.equals(rule.getSpaceRoleId())) {
+                    return true;
+                }
+                queue.add(rule.getSpaceRoleId());
+            }
+            for (SpaceRoleInvolveHeadEntity rule : spaceRoleInvolveHeadRepository.findAllByPropagationBySpaceRoleId(current)) {
                 if (sourceRoleId.equals(rule.getSpaceRoleId())) {
                     return true;
                 }

@@ -469,7 +469,14 @@ public enum Permissions {
     SPACE_ROLE_INVOLVE_LINKED_CREATE(SystemIds.Permission.SpaceRoleInvolveLinked.CREATE),
     SPACE_ROLE_INVOLVE_LINKED_VIEW(SystemIds.Permission.SpaceRoleInvolveLinked.VIEW),
     SPACE_ROLE_INVOLVE_LINKED_UPDATE(SystemIds.Permission.SpaceRoleInvolveLinked.UPDATE),
-    SPACE_ROLE_INVOLVE_LINKED_DELETE(SystemIds.Permission.SpaceRoleInvolveLinked.DELETE)
+    SPACE_ROLE_INVOLVE_LINKED_DELETE(SystemIds.Permission.SpaceRoleInvolveLinked.DELETE),
+
+    // SPACE ROLE INVOLVE HEAD permissions
+    SPACE_ROLE_INVOLVE_HEAD_MANAGE(SystemIds.Permission.SpaceRoleInvolveHead.MANAGE),
+    SPACE_ROLE_INVOLVE_HEAD_CREATE(SystemIds.Permission.SpaceRoleInvolveHead.CREATE),
+    SPACE_ROLE_INVOLVE_HEAD_VIEW(SystemIds.Permission.SpaceRoleInvolveHead.VIEW),
+    SPACE_ROLE_INVOLVE_HEAD_UPDATE(SystemIds.Permission.SpaceRoleInvolveHead.UPDATE),
+    SPACE_ROLE_INVOLVE_HEAD_DELETE(SystemIds.Permission.SpaceRoleInvolveHead.DELETE)
     ;
 
     private final UUID id;

@@ -273,6 +273,15 @@ A settings rule that copies membership of a source space role onto a target spac
 - **Key fields:** `id`, `propagationBySpaceRoleId`, `linkId`, `forwardElseBackward`, `spaceRoleId`, `nameI18nId`, `descriptionI18nId`
 - **Runtime:** DB triggers on the rule, `twin_link`, and `space_role_user` keep target membership in sync.
 
+### SpaceRoleInvolveHead
+
+A settings rule that copies membership of a source space role on a head twin onto a target space role of each direct child twin that is itself a space. Only the source and target roles named in the rule are copied.
+
+- **Class:** `org.twins.core.dao.space.SpaceRoleInvolveHeadEntity`
+- **Table:** `space_role_involve_head`
+- **Key fields:** `id`, `propagationBySpaceRoleId`, `spaceRoleId`, `nameI18nId`, `descriptionI18nId`
+- **Runtime:** DB triggers on the rule, `twin`, and `space_role_user` keep target membership in sync. `involvesCount` includes both linked and head paths.
+
 ---
 
 ## 4. Permissions
