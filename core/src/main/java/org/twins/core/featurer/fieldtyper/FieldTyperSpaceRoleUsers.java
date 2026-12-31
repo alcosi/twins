@@ -70,8 +70,10 @@ public class FieldTyperSpaceRoleUsers extends FieldTyper<FieldDescriptorUser, Fi
         ApiUser apiUser = authService.getApiUser();
         UUID roleId = spaceRoleId.extract(properties);
 
+        List<UUID> desiredUserIds = value.getItems().stream().map(UserEntity::getId).toList();
         SpaceRoleUserService.SpaceRoleUserChanges spaceRoleUserChanges = spaceRoleUserService
-                .calculateSpaceRoleUserChanges(twin.getId(), roleId, value.getItems().stream().map(UserEntity::getId).toList());
+                .calculateSpaceRoleUserChanges(twin.getId(), roleId, desiredUserIds);
+        spaceRoleUserService.promoteManualMembership(twin.getId(), roleId, desiredUserIds);
 
         if (CollectionUtils.isNotEmpty(spaceRoleUserChanges.getAddUsers())) {
             List<UUID> invalidUsers = userService.getUsersOutOfDomainAndBusinessAccount(spaceRoleUserChanges.getAddUsers(), apiUser.getBusinessAccountId(), apiUser.getDomainId());
@@ -85,6 +87,7 @@ public class FieldTyperSpaceRoleUsers extends FieldTyper<FieldDescriptorUser, Fi
                         .setUserId(userId)
                         .setTwinId(twin.getId())
                         .setCreatedByUserId(apiUser.getUserId())
+                        .setAddedManually(true)
                 );
             }
             twinChangesCollector.addAll(listToAdd);
@@ -92,10 +95,12 @@ public class FieldTyperSpaceRoleUsers extends FieldTyper<FieldDescriptorUser, Fi
                 twinChangesCollector.getHistoryCollector(twin).add(historyService.spaceRoleUserAdd(twin, value.getTwinClassField(), roleId, listToAdd.stream().map(SpaceRoleUserEntity::getUserId).toList()));
         }
         if (CollectionUtils.isNotEmpty(spaceRoleUserChanges.getDeleteUsers())) {
-            List<SpaceRoleUserEntity> userForDelete = spaceRoleUserService.findAllByTwinIdAndRoleIdAndUserIds(twin.getId(), roleId, spaceRoleUserChanges.getDeleteUsers());
-            twinChangesCollector.deleteAll(userForDelete);
-            if (twinChangesCollector.isHistoryCollectorEnabled())
-                twinChangesCollector.getHistoryCollector(twin).add(historyService.spaceRoleUserDelete(value.getTwinClassField(), roleId, userForDelete.stream().map(SpaceRoleUserEntity::getUserId).toList()));
+            List<SpaceRoleUserEntity> userForDelete = spaceRoleUserService.demoteOrCollectDeletes(twin.getId(), roleId, spaceRoleUserChanges.getDeleteUsers());
+            if (CollectionUtils.isNotEmpty(userForDelete)) {
+                twinChangesCollector.deleteAll(userForDelete);
+                if (twinChangesCollector.isHistoryCollectorEnabled())
+                    twinChangesCollector.getHistoryCollector(twin).add(historyService.spaceRoleUserDelete(value.getTwinClassField(), roleId, userForDelete.stream().map(SpaceRoleUserEntity::getUserId).toList()));
+            }
         }
     }
 

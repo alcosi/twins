@@ -217,7 +217,11 @@ public enum ErrorCodeTwins implements ErrorCode {
     RESOURCE_FILE_OR_LINK_REQUIRED(13803, "resource item must carry a file (multipart link) or an external uri"),
     RESOURCE_UPDATE_DUPLICATE_ID(13804, "duplicate resource id in update batch"),
     STORAGE_CREATE_REQUEST_EMPTY(13805, "storage create request has no items"),
-    STORAGE_UPDATE_DUPLICATE_ID(13806, "duplicate storage id in update batch");
+    STORAGE_UPDATE_DUPLICATE_ID(13806, "duplicate storage id in update batch"),
+    SPACE_ROLE_INVOLVE_LINKED_INVALID(13901, "space role involve linked rule is invalid"),
+    SPACE_ROLE_INVOLVE_LINKED_CYCLE(13902, "space role involve linked cycle detected"),
+    SPACE_ROLE_INVOLVE_HEAD_INVALID(13903, "space role involve head rule is invalid"),
+    SPACE_ROLE_INVOLVE_HEAD_CYCLE(13904, "space role involve head cycle detected");
 
     private final int code;
     private final String message;

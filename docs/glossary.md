@@ -262,7 +262,25 @@ A role defined inside a Space — grants permissions to users/user-groups scoped
 - **Class:** `org.twins.core.dao.space.SpaceRoleEntity`
 - **Table:** `space_role`
 - **Key fields:** `id`, `twinClassId`, `businessAccountId`, `key`, `nameI18nId`, `descriptionI18nId`
-- **Membership:** `SpaceRoleUserEntity`, `SpaceRoleUserGroupEntity` (in `dao/space/`)
+- **Membership:** `SpaceRoleUserEntity`, `SpaceRoleUserGroupEntity` (in `dao/space/`). A membership row exists while the user is added manually or still involved (`addedManually` or `involvesCount > 0`). Manual removal of an involved user only clears `addedManually`.
+
+### SpaceRoleInvolveLinked
+
+A settings rule that copies membership of a source space role onto a target space role of a twin linked by `twin_link`. Direction is `forwardElseBackward`: `true` means source=`src` / target=`dst`.
+
+- **Class:** `org.twins.core.dao.space.SpaceRoleInvolveLinkedEntity`
+- **Table:** `space_role_involve_linked`
+- **Key fields:** `id`, `propagationBySpaceRoleId`, `linkId`, `forwardElseBackward`, `spaceRoleId`, `nameI18nId`, `descriptionI18nId`
+- **Runtime:** DB triggers on the rule, `twin_link`, and `space_role_user` keep target membership in sync.
+
+### SpaceRoleInvolveHead
+
+A settings rule that copies membership of a source space role on a head twin onto a target space role of each direct child twin that is itself a space. Only the source and target roles named in the rule are copied.
+
+- **Class:** `org.twins.core.dao.space.SpaceRoleInvolveHeadEntity`
+- **Table:** `space_role_involve_head`
+- **Key fields:** `id`, `propagationBySpaceRoleId`, `spaceRoleId`, `nameI18nId`, `descriptionI18nId`
+- **Runtime:** DB triggers on the rule, `twin`, and `space_role_user` keep target membership in sync. `involvesCount` includes both linked and head paths.
 
 ---
 

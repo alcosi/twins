@@ -159,7 +159,7 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
         if (CollectionUtils.isNotEmpty(spaceRoleUserEnterList)) {
             for (UUID userId : spaceRoleUserEnterList) {
                 if (existingUserKit.containsKey(userId)) {
-                    log.warn("user[{}] is already registered for role[{}] in space[{}]", userId, roleId, spaceId);
+                    promoteManualMembership(existingUserKit.get(userId));
                     continue;
                 }
                 usersToAdd.add(userId);
@@ -176,12 +176,6 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
         }
         addUsersToSpaceRole(spaceId, roleId, usersToAdd);
         deleteUsersFromSpaceRole(spaceId, roleId, usersToDelete);
-    }
-
-    @Transactional
-    public void overrideSpaceRoleUsers(UUID spaceId, UUID roleId, List<UUID> overrideList) throws ServiceException {
-        SpaceRoleUserChanges spaceRoleUserChanges = calculateSpaceRoleUserChanges(spaceId, roleId, overrideList);
-        applySpaceRoleUserChanges(spaceId, roleId, spaceRoleUserChanges);
     }
 
     public SpaceRoleUserChanges calculateSpaceRoleUserChanges(UUID spaceId, UUID roleId, List<UUID> overrideList) {
@@ -205,6 +199,15 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
         deleteUsersFromSpaceRole(spaceId, roleId, spaceRoleUserChanges.getDeleteUsers());
     }
 
+    @Transactional
+    public void overrideSpaceRoleUsers(UUID spaceId, UUID roleId, List<UUID> overrideList) throws ServiceException {
+        SpaceRoleUserChanges spaceRoleUserChanges = calculateSpaceRoleUserChanges(spaceId, roleId, overrideList);
+        if (overrideList != null) {
+            promoteManualMembership(spaceId, roleId, overrideList);
+        }
+        applySpaceRoleUserChanges(spaceId, roleId, spaceRoleUserChanges);
+    }
+
     private void addUsersToSpaceRole(UUID spaceId, UUID roleId, Set<UUID> userList) throws ServiceException {
         if (CollectionUtils.isEmpty(userList))
             return;
@@ -220,6 +223,7 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
                     .setUserId(userId)
                     .setTwinId(spaceId)
                     .setCreatedByUserId(authService.getApiUser().getUserId())
+                    .setAddedManually(true)
             );
         }
         if (CollectionUtils.isNotEmpty(listToAdd)) {
@@ -237,16 +241,71 @@ public class SpaceRoleUserService extends TwinsEntitySecureFindService<SpaceRole
     public void deleteUsersFromSpaceRole(UUID spaceId, UUID roleId, Set<UUID> deleteUserList) throws ServiceException {
         if (CollectionUtils.isEmpty(deleteUserList))
             return;
-        repository.deleteBySpaceIdAndSpaceRoleIdAndUserIdIn(spaceId, roleId, deleteUserList);
-        List<UUID> userIdList = new ArrayList<>();
-        for (UUID userId : deleteUserList) {
-            log.info("user[{}] perhaps was deleted by space[{}}] and role[{}}]", userId, spaceId, roleId);
-            userIdList.add(userId);
+        List<SpaceRoleUserEntity> existing = repository.findAllByTwinIdAndSpaceRoleIdAndUserIdIn(spaceId, roleId, deleteUserList);
+        Set<UUID> actuallyRemoved = new HashSet<>();
+        List<SpaceRoleUserEntity> demoted = new ArrayList<>();
+        for (SpaceRoleUserEntity entity : existing) {
+            if (entity.getInvolvesCount() != null && entity.getInvolvesCount() > 0) {
+                if (!Boolean.FALSE.equals(entity.getAddedManually())) {
+                    entity.setAddedManually(false);
+                    demoted.add(entity);
+                }
+            } else {
+                actuallyRemoved.add(entity.getUserId());
+            }
         }
-        HistoryContextSpaceRoleUserChange context = new HistoryContextSpaceRoleUserChange()
-                .setRoleId(roleId)
-                .setTargetedUserIds(userIdList);
-        historyService.saveHistory(twinService.findEntitySafe(spaceId), HistoryType.spaceRoleUserRemoved, context);
+        if (!demoted.isEmpty()) {
+            repository.saveAll(demoted);
+        }
+        if (!actuallyRemoved.isEmpty()) {
+            repository.deleteBySpaceIdAndSpaceRoleIdAndUserIdIn(spaceId, roleId, actuallyRemoved);
+            List<UUID> userIdList = new ArrayList<>(actuallyRemoved);
+            for (UUID userId : userIdList) {
+                log.info("user[{}] perhaps was deleted by space[{}}] and role[{}}]", userId, spaceId, roleId);
+            }
+            HistoryContextSpaceRoleUserChange context = new HistoryContextSpaceRoleUserChange()
+                    .setRoleId(roleId)
+                    .setTargetedUserIds(userIdList);
+            historyService.saveHistory(twinService.findEntitySafe(spaceId), HistoryType.spaceRoleUserRemoved, context);
+        }
+    }
+
+    public void promoteManualMembership(UUID spaceId, UUID roleId, Collection<UUID> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return;
+        }
+        for (SpaceRoleUserEntity entity : repository.findAllByTwinIdAndSpaceRoleIdAndUserIdIn(spaceId, roleId, userIds)) {
+            promoteManualMembership(entity);
+        }
+    }
+
+    public List<SpaceRoleUserEntity> demoteOrCollectDeletes(UUID spaceId, UUID roleId, Collection<UUID> userIds) {
+        if (CollectionUtils.isEmpty(userIds)) {
+            return Collections.emptyList();
+        }
+        List<SpaceRoleUserEntity> toDelete = new ArrayList<>();
+        List<SpaceRoleUserEntity> demoted = new ArrayList<>();
+        for (SpaceRoleUserEntity entity : repository.findAllByTwinIdAndSpaceRoleIdAndUserIdIn(spaceId, roleId, userIds)) {
+            if (entity.getInvolvesCount() != null && entity.getInvolvesCount() > 0) {
+                if (!Boolean.FALSE.equals(entity.getAddedManually())) {
+                    entity.setAddedManually(false);
+                    demoted.add(entity);
+                }
+            } else {
+                toDelete.add(entity);
+            }
+        }
+        if (!demoted.isEmpty()) {
+            repository.saveAll(demoted);
+        }
+        return toDelete;
+    }
+
+    private void promoteManualMembership(SpaceRoleUserEntity entity) {
+        if (entity != null && !Boolean.TRUE.equals(entity.getAddedManually())) {
+            entity.setAddedManually(true);
+            repository.save(entity);
+        }
     }
 
     @Getter
