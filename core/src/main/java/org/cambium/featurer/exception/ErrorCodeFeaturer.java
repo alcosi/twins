@@ -8,7 +8,8 @@ import java.util.Arrays;
 
 @RequiredArgsConstructor
 public enum ErrorCodeFeaturer implements ErrorCode {
-    INCORRECT_CONFIGURATION(-1000, "something is not well configured in database");
+    INCORRECT_CONFIGURATION(-1000, "something is not well configured in database"),
+    FEATURER_NOT_FOR_PRODUCTION(-1001, "featurer is marked as not for production and dev mode is disabled", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;

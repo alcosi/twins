@@ -20,6 +20,7 @@ import org.cambium.featurer.exception.ErrorCodeFeaturer;
 import org.cambium.featurer.injectors.Injector;
 import org.cambium.featurer.params.FeaturerParamEncrypted;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -49,6 +50,9 @@ public class FeaturerService {
     Hashtable<Integer, Map<String, org.cambium.featurer.params.FeaturerParam<?>>> featurerParamsMap = new Hashtable<>();
     Hashtable<Integer, Set<String>> featurerWithEncryptedParamsMap = new Hashtable<>();
 
+    @Value("${twins.dev-mode.enabled:false}")
+    private boolean devModeEnabled;
+
     @Autowired //lazy loading because of circular dependency
     public void setFeaturerList(List<Featurer> featurerList) {
         this.featurerList = featurerList;
@@ -68,6 +72,7 @@ public class FeaturerService {
     private void syncFeaturers() {
         log.info("syncFeaturers: started");
         List<FeaturerParamEntity> featurerParamEntityList = new ArrayList<>();
+        List<Integer> notForProductionFeaturerIds = new ArrayList<>();
         for (Featurer featurer : featurerList) {
             try {
                 // т.к объекты созданы spring, то класс может содержать не все аннотации
@@ -90,6 +95,8 @@ public class FeaturerService {
                     featurerEntity.setDeprecated(true);
                 featurerEntityKit.add(featurerEntity);
                 featurerMap.put(featurerAnnotation.id(), featurer);
+                if (featurerAnnotation.notForProduction())
+                    notForProductionFeaturerIds.add(featurerAnnotation.id());
                 syncFeaturersParams(featurerClass, featurerParamEntityList);
             } catch (Exception e) {
                 log.error("Got exception: ", e);
@@ -100,6 +107,12 @@ public class FeaturerService {
         //truncating old params
         featurerParamRepository.deleteAllByFeaturerIdIn(featurerEntityKit.getIdSet());
         featurerParamRepository.saveAll(featurerParamEntityList);
+        if (!notForProductionFeaturerIds.isEmpty()) {
+            if (devModeEnabled)
+                log.warn("syncFeaturers: twins.dev-mode.enabled=true, not-for-production featurers are ACTIVE: {}", notForProductionFeaturerIds);
+            else
+                log.info("syncFeaturers: not-for-production featurers are blocked (twins.dev-mode.enabled=false): {}", notForProductionFeaturerIds);
+        }
         log.info("syncFeaturers: ended");
     }
 
@@ -192,7 +205,14 @@ public class FeaturerService {
         org.cambium.featurer.annotations.Featurer annotation = ClassUtils.getUserClass(featurer.getClass()).getAnnotation(org.cambium.featurer.annotations.Featurer.class);
         if (annotation.id() != featurerId)
             throw new ServiceException(ErrorCodeFeaturer.INCORRECT_CONFIGURATION, "Incorrect featurer component id " + featurerId);
+        checkAllowedInCurrentMode(annotation);
         return (T) featurer;
+    }
+
+    private void checkAllowedInCurrentMode(org.cambium.featurer.annotations.Featurer featurerAnnotation) throws ServiceException {
+        if (featurerAnnotation != null && featurerAnnotation.notForProduction() && !devModeEnabled)
+            throw new ServiceException(ErrorCodeFeaturer.FEATURER_NOT_FOR_PRODUCTION,
+                    "featurer[" + featurerAnnotation.id() + "] " + featurerAnnotation.name() + " is marked as not for production (twins.dev-mode.enabled=false)");
     }
 
     /**
@@ -395,6 +415,7 @@ public class FeaturerService {
             throw new ServiceException(ErrorCodeCommon.FEATURER_ID_UNKNOWN, "unknown featurer id[" + featurerId + "]");
         if (!expectedFeaturerClass.isInstance(featurer))
             throw new ServiceException(ErrorCodeCommon.FEATURER_INCORRECT_TYPE, "featurer of id[" + featurerId + "] is not of expected type[" + expectedFeaturerClass.getSimpleName() + "]");
+        checkAllowedInCurrentMode(ClassUtils.getUserClass(featurer.getClass()).getAnnotation(org.cambium.featurer.annotations.Featurer.class));
         Properties properties = extractProperties(featurer, featurerParams);
         basicParamsValidation(featurerId, properties);
         featurer.extraParamsValidation(properties);

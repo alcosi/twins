@@ -25,7 +25,8 @@ import java.util.UUID;
 @Component
 @Featurer(id = FeaturerTwins.ID_1902,
         name = "Internal simple identity realization",
-        description = "Not for production purpose")
+        description = "Not for production purpose",
+        notForProduction = true)
 @RequiredArgsConstructor
 public class IdentityProviderInternal extends IdentityProviderConnector {
     @FeaturerParam(name = "Auth token lifetime", description = "Auth token lifetime in seconds", order = 1)

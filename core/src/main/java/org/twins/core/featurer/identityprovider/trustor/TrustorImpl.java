@@ -14,7 +14,8 @@ import java.util.UUID;
 @Component
 @Featurer(id = FeaturerTwins.ID_3501,
         name = "Impl",
-        description = "No encryption")
+        description = "No encryption",
+        notForProduction = true)
 @RequiredArgsConstructor
 public class TrustorImpl extends Trustor {
     @Override

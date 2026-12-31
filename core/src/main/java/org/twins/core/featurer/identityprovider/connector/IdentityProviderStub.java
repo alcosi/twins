@@ -23,7 +23,8 @@ import java.util.UUID;
 @Component
 @Featurer(id = FeaturerTwins.ID_1901,
         name = "Stub",
-        description = "Not for production purpose")
+        description = "Not for production purpose",
+        notForProduction = true)
 @RequiredArgsConstructor
 public class IdentityProviderStub extends IdentityProviderConnector {
     final HttpRequestService httpRequestService;
